@@ -39,6 +39,10 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> SettingsButton;
 
+	/** Votes for the team to give the match up. */
+	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
+	TObjectPtr<UButton> SurrenderButton;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> LeaveButton;
 
@@ -52,6 +56,8 @@ private:
 	void HandleResumeClicked();
 	UFUNCTION()
 	void HandleSettingsClicked();
+	UFUNCTION()
+	void HandleSurrenderClicked();
 	UFUNCTION()
 	void HandleLeaveClicked();
 	UFUNCTION()

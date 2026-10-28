@@ -90,7 +90,7 @@
 - [x] 적 · 아군 구분 — 적은 몸에 빨간 윤곽 광(`M_EnemyHighlight` 오버레이, 프레넬 · 반투명 · 벽에 가려짐, `AWDCharacter::EnemyHighlightMaterial`, 팀 · 사망 이벤트로만 갱신), 아군은 머리 위 파란 ◆ + 이름(월드 마커, 벽 너머도 보임). 색약 옵션: 설정 > 일반 "Enemy colour" 빨강 · 노랑 · 보라(`UWDGameUserSettings::EnemyColorIndex`). HUD의 적 색은 `WDUIStyle::GetEnemyColor()`, 몸 윤곽은 빨강이 아니면 `M_EnemyHighlight`의 Color 파라미터를 바꾼 동적 인스턴스. HUD 노랑은 확인, 몸 윤곽 색은 화면 확인 못 함
 - [x] 킬피드 · 핑 정리 — 폭탄 핑(차량 핑은 0단계에서 제거). 킬피드에 HEADSHOT(마지막 피해의 뼈가 `HeadBone` 아래, 로그에도 표시). 떨어지거나 설치된 폭탄 200 안에 핑 → BOMB 핑(주황, 폭탄을 따라감, 누가 주우면 사라짐 — 들고 있는 사람 위치 노출 방지). 폭탄 핑은 시점 조작이 안 돼 화면 확인 못 함
 - [x] 매치 결과 화면 — 라운드 기록, 개인 성적. 점수판 아래 라운드 칸(이긴 팀 색, K 섬멸 · T 시간 · B 폭발 · D 해체, `AWDGameState::GetRoundHistory`), 경기 뒤엔 내 성적 줄(처치 · 사망 · 도움 · 헤드샷 처치). 따로 화면을 만들진 않고 경기 뒤 배너 + 점수판을 씀
-- [ ] 항복 투표(선택)
+- [x] 항복 투표(선택) — 메뉴 VOTE TO SURRENDER 또는 콘솔 `Surrender`. 팀의 사람 전원이 30초 안에 찬성하면(봇은 따름) 상대 팀 승리, 투표마다 팀에 "n of m" 알림, 시간이 지나면 실패 알림. 혼자일 때 PIE 확인, 여러 사람 투표는 미확인
 
 ## 7. 네트워크 · 마무리
 - [ ] 세션 — 방 목록(Online Subsystem). 그 전까지는 IP 참가 유지

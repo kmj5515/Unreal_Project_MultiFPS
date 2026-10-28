@@ -163,6 +163,17 @@ public:
 	/** What a team change result means to the player; Team is the team asked for or moved to. */
 	static FText DescribeTeamChange(EWDTeamChangeResult Result, int32 Team);
 
+	/** Console command voting for this player's team to give the match up (AWDGameMode::VoteSurrender). */
+	UFUNCTION(Exec)
+	void Surrender() { ServerVoteSurrender(); }
+
+	UFUNCTION(Server, Reliable)
+	void ServerVoteSurrender();
+
+	/** The team's surrender vote has Votes of the Needed; 0 Needed when it ran out. */
+	UFUNCTION(Client, Reliable)
+	void ClientSurrenderVote(uint8 Votes, uint8 Needed);
+
 	/** Local: shows Message on the HUD for a few seconds. */
 	void ShowNotice(const FText& Message) { OnNotice.Broadcast(Message); }
 

@@ -13,6 +13,7 @@
 #include "Input/WDInputConfig.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Player/WDPlayerController.h"
 #include "UI/WDLayoutHUD.h"
 #include "UI/WDSettingsWidget.h"
 #include "UI/WDUIStyle.h"
@@ -53,6 +54,10 @@ void UWDGameMenuWidget::NativeOnInitialized()
 	{
 		LeaveButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLeaveClicked);
 	}
+	if (SurrenderButton)
+	{
+		SurrenderButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSurrenderClicked);
+	}
 	if (QuitButton)
 	{
 		QuitButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleQuitClicked);
@@ -92,9 +97,10 @@ void UWDGameMenuWidget::BuildDefaultLayout()
 
 	ResumeButton = MakeButton(*WidgetTree, LOCTEXT("Resume", "RESUME"), 14);
 	SettingsButton = MakeButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 14);
+	SurrenderButton = MakeButton(*WidgetTree, LOCTEXT("Surrender", "VOTE TO SURRENDER"), 14);
 	LeaveButton = MakeButton(*WidgetTree, LOCTEXT("Leave", "LEAVE MATCH"), 14);
 	QuitButton = MakeButton(*WidgetTree, LOCTEXT("Quit", "QUIT GAME"), 14);
-	for (UButton* MenuButton : { ResumeButton.Get(), SettingsButton.Get(), LeaveButton.Get(), QuitButton.Get() })
+	for (UButton* MenuButton : { ResumeButton.Get(), SettingsButton.Get(), SurrenderButton.Get(), LeaveButton.Get(), QuitButton.Get() })
 	{
 		USizeBox* Height = WidgetTree->ConstructWidget<USizeBox>();
 		Height->SetHeightOverride(ButtonHeight);
@@ -128,6 +134,15 @@ void UWDGameMenuWidget::HandleSettingsClicked()
 	{
 		HUD->ToggleMenu(SettingsClass);
 	}
+}
+
+void UWDGameMenuWidget::HandleSurrenderClicked()
+{
+	if (AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>())
+	{
+		Controller->ServerVoteSurrender();
+	}
+	DeactivateWidget();
 }
 
 void UWDGameMenuWidget::HandleLeaveClicked()

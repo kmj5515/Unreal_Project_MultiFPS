@@ -162,6 +162,13 @@ public:
 	/** Ends the match in progress for WinningTeam, INDEX_NONE for a draw. */
 	void FinishMatch(int32 WinningTeam);
 
+	/**
+	 * Controller's player votes for their team to give the match up. The first vote opens a vote that lasts
+	 * SurrenderVoteTime; once every player on the team has voted (bots go along), the other team wins. The team hears
+	 * of each vote and of a vote that runs out.
+	 */
+	void VoteSurrender(AController* Controller);
+
 	/** Ends the round in combat for Winner. */
 	void EndRound(int32 Winner, EWDRoundEndReason Reason);
 
@@ -282,6 +289,10 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "0", Units = "s"))
 	float TeamChangeCooldown = 30.f;
 
+	/** Seconds a team's surrender vote stays open. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "1", Units = "s"))
+	float SurrenderVoteTime = 30.f;
+
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bots")
 	TSubclassOf<AWDBotController> BotControllerClass;
 
@@ -375,6 +386,15 @@ private:
 	FWDRoundRules Rules;
 
 	FTimerHandle RoundTimer;
+
+	/** A team's open surrender vote: who has voted, and the timer that ends it. */
+	struct FSurrenderVote
+	{
+		TArray<TWeakObjectPtr<AWDPlayerState>> Voters;
+		FTimerHandle Timer;
+	};
+	FSurrenderVote SurrenderVotes[NumTeams];
+	void EndSurrenderVote(int32 Team);
 	FTimerHandle RestartTimer;
 	/** Started from the lobby (its FromLobby URL option), so the players go back there after. */
 	bool bFromLobby = false;

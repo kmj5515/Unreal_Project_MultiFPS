@@ -1319,6 +1319,66 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	CheckElimination();
 }
 
+void AWDGameMode::VoteSurrender(AController* Controller)
+{
+	AWDPlayerState* Voter = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
+	const AWDGameState* WDGameState = GetWDGameState();
+	const int32 Team = Voter ? Voter->GetTeamIndex() : INDEX_NONE;
+	if (!WDGameState || !IsMatchInProgress() || Team < 0 || Team >= NumTeams)
+	{
+		return;
+	}
+
+	FSurrenderVote& Vote = SurrenderVotes[Team];
+	Vote.Voters.RemoveAll([](const TWeakObjectPtr<AWDPlayerState>& Other) { return !Other.IsValid(); });
+	Vote.Voters.AddUnique(Voter);
+	if (!GetWorldTimerManager().IsTimerActive(Vote.Timer))
+	{
+		GetWorldTimerManager().SetTimer(Vote.Timer, FTimerDelegate::CreateUObject(this, &ThisClass::EndSurrenderVote, Team), SurrenderVoteTime, false);
+	}
+
+	// Every player on the team, bots aside
+	TArray<AWDPlayerController*> Teammates;
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		AWDPlayerController* Teammate = Cast<AWDPlayerController>(It->Get());
+		const AWDPlayerState* TeammateState = Teammate ? Teammate->GetPlayerState<AWDPlayerState>() : nullptr;
+		if (TeammateState && TeammateState->GetTeamIndex() == Team && !TeammateState->IsABot())
+		{
+			Teammates.Add(Teammate);
+		}
+	}
+	const int32 Needed = Teammates.Num();
+	const int32 Votes = Vote.Voters.Num();
+	UE_LOGF(LogMultiFPS, Log, "%ls votes to surrender: %d of %d", *Voter->GetPlayerName(), Votes, Needed);
+	for (AWDPlayerController* Teammate : Teammates)
+	{
+		Teammate->ClientSurrenderVote(static_cast<uint8>(Votes), static_cast<uint8>(Needed));
+	}
+
+	if (Votes >= Needed)
+	{
+		GetWorldTimerManager().ClearTimer(Vote.Timer);
+		Vote.Voters.Reset();
+		UE_LOGF(LogMultiFPS, Log, "%ls surrenders", *AWDGameState::GetTeamName(Team).ToString());
+		FinishMatch(1 - Team);
+	}
+}
+
+void AWDGameMode::EndSurrenderVote(int32 Team)
+{
+	SurrenderVotes[Team].Voters.Reset();
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		AWDPlayerController* Teammate = Cast<AWDPlayerController>(It->Get());
+		const AWDPlayerState* TeammateState = Teammate ? Teammate->GetPlayerState<AWDPlayerState>() : nullptr;
+		if (TeammateState && TeammateState->GetTeamIndex() == Team)
+		{
+			Teammate->ClientSurrenderVote(0, 0);
+		}
+	}
+}
+
 void AWDGameMode::NotifySpectatorsOfLoss(const AWDPlayerState* LostPlayer)
 {
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)

@@ -583,6 +583,20 @@ void AWDPlayerController::ServerRequestTeamChange_Implementation(uint8 Team)
 	}
 }
 
+void AWDPlayerController::ServerVoteSurrender_Implementation()
+{
+	if (AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>())
+	{
+		GameMode->VoteSurrender(this);
+	}
+}
+
+void AWDPlayerController::ClientSurrenderVote_Implementation(uint8 Votes, uint8 Needed)
+{
+	ShowNotice(Needed == 0 ? NSLOCTEXT("WDSurrender", "Failed", "The surrender vote ran out.")
+		: FText::Format(NSLOCTEXT("WDSurrender", "Votes", "Surrender vote: {0} of {1}. Vote from the menu to agree."), FText::AsNumber(Votes), FText::AsNumber(Needed)));
+}
+
 void AWDPlayerController::ClientTeamChangeResult_Implementation(EWDTeamChangeResult Result, uint8 Team)
 {
 	OnTeamChangeResult.Broadcast(Result, Team);
