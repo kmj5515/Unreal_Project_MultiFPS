@@ -46,7 +46,9 @@ void UWDSessionSubsystem::AdvertiseGame(int32 MaxPlayers)
 	Settings.bIsDedicated = World->GetNetMode() == NM_DedicatedServer;
 	Settings.NumPublicConnections = MaxPlayers;
 	Settings.bShouldAdvertise = true;
-	Settings.bAllowJoinInProgress = true;
+	// Rounds are five against five from the start: the engine starts the session with the match (AGameSession), and
+	// from then on the lobby stops answering searches until the match ends. Full games never answer either.
+	Settings.bAllowJoinInProgress = false;
 	Settings.bUsesPresence = false;
 	Settings.Set(WDSession::HostNameKey, HostName, EOnlineDataAdvertisementType::ViaOnlineService);
 	const bool bCreated = Sessions->CreateSession(0, NAME_GameSession, Settings);

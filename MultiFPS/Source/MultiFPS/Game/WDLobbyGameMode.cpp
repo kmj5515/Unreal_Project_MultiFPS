@@ -27,7 +27,7 @@ void AWDLobbyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// Found on the local network from the main menu while the lobby, and the match it starts, are up
+	// Found on the local network from the main menu while the lobby is up; the match it starts hides it again
 	if (GetNetMode() == NM_ListenServer || GetNetMode() == NM_DedicatedServer)
 	{
 		if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))

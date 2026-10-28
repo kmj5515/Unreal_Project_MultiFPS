@@ -21,8 +21,9 @@ DECLARE_MULTICAST_DELEGATE(FWDOnJoinGameFailed);
 
 /**
  * Games on the local network through the online subsystem's sessions (OnlineSubsystemNull, LAN). A lobby advertises
- * itself while it is up and through the match it starts (AWDLobbyGameMode); the main menu searches for them, joins
- * one and leaves whatever session it was in when it opens. Joining by address keeps working without any of this.
+ * itself while it is up and not full (AWDLobbyGameMode), and stays hidden through the match it starts; the main menu
+ * searches for them, joins one and leaves whatever session it was in when it opens. Joining by address keeps working
+ * without any of this, a match in progress included.
  */
 UCLASS()
 class MULTIFPS_API UWDSessionSubsystem : public UGameInstanceSubsystem
