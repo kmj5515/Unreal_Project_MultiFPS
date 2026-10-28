@@ -96,4 +96,4 @@
 - [x] 세션 — 방 목록(Online Subsystem). LAN만: OnlineSubsystemNull(`DefaultPlatformService=Null`), `UWDSessionSubsystem`. 로비가 BeginPlay에서 세션을 알리고(listen · 데디 둘 다, 매치 동안 유지) 메인 메뉴로 오면 세션을 나감. 메인 메뉴 FIND GAMES → "이름  인원/최대" 고르기 + JOIN(진행 중 매치에도 참가). IP 참가는 그대로. PIE 2창(Standalone)으로 호스트 → 검색 → 참가 확인. 인터넷 방 목록은 Steam/EOS 서브시스템이 있어야 함
 - [ ] 데디케이티드 서버 빌드 검증 — `MultiFPSServer.Target.cs`는 있지만 설치판(런처) 엔진은 서버 타깃을 못 만듦("Server targets are not currently supported from this engine distribution"). 소스 빌드 엔진 필요, 사용자
 - [ ] 사운드 — 라운드 알림, 스킬(폭탄 경고음은 1단계 폭탄 항목)
-- [ ] 다국어 — 새 글 번역
+- [x] 다국어 — 새 글 번역. 1~7단계에서 늘어난 90개(요원 · 스킬 · 무기 이름, 콜아웃, 점수판 · 라운드 기록(섬 · 시 · 폭 · 해), 로비 팀, 항복 · 색약 · 방 찾기)를 `ko/Game.po`에 번역, PIE 한국어로 메인 메뉴 · 매치 HUD 확인
