@@ -31,6 +31,8 @@ namespace WDBuyMenuStyle
 	constexpr float PanelWidth = 760.f;
 	constexpr float SlotLabelWidth = 110.f;
 	constexpr float WeaponButtonWidth = 190.f;
+	// As many as fit across PanelWidth beside the slot's name
+	constexpr int32 ButtonsPerRow = 3;
 	constexpr float ArmorButtonWidth = 230.f;
 	// Weapons not carried are tinted down so what is carried stands out
 	const FLinearColor NotOwned(0.35f, 0.35f, 0.35f, 1.f);
@@ -399,6 +401,7 @@ void UWDBuyMenuWidget::RebuildButtons()
 	{
 		const EWDWeaponSlot WeaponSlot = static_cast<EWDWeaponSlot>(SlotIndex);
 		UHorizontalBox* SlotRow = nullptr;
+		int32 ButtonsInRow = 0;
 		for (const FWDWeaponShopItem& Item : Catalog->Items)
 		{
 			const AWDWeapon* Weapon = Item.WeaponClass ? GetDefault<AWDWeapon>(Item.WeaponClass) : nullptr;
@@ -406,18 +409,23 @@ void UWDBuyMenuWidget::RebuildButtons()
 			{
 				continue;
 			}
-			// A row only for slots with something for sale
-			if (!SlotRow)
+			// A row only for slots with something for sale, carried on to more rows when it fills; the slot named on the first
+			if (!SlotRow || ButtonsInRow == ButtonsPerRow)
 			{
-				SlotRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 				UTextBlock* SlotName = MakeText(*WidgetTree, 13, DimText);
-				SlotName->SetText(GetSlotName(WeaponSlot));
+				if (!SlotRow)
+				{
+					SlotName->SetText(GetSlotName(WeaponSlot));
+				}
+				SlotRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+				ButtonsInRow = 0;
 				AddColumn(*WidgetTree, SlotRow, SlotName, SlotLabelWidth);
 				if (UVerticalBoxSlot* RowSlot = Cast<UVerticalBoxSlot>(SlotList->AddChild(SlotRow)))
 				{
 					RowSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing));
 				}
 			}
+			++ButtonsInRow;
 			if (UWDBuyButtonWidget* WeaponButton = MakeButton(*SlotRow, Weapon->DisplayName, FormatPrice(Item.Price), WeaponButtonWidth))
 			{
 				const TSubclassOf<AWDWeapon> WeaponClass = Item.WeaponClass;
