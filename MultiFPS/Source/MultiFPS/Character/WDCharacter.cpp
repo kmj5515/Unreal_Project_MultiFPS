@@ -11,6 +11,7 @@
 #include "Character/WDCharacterAnimInstance.h"
 #include "Character/WDCharacterMovementComponent.h"
 #include "Character/WDFirstPersonAnimComponent.h"
+#include "Character/WDFootstepComponent.h"
 #include "Character/WDFirstPersonArmsAnimInstance.h"
 #include "Character/WDFirstPersonCameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -88,6 +89,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 
 	Equipment = CreateDefaultSubobject<UWDEquipmentComponent>(TEXT("Equipment"));
 	FirstPersonAnim = CreateDefaultSubobject<UWDFirstPersonAnimComponent>(TEXT("FirstPersonAnim"));
+	Footsteps = CreateDefaultSubobject<UWDFootstepComponent>(TEXT("Footsteps"));
 
 	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_Reload::StaticClass() };
 

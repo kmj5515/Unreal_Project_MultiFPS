@@ -23,6 +23,7 @@ class UWDCharacterInputConfig;
 class UWDCharacterMovementComponent;
 class UWDEquipmentComponent;
 class UWDFirstPersonAnimComponent;
+class UWDFootstepComponent;
 class UWDFirstPersonCameraComponent;
 struct FInputActionValue;
 
@@ -98,6 +99,7 @@ public:
 	/** Parent of the first-person arms and the held weapon. */
 	USceneComponent* GetFirstPersonRig() const { return FirstPersonRig; }
 	UWDFirstPersonAnimComponent* GetFirstPersonAnim() const { return FirstPersonAnim; }
+	UWDFootstepComponent* GetFootsteps() const { return Footsteps; }
 
 	/** The character died. Fires on every machine. */
 	FWDOnCharacterStateChanged OnDied;
@@ -209,6 +211,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Animation")
 	TObjectPtr<UWDFirstPersonAnimComponent> FirstPersonAnim;
+
+	UPROPERTY(VisibleAnywhere, Category = "Audio")
+	TObjectPtr<UWDFootstepComponent> Footsteps;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Third Person")
 	TObjectPtr<UAnimSequence> IdleClip;

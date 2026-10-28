@@ -54,7 +54,8 @@
 
 ## 2. 손맛 (사격 · 이동)
 - [x] 조작 정리(발로란트식) — Shift 천천히 걷기(`UWDCharacterMovementComponent::IsSlowWalking`, 300, 저장 이동 플래그로 예측), 달리기 · 스태미나(속성 · 효과 · HUD 바) · 기울이기(Q/E) 제거, 기본 이동 540 · 앉기 180(Ctrl만). 키: 1 주무기 · 2 보조 · 3 칼 · 4 폭탄 · C/Q/E/X 능력(`IA_Slot1~8` = `EWDWeaponSlot` 순서), 휠은 1~3만, 능력 · 폭탄은 같은 키로 다시 넣음, 던지고 나면 마지막 총으로. 이동 정확도 기준 `AccurateMoveSpeed` 200(걷기는 약간 퍼짐). [ ] Shift 걷기 · Ctrl 앉기 직접 플레이 확인(MCP로 키 누르고 있기 불가)
-- [ ] 발소리 — 달릴 때만 적에게 들림, 봇 소음 감지 연동
+- [x] 발소리 — `UWDFootstepComponent`(캐릭터): 지면 속도가 `AudibleSpeed`(380) 넘을 때만 `StrideLength`(190cm)마다 한 걸음, 걷기(Shift 300) · 앉기(180)는 무음. 착지(낙하 300 이상)도 한 걸음. 0.1초 타이머로 속도 표본(매 프레임 아님). 서버는 봇 청각에 소음 보고(`NoiseRange` 25m, 태그 `Footstep`) → 봇 `Alert`. 소리는 임시 합성음 `/Game/Audio/Footsteps/S_Footstep_01~04`(SC_Effects) · 감쇠 `ATT_Footstep`(33m), 내 발소리는 0.5배. 로그 `LogMultiFPS Verbose`로 걸음 확인
+  - [ ] 진짜 발소리 에셋으로 교체 · 바닥 재질별 소리, 귀로 들어 보고 거리 · 음량 조정(에디터 창 최소화 상태라 소리 확인 못 함)
 - [ ] 무기 로스터 — 권총 · 기관단총 · 산탄총 · 소총 · 저격 · 기관총 + 칼. 자체 이름 · 수치. `WDWeaponCatalog` 가격
 - [~] 사격 수치 — [x] 부위 배율: 머리는 무기별 `HeadshotMultiplier`(`AWDCharacter::HeadBone` 아래), 팔은 몸과 같음, 다리 0.85, [x] 거리 감소(`DamageFalloffStart/End`, `MinRangeDamageScale`), [x] 1차 수치: 소총 40 · 머리×4(머리 한 방), 권총 26 · ×3 · 30~50m 0.8배, 저격 150(몸 한 방), 산탄 14×8 · 8~20m 0.4배, 칼 55 · ×1.5. 방어구 들어오면 재조정. [x] 첫 발 정확도(기본 탄퍼짐을 작게: 소총 0.2° · 권총 0.4°, 연사할수록 `SpreadPerShot`로 벌어짐), [x] 이동 사격 페널티(`AccurateMoveSpeed` 140 이하는 정확, 그 위로 `MovingSpreadAngle`까지, 공중 `AirSpreadAngle`, 앉으면 0.8배, 조준선에도 반영), [x] 정해진 반동 패턴(`AWDWeapon::GetSprayKick`: `RecoilClimbShots`발은 위로만, 이후 좌우로 흔들리며 조금씩 상승, `RecoilPattern` 배열로 직접 지정 가능, `SprayResetTime` 쉬면 처음부터). [ ] 손맛 직접 플레이로 튜닝
 - [ ] 벽 관통 — 재질 두께별 피해 감소(현재 구현 여부 확인 필요)
