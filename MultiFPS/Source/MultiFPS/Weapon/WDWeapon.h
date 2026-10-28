@@ -354,9 +354,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<UParticleSystem> MuzzleFlash;
 
-	/** Emitters of MuzzleFlash left off: the smoke that lingers after each shot and hides the view. */
+	/** Emitters of MuzzleFlash left off: all of its smoke, which hides the view. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
-	TArray<FName> HiddenMuzzleEmitters = { TEXT("Smoke Residual"), TEXT("Smoke") };
+	TArray<FName> HiddenMuzzleEmitters = { TEXT("Smoke Residual"), TEXT("Smoke"), TEXT("FlashCore Smoke"), TEXT("FlashCoreSmoke") };
 
 	/** Rides each bullet from the muzzle, lying along its X axis. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
