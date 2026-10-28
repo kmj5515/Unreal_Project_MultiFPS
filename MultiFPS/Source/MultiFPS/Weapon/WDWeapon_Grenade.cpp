@@ -6,7 +6,7 @@
 
 AWDWeapon_Grenade::AWDWeapon_Grenade()
 {
-	Slot = EWDWeaponSlot::Throwable;
+	Slot = EWDWeaponSlot::Ability1;
 	StartingReserveAmmo = 0;
 	bCanAim = false;
 	SpreadAngle = 0.f;

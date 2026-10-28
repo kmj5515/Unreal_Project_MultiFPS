@@ -15,6 +15,8 @@
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Weapon/WDBombWeapon.h"
+#include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDExplosion.h"
 
 #define LOCTEXT_NAMESPACE "WDBomb"
@@ -49,6 +51,17 @@ AWDBomb::AWDBomb()
 	}
 
 	DisplayName = LOCTEXT("Bomb", "Bomb");
+	CarriedWeaponClass = AWDBombWeapon::StaticClass();
+}
+
+void AWDBomb::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// A new round's bomb replaces this one; the carrier keeps only that one
+	if (HasAuthority())
+	{
+		ReleaseCarrier();
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 void AWDBomb::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -85,31 +98,42 @@ void AWDBomb::GiveTo(AWDCharacter& Character)
 	PickupArea->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	SetActorHiddenInGame(true);
 	AttachToActor(&Character, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	Character.GetEquipment()->GiveWeapon(CarriedWeaponClass, false);
 	NotifyChanged();
+}
+
+bool AWDBomb::StartPlant(AWDCharacter& Character)
+{
+	if (!CanPlant(Character))
+	{
+		return false;
+	}
+	BeginAction(Character, PlantTime);
+	return true;
+}
+
+bool AWDBomb::StartDefuse(AWDCharacter& Character)
+{
+	if (!CanDefuse(Character))
+	{
+		return false;
+	}
+	BeginAction(Character, DefuseTime);
+	return true;
 }
 
 bool AWDBomb::StartAction(AWDCharacter& Character)
 {
-	float Duration = 0.f;
-	if (CanPlant(Character))
-	{
-		Duration = PlantTime;
-	}
-	else if (CanDefuse(Character))
-	{
-		Duration = DefuseTime;
-	}
-	else
-	{
-		return false;
-	}
+	return StartPlant(Character) || StartDefuse(Character);
+}
 
+void AWDBomb::BeginAction(AWDCharacter& Character, float Duration)
+{
 	ActionCharacter = &Character;
 	ActionStartTime = GetServerTime();
 	ActionEndTime = ActionStartTime + Duration;
 	GetWorldTimerManager().SetTimer(ActionTimer, this, &ThisClass::CompleteAction, FMath::Max(Duration, KINDA_SMALL_NUMBER), false);
 	NotifyChanged();
-	return true;
 }
 
 void AWDBomb::StopAction(const AWDCharacter& Character)
@@ -281,6 +305,7 @@ void AWDBomb::ReleaseCarrier()
 	if (Carrier)
 	{
 		Carrier->OnDestroyed.RemoveDynamic(this, &ThisClass::OnCarrierDestroyed);
+		Carrier->GetEquipment()->RemoveWeapon(EWDWeaponSlot::Bomb);
 		Carrier = nullptr;
 	}
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);

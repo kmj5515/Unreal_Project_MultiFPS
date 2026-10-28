@@ -137,6 +137,12 @@ void AWDWeapon::RecordShot(double Now)
 	OnAmmoChanged.Broadcast(this);
 }
 
+void AWDWeapon::SetAmmo(int32 NewAmmo)
+{
+	Ammo = FMath::Clamp(NewAmmo, 0, MagazineSize);
+	OnAmmoChanged.Broadcast(this);
+}
+
 void AWDWeapon::Reload()
 {
 	const int32 Loaded = FMath::Min(MagazineSize - Ammo, ReserveAmmo);

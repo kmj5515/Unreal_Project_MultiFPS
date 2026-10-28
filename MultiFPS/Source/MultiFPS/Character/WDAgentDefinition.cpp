@@ -1,0 +1,49 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#include "Character/WDAgentDefinition.h"
+#if WITH_EDITOR
+#include "Misc/DataValidation.h"
+#endif
+
+#define LOCTEXT_NAMESPACE "WDAgentDefinition"
+
+const FWDAgentAbility* UWDAgentDefinition::FindAbility(EWDWeaponSlot Slot) const
+{
+	return Abilities.FindByPredicate([Slot](const FWDAgentAbility& Ability)
+	{
+		return Ability.WeaponClass && GetDefault<AWDWeapon>(Ability.WeaponClass)->Slot == Slot;
+	});
+}
+
+#if WITH_EDITOR
+EDataValidationResult UWDAgentDefinition::IsDataValid(FDataValidationContext& Context) const
+{
+	EDataValidationResult Result = Super::IsDataValid(Context);
+	TSet<EWDWeaponSlot> UsedSlots;
+	for (const FWDAgentAbility& Ability : Abilities)
+	{
+		const AWDWeapon* Weapon = Ability.WeaponClass ? GetDefault<AWDWeapon>(Ability.WeaponClass) : nullptr;
+		if (!Weapon)
+		{
+			Context.AddError(LOCTEXT("NoWeapon", "An ability has no weapon class."));
+			Result = EDataValidationResult::Invalid;
+			continue;
+		}
+		if (!WDWeaponSlots::IsAbility(Weapon->Slot))
+		{
+			Context.AddError(FText::Format(LOCTEXT("NotAbilitySlot", "{0} is not carried in an ability slot."), Weapon->DisplayName));
+			Result = EDataValidationResult::Invalid;
+		}
+		bool bAlreadyUsed = false;
+		UsedSlots.Add(Weapon->Slot, &bAlreadyUsed);
+		if (bAlreadyUsed)
+		{
+			Context.AddError(FText::Format(LOCTEXT("SlotTaken", "{0} shares its slot with another ability."), Weapon->DisplayName));
+			Result = EDataValidationResult::Invalid;
+		}
+	}
+	return Result;
+}
+#endif
+
+#undef LOCTEXT_NAMESPACE

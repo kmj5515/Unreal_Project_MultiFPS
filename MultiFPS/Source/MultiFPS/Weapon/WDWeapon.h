@@ -28,16 +28,32 @@ enum class EWDFireMode : uint8
 	SemiAutomatic,
 };
 
-/** The fixed slot a weapon is carried in. Number keys 1 to 4 select them in this order. */
+/**
+ * The fixed slot a weapon is carried in. Keys 1 to 3 select the arms, 4 the bomb, and C, Q, E and X the agent's
+ * abilities (UWDAgentDefinition), in this order.
+ */
 UENUM(BlueprintType)
 enum class EWDWeaponSlot : uint8
 {
 	Primary,
 	Secondary,
 	Melee,
-	Throwable,
+	/** The round's bomb, carried by one attacker (AWDBombWeapon). */
+	Bomb,
+	Ability1,
+	Ability2,
+	/** The ability that comes back free each round. */
+	Signature,
+	Ultimate,
 	MAX UMETA(Hidden),
 };
+
+namespace WDWeaponSlots
+{
+	/** Guns and the knife: the wheel cycles through these, and the hands go back to one after a throw or the bomb. */
+	inline bool IsArmament(EWDWeaponSlot Slot) { return Slot <= EWDWeaponSlot::Melee; }
+	inline bool IsAbility(EWDWeaponSlot Slot) { return Slot >= EWDWeaponSlot::Ability1 && Slot < EWDWeaponSlot::MAX; }
+}
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnAmmoChanged, AWDWeapon*);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnReloadStarted, AWDWeapon*);
@@ -77,6 +93,8 @@ public:
 	bool HasAnyAmmo() const { return !bUsesAmmo || Ammo > 0 || ReserveAmmo > 0; }
 	/** Moves rounds from the reserve into the magazine. */
 	void Reload();
+	/** Server: sets the rounds in the magazine, up to MagazineSize. Ability charges are counted this way. */
+	void SetAmmo(int32 NewAmmo);
 
 	/** Muzzle flash, sound, weapon animation and casing on this machine. Nothing on a dedicated server. */
 	void PlayFireEffects();
@@ -196,9 +214,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
 	float SpreadRecoveryRate = 4.f;
 
-	/** Moving slower than this costs no accuracy, so stopping or walking keeps shots on target. */
+	/** Moving slower than this costs no accuracy, and walking (Shift) little, so shots stay near the aim. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0", Units = "cm/s"))
-	float AccurateMoveSpeed = 140.f;
+	float AccurateMoveSpeed = 200.f;
 
 	/** Spread added when running at full speed, growing from AccurateMoveSpeed. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0", Units = "deg"))

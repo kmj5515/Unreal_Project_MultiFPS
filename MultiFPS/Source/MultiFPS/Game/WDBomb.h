@@ -8,6 +8,7 @@
 
 class AWDBombSite;
 class AWDCharacter;
+class AWDWeapon;
 class UParticleSystem;
 class USoundBase;
 class USphereComponent;
@@ -27,10 +28,10 @@ enum class EWDBombState : uint8
 };
 
 /**
- * The round's bomb. The game mode gives it to an attacker at the start of each round. Its carrier plants it at a
- * bomb site (AWDBombSite) by holding the use key, standing still, for PlantTime; FuseTime later it goes off and wins
- * the round for the attackers, unless a defender holds the use key next to it for DefuseTime first. A carrier who
- * dies drops it. The server runs it; every machine sees its state, and AWDGameState::OnBombChanged fires on each change.
+ * The round's bomb. The game mode gives it to an attacker at the start of each round, and the carrier gets
+ * CarriedWeaponClass in the bomb slot. Holding the fire input with it out at a bomb site (AWDBombSite), standing
+ * still, plants it after PlantTime; FuseTime later it goes off and wins the round for the attackers, unless a
+ * defender holds the use key next to it for DefuseTime first. A carrier who dies drops it. The server runs it; every machine sees its state, and AWDGameState::OnBombChanged fires on each change.
  */
 UCLASS()
 class MULTIFPS_API AWDBomb : public AActor
@@ -59,6 +60,10 @@ public:
 	/** The killfeed's name for it. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb")
 	FText DisplayName;
+
+	/** Put in the carrier's bomb slot while they carry it (AWDBombWeapon by default). */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb")
+	TSubclassOf<AWDWeapon> CarriedWeaponClass;
 
 	/** Damage at the centre of the blast, which spares nobody. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion", meta = (ClampMin = "0"))
@@ -93,7 +98,11 @@ public:
 
 	/** Character carries it from now on. */
 	void GiveTo(AWDCharacter& Character);
-	/** Character starts planting or defusing it, if they can now. False when they cannot. */
+	/** Character starts planting it, if they can now. False when they cannot. */
+	bool StartPlant(AWDCharacter& Character);
+	/** Character starts defusing it, if they can now. False when they cannot. */
+	bool StartDefuse(AWDCharacter& Character);
+	/** Character starts planting or defusing it, whichever they can now. False when neither. */
 	bool StartAction(AWDCharacter& Character);
 	/** Character lets go: the plant or defuse they had under way stops. */
 	void StopAction(const AWDCharacter& Character);
@@ -102,7 +111,12 @@ public:
 	/** The round is over: stops the plant or defuse under way and the fuse. */
 	void Freeze();
 
+protected:
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 private:
+	/** ActionCharacter starts the plant or defuse that takes Duration. */
+	void BeginAction(AWDCharacter& Character, float Duration);
 	bool CanPlant(const AWDCharacter& Character) const;
 	bool CanDefuse(const AWDCharacter& Character) const;
 	/** Alive, on the ground, in the round's combat, and attacking when bAttacker, defending otherwise. */
@@ -113,7 +127,7 @@ private:
 	void Defuse(AWDCharacter& Defuser);
 	void Detonate();
 	void Drop(const FVector& Location);
-	/** Stops following the carrier. */
+	/** Stops following the carrier and takes the bomb out of their hands. */
 	void ReleaseCarrier();
 	/** The ground under Location, or Location itself over nothing. */
 	FVector FindGround(const FVector& Location, const AActor* Ignored) const;

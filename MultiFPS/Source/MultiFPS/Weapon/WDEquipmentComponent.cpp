@@ -88,7 +88,7 @@ void UWDEquipmentComponent::GiveWeapons(TConstArrayView<TSubclassOf<AWDWeapon>> 
 	OnWeaponsChanged.Broadcast();
 }
 
-AWDWeapon* UWDEquipmentComponent::GiveWeapon(TSubclassOf<AWDWeapon> WeaponClass)
+AWDWeapon* UWDEquipmentComponent::GiveWeapon(TSubclassOf<AWDWeapon> WeaponClass, bool bEquip)
 {
 	AWDCharacter* Character = GetCharacter();
 	if (!WeaponClass || !Character || !Character->HasAuthority())
@@ -109,7 +109,10 @@ AWDWeapon* UWDEquipmentComponent::GiveWeapon(TSubclassOf<AWDWeapon> WeaponClass)
 		Weapon->AttachToCharacter(Character);
 		Weapon->SetEquipped(false);
 		Weapons[Slot] = Weapon;
-		EquipSlot(Slot);
+		if (bEquip)
+		{
+			EquipSlot(Slot);
+		}
 	}
 	if (!CurrentWeapon)
 	{
@@ -198,8 +201,10 @@ void UWDEquipmentComponent::EquipSlot(int32 Slot)
 
 void UWDEquipmentComponent::CycleWeapon(int32 Direction)
 {
-	const int32 NumSlots = Weapons.Num();
-	const int32 CurrentSlot = FMath::Max(Weapons.IndexOfByKey(CurrentWeapon), 0);
+	// Only the arms: the bomb and the abilities have keys of their own
+	const int32 NumSlots = FMath::Min(Weapons.Num(), static_cast<int32>(EWDWeaponSlot::Melee) + 1);
+	const int32 HeldSlot = Weapons.IndexOfByKey(CurrentWeapon);
+	const int32 CurrentSlot = HeldSlot >= 0 && HeldSlot < NumSlots ? HeldSlot : 0;
 	for (int32 Step = 1; Step < NumSlots; ++Step)
 	{
 		const int32 Slot = (CurrentSlot + Direction * Step + NumSlots * Step) % NumSlots;
@@ -220,7 +225,7 @@ void UWDEquipmentComponent::EquipPreviousWeapon()
 		return;
 	}
 
-	for (int32 Slot = 0; Slot < Weapons.Num(); ++Slot)
+	for (int32 Slot = 0; Slot < Weapons.Num() && WDWeaponSlots::IsArmament(static_cast<EWDWeaponSlot>(Slot)); ++Slot)
 	{
 		if (CanEquip(Slot))
 		{
@@ -280,7 +285,10 @@ void UWDEquipmentComponent::ApplyCurrentWeapon(AWDWeapon* OldWeapon)
 	if (OldWeapon)
 	{
 		OldWeapon->SetEquipped(false);
-		PreviousWeapon = OldWeapon;
+		if (WDWeaponSlots::IsArmament(OldWeapon->Slot))
+		{
+			PreviousWeapon = OldWeapon;
+		}
 	}
 	if (CurrentWeapon)
 	{

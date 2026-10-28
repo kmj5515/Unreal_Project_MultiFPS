@@ -79,12 +79,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Movement", meta = (Units = "Hz"))
 	float BobFrequency = 1.8f;
 
-	UPROPERTY(EditDefaultsOnly, Category = "First Person|Movement", meta = (Units = "cm"))
-	FVector SprintOffset = FVector(-4.f, -3.f, -5.f);
-
-	UPROPERTY(EditDefaultsOnly, Category = "First Person|Movement")
-	FRotator SprintRotation = FRotator(-12.f, -25.f, 10.f);
-
 	/** Weapon lag behind the view, in degrees per degree/s of look speed. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Sway")
 	float LookSwayScale = 0.012f;
@@ -171,7 +165,6 @@ private:
 	float BobWeight = 0.f;
 	float AimAlpha = 0.f;
 	bool bAimAlphaMoving = false;
-	float SprintAlpha = 0.f;
 	float ReloadWeight = 0.f;
 	float EquipAlpha = 1.f;
 

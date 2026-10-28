@@ -57,6 +57,10 @@ public:
 	UFUNCTION(Exec)
 	void WDGiveWeapon(const FString& Name);
 
+	/** Fills every ability of the local player's soldier to the most charges it carries. Server only. */
+	UFUNCTION(Exec)
+	void WDFillAbilities();
+
 	/** Hands the round's bomb to the local player, wherever it is. Server only. */
 	UFUNCTION(Exec)
 	void WDGiveBomb();
@@ -65,7 +69,7 @@ public:
 	UFUNCTION(Exec)
 	void WDGoToBombSite(const FString& Name = TEXT(""));
 
-	/** Starts planting or defusing as holding the use key does, and keeps on until done. Server only. */
+	/** Starts planting or defusing, whichever can be done here, and keeps on until done. Server only. */
 	UFUNCTION(Exec)
 	void WDBombAction();
 

@@ -21,6 +21,7 @@ class AWDGameState;
 class AWDPlayerState;
 class AWDWeapon;
 class APlayerStart;
+class UWDAgentDefinition;
 class UWDLoadout;
 class UWDWeaponCatalog;
 
@@ -188,6 +189,12 @@ protected:
 	/** A new bomb for the round, carried by a random living attacker. */
 	void SpawnBomb();
 
+	/** Server: puts the abilities of the player's agent in Character's ability slots, with the charges kept from before. */
+	void GiveAbilities(AWDCharacter& Character);
+
+	/** Server: tops up the living soldier's abilities to their charges per round for a new round. */
+	void GrantRoundAbilityCharges(AWDCharacter& Character);
+
 	/** Pays every player their team's round win or loss and keeps count of each team's losses in a row. */
 	void PayRoundIncome(int32 Winner);
 
@@ -243,6 +250,10 @@ protected:
 	/** Weapons every character spawns with, free. The rest is bought (BuyWeapon). */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDLoadout> DefaultLoadout;
+
+	/** The agent players get until they can choose one. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
+	TSoftObjectPtr<UWDAgentDefinition> DefaultAgent;
 
 	/** Weapons for sale in the buy phase. Shared with clients through the game state for the buy menu. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")

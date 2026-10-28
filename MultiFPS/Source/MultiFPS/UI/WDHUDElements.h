@@ -19,7 +19,7 @@ class UHorizontalBox;
 class UVerticalBox;
 struct FOnAttributeChangeData;
 
-/** Health and stamina bars, the balance and the rewards that just came in. Bottom left. */
+/** Health bar, the balance and the rewards that just came in. Bottom left. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDVitalsWidget : public UWDHUDElementWidget
 {
@@ -40,9 +40,6 @@ protected:
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UProgressBar> HealthBar;
-
-	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UProgressBar> StaminaBar;
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> MoneyText;
@@ -118,6 +115,45 @@ private:
 	TWeakObjectPtr<AWDWeapon> BoundWeapon;
 	FTimerHandle ReloadTimer;
 	bool bReloading = false;
+};
+
+/**
+ * The keys and charges of the agent's abilities, and the bomb while carried: a card for each thing the soldier carries
+ * in the bomb and ability slots, lit while in hand. Bottom middle.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDAbilitiesWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual void NativeDestruct() override;
+
+	/** Gets a card per carried ability and the bomb. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UHorizontalBox> CardRow;
+
+private:
+	struct FCard
+	{
+		TWeakObjectPtr<AWDWeapon> Weapon;
+		TWeakObjectPtr<UBorder> Frame;
+		TWeakObjectPtr<UTextBlock> KeyText;
+		TWeakObjectPtr<UTextBlock> ChargesText;
+	};
+
+	void HandleWeaponsChanged();
+	void HandleWeaponChanged(AWDWeapon* NewWeapon, AWDWeapon* OldWeapon);
+	void HandleAmmoChanged(AWDWeapon* Weapon);
+	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
+	/** A card for each carried thing outside the arms' slots, following its charges. */
+	void RebuildCards();
+	void UnbindCards();
+	void Refresh();
+
+	TArray<FCard> Cards;
 };
 
 /**

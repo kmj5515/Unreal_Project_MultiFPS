@@ -25,7 +25,6 @@ class UWDEquipmentComponent;
 class UWDFirstPersonAnimComponent;
 class UWDFirstPersonCameraComponent;
 struct FInputActionValue;
-struct FOnAttributeChangeData;
 
 /** Replicated so every machine turns the body into a ragdoll falling the same way. */
 USTRUCT()
@@ -61,7 +60,6 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void PossessedBy(AController* NewController) override;
-	virtual void UnPossessed() override;
 	virtual void OnRep_PlayerState() override;
 	virtual void NotifyControllerChanged() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -118,19 +116,18 @@ public:
 	/** Reloads the held weapon if it can. */
 	void Reload();
 
+	/** The round's bomb is out in this character's hands. */
+	bool IsHoldingBomb() const;
+
 	/** Where shots go: the first-person camera's forward for players, the control rotation for bots, which have no view. */
 	FVector GetAimDirection() const;
 
 	UFUNCTION(BlueprintPure, Category = "Health")
 	bool IsDead() const { return DeathState.bIsDead; }
 
-	/** Aim input is held and nothing (sprinting, death) prevents aiming. */
+	/** Aim input is held and nothing (death, the bomb) prevents aiming. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool IsAiming() const;
-
-	/** -1 leaning left, 1 leaning right, in between while moving. */
-	UFUNCTION(BlueprintPure, Category = "Combat")
-	float GetLeanAmount() const { return LeanAmount; }
 
 	/**
 	 * Damage scale for a hit on Bone of the body: HeadshotMultiplier on the head or below it, else BoneDamageMultipliers of
@@ -156,16 +153,6 @@ protected:
 	/** Activates the fire ability; it fails quietly until the weapon's fire interval has passed. */
 	void TryFire();
 
-	/** Server: keeps the stamina drain effect on while sprinting and the regen effect on otherwise. */
-	void UpdateStaminaEffect();
-	void RemoveStaminaEffect();
-
-	/** Listens for stamina running out on the PlayerState's ability system while this pawn is its avatar. */
-	void BindStamina(UAbilitySystemComponent* AbilitySystem);
-	void UnbindStamina();
-	/** Releases sprint on exhaustion so the player has to press it again once stamina refills. */
-	void HandleStaminaChanged(const FOnAttributeChangeData& Data);
-
 	/** Server: listens for the PlayerState's health reaching 0 while this pawn is its avatar. */
 	void BindHealthSet(UWDAttributeSet* HealthSet);
 	void UnbindHealthSet();
@@ -182,20 +169,13 @@ protected:
 	/** Server: kills the character for good and tells the game mode. */
 	void Die(AActor* DamageInstigator, AActor* DamageCauser);
 
-	/** Owning client sets these and tells the server, which passes them on to everyone else. */
+	/** Owning client sets this and tells the server, which passes it on to everyone else. */
 	void SetAiming(bool bNewAiming);
-	void SetLean(int8 NewLean);
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetAiming(bool bNewAiming);
 
-	UFUNCTION(Server, Reliable)
-	void ServerSetLean(int8 NewLean);
-
-	/**
-	 * Places the camera: eases out the crouch height change, and moves and rolls it toward the lean input,
-	 * stopping short of walls. Runs on every machine.
-	 */
+	/** Places the camera, easing out the crouch height change. Runs on every machine. */
 	void UpdateCameraOffset(float DeltaSeconds);
 
 	/** Keeps the eye where it was when crouching moves the capsule; UpdateCameraOffset eases it to the new height. */
@@ -208,8 +188,9 @@ protected:
 	void Input_Look(const FInputActionValue& Value);
 	void Input_Jump();
 	void Input_StopJumping();
-	void Input_StartSprint();
-	void Input_StopSprint();
+	/** Walks slowly and silently while the key is held. */
+	void Input_StartWalk();
+	void Input_StopWalk();
 	/** Crouches while the key is held. */
 	void Input_StartCrouch();
 	void Input_StopCrouch();
@@ -219,8 +200,6 @@ protected:
 	void Input_CycleWeapon(const FInputActionValue& Value);
 	void Input_StartAim();
 	void Input_StopAim();
-	void Input_Lean(const FInputActionValue& Value);
-	void Input_StopLean();
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UWDFirstPersonCameraComponent> FirstPersonCamera;
@@ -248,18 +227,6 @@ protected:
 	/** Drawn over the body of living enemies of the local player, so they stand out from teammates. */
 	UPROPERTY(EditDefaultsOnly, Category = "Team")
 	TObjectPtr<UMaterialInterface> EnemyHighlightMaterial;
-
-	/** How far the eye moves sideways at full lean. */
-	UPROPERTY(EditDefaultsOnly, Category = "Lean", meta = (ClampMin = "0", Units = "cm"))
-	float LeanDistance = 30.f;
-
-	/** View roll at full lean. */
-	UPROPERTY(EditDefaultsOnly, Category = "Lean", meta = (ClampMin = "0", Units = "deg"))
-	float LeanAngle = 12.f;
-
-	/** Rate the lean moves toward the input. */
-	UPROPERTY(EditDefaultsOnly, Category = "Lean", meta = (ClampMin = "0"))
-	float LeanSpeed = 8.f;
 
 	/** Rate the eye moves to its new height after crouching or standing up. */
 	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "0"))
@@ -321,22 +288,15 @@ protected:
 	UPROPERTY(Replicated)
 	bool bWantsToAim = false;
 
-	/** -1, 0 or 1. Replicated because the server traces shots' line of sight from the leaned eye. */
-	UPROPERTY(Replicated)
-	int8 LeanInput = 0;
-
 private:
 	/** Puts EnemyHighlightMaterial on the body when the local player sees an enemy in it, and takes it off otherwise. */
 	void UpdateTeamHighlight();
 	void HandleTeamsChanged(AWDGameState* GameState);
 
 	TWeakObjectPtr<UWDAttributeSet> BoundHealthSet;
-	TWeakObjectPtr<UAbilitySystemComponent> StaminaAbilitySystem;
-	FDelegateHandle StaminaChangedHandle;
-	FActiveGameplayEffectHandle StaminaEffectHandle;
-	bool bStaminaDrainActive = false;
 	bool bWantsToFire = false;
-	float LeanAmount = 0.f;
+	/** The trigger went down with the bomb in hand, starting a plant, and has not come up yet. */
+	bool bPlantingFromTrigger = false;
 	FVector CameraBaseLocation = FVector::ZeroVector;
 	/** Height the camera is still off its place after the capsule moved for a crouch, easing to 0. */
 	float CrouchCameraOffset = 0.f;

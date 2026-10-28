@@ -3,6 +3,7 @@
 #include "Player/WDPlayerState.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/WDAttributeSet.h"
+#include "Character/WDAgentDefinition.h"
 #include "Engine/World.h"
 #include "Game/WDGameState.h"
 #include "GameFramework/PlayerController.h"
@@ -11,6 +12,7 @@
 #include "Player/WDPlayerController.h"
 #include "Progression/WDProfileSubsystem.h"
 #include "Weapon/WDBallistics.h"
+#include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 #include "MultiFPS.h"
 
@@ -37,6 +39,34 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AWDPlayerState, PlayerLevel);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, MatchProgress, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, Money, COND_OwnerOnly);
+	DOREPLIFETIME(AWDPlayerState, Agent);
+}
+
+void AWDPlayerState::SetAgent(const UWDAgentDefinition* NewAgent)
+{
+	if (Agent != NewAgent)
+	{
+		Agent = NewAgent;
+		SavedAbilityCharges.Reset();
+	}
+}
+
+int32 AWDPlayerState::GetSavedAbilityCharges(EWDWeaponSlot Slot) const
+{
+	const int32* Charges = SavedAbilityCharges.Find(Slot);
+	return Charges ? *Charges : 0;
+}
+
+void AWDPlayerState::SaveAbilityCharges(const UWDEquipmentComponent& Equipment)
+{
+	SavedAbilityCharges.Reset();
+	for (const AWDWeapon* Weapon : Equipment.GetWeapons())
+	{
+		if (Weapon && WDWeaponSlots::IsAbility(Weapon->Slot))
+		{
+			SavedAbilityCharges.Add(Weapon->Slot, Weapon->GetAmmo());
+		}
+	}
 }
 
 void AWDPlayerState::CopyProperties(APlayerState* PlayerState)
@@ -59,7 +89,6 @@ UAbilitySystemComponent* AWDPlayerState::GetAbilitySystemComponent() const
 void AWDPlayerState::ResetVitals()
 {
 	AbilitySystemComponent->SetNumericAttributeBase(UWDAttributeSet::GetHealthAttribute(), AttributeSet->GetMaxHealth());
-	AbilitySystemComponent->SetNumericAttributeBase(UWDAttributeSet::GetStaminaAttribute(), AttributeSet->GetMaxStamina());
 }
 
 void AWDPlayerState::SetGenericTeamId(const FGenericTeamId& NewTeamId)

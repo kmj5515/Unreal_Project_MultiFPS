@@ -39,19 +39,20 @@
   - [x] 설치 구역 액터 `AWDBombSite`(상자 범위 · 이름 A/B, 레벨에 없으면 폭탄도 없음)
   - [x] 테스트 치트 `WDGiveBomb` · `WDGoToBombSite [이름]` · `WDBombAction`(키 누른 것처럼 설치 · 해체 시작) — 모두 `ServerExec`
   - [x] PIE 확인: 설치 → 폭발(공격 승), 설치 → 봇 해체(수비 승), 봇 공격수 설치 → 봇 해체
+  - [x] 폭탄은 손에 드는 무기(`AWDBombWeapon`, 폭탄 슬롯 · 4번 키): 소지자에게 생기고 떨어뜨리기 · 설치 · 라운드 교체 때 빠짐. 꺼낸 채 왼쪽 클릭을 누르고 있으면 설치(`ServerStartBombAction(true)`), F는 해체만. HUD 안내도 "4로 꺼내 클릭 유지". PIE: 들기 · 설치 후 총으로 돌아옴 확인, [ ] 실제 클릭 유지로 설치 직접 확인
   - [ ] 해체 절반 지점 저장, 폭탄 모델 · 폭발 이펙트 · 경고음(지금은 원기둥 · 흔들림만), 떨어뜨리기 키, 소지자 · 떨어진 폭탄 미니맵 표시(공격 팀)
 - [ ] 무기 줍기 · 버리기 — 사망 시 무기 떨어짐, 바닥 무기 교체, 팀원에게 사 주기(드롭)
 - [ ] 방어구 — `WDAttributeSet`에 Armor 추가, 피해 흡수, 경 · 중 2종
 - [~] 경제 — [x] 라운드 승리 3000 · 패배 1900 + 연패 보너스(500 × 최대 2), 처치 200, 상한 9000, 반마다 시작 금액(`FWDRoundRules::StartingMoney`, Test 4000 · Full 800) · 연장전 라운드마다 5000. [x] 설치 보상 300, [x] 라운드 승리 · 패배 수입 PIE 확인, [ ] 연패 보너스 · 연패 보너스 · 연장전 금액 PIE 확인
 - [x] 구매 메뉴 — `WDBuyMenuWidget`(B, `ShopAction`): 구매 단계에만 즉시 구매, 산 무기는 같은 구매 단계에 되팔기(원래 무기로 되돌림), 슬롯 단위 교체 시 되팔기 금액 포함해 살 수 있는지 표시. 서버 `AWDGameMode::BuyWeapon` · `SellWeapon`, 실패 사유 `EWDBuyResult` 알림. 로드아웃(L) · 저장 로드아웃 제거
-  - [x] 시작은 기본 권총 + 칼(`DA_Loadout_Default`), 나머지는 사야 함(`DA_WeaponCatalog` 가격: 산탄총 1600 · 소총 2900 · 저격 4500 · 수류탄 300 · 연막 200 · 섬광 250)
+  - [x] 시작은 기본 권총 + 칼(`DA_Loadout_Default`), 나머지는 사야 함(`DA_WeaponCatalog` 가격: 산탄총 1600 · 소총 2900 · 저격 4500). 구매는 총 · 방어구만 — 수류탄 · 연막 · 섬광은 상점에서 빠지고 요원 능력이 됨
   - [x] 봇은 구매 단계 시작 때 살 수 있는 가장 비싼 주무기를 삼(`AWDBotController::BuyWeapons`)
   - [ ] 스폰 구역 안에서만 구매(지금은 구매 단계 내내 제자리라 불필요), 팀원에게 사 주기
   - [ ] 구매 직후 "되팔기" 즉시 표시 확인(`OnRep_RefundPrice` 수정 후 PIE 재확인 못 함)
 - [ ] 라운드 HUD — [x] 상단 라운드 점수 · 남은 시간(구매 단계는 노란색) · 라운드 번호 · 진영, [x] 구매 단계 · 라운드 승패 배너(사유 포함), [ ] 팀 생존자 표시, [x] 폭탄 설치 · 해체 진행 바 · 상황 안내(`UWDBombWidget`), 설치 후 "폭탄 설치됨" 표시
 
 ## 2. 손맛 (사격 · 이동)
-- [ ] 걷기 입력(소리 안 남), 스태미나 달리기 제거
+- [x] 조작 정리(발로란트식) — Shift 천천히 걷기(`UWDCharacterMovementComponent::IsSlowWalking`, 300, 저장 이동 플래그로 예측), 달리기 · 스태미나(속성 · 효과 · HUD 바) · 기울이기(Q/E) 제거, 기본 이동 540 · 앉기 180(Ctrl만). 키: 1 주무기 · 2 보조 · 3 칼 · 4 폭탄 · C/Q/E/X 능력(`IA_Slot1~8` = `EWDWeaponSlot` 순서), 휠은 1~3만, 능력 · 폭탄은 같은 키로 다시 넣음, 던지고 나면 마지막 총으로. 이동 정확도 기준 `AccurateMoveSpeed` 200(걷기는 약간 퍼짐). [ ] Shift 걷기 · Ctrl 앉기 직접 플레이 확인(MCP로 키 누르고 있기 불가)
 - [ ] 발소리 — 달릴 때만 적에게 들림, 봇 소음 감지 연동
 - [ ] 무기 로스터 — 권총 · 기관단총 · 산탄총 · 소총 · 저격 · 기관총 + 칼. 자체 이름 · 수치. `WDWeaponCatalog` 가격
 - [~] 사격 수치 — [x] 부위 배율: 머리는 무기별 `HeadshotMultiplier`(`AWDCharacter::HeadBone` 아래), 팔은 몸과 같음, 다리 0.85, [x] 거리 감소(`DamageFalloffStart/End`, `MinRangeDamageScale`), [x] 1차 수치: 소총 40 · 머리×4(머리 한 방), 권총 26 · ×3 · 30~50m 0.8배, 저격 150(몸 한 방), 산탄 14×8 · 8~20m 0.4배, 칼 55 · ×1.5. 방어구 들어오면 재조정. [x] 첫 발 정확도(기본 탄퍼짐을 작게: 소총 0.2° · 권총 0.4°, 연사할수록 `SpreadPerShot`로 벌어짐), [x] 이동 사격 페널티(`AccurateMoveSpeed` 140 이하는 정확, 그 위로 `MovingSpreadAngle`까지, 공중 `AirSpreadAngle`, 앉으면 0.8배, 조준선에도 반영), [x] 정해진 반동 패턴(`AWDWeapon::GetSprayKick`: `RecoilClimbShots`발은 위로만, 이후 좌우로 흔들리며 조금씩 상승, `RecoilPattern` 배열로 직접 지정 가능, `SprayResetTime` 쉬면 처음부터). [ ] 손맛 직접 플레이로 튜닝
@@ -60,10 +61,10 @@
 - [~] 3인칭 무장 애니메이션(남이 보는 몸) — 무기별 `UWDThirdPersonAnimSet`(`Content/Data/Animations/DA_ThirdPersonAnims_*`: 대기 · 조준 대기 · 걷기 · 달리기 · 앉아 걷기 4방향 · 낙하 · 사격 · 재장전 · 꺼내기)을 `AWDWeapon::ThirdPersonAnims`에 지정. 클립은 Lyra 마네킹 것(`Content/Characters/Heroes/Mannequin`, 노티파이 · 모디파이어 정리됨)을 Quantum 스켈레톤의 호환 스켈레톤으로 재생. 이동 방향대로 4방향 블렌드, 속도는 클립 루트 모션으로 맞춤, 조준 피치는 척추, 총은 시선 방향으로 보정하고 세트의 `HoldOffset`만큼 몸 앞으로 띄움(마른 Lyra 몸 기준 동작이라 조끼에 팔이 묻혀서, 오른팔 IK) · 왼손은 `LeftHandGripLocation`에 IK, 재장전 · 꺼내기 중엔 클립 손 그대로. 소총 · 저격 = 소총 세트, 산탄총 = 소총 이동 + 산탄총 사격 · 재장전, 권총 = 권총 세트. [x] 대기 · 달리기 확인, [ ] 사격 · 재장전 · 앉기 · 조준 화면 확인, [ ] 칼 · 수류탄 세트(지금은 예전 절차식 자세). 1인칭 팔은 기존 그대로
 
 ## 3. 요원
-- [ ] 요원 데이터 에셋 — 이름 · 역할 · 초상화 · 스킬 4칸(기본 2 · 고유 1 · 궁극기)
-- [ ] 스킬 시스템 — GAS `UGameplayAbility`로 부여, 충전 수 · 쿨다운 · 궁극기 포인트(처치 · 사망 · 구슬 · 설치), 구매 단계에 충전 구매
-- [ ] 스킬 입력 · 스킬 바 HUD
-- [ ] 첫 요원: 전략가 — 연막 · 섬광 스킬(기존 투사체 재사용), 고유 · 궁극기는 자체 디자인
+- [~] 요원 데이터 에셋 — [x] `UWDAgentDefinition`(이름 · 능력 목록: 능력 무기 클래스 + `ChargesPerRound`), 게임모드 `DefaultAgent`, `AWDPlayerState::GetAgent`(복제). [ ] 역할 · 초상화
+- [~] 스킬 시스템 — [x] 능력은 능력 슬롯(`Ability1` C · `Ability2` Q · `Signature` E · `Ultimate` X)의 무기, 충전 = 탄창(`MagazineSize`가 최대). 구매 없음: 라운드 시작마다 `ChargesPerRound`까지 채움, 남은 충전은 죽어도 유지(`SaveAbilityCharges`), 반 교체 때 초기화. 치트 `WDFillAbilities`. [ ] 쿨다운 · 궁극기 포인트(처치 · 사망 · 구슬 · 설치), [ ] 던져서 충전 줄어드는 것 PIE 확인(투척 코드는 그대로)
+- [x] 스킬 입력 · 스킬 바 HUD — `UWDAbilitiesWidget`(아래 가운데: 키 · 이름 · 충전 수, 든 것 강조, 폭탄 소지 시 폭탄 칸). 무기 정보에 능력 예비탄 표시 안 함
+- [~] 첫 요원: 전략가(`DA_Agent_Strategist`) — C 세열 수류탄 1 · Q 섬광탄 2 · E 연막탄 2(기존 투사체 재사용). [ ] 고유 · 궁극기는 자체 디자인
 - [ ] 역할별 요원 4명(돌파 · 정찰 · 전략 · 수비) — 자체 디자인
 - [ ] 요원 선택 화면 — 매치 시작 전, 팀 내 중복 금지, 제한 시간
 

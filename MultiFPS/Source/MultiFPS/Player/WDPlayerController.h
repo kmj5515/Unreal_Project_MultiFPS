@@ -93,7 +93,7 @@ public:
 	UFUNCTION(Exec)
 	void PlacePing() { Input_Ping(); }
 
-	/** Console command doing what number key Slot does. */
+	/** Console command doing what the key of Slot (an EWDWeaponSlot) does. */
 	UFUNCTION(Exec)
 	void SelectSlot(int32 Slot) { Input_SlotKey(Slot); }
 
@@ -113,11 +113,14 @@ public:
 	UFUNCTION(Client, Reliable)
 	void ClientBuyFailed(EWDBuyResult Result);
 
-	/** The use key went down: plants or defuses the bomb if this player's soldier can now. */
+	/**
+	 * Starts planting the bomb (bPlant: the fire input with the bomb out) or defusing it (the use key), if this
+	 * player's soldier can now.
+	 */
 	UFUNCTION(Server, Reliable)
-	void ServerStartBombAction();
+	void ServerStartBombAction(bool bPlant);
 
-	/** The use key came up: stops planting or defusing. */
+	/** The key came up: stops planting or defusing. */
 	UFUNCTION(Server, Reliable)
 	void ServerStopBombAction();
 

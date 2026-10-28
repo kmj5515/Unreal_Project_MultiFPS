@@ -54,16 +54,8 @@ public:
 	FGameplayAttributeData MaxHealth;
 	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, MaxHealth)
 
-	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Stamina, Category = "Attributes|Stamina")
-	FGameplayAttributeData Stamina;
-	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, Stamina)
-
-	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxStamina, Category = "Attributes|Stamina")
-	FGameplayAttributeData MaxStamina;
-	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, MaxStamina)
-
 protected:
-	/** Keeps Health and Stamina inside [0, Max]. */
+	/** Keeps Health inside [0, MaxHealth]. */
 	void ClampAttribute(const FGameplayAttribute& Attribute, float& NewValue) const;
 
 	UFUNCTION()
@@ -71,12 +63,6 @@ protected:
 
 	UFUNCTION()
 	void OnRep_MaxHealth(const FGameplayAttributeData& OldValue);
-
-	UFUNCTION()
-	void OnRep_Stamina(const FGameplayAttributeData& OldValue);
-
-	UFUNCTION()
-	void OnRep_MaxStamina(const FGameplayAttributeData& OldValue);
 
 private:
 	bool bOutOfHealth = false;

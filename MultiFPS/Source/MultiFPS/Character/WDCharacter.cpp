@@ -6,7 +6,6 @@
 #include "AbilitySystem/WDBlindedEffect.h"
 #include "AbilitySystem/WDDamageEffect.h"
 #include "AbilitySystem/WDGameplayTags.h"
-#include "AbilitySystem/WDStaminaEffects.h"
 #include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Character/WDCharacterAnimInstance.h"
@@ -40,12 +39,6 @@
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDSmokeSubsystem.h"
 #include "Weapon/WDWeaponAbilities.h"
-
-namespace WDCharacter
-{
-	// Radius of the sweep that keeps a leaning eye out of walls
-	constexpr float LeanProbeRadius = 12.f;
-}
 
 AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWDCharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
@@ -169,11 +162,6 @@ void AWDCharacter::Tick(float DeltaSeconds)
 
 	UpdateCameraOffset(DeltaSeconds);
 
-	if (HasAuthority())
-	{
-		UpdateStaminaEffect();
-	}
-
 	// Automatic weapons keep firing while the trigger is held
 	const AWDWeapon* Weapon = Equipment->GetCurrentWeapon();
 	if (bWantsToFire && IsLocallyControlled() && Weapon && Weapon->FireMode == EWDFireMode::Automatic)
@@ -190,15 +178,6 @@ void AWDCharacter::PossessedBy(AController* NewController)
 	InitAbilitySystem();
 	GrantDefaultAbilities();
 	UpdateTeamHighlight();
-}
-
-void AWDCharacter::UnPossessed()
-{
-	// The ASC stays on the PlayerState, so remove this pawn's effect and listener before the PlayerState is cleared
-	RemoveStaminaEffect();
-	UnbindStamina();
-
-	Super::UnPossessed();
 }
 
 void AWDCharacter::OnRep_PlayerState()
@@ -249,8 +228,8 @@ void AWDCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInput->BindAction(Config->LookAction, ETriggerEvent::Triggered, this, &ThisClass::Input_Look);
 	EnhancedInput->BindAction(Config->JumpAction, ETriggerEvent::Started, this, &ThisClass::Input_Jump);
 	EnhancedInput->BindAction(Config->JumpAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopJumping);
-	EnhancedInput->BindAction(Config->SprintAction, ETriggerEvent::Started, this, &ThisClass::Input_StartSprint);
-	EnhancedInput->BindAction(Config->SprintAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopSprint);
+	EnhancedInput->BindAction(Config->WalkAction, ETriggerEvent::Started, this, &ThisClass::Input_StartWalk);
+	EnhancedInput->BindAction(Config->WalkAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopWalk);
 	EnhancedInput->BindAction(Config->CrouchAction, ETriggerEvent::Started, this, &ThisClass::Input_StartCrouch);
 	EnhancedInput->BindAction(Config->CrouchAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopCrouch);
 	EnhancedInput->BindAction(Config->FireAction, ETriggerEvent::Started, this, &ThisClass::Input_StartFire);
@@ -259,8 +238,6 @@ void AWDCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInput->BindAction(Config->CycleWeaponAction, ETriggerEvent::Started, this, &ThisClass::Input_CycleWeapon);
 	EnhancedInput->BindAction(Config->AimAction, ETriggerEvent::Started, this, &ThisClass::Input_StartAim);
 	EnhancedInput->BindAction(Config->AimAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopAim);
-	EnhancedInput->BindAction(Config->LeanAction, ETriggerEvent::Triggered, this, &ThisClass::Input_Lean);
-	EnhancedInput->BindAction(Config->LeanAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopLean);
 }
 
 void AWDCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -270,8 +247,6 @@ void AWDCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		WDGameState->OnLocalTeamChanged.RemoveAll(this);
 		WDGameState->OnPlayersChanged.RemoveAll(this);
 	}
-	RemoveStaminaEffect();
-	UnbindStamina();
 	UnbindHealthSet();
 	if (UWDLagCompensation* LagCompensation = GetWorld()->GetSubsystem<UWDLagCompensation>())
 	{
@@ -287,7 +262,6 @@ void AWDCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 
 	DOREPLIFETIME(AWDCharacter, DeathState);
 	DOREPLIFETIME_CONDITION(AWDCharacter, bWantsToAim, COND_SkipOwner);
-	DOREPLIFETIME_CONDITION(AWDCharacter, LeanInput, COND_SkipOwner);
 }
 
 UAbilitySystemComponent* AWDCharacter::GetAbilitySystemComponent() const
@@ -357,7 +331,7 @@ bool AWDCharacter::IsHeldInPlace() const
 bool AWDCharacter::IsAiming() const
 {
 	const AWDWeapon* Weapon = Equipment->GetCurrentWeapon();
-	return bWantsToAim && CanUseWeapons() && !GetWDMovement()->IsSprinting() && (!Weapon || Weapon->bCanAim);
+	return bWantsToAim && CanUseWeapons() && (!Weapon || Weapon->bCanAim);
 }
 
 void AWDCharacter::SetAiming(bool bNewAiming)
@@ -374,29 +348,9 @@ void AWDCharacter::SetAiming(bool bNewAiming)
 	}
 }
 
-void AWDCharacter::SetLean(int8 NewLean)
-{
-	NewLean = FMath::Clamp<int8>(NewLean, -1, 1);
-	if (LeanInput == NewLean)
-	{
-		return;
-	}
-
-	LeanInput = NewLean;
-	if (!HasAuthority())
-	{
-		ServerSetLean(NewLean);
-	}
-}
-
 void AWDCharacter::ServerSetAiming_Implementation(bool bNewAiming)
 {
 	bWantsToAim = bNewAiming;
-}
-
-void AWDCharacter::ServerSetLean_Implementation(int8 NewLean)
-{
-	LeanInput = FMath::Clamp<int8>(NewLean, -1, 1);
 }
 
 void AWDCharacter::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
@@ -454,34 +408,7 @@ void AWDCharacter::UpdateCameraOffset(float DeltaSeconds)
 	{
 		CrouchCameraOffset = 0.f;
 	}
-	const FVector EyeLocation = CameraBaseLocation + FVector(0.f, 0.f, CrouchCameraOffset);
-
-	const bool bCanLean = !GetWDMovement()->IsSprinting();
-	LeanAmount = FMath::FInterpTo(LeanAmount, bCanLean ? static_cast<float>(LeanInput) : 0.f, DeltaSeconds, LeanSpeed);
-
-	float Reach = 1.f;
-	if (!FMath::IsNearlyZero(LeanAmount, 0.001f))
-	{
-		// Stop the eye short of walls so leaning never sees through them
-		const FTransform& CapsuleTransform = GetCapsuleComponent()->GetComponentTransform();
-		const FVector Start = CapsuleTransform.TransformPosition(EyeLocation);
-		const FVector End = CapsuleTransform.TransformPosition(EyeLocation + FVector(0.f, LeanAmount * LeanDistance, 0.f));
-
-		FCollisionQueryParams Params(SCENE_QUERY_STAT(WDLeanProbe), false, this);
-		FHitResult Hit;
-		if (GetWorld()->SweepSingleByChannel(Hit, Start, End, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(WDCharacter::LeanProbeRadius), Params))
-		{
-			Reach = Hit.Time;
-		}
-	}
-	else
-	{
-		LeanAmount = 0.f;
-	}
-
-	const float Lean = LeanAmount * Reach;
-	FirstPersonCamera->SetRelativeLocation(EyeLocation + FVector(0.f, Lean * LeanDistance, 0.f));
-	FirstPersonCamera->ViewRoll = Lean * LeanAngle;
+	FirstPersonCamera->SetRelativeLocation(CameraBaseLocation + FVector(0.f, 0.f, CrouchCameraOffset));
 }
 
 void AWDCharacter::InitAbilitySystem()
@@ -494,7 +421,6 @@ void AWDCharacter::InitAbilitySystem()
 
 	UAbilitySystemComponent* AbilitySystemComponent = WDPlayerState->GetAbilitySystemComponent();
 	AbilitySystemComponent->InitAbilityActorInfo(WDPlayerState, this);
-	BindStamina(AbilitySystemComponent);
 
 	if (HasAuthority() && !IsDead())
 	{
@@ -531,34 +457,6 @@ void AWDCharacter::BindHealthSet(UWDAttributeSet* HealthSet)
 		HealthSet->OnOutOfHealth.AddUObject(this, &ThisClass::HandleOutOfHealth);
 		HealthSet->OnDamaged.AddUObject(this, &ThisClass::HandleDamaged);
 		BoundHealthSet = HealthSet;
-	}
-}
-
-void AWDCharacter::BindStamina(UAbilitySystemComponent* AbilitySystem)
-{
-	UnbindStamina();
-
-	StaminaAbilitySystem = AbilitySystem;
-	StaminaChangedHandle = AbilitySystem->GetGameplayAttributeValueChangeDelegate(UWDAttributeSet::GetStaminaAttribute())
-		.AddUObject(this, &ThisClass::HandleStaminaChanged);
-}
-
-void AWDCharacter::UnbindStamina()
-{
-	if (UAbilitySystemComponent* AbilitySystem = StaminaAbilitySystem.Get())
-	{
-		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UWDAttributeSet::GetStaminaAttribute()).Remove(StaminaChangedHandle);
-	}
-	StaminaAbilitySystem.Reset();
-	StaminaChangedHandle.Reset();
-}
-
-void AWDCharacter::HandleStaminaChanged(const FOnAttributeChangeData& Data)
-{
-	// The owner's client hears the replicated value; others take no sprint input
-	if (Data.NewValue <= 0.f && IsLocallyControlled())
-	{
-		GetWDMovement()->SetWantsToSprint(false);
 	}
 }
 
@@ -622,7 +520,6 @@ void AWDCharacter::Die(AActor* DamageInstigator, AActor* DamageCauser)
 	{
 		AbilitySystem->CancelAllAbilities();
 	}
-	RemoveStaminaEffect();
 
 	FVector FallDirection = DamageCauser ? (GetActorLocation() - DamageCauser->GetActorLocation()).GetSafeNormal2D() : FVector::ZeroVector;
 	if (FallDirection.IsNearlyZero())
@@ -655,9 +552,6 @@ void AWDCharacter::ApplyDeath()
 {
 	bWantsToFire = false;
 	bWantsToAim = false;
-	LeanInput = 0;
-	LeanAmount = 0.f;
-	FirstPersonCamera->ViewRoll = 0.f;
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->StopMovementImmediately();
@@ -705,46 +599,6 @@ void AWDCharacter::TryFire()
 	{
 		AbilitySystem->TryActivateAbilityByClass(Weapon->FireAbility);
 	}
-}
-
-void AWDCharacter::UpdateStaminaEffect()
-{
-	UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();
-	if (!AbilitySystem)
-	{
-		return;
-	}
-
-	const bool bShouldDrain = GetWDMovement()->IsSprinting();
-	if (StaminaEffectHandle.IsValid() && bShouldDrain == bStaminaDrainActive)
-	{
-		return;
-	}
-
-	RemoveStaminaEffect();
-
-	const UGameplayEffect* Effect = bShouldDrain
-		? GetDefault<UWDGameplayEffect_StaminaDrain>()
-		: static_cast<const UGameplayEffect*>(GetDefault<UWDGameplayEffect_StaminaRegen>());
-
-	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
-	Context.AddSourceObject(this);
-	StaminaEffectHandle = AbilitySystem->ApplyGameplayEffectToSelf(Effect, 1.f, Context);
-	bStaminaDrainActive = bShouldDrain;
-}
-
-void AWDCharacter::RemoveStaminaEffect()
-{
-	if (!StaminaEffectHandle.IsValid())
-	{
-		return;
-	}
-
-	if (UAbilitySystemComponent* AbilitySystem = StaminaEffectHandle.GetOwningAbilitySystemComponent())
-	{
-		AbilitySystem->RemoveActiveGameplayEffect(StaminaEffectHandle);
-	}
-	StaminaEffectHandle.Invalidate();
 }
 
 UWDCharacterInputConfig* AWDCharacter::LoadInputConfig()
@@ -800,25 +654,14 @@ void AWDCharacter::Input_StopJumping()
 	StopJumping();
 }
 
-void AWDCharacter::Input_StartSprint()
+void AWDCharacter::Input_StartWalk()
 {
-	// Exhausted until some stamina comes back
-	const UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();
-	if (IsDead() || (AbilitySystem && AbilitySystem->GetNumericAttribute(UWDAttributeSet::GetStaminaAttribute()) <= 0.f))
-	{
-		return;
-	}
-
-	if (bIsCrouched)
-	{
-		UnCrouch();
-	}
-	GetWDMovement()->SetWantsToSprint(true);
+	GetWDMovement()->SetWantsToSlowWalk(true);
 }
 
-void AWDCharacter::Input_StopSprint()
+void AWDCharacter::Input_StopWalk()
 {
-	GetWDMovement()->SetWantsToSprint(false);
+	GetWDMovement()->SetWantsToSlowWalk(false);
 }
 
 void AWDCharacter::Input_StartCrouch()
@@ -868,10 +711,24 @@ void AWDCharacter::Reload()
 
 void AWDCharacter::Input_StartFire()
 {
+	AWDPlayerController* PlayerController = Cast<AWDPlayerController>(GetController());
 	// Dead: watches the next teammate
-	if (AWDPlayerController* DeadPlayer = IsDead() ? Cast<AWDPlayerController>(GetController()) : nullptr)
+	if (IsDead())
 	{
-		DeadPlayer->CycleSpectate(1);
+		if (PlayerController)
+		{
+			PlayerController->CycleSpectate(1);
+		}
+		return;
+	}
+	// The bomb in hand is planted by holding the trigger
+	if (IsHoldingBomb())
+	{
+		if (PlayerController)
+		{
+			bPlantingFromTrigger = true;
+			PlayerController->ServerStartBombAction(true);
+		}
 		return;
 	}
 	StartFiring();
@@ -879,7 +736,21 @@ void AWDCharacter::Input_StartFire()
 
 void AWDCharacter::Input_StopFire()
 {
+	if (bPlantingFromTrigger)
+	{
+		bPlantingFromTrigger = false;
+		if (AWDPlayerController* PlayerController = Cast<AWDPlayerController>(GetController()))
+		{
+			PlayerController->ServerStopBombAction();
+		}
+	}
 	StopFiring();
+}
+
+bool AWDCharacter::IsHoldingBomb() const
+{
+	const AWDWeapon* Weapon = Equipment->GetCurrentWeapon();
+	return Weapon && Weapon->Slot == EWDWeaponSlot::Bomb;
 }
 
 void AWDCharacter::Input_Reload()
@@ -916,22 +787,6 @@ void AWDCharacter::Input_StartAim()
 void AWDCharacter::Input_StopAim()
 {
 	SetAiming(false);
-}
-
-void AWDCharacter::Input_Lean(const FInputActionValue& Value)
-{
-	if (IsDead())
-	{
-		return;
-	}
-
-	const float Axis = Value.Get<float>();
-	SetLean(Axis > 0.5f ? 1 : (Axis < -0.5f ? -1 : 0));
-}
-
-void AWDCharacter::Input_StopLean()
-{
-	SetLean(0);
 }
 
 UAISense_Sight::EVisibilityResult AWDCharacter::CanBeSeenFrom(const FCanBeSeenFromContext& Context, FVector& OutSeenLocation,

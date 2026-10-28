@@ -39,7 +39,6 @@ namespace WDBuyMenuStyle
 		case EWDWeaponSlot::Primary: return LOCTEXT("Primary", "PRIMARY");
 		case EWDWeaponSlot::Secondary: return LOCTEXT("Secondary", "SECONDARY");
 		case EWDWeaponSlot::Melee: return LOCTEXT("Melee", "MELEE");
-		case EWDWeaponSlot::Throwable: return LOCTEXT("Throwable", "THROWABLE");
 		default: return FText::GetEmpty();
 		}
 	}

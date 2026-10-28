@@ -44,19 +44,25 @@ void UWDCheatManager::WDGiveWeapon(const FString& Name)
 		return;
 	}
 
-	// Everything carried stays, but what was in the new weapon's slot
-	const EWDWeaponSlot GivenSlot = GetDefault<AWDWeapon>(Given)->Slot;
-	TArray<TSubclassOf<AWDWeapon>> Carried = { Given };
-	for (const AWDWeapon* Weapon : Character->GetEquipment()->GetWeapons())
+	Character->GetEquipment()->GiveWeapon(Given);
+	UE_LOGF(LogMultiFPS, Log, "Cheat: gave %ls", *Given->GetName());
+}
+
+void UWDCheatManager::WDFillAbilities()
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	if (!HasServerAuthority() || !Character)
 	{
-		if (Weapon && Weapon->Slot != GivenSlot)
+		return;
+	}
+	for (AWDWeapon* Weapon : Character->GetEquipment()->GetWeapons())
+	{
+		if (Weapon && WDWeaponSlots::IsAbility(Weapon->Slot))
 		{
-			Carried.Add(Weapon->GetClass());
+			Weapon->SetAmmo(Weapon->MagazineSize);
 		}
 	}
-	Character->GetEquipment()->GiveWeapons(Carried);
-	Character->GetEquipment()->EquipSlot(static_cast<int32>(GivenSlot));
-	UE_LOGF(LogMultiFPS, Log, "Cheat: gave %ls", *Given->GetName());
+	UE_LOGF(LogMultiFPS, Log, "Cheat: abilities filled");
 }
 
 void UWDCheatManager::WDGiveBomb()

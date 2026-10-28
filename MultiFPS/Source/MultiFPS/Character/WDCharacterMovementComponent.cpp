@@ -1,9 +1,6 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Character/WDCharacterMovementComponent.h"
-#include "AbilitySystem/WDAttributeSet.h"
-#include "AbilitySystemComponent.h"
-#include "AbilitySystemGlobals.h"
 #include "Character/WDCharacter.h"
 #include "GameFramework/Character.h"
 
@@ -17,13 +14,13 @@ namespace
 		virtual void Clear() override
 		{
 			Super::Clear();
-			bSavedWantsToSprint = false;
+			bSavedWantsToSlowWalk = false;
 		}
 
 		virtual uint8 GetCompressedFlags() const override
 		{
 			uint8 Flags = Super::GetCompressedFlags();
-			if (bSavedWantsToSprint)
+			if (bSavedWantsToSlowWalk)
 			{
 				Flags |= FLAG_Custom_0;
 			}
@@ -32,7 +29,7 @@ namespace
 
 		virtual bool CanCombineWith(const FSavedMovePtr& NewMove, ACharacter* InCharacter, float MaxDelta) const override
 		{
-			if (bSavedWantsToSprint != static_cast<const FWDSavedMove*>(NewMove.Get())->bSavedWantsToSprint)
+			if (bSavedWantsToSlowWalk != static_cast<const FWDSavedMove*>(NewMove.Get())->bSavedWantsToSlowWalk)
 			{
 				return false;
 			}
@@ -45,7 +42,7 @@ namespace
 
 			if (const UWDCharacterMovementComponent* Movement = Cast<UWDCharacterMovementComponent>(C->GetCharacterMovement()))
 			{
-				bSavedWantsToSprint = Movement->WantsToSprint();
+				bSavedWantsToSlowWalk = Movement->WantsToSlowWalk();
 			}
 		}
 
@@ -55,11 +52,11 @@ namespace
 
 			if (UWDCharacterMovementComponent* Movement = Cast<UWDCharacterMovementComponent>(C->GetCharacterMovement()))
 			{
-				Movement->SetWantsToSprint(bSavedWantsToSprint);
+				Movement->SetWantsToSlowWalk(bSavedWantsToSlowWalk);
 			}
 		}
 
-		bool bSavedWantsToSprint = false;
+		bool bSavedWantsToSlowWalk = false;
 	};
 
 	class FWDNetworkPredictionData_Client : public FNetworkPredictionData_Client_Character
@@ -79,8 +76,8 @@ namespace
 
 UWDCharacterMovementComponent::UWDCharacterMovementComponent()
 {
-	MaxWalkSpeed = 400.f;
-	MaxWalkSpeedCrouched = 200.f;
+	MaxWalkSpeed = 540.f;
+	MaxWalkSpeedCrouched = 180.f;
 	JumpZVelocity = 420.f;
 	AirControl = 0.2f;
 	bOrientRotationToMovement = false;
@@ -88,21 +85,9 @@ UWDCharacterMovementComponent::UWDCharacterMovementComponent()
 	bCanWalkOffLedgesWhenCrouching = true;
 }
 
-bool UWDCharacterMovementComponent::IsSprinting() const
+bool UWDCharacterMovementComponent::IsSlowWalking() const
 {
-	if (!bWantsToSprint || !IsMovingOnGround() || IsCrouching() || !HasStamina())
-	{
-		return false;
-	}
-
-	const FVector MoveDirection = Acceleration.GetSafeNormal2D();
-	if (MoveDirection.IsNearlyZero() || !UpdatedComponent)
-	{
-		return false;
-	}
-
-	const FVector Facing = UpdatedComponent->GetForwardVector().GetSafeNormal2D();
-	return FVector::DotProduct(MoveDirection, Facing) >= FMath::Cos(FMath::DegreesToRadians(MaxSprintAngle));
+	return bWantsToSlowWalk && IsMovingOnGround() && !IsCrouching();
 }
 
 float UWDCharacterMovementComponent::GetMaxSpeed() const
@@ -111,9 +96,9 @@ float UWDCharacterMovementComponent::GetMaxSpeed() const
 	{
 		return 0.f;
 	}
-	if (IsSprinting())
+	if (IsSlowWalking())
 	{
-		return MaxSprintSpeed;
+		return FMath::Min(MaxSlowWalkSpeed, Super::GetMaxSpeed());
 	}
 	return Super::GetMaxSpeed();
 }
@@ -127,7 +112,7 @@ void UWDCharacterMovementComponent::UpdateFromCompressedFlags(uint8 Flags)
 {
 	Super::UpdateFromCompressedFlags(Flags);
 
-	bWantsToSprint = (Flags & FSavedMove_Character::FLAG_Custom_0) != 0;
+	bWantsToSlowWalk = (Flags & FSavedMove_Character::FLAG_Custom_0) != 0;
 }
 
 FNetworkPredictionData_Client* UWDCharacterMovementComponent::GetPredictionData_Client() const
@@ -146,14 +131,3 @@ bool UWDCharacterMovementComponent::IsHeldInPlace() const
 	return Character && Character->IsHeldInPlace();
 }
 
-bool UWDCharacterMovementComponent::HasStamina() const
-{
-	// The owning client reads the replicated value, so it can lag the server by a frame near zero.
-	// The resulting small correction at exhaustion is acceptable.
-	const UAbilitySystemComponent* AbilitySystem = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(CharacterOwner);
-	if (!AbilitySystem)
-	{
-		return true;
-	}
-	return AbilitySystem->GetNumericAttribute(UWDAttributeSet::GetStaminaAttribute()) > 0.f;
-}

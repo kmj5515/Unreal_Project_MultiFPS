@@ -38,13 +38,13 @@ namespace WDUIStyle
 	// HUD
 	inline const FLinearColor Health(0.85f, 0.85f, 0.85f);
 	inline const FLinearColor LowHealth(0.9f, 0.2f, 0.15f);
-	inline const FLinearColor Stamina(0.95f, 0.75f, 0.25f);
 	inline const FLinearColor LowAmmo(1.f, 0.35f, 0.25f);
 	inline const FLinearColor Friendly(0.4f, 0.75f, 1.f);
 	inline const FLinearColor OwnMark(0.5f, 1.f, 0.6f);
 	inline const FLinearColor Enemy(1.f, 0.4f, 0.3f);
 	inline const FLinearColor Damage(0.85f, 0.1f, 0.05f);
 	inline const FLinearColor HUDPanel(0.f, 0.f, 0.f, 0.45f);
+	inline const FLinearColor HUDPanelSelected(1.f, 1.f, 1.f, 0.25f);
 	inline const FLinearColor BarBackground(1.f, 1.f, 1.f, 0.15f);
 	inline const FLinearColor InputField(1.f, 1.f, 1.f, 0.1f);
 	inline const FLinearColor InputFieldFocused(1.f, 1.f, 1.f, 0.18f);

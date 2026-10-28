@@ -2,6 +2,7 @@
 
 #include "Game/WDGameMode.h"
 #include "AI/WDBotController.h"
+#include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Game/WDBomb.h"
 #include "Game/WDBombSite.h"
@@ -68,6 +69,52 @@ void AWDGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 		UE_LOGF(LogMultiFPS, Warning, "Default loadout %ls not found; %ls spawns unarmed", *DefaultLoadout.ToString(), *Character->GetName());
 	}
 	Character->GetEquipment()->GiveLoadout(Loadout);
+	GiveAbilities(*Character);
+}
+
+void AWDGameMode::GiveAbilities(AWDCharacter& Character)
+{
+	AWDPlayerState* WDPlayerState = Character.GetPlayerState<AWDPlayerState>();
+	if (!WDPlayerState)
+	{
+		return;
+	}
+	if (!WDPlayerState->GetAgent())
+	{
+		const UWDAgentDefinition* Agent = DefaultAgent.LoadSynchronous();
+		if (!Agent)
+		{
+			UE_LOGF(LogMultiFPS, Warning, "Default agent %ls not found; %ls has no abilities", *DefaultAgent.ToString(), *Character.GetName());
+			return;
+		}
+		WDPlayerState->SetAgent(Agent);
+	}
+
+	for (const FWDAgentAbility& Ability : WDPlayerState->GetAgent()->Abilities)
+	{
+		if (AWDWeapon* Weapon = Character.GetEquipment()->GiveWeapon(Ability.WeaponClass, false))
+		{
+			Weapon->SetAmmo(WDPlayerState->GetSavedAbilityCharges(Weapon->Slot));
+		}
+	}
+}
+
+void AWDGameMode::GrantRoundAbilityCharges(AWDCharacter& Character)
+{
+	const AWDPlayerState* WDPlayerState = Character.GetPlayerState<AWDPlayerState>();
+	const UWDAgentDefinition* Agent = WDPlayerState ? WDPlayerState->GetAgent() : nullptr;
+	if (!Agent || Character.IsDead())
+	{
+		return;
+	}
+	for (const FWDAgentAbility& Ability : Agent->Abilities)
+	{
+		AWDWeapon* Weapon = Ability.WeaponClass ? Character.GetEquipment()->GetWeapon(GetDefault<AWDWeapon>(Ability.WeaponClass)->Slot) : nullptr;
+		if (Weapon && Weapon->GetAmmo() < Ability.ChargesPerRound)
+		{
+			Weapon->SetAmmo(Ability.ChargesPerRound);
+		}
+	}
 }
 
 void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -571,6 +618,7 @@ void AWDGameMode::StartRound()
 			if (bFreshStart)
 			{
 				WDPlayerState->SetMoney(Next.bOvertime ? Rules.OvertimeMoney : Rules.StartingMoney);
+				WDPlayerState->ResetAbilityCharges();
 			}
 		}
 		APawn* Survivor = Controller->GetPawn();
@@ -594,6 +642,10 @@ void AWDGameMode::StartRound()
 
 	for (AController* Controller : Fighters)
 	{
+		if (AWDCharacter* Soldier = Cast<AWDCharacter>(Controller->GetPawn()))
+		{
+			GrantRoundAbilityCharges(*Soldier);
+		}
 		if (AWDBotController* Bot = Cast<AWDBotController>(Controller))
 		{
 			Bot->BuyWeapons();
@@ -939,6 +991,8 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	if (VictimState)
 	{
 		VictimState->AddDeath();
+		// Ability charges are kept for the next soldier
+		VictimState->SaveAbilityCharges(*Victim->GetEquipment());
 	}
 
 	// No credit for suicide or a teamkill

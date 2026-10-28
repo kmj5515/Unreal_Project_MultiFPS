@@ -10,7 +10,10 @@
 #include "WDPlayerState.generated.h"
 
 class UAbilitySystemComponent;
+class UWDAgentDefinition;
 class UWDAttributeSet;
+class UWDEquipmentComponent;
+enum class EWDWeaponSlot : uint8;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChanged, AWDPlayerState*, PlayerState, FGenericTeamId, NewTeamId);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnPlayerInfoChanged, AWDPlayerState* /*PlayerState*/);
@@ -97,6 +100,18 @@ public:
 	/** The balance changed. Fires on the server and the owning client. */
 	FWDOnPlayerInfoChanged OnMoneyChanged;
 
+	/** The agent this player plays; null until the game mode picks one. */
+	const UWDAgentDefinition* GetAgent() const { return Agent; }
+	/** Server. */
+	void SetAgent(const UWDAgentDefinition* NewAgent);
+
+	/** Server: the ability charges a soldier of this player had when it died, for the next one. 0 for slots without. */
+	int32 GetSavedAbilityCharges(EWDWeaponSlot Slot) const;
+	/** Server: keeps the charges of the abilities Equipment carries. */
+	void SaveAbilityCharges(const UWDEquipmentComponent& Equipment);
+	/** Server: forgets all charges, for a new half. */
+	void ResetAbilityCharges() { SavedAbilityCharges.Reset(); }
+
 	/** Server: world time of the player's last team change of their own, for the game mode's cooldown; negative before any. */
 	void SetTeamChangeTime(double Time) { TeamChangeTime = Time; }
 	double GetTeamChangeTime() const { return TeamChangeTime; }
@@ -152,4 +167,10 @@ protected:
 	/** Not carried over by seamless travel; the game mode hands out starting money to every arriving player. */
 	UPROPERTY(ReplicatedUsing = OnRep_Money)
 	int32 Money = 0;
+
+	UPROPERTY(Replicated)
+	TObjectPtr<const UWDAgentDefinition> Agent;
+
+	/** Server only. */
+	TMap<EWDWeaponSlot, int32> SavedAbilityCharges;
 };

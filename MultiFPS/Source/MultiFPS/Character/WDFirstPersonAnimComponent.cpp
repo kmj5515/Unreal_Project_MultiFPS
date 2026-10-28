@@ -95,10 +95,6 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	const float AimBlend = FMath::SmoothStep(0.f, 1.f, AimAlpha);
 	const float MotionScale = FMath::Lerp(1.f, AimMotionScale, AimBlend);
 
-	const bool bSprinting = Movement->IsSprinting() && !bReloading;
-	SprintAlpha = FMath::FInterpTo(SprintAlpha, bSprinting ? 1.f : 0.f, DeltaTime, 8.f);
-	const float SprintBlend = FMath::SmoothStep(0.f, 1.f, SprintAlpha) * (1.f - AimBlend);
-
 	FVector Location = FVector::ZeroVector;
 	FRotator Rotation = FRotator::ZeroRotator;
 
@@ -107,13 +103,13 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	Location.Z += Breath * BreathAmplitude * MotionScale;
 	Rotation.Pitch += Breath * BreathAmplitude * 0.5f * MotionScale;
 
-	// Walk and sprint bob: a figure eight, side to side once and up and down twice per cycle
+	// Walk bob: a figure eight, side to side once and up and down twice per cycle
 	const FVector Velocity = OwnerCharacter->GetVelocity();
 	const float SpeedRatio = Movement->MaxWalkSpeed > 0.f ? Velocity.Size2D() / Movement->MaxWalkSpeed : 0.f;
 	const float TargetBobWeight = Movement->IsMovingOnGround() ? FMath::Min(SpeedRatio, 2.f) : 0.f;
 	BobWeight = FMath::FInterpTo(BobWeight, TargetBobWeight, DeltaTime, 10.f);
 	BobPhase = FMath::Fmod(BobPhase + UE_TWO_PI * BobFrequency * FMath::Max(SpeedRatio, 0.5f) * DeltaTime, UE_TWO_PI);
-	const float BobScale = BobWeight * MotionScale * FMath::Lerp(1.f, 1.6f, SprintBlend);
+	const float BobScale = BobWeight * MotionScale;
 	Location.Y += FMath::Sin(BobPhase) * BobHorizontal * BobScale;
 	Location.Z += FMath::Sin(2.f * BobPhase) * BobVertical * BobScale;
 	Rotation.Roll += FMath::Sin(BobPhase) * 1.5f * BobScale;
@@ -146,8 +142,6 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	Rotation.Pitch += LandingKick.Value.Z * JumpScale;
 
 	// Poses
-	Location += SprintOffset * SprintBlend;
-	Rotation += SprintRotation * SprintBlend;
 	Location += ReloadOffset * ReloadWeight;
 	Rotation += ReloadRotation * ReloadWeight;
 

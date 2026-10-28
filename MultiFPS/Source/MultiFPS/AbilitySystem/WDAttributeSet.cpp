@@ -8,8 +8,6 @@ UWDAttributeSet::UWDAttributeSet()
 {
 	InitHealth(100.f);
 	InitMaxHealth(100.f);
-	InitStamina(100.f);
-	InitMaxStamina(100.f);
 }
 
 void UWDAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -18,8 +16,6 @@ void UWDAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 
 	DOREPLIFETIME_CONDITION_NOTIFY(UWDAttributeSet, Health, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UWDAttributeSet, MaxHealth, COND_None, REPNOTIFY_Always);
-	DOREPLIFETIME_CONDITION_NOTIFY(UWDAttributeSet, Stamina, COND_None, REPNOTIFY_Always);
-	DOREPLIFETIME_CONDITION_NOTIFY(UWDAttributeSet, MaxStamina, COND_None, REPNOTIFY_Always);
 }
 
 void UWDAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
@@ -69,10 +65,6 @@ void UWDAttributeSet::ClampAttribute(const FGameplayAttribute& Attribute, float&
 	{
 		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxHealth());
 	}
-	else if (Attribute == GetStaminaAttribute())
-	{
-		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxStamina());
-	}
 }
 
 void UWDAttributeSet::OnRep_Health(const FGameplayAttributeData& OldValue)
@@ -83,14 +75,4 @@ void UWDAttributeSet::OnRep_Health(const FGameplayAttributeData& OldValue)
 void UWDAttributeSet::OnRep_MaxHealth(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UWDAttributeSet, MaxHealth, OldValue);
-}
-
-void UWDAttributeSet::OnRep_Stamina(const FGameplayAttributeData& OldValue)
-{
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UWDAttributeSet, Stamina, OldValue);
-}
-
-void UWDAttributeSet::OnRep_MaxStamina(const FGameplayAttributeData& OldValue)
-{
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UWDAttributeSet, MaxStamina, OldValue);
 }

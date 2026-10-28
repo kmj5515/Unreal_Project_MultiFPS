@@ -35,8 +35,8 @@ public:
 	/** Server: replaces whatever is carried with Weapons, one per slot, and holds the first that can be held. */
 	void GiveWeapons(TConstArrayView<TSubclassOf<AWDWeapon>> WeaponClasses);
 
-	/** Server: puts a new weapon of WeaponClass in its slot in place of what was there, and holds it. */
-	AWDWeapon* GiveWeapon(TSubclassOf<AWDWeapon> WeaponClass);
+	/** Server: puts a new weapon of WeaponClass in its slot in place of what was there, and holds it when bEquip. */
+	AWDWeapon* GiveWeapon(TSubclassOf<AWDWeapon> WeaponClass, bool bEquip = true);
 
 	/** Server: takes the weapon out of Slot, holding another if it was held. */
 	void RemoveWeapon(EWDWeaponSlot Slot);
@@ -47,10 +47,10 @@ public:
 	/** Owning client or server: holds the weapon in Slot (an EWDWeaponSlot). Ignored if the slot is empty, out of ammo or already held. */
 	void EquipSlot(int32 Slot);
 
-	/** Owning client or server: holds the next (+1) or previous (-1) weapon that can be held, wrapping around. */
+	/** Owning client or server: holds the next (+1) or previous (-1) armament that can be held, wrapping around. */
 	void CycleWeapon(int32 Direction);
 
-	/** Owning client or server: goes back to the weapon held before this one, or the first one that can be held. */
+	/** Owning client or server: goes back to the armament held last, or the first one that can be held. */
 	void EquipPreviousWeapon();
 
 	AWDWeapon* GetCurrentWeapon() const { return CurrentWeapon; }
@@ -88,7 +88,7 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_Weapons)
 	TArray<TObjectPtr<AWDWeapon>> Weapons;
 
-	/** The weapon held before the current one, on this machine. */
+	/** The armament (WDWeaponSlots::IsArmament) held last, on this machine. */
 	TWeakObjectPtr<AWDWeapon> PreviousWeapon;
 
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentWeapon)

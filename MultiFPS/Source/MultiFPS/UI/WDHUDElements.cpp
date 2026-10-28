@@ -150,11 +150,6 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	UVerticalBox* Bars = WidgetTree->ConstructWidget<UVerticalBox>();
 	HealthBar = MakeBar(Health);
 	Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, HealthBar, 320.f, 14.f));
-	StaminaBar = MakeBar(Stamina);
-	if (UVerticalBoxSlot* StaminaSlot = Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, StaminaBar, 320.f, 6.f)))
-	{
-		StaminaSlot->SetPadding(FMargin(0.f, 5.f, 0.f, 0.f));
-	}
 	if (UHorizontalBoxSlot* BarsSlot = VitalsRow->AddChildToHorizontalBox(Bars))
 	{
 		BarsSlot->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
@@ -183,7 +178,6 @@ void UWDVitalsWidget::OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPl
 	const FGameplayAttribute Attributes[] =
 	{
 		UWDAttributeSet::GetHealthAttribute(), UWDAttributeSet::GetMaxHealthAttribute(),
-		UWDAttributeSet::GetStaminaAttribute(), UWDAttributeSet::GetMaxStaminaAttribute(),
 	};
 
 	if (OldPlayerState)
@@ -239,7 +233,6 @@ void UWDVitalsWidget::RefreshVitals()
 
 	const float CurrentHealth = AttributeSet->GetHealth();
 	const float HealthFraction = AttributeSet->GetMaxHealth() > 0.f ? FMath::Clamp(CurrentHealth / AttributeSet->GetMaxHealth(), 0.f, 1.f) : 0.f;
-	const float StaminaFraction = AttributeSet->GetMaxStamina() > 0.f ? FMath::Clamp(AttributeSet->GetStamina() / AttributeSet->GetMaxStamina(), 0.f, 1.f) : 0.f;
 	const FLinearColor HealthColor = HealthFraction <= WDHUD::LowHealthFraction ? WDUIStyle::LowHealth : WDUIStyle::Health;
 
 	const int32 HealthValue = FMath::CeilToInt(CurrentHealth);
@@ -256,10 +249,6 @@ void UWDVitalsWidget::RefreshVitals()
 	{
 		HealthBar->SetPercent(HealthFraction);
 		HealthBar->SetFillColorAndOpacity(HealthColor);
-	}
-	if (StaminaBar)
-	{
-		StaminaBar->SetPercent(StaminaFraction);
 	}
 }
 
@@ -494,7 +483,8 @@ void UWDWeaponInfoWidget::Refresh()
 
 	SetTextIfChanged(WeaponNameText, Weapon->DisplayName);
 	SetVisible(AmmoText, Weapon->bUsesAmmo);
-	SetVisible(ReserveText, Weapon->bUsesAmmo);
+	// Abilities count charges, with no reserve
+	SetVisible(ReserveText, Weapon->bUsesAmmo && WDWeaponSlots::IsArmament(Weapon->Slot));
 	if (!Weapon->bUsesAmmo)
 	{
 		return;
@@ -508,6 +498,178 @@ void UWDWeaponInfoWidget::Refresh()
 	}
 	const FText Reserve = FText::Format(LOCTEXT("Reserve", " / {0}"), FText::AsNumber(Weapon->GetReserveAmmo()));
 	SetTextIfChanged(ReserveText, bReloading ? FText::Format(LOCTEXT("Reloading", "{0}  RELOADING"), Reserve) : Reserve);
+}
+
+// --- Abilities ---
+
+namespace WDHUD
+{
+	/** The key of Slot as the player has it bound; the default layout's key otherwise. */
+	FText GetSlotKeyName(const AWDPlayerController* Controller, EWDWeaponSlot Slot)
+	{
+		static const TCHAR* const DefaultKeys[] = { TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4"), TEXT("C"), TEXT("Q"), TEXT("E"), TEXT("X") };
+		static_assert(UE_ARRAY_COUNT(DefaultKeys) == static_cast<int32>(EWDWeaponSlot::MAX), "A default key for every slot");
+
+		const int32 Index = static_cast<int32>(Slot);
+		const UWDPlayerInputConfig* Config = Controller ? Controller->GetInputConfig() : nullptr;
+		const UInputAction* Action = Config && Config->SlotActions.IsValidIndex(Index) ? Config->SlotActions[Index].Get() : nullptr;
+		return WDInput::GetMappedKeyName(Controller, Action, FText::AsCultureInvariant(DefaultKeys[Index]));
+	}
+}
+
+void UWDAbilitiesWidget::BuildDefaultLayout(UCanvasPanel& Root)
+{
+	CardRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+	AddToCanvas(Root, CardRow, FVector2D(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -WDUIStyle::HUDMargin));
+}
+
+void UWDAbilitiesWidget::NativeDestruct()
+{
+	UnbindCards();
+	Super::NativeDestruct();
+}
+
+void UWDAbilitiesWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter)
+{
+	if (OldCharacter)
+	{
+		OldCharacter->OnDied.RemoveAll(this);
+		OldCharacter->GetEquipment()->OnWeaponsChanged.RemoveAll(this);
+		OldCharacter->GetEquipment()->OnWeaponChanged.RemoveAll(this);
+	}
+	if (NewCharacter)
+	{
+		NewCharacter->OnDied.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
+		NewCharacter->GetEquipment()->OnWeaponsChanged.AddUObject(this, &ThisClass::HandleWeaponsChanged);
+		NewCharacter->GetEquipment()->OnWeaponChanged.AddUObject(this, &ThisClass::HandleWeaponChanged);
+	}
+	RebuildCards();
+}
+
+void UWDAbilitiesWidget::HandleWeaponsChanged()
+{
+	RebuildCards();
+}
+
+void UWDAbilitiesWidget::HandleWeaponChanged(AWDWeapon* NewWeapon, AWDWeapon* OldWeapon)
+{
+	Refresh();
+}
+
+void UWDAbilitiesWidget::HandleAmmoChanged(AWDWeapon* Weapon)
+{
+	Refresh();
+}
+
+void UWDAbilitiesWidget::HandleCharacterStateChanged(AWDCharacter* ChangedCharacter)
+{
+	Refresh();
+}
+
+void UWDAbilitiesWidget::UnbindCards()
+{
+	for (const FCard& Card : Cards)
+	{
+		if (AWDWeapon* Weapon = Card.Weapon.Get())
+		{
+			Weapon->OnAmmoChanged.RemoveAll(this);
+		}
+	}
+	Cards.Reset();
+}
+
+void UWDAbilitiesWidget::RebuildCards()
+{
+	using namespace WDUIStyle;
+
+	UnbindCards();
+	if (!CardRow)
+	{
+		return;
+	}
+	CardRow->ClearChildren();
+
+	const AWDCharacter* Character = GetCharacter();
+	if (!Character)
+	{
+		return;
+	}
+	for (AWDWeapon* Weapon : Character->GetEquipment()->GetWeapons())
+	{
+		if (!Weapon || WDWeaponSlots::IsArmament(Weapon->Slot))
+		{
+			continue;
+		}
+
+		UBorder* Frame = MakePanel(*WidgetTree, HUDPanel, 8.f);
+		UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
+		Frame->SetContent(Column);
+		UTextBlock* KeyText = MakeText(12, DimText);
+		KeyText->SetText(WDHUD::GetSlotKeyName(GetWDController(), Weapon->Slot));
+		if (UVerticalBoxSlot* KeySlot = Column->AddChildToVerticalBox(KeyText))
+		{
+			KeySlot->SetHorizontalAlignment(HAlign_Center);
+		}
+		UTextBlock* NameText = MakeText(11, DimText);
+		NameText->SetText(Weapon->DisplayName);
+		if (UVerticalBoxSlot* NameSlot = Column->AddChildToVerticalBox(NameText))
+		{
+			NameSlot->SetHorizontalAlignment(HAlign_Center);
+		}
+		UTextBlock* ChargesText = MakeText(18, Text);
+		if (UVerticalBoxSlot* ChargesSlot = Column->AddChildToVerticalBox(ChargesText))
+		{
+			ChargesSlot->SetHorizontalAlignment(HAlign_Center);
+		}
+		if (UHorizontalBoxSlot* CardSlot = CardRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Frame, 90.f, 0.f)))
+		{
+			CardSlot->SetPadding(FMargin(4.f, 0.f));
+		}
+
+		Weapon->OnAmmoChanged.AddUObject(this, &ThisClass::HandleAmmoChanged);
+		Cards.Add({ Weapon, Frame, KeyText, ChargesText });
+	}
+	Refresh();
+}
+
+void UWDAbilitiesWidget::Refresh()
+{
+	using namespace WDUIStyle;
+
+	const AWDCharacter* Character = GetCharacter();
+	const bool bShow = Character && !Character->IsDead() && !Cards.IsEmpty();
+	SetVisible(CardRow, bShow);
+	if (!bShow)
+	{
+		return;
+	}
+
+	const AWDWeapon* Held = Character->GetEquipment()->GetCurrentWeapon();
+	for (const FCard& Card : Cards)
+	{
+		const AWDWeapon* Weapon = Card.Weapon.Get();
+		if (!Weapon)
+		{
+			continue;
+		}
+		const bool bHeld = Weapon == Held;
+		const bool bUsable = Weapon->HasAnyAmmo();
+		if (UBorder* Frame = Card.Frame.Get())
+		{
+			Frame->SetBrushColor(bHeld ? HUDPanelSelected : HUDPanel);
+		}
+		if (UTextBlock* KeyText = Card.KeyText.Get())
+		{
+			KeyText->SetColorAndOpacity(FSlateColor(bHeld ? Text : DimText));
+		}
+		if (UTextBlock* ChargesText = Card.ChargesText.Get())
+		{
+			// The bomb has no charges
+			SetVisible(ChargesText, Weapon->bUsesAmmo);
+			SetTextIfChanged(ChargesText, FText::AsNumber(Weapon->GetAmmo()));
+			ChargesText->SetColorAndOpacity(FSlateColor(bUsable ? Text : DimText));
+		}
+	}
 }
 
 // --- Crosshair ---
@@ -615,7 +777,7 @@ void UWDCrosshairWidget::UpdateSpread()
 	Opacity = 1.f - AimAlpha;
 
 	// Melee and thrown weapons have no spread; a dot marks the view centre
-	bDot = Weapon->SpreadAngle <= 0.f || Weapon->Slot == EWDWeaponSlot::Throwable || Weapon->Slot == EWDWeaponSlot::Melee;
+	bDot = Weapon->SpreadAngle <= 0.f || !WDWeaponSlots::IsArmament(Weapon->Slot) || Weapon->Slot == EWDWeaponSlot::Melee;
 	SpreadAngle = Weapon->GetCurrentSpreadAngle();
 	const APlayerController* Controller = GetOwningPlayer();
 	const float FOV = Controller && Controller->PlayerCameraManager ? Controller->PlayerCameraManager->GetFOVAngle() : 90.f;
@@ -2342,9 +2504,18 @@ FText UWDBombWidget::MakeHint() const
 	switch (Bomb->GetState())
 	{
 	case EWDBombState::Carried:
-		return Bomb->GetCarrier() == Character
-			? FText::Format(LOCTEXT("BombCarriedHint", "You carry the bomb: hold [{0}] inside a bomb site to plant it"), UseKey)
-			: FText::GetEmpty();
+	{
+		if (Bomb->GetCarrier() != Character)
+		{
+			return FText::GetEmpty();
+		}
+		const UWDCharacterInputConfig* CharacterConfig = Character->GetInputConfig();
+		const UInputAction* BombAction = PlayerConfig && PlayerConfig->SlotActions.IsValidIndex(static_cast<int32>(EWDWeaponSlot::Bomb))
+			? PlayerConfig->SlotActions[static_cast<int32>(EWDWeaponSlot::Bomb)].Get() : nullptr;
+		const FText BombKey = WDInput::GetMappedKeyName(Controller, BombAction, FText::AsCultureInvariant(TEXT("4")));
+		const FText FireKey = WDInput::GetMappedKeyName(Controller, CharacterConfig ? CharacterConfig->FireAction.Get() : nullptr, LOCTEXT("DefaultFireKey", "Left Mouse Button"));
+		return FText::Format(LOCTEXT("BombCarriedHint", "You carry the bomb: take it out with [{0}] and hold [{1}] inside a bomb site to plant it"), BombKey, FireKey);
+	}
 	case EWDBombState::Dropped:
 		return bAttacker ? LOCTEXT("BombDroppedHint", "The bomb was dropped: walk over it to pick it up") : FText::GetEmpty();
 	case EWDBombState::Planted:

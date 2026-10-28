@@ -39,15 +39,12 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Movement")
 	TObjectPtr<UInputAction> JumpAction;
 
+	/** Held to walk slowly and silently. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Movement")
-	TObjectPtr<UInputAction> SprintAction;
+	TObjectPtr<UInputAction> WalkAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Movement")
 	TObjectPtr<UInputAction> CrouchAction;
-
-	/** Axis: negative leans left. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Movement")
-	TObjectPtr<UInputAction> LeanAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Weapon")
 	TObjectPtr<UInputAction> FireAction;
@@ -70,7 +67,7 @@ class MULTIFPS_API UWDPlayerInputConfig : public UWDInputConfig
 	GENERATED_BODY()
 
 public:
-	/** The use key, held to plant or defuse the bomb. */
+	/** The use key, held to defuse the bomb. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> InteractAction;
 
@@ -102,7 +99,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> MenuAction;
 
-	/** One action per weapon slot, in slot order. */
+	/** One action per EWDWeaponSlot, in slot order: the arms, the bomb, then the abilities. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TArray<TObjectPtr<UInputAction>> SlotActions;
 };

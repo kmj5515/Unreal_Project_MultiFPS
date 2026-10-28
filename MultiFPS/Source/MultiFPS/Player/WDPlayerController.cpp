@@ -266,11 +266,19 @@ void AWDPlayerController::ServerBuyWeapon_Implementation(TSubclassOf<AWDWeapon> 
 	}
 }
 
-void AWDPlayerController::ServerStartBombAction_Implementation()
+void AWDPlayerController::ServerStartBombAction_Implementation(bool bPlant)
 {
 	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
-	if (AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn()); Soldier && Bomb && Bomb->StartAction(*Soldier))
+	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());
+	if (!Soldier || !Bomb)
+	{
+		return;
+	}
+	// The bomb is planted from the hands
+	const AWDWeapon* Held = Soldier->GetEquipment()->GetCurrentWeapon();
+	const bool bStarted = bPlant ? Held && Held->Slot == EWDWeaponSlot::Bomb && Bomb->StartPlant(*Soldier) : Bomb->StartDefuse(*Soldier);
+	if (bStarted)
 	{
 		// Planting and defusing take both hands
 		Soldier->StopFiring();
@@ -366,7 +374,7 @@ void AWDPlayerController::Input_ToggleShop()
 
 void AWDPlayerController::Input_StartUse()
 {
-	ServerStartBombAction();
+	ServerStartBombAction(false);
 }
 
 void AWDPlayerController::Input_StopUse()
@@ -434,10 +442,20 @@ void AWDPlayerController::ChatTeam(const FString& Text)
 void AWDPlayerController::Input_SlotKey(int32 Slot)
 {
 	// The possessed pawn is known on the owning client, unlike OwnedCharacter
-	if (AWDCharacter* OnFootCharacter = Cast<AWDCharacter>(GetPawn()))
+	AWDCharacter* OnFootCharacter = Cast<AWDCharacter>(GetPawn());
+	if (!OnFootCharacter)
 	{
-		OnFootCharacter->GetEquipment()->EquipSlot(Slot);
+		return;
 	}
+	// The key of the ability or bomb in hand puts it away again
+	UWDEquipmentComponent* Equipment = OnFootCharacter->GetEquipment();
+	const AWDWeapon* Held = Equipment->GetCurrentWeapon();
+	if (Held && static_cast<int32>(Held->Slot) == Slot && !WDWeaponSlots::IsArmament(Held->Slot))
+	{
+		Equipment->EquipPreviousWeapon();
+		return;
+	}
+	Equipment->EquipSlot(Slot);
 }
 
 void AWDPlayerController::ClientAddKillfeedEntry_Implementation(const FWDKillfeedEntry& Entry)
