@@ -167,13 +167,11 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 void UWDVitalsWidget::BindController(AWDPlayerController& Controller)
 {
 	Controller.OnRewardReceived.AddUObject(this, &ThisClass::HandleRewardReceived);
-	Controller.OnLoadoutCharged.AddUObject(this, &ThisClass::HandleLoadoutCharged);
 }
 
 void UWDVitalsWidget::UnbindController(AWDPlayerController& Controller)
 {
 	Controller.OnRewardReceived.RemoveAll(this);
-	Controller.OnLoadoutCharged.RemoveAll(this);
 	StopTimer(RewardTimer);
 }
 
@@ -278,7 +276,7 @@ void UWDVitalsWidget::HandleRewardReceived(EWDRewardReason Reason, int32 Amount,
 	const double Now = GetWorldTime();
 	FReward* Reward = Rewards.FindByPredicate([Reason, Now, this](const FReward& Existing)
 	{
-		return !Existing.bNotice && Existing.Reason == Reason && Now - Existing.Time <= RewardLifetime;
+		return Existing.Reason == Reason && Now - Existing.Time <= RewardLifetime;
 	});
 	if (Reward)
 	{
@@ -334,23 +332,6 @@ void UWDVitalsWidget::UpdateRewards()
 	}
 }
 
-void UWDVitalsWidget::HandleLoadoutCharged(int32 Price, bool bFellBack)
-{
-	FReward& Notice = Rewards.AddDefaulted_GetRef();
-	Notice.bNotice = true;
-	Notice.Time = GetWorldTime();
-	Notice.Text = AddLine(bFellBack ? WDUIStyle::Bad : WDUIStyle::Money);
-	if (UTextBlock* Line = Notice.Text.Get())
-	{
-		Line->SetText(bFellBack
-			? LOCTEXT("LoadoutFellBack", "NOT ENOUGH MONEY  free weapons")
-			: FText::Format(LOCTEXT("LoadoutCharged", "-{0}  LOADOUT"), FText::AsNumber(Price)));
-	}
-
-	UpdateRewards();
-	StartTimer(RewardTimer, this, &ThisClass::UpdateRewards, WDHUD::FadeInterval);
-}
-
 UTextBlock* UWDVitalsWidget::AddLine(const FLinearColor& Color)
 {
 	if (!RewardBox)
@@ -371,6 +352,8 @@ FText UWDVitalsWidget::DescribeReward(const FReward& Reward)
 	switch (Reward.Reason)
 	{
 	case EWDRewardReason::Kill: Label = LOCTEXT("RewardKill", "KILL"); break;
+	case EWDRewardReason::RoundWon: Label = LOCTEXT("RewardRoundWon", "ROUND WON"); break;
+	case EWDRewardReason::RoundLost: Label = LOCTEXT("RewardRoundLost", "ROUND LOST"); break;
 	}
 	// Past the money cap only the experience comes in
 	if (Reward.Experience <= 0)

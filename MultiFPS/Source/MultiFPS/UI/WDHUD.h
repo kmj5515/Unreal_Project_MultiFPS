@@ -25,8 +25,8 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Opens the loadout screen, or closes it when open. */
-	void ToggleLoadout() { ToggleMenu(LoadoutClass); }
+	/** Opens the buy menu, or closes it when open. */
+	void ToggleBuyMenu() { ToggleMenu(BuyMenuClass); }
 	/** Opens the map, or closes it when open. */
 	void ToggleMap() { ToggleMenu(MapClass); }
 	/** Opens the game menu, or closes it when open. */
@@ -38,9 +38,9 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UWDPlayerHUDWidget> PlayerHUDClass;
 
-	/** Opened on the menu layer by the loadout key. */
+	/** Opened on the menu layer by the shop key. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
-	TSubclassOf<UCommonActivatableWidget> LoadoutClass;
+	TSubclassOf<UCommonActivatableWidget> BuyMenuClass;
 
 	/** Opened on the menu layer by the map key. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")

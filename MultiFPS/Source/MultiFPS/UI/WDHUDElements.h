@@ -59,15 +59,11 @@ private:
 		int32 Experience = 0;
 		double Time = 0.0;
 		TWeakObjectPtr<UTextBlock> Text;
-		/** A line of its own, such as the loadout's charge, instead of a reward. */
-		bool bNotice = false;
 	};
 
 	void HandleAttributeChanged(const FOnAttributeChangeData& Data);
 	void HandleMoneyChanged(AWDPlayerState* ChangedPlayerState);
 	void HandleRewardReceived(EWDRewardReason Reason, int32 Amount, int32 Experience);
-	/** Shows the loadout's price, or that the free weapons were given instead, with the rewards. */
-	void HandleLoadoutCharged(int32 Price, bool bFellBack);
 	/** Adds a line with the rewards that fades the same way. */
 	UTextBlock* AddLine(const FLinearColor& Color);
 	/** Fades and removes rewards on RewardTimer. */

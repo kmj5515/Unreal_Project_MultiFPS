@@ -42,6 +42,8 @@ AWDGameMode::AWDGameMode()
 	Test.bOvertime = false;
 	Test.BuyTime = 15.f;
 	Test.RoundEndTime = 5.f;
+	// Every round starts a half here; enough to buy a rifle each time
+	Test.StartingMoney = 4000;
 	RulesPresets.Add(TEXT("Test"), Test);
 	RulesPresets.Add(TEXT("Full"), FWDRoundRules());
 }
@@ -56,34 +58,7 @@ void AWDGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 		return;
 	}
 
-	// The player's pick, paid for now; what they carried before died with them
-	AWDPlayerState* WDPlayerState = Character->GetPlayerState<AWDPlayerState>();
-	const AWDGameState* WDGameState = GetWDGameState();
-	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
-	AWDPlayerController* PlayerController = Cast<AWDPlayerController>(Character->GetController());
-	if (WDPlayerState && Catalog && !WDPlayerState->GetLoadoutSelection().IsEmpty())
-	{
-		const TArray<TSubclassOf<AWDWeapon>>& Selection = WDPlayerState->GetLoadoutSelection();
-		const int32 Price = Catalog->GetLoadoutPrice(Selection);
-		// A pick the catalog no longer allows, as after a change to it, gets the default loadout unannounced
-		if (Price != INDEX_NONE)
-		{
-			if (WDPlayerState->TrySpendMoney(Price))
-			{
-				Character->GetEquipment()->GiveWeapons(Selection);
-				if (PlayerController && Price > 0)
-				{
-					PlayerController->ClientLoadoutCharged(Price, false);
-				}
-				return;
-			}
-			if (PlayerController)
-			{
-				PlayerController->ClientLoadoutCharged(Price, true);
-			}
-		}
-	}
-
+	// The free weapons; the rest is bought in the buy phase
 	const UWDLoadout* Loadout = DefaultLoadout.LoadSynchronous();
 	if (!Loadout)
 	{
@@ -161,7 +136,7 @@ void AWDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 		}
 
 		// Money is not carried over by seamless travel, so every match starts from here
-		WDPlayerState->SetMoney(StartingMoney);
+		WDPlayerState->SetMoney(Rules.StartingMoney);
 	}
 
 	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
@@ -538,8 +513,15 @@ void AWDGameMode::StartRound()
 	const double Now = GetWorld()->GetTimeSeconds();
 	WDGameState->SetRound(Next, Now + Rules.BuyTime);
 
-	// Weapons carry over within a half; on a side swap everyone starts afresh
+	// Weapons carry over within a half; on a side swap everyone starts afresh, with the half's money
 	const bool bFreshStart = Previous.Number == 0 || Next.AttackingTeam != Previous.AttackingTeam;
+	if (bFreshStart)
+	{
+		for (int32& Streak : LossStreaks)
+		{
+			Streak = 0;
+		}
+	}
 
 	TArray<AController*> Fighters;
 	for (FConstControllerIterator It = GetWorld()->GetControllerIterator(); It; ++It)
@@ -576,6 +558,10 @@ void AWDGameMode::StartRound()
 		if (AWDPlayerState* WDPlayerState = Controller->GetPlayerState<AWDPlayerState>())
 		{
 			WDPlayerState->ResetVitals();
+			if (bFreshStart)
+			{
+				WDPlayerState->SetMoney(Next.bOvertime ? Rules.OvertimeMoney : Rules.StartingMoney);
+			}
 		}
 		APawn* Survivor = Controller->GetPawn();
 		if (!Survivor)
@@ -596,6 +582,14 @@ void AWDGameMode::StartRound()
 		}
 	}
 
+	for (AController* Controller : Fighters)
+	{
+		if (AWDBotController* Bot = Cast<AWDBotController>(Controller))
+		{
+			Bot->BuyWeapons();
+		}
+	}
+
 	UE_LOGF(LogMultiFPS, Log, "Round %d%ls: %ls attacks", Next.Number, Next.bOvertime ? TEXT(" (overtime)") : TEXT(""),
 		*AWDGameState::GetTeamName(Next.AttackingTeam).ToString());
 	TimerManager.SetTimer(RoundTimer, this, &ThisClass::BeginCombat, FMath::Max(Rules.BuyTime, KINDA_SMALL_NUMBER), false);
@@ -608,6 +602,12 @@ void AWDGameMode::BeginCombat()
 	{
 		return;
 	}
+	// Bought weapons can only be sold back while buying
+	for (TActorIterator<AWDWeapon> It(GetWorld()); It; ++It)
+	{
+		It->SetPurchase(0, nullptr);
+	}
+
 	FWDRoundInfo Next = WDGameState->GetRound();
 	Next.Phase = EWDRoundPhase::Combat;
 	WDGameState->SetRound(Next, GetWorld()->GetTimeSeconds() + Rules.RoundTime);
@@ -675,6 +675,7 @@ void AWDGameMode::EndRound(int32 Winner, EWDRoundEndReason Reason)
 	}
 
 	WDGameState->AddTeamScore(Winner, 1);
+	PayRoundIncome(Winner);
 	// Both one round short: the match goes on until a team leads by two
 	if (Rules.bOvertime)
 	{
@@ -694,6 +695,106 @@ void AWDGameMode::EndRound(int32 Winner, EWDRoundEndReason Reason)
 		*UEnum::GetDisplayValueAsText(Reason).ToString(), WDGameState->GetTeamScore(0), WDGameState->GetTeamScore(1));
 
 	GetWorldTimerManager().SetTimer(RoundTimer, this, &ThisClass::HandleRoundEndOver, FMath::Max(Rules.RoundEndTime, KINDA_SMALL_NUMBER), false);
+}
+
+void AWDGameMode::PayRoundIncome(int32 Winner)
+{
+	for (int32 Team = 0; Team < NumTeams; ++Team)
+	{
+		LossStreaks[Team] = Team == Winner ? 0 : LossStreaks[Team] + 1;
+	}
+	for (APlayerState* Player : GameState->PlayerArray)
+	{
+		AWDPlayerState* WDPlayer = Cast<AWDPlayerState>(Player);
+		const int32 Team = WDPlayer ? WDPlayer->GetTeamIndex() : INDEX_NONE;
+		if (Team < 0 || Team >= NumTeams)
+		{
+			continue;
+		}
+		if (Team == Winner)
+		{
+			PayPlayer(WDPlayer, EWDRewardReason::RoundWon, RoundWinReward);
+		}
+		else
+		{
+			const int32 Bonuses = FMath::Clamp(LossStreaks[Team] - 1, 0, MaxLossStreakBonuses);
+			PayPlayer(WDPlayer, EWDRewardReason::RoundLost, RoundLossReward + Bonuses * LossStreakBonus);
+		}
+	}
+}
+
+EWDBuyResult AWDGameMode::BuyWeapon(AWDCharacter& Character, TSubclassOf<AWDWeapon> WeaponClass)
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	AWDPlayerState* Buyer = Character.GetPlayerState<AWDPlayerState>();
+	if (!WDGameState || !WDGameState->IsBuyPhase())
+	{
+		return EWDBuyResult::NotBuyPhase;
+	}
+	if (!Buyer || Character.IsDead())
+	{
+		return EWDBuyResult::NotAlive;
+	}
+	const UWDWeaponCatalog* Catalog = WDGameState->GetWeaponCatalog();
+	const FWDWeaponShopItem* Item = Catalog && WeaponClass ? Catalog->FindItem(WeaponClass) : nullptr;
+	if (!Item)
+	{
+		return EWDBuyResult::NotForSale;
+	}
+
+	UWDEquipmentComponent* Equipment = Character.GetEquipment();
+	const AWDWeapon* Carried = Equipment->GetWeapon(GetDefault<AWDWeapon>(WeaponClass)->Slot);
+	if (Carried && Carried->GetClass() == WeaponClass)
+	{
+		return EWDBuyResult::AlreadyOwned;
+	}
+	// A weapon bought this buy phase is paid back, and what it replaced stays the one a sale gives back
+	const int32 Refund = Carried ? Carried->GetRefundPrice() : 0;
+	const TSubclassOf<AWDWeapon> Replaced = !Carried ? nullptr : Refund > 0 ? Carried->GetReplacedClass() : TSubclassOf<AWDWeapon>(Carried->GetClass());
+	if (Buyer->GetMoney() + Refund < Item->Price)
+	{
+		return EWDBuyResult::NotEnoughMoney;
+	}
+
+	Buyer->SetMoney(Buyer->GetMoney() + Refund - Item->Price);
+	if (AWDWeapon* Weapon = Equipment->GiveWeapon(WeaponClass))
+	{
+		Weapon->SetPurchase(Item->Price, Replaced);
+	}
+	return EWDBuyResult::Bought;
+}
+
+EWDBuyResult AWDGameMode::SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot)
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	AWDPlayerState* Seller = Character.GetPlayerState<AWDPlayerState>();
+	if (!WDGameState || !WDGameState->IsBuyPhase())
+	{
+		return EWDBuyResult::NotBuyPhase;
+	}
+	if (!Seller || Character.IsDead())
+	{
+		return EWDBuyResult::NotAlive;
+	}
+
+	UWDEquipmentComponent* Equipment = Character.GetEquipment();
+	const AWDWeapon* Weapon = Equipment->GetWeapon(Slot);
+	const int32 Refund = Weapon ? Weapon->GetRefundPrice() : 0;
+	if (Refund <= 0)
+	{
+		return EWDBuyResult::NothingToSell;
+	}
+	const TSubclassOf<AWDWeapon> Replaced = Weapon->GetReplacedClass();
+	Seller->SetMoney(Seller->GetMoney() + Refund);
+	if (Replaced)
+	{
+		Equipment->GiveWeapon(Replaced);
+	}
+	else
+	{
+		Equipment->RemoveWeapon(Slot);
+	}
+	return EWDBuyResult::Sold;
 }
 
 void AWDGameMode::HandleRoundEndOver()
@@ -802,6 +903,11 @@ void AWDGameMode::NotifySpectatorsOfLoss(const AWDPlayerState* LostPlayer)
 
 void AWDGameMode::RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason)
 {
+	PayPlayer(Player, Reason, GetReward(Reason));
+}
+
+void AWDGameMode::PayPlayer(AWDPlayerState* Player, EWDRewardReason Reason, int32 Amount)
+{
 	if (!Player)
 	{
 		return;
@@ -812,7 +918,7 @@ void AWDGameMode::RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason)
 	Player->AddMatchProgress(Progress);
 
 	const int32 OldMoney = Player->GetMoney();
-	Player->SetMoney(FMath::Max(OldMoney, FMath::Min(OldMoney + GetReward(Reason), MaxMoney)));
+	Player->SetMoney(FMath::Max(OldMoney, FMath::Min(OldMoney + Amount, MaxMoney)));
 	const int32 Earned = Player->GetMoney() - OldMoney;
 	if (Earned <= 0 && Progress.Experience <= 0)
 	{
@@ -831,6 +937,10 @@ int32 AWDGameMode::GetReward(EWDRewardReason Reason) const
 	{
 	case EWDRewardReason::Kill:
 		return KillReward;
+	case EWDRewardReason::RoundWon:
+		return RoundWinReward;
+	case EWDRewardReason::RoundLost:
+		return RoundLossReward;
 	}
 	return 0;
 }
@@ -843,6 +953,8 @@ FWDMatchProgress AWDGameMode::GetRewardProgress(EWDRewardReason Reason) const
 	case EWDRewardReason::Kill:
 		// Kills are counted on the player state
 		Progress.Experience = KillExperience;
+		break;
+	default:
 		break;
 	}
 	return Progress;
@@ -964,7 +1076,7 @@ void AWDGameMode::AddBot(uint8 Team)
 	Bots.Add(Bot);
 
 	ChangeName(Bot, FString::Printf(TEXT("Bot %d"), NextBotNumber++), false);
-	BotState->SetMoney(StartingMoney);
+	BotState->SetMoney(Rules.StartingMoney);
 	BotState->SetGenericTeamId(FGenericTeamId(Team));
 	UE_LOGF(LogMultiFPS, Log, "Added %ls to team %d", *BotState->GetPlayerName(), Team);
 

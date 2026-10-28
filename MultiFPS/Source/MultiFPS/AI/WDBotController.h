@@ -47,6 +47,9 @@ public:
 	/** Its soldier. */
 	AWDCharacter* GetBotCharacter() const { return OwnedCharacter.Get(); }
 
+	/** Buy phase: buys the dearest primary weapon it can afford, unless it already carries one. */
+	void BuyWeapons();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

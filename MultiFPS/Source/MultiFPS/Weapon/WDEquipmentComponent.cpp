@@ -85,6 +85,77 @@ void UWDEquipmentComponent::GiveWeapons(TConstArrayView<TSubclassOf<AWDWeapon>> 
 	}
 
 	EquipPreviousWeapon();
+	OnWeaponsChanged.Broadcast();
+}
+
+AWDWeapon* UWDEquipmentComponent::GiveWeapon(TSubclassOf<AWDWeapon> WeaponClass)
+{
+	AWDCharacter* Character = GetCharacter();
+	if (!WeaponClass || !Character || !Character->HasAuthority())
+	{
+		return nullptr;
+	}
+
+	Weapons.SetNum(static_cast<int32>(EWDWeaponSlot::MAX));
+	const int32 Slot = static_cast<int32>(WeaponClass->GetDefaultObject<AWDWeapon>()->Slot);
+	ClearSlot(Slot);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = Character;
+	SpawnParams.Instigator = Character;
+	AWDWeapon* Weapon = GetWorld()->SpawnActor<AWDWeapon>(WeaponClass, SpawnParams);
+	if (Weapon)
+	{
+		Weapon->AttachToCharacter(Character);
+		Weapon->SetEquipped(false);
+		Weapons[Slot] = Weapon;
+		EquipSlot(Slot);
+	}
+	if (!CurrentWeapon)
+	{
+		EquipPreviousWeapon();
+	}
+	OnWeaponsChanged.Broadcast();
+	return Weapon;
+}
+
+void UWDEquipmentComponent::RemoveWeapon(EWDWeaponSlot Slot)
+{
+	if (!GetOwner()->HasAuthority())
+	{
+		return;
+	}
+	ClearSlot(static_cast<int32>(Slot));
+	if (!CurrentWeapon)
+	{
+		EquipPreviousWeapon();
+	}
+	OnWeaponsChanged.Broadcast();
+}
+
+AWDWeapon* UWDEquipmentComponent::GetWeapon(EWDWeaponSlot Slot) const
+{
+	const int32 Index = static_cast<int32>(Slot);
+	return Weapons.IsValidIndex(Index) ? Weapons[Index].Get() : nullptr;
+}
+
+void UWDEquipmentComponent::ClearSlot(int32 Slot)
+{
+	AWDWeapon* Weapon = Weapons.IsValidIndex(Slot) ? Weapons[Slot].Get() : nullptr;
+	if (!Weapon)
+	{
+		return;
+	}
+	if (Weapon == CurrentWeapon)
+	{
+		SetCurrentWeapon(nullptr);
+	}
+	if (PreviousWeapon == Weapon)
+	{
+		PreviousWeapon.Reset();
+	}
+	Weapons[Slot] = nullptr;
+	Weapon->Destroy();
 }
 
 void UWDEquipmentComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -184,6 +255,7 @@ void UWDEquipmentComponent::OnRep_Weapons()
 			}
 		}
 	}
+	OnWeaponsChanged.Broadcast();
 }
 
 void UWDEquipmentComponent::OnRep_CurrentWeapon(AWDWeapon* OldWeapon)

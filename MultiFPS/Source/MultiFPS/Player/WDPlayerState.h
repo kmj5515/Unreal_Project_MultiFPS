@@ -10,7 +10,6 @@
 #include "WDPlayerState.generated.h"
 
 class UAbilitySystemComponent;
-class AWDWeapon;
 class UWDAttributeSet;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChanged, AWDPlayerState*, PlayerState, FGenericTeamId, NewTeamId);
@@ -98,15 +97,6 @@ public:
 	/** The balance changed. Fires on the server and the owning client. */
 	FWDOnPlayerInfoChanged OnMoneyChanged;
 
-	/** Server: the weapons this player wants at the next spawn, already checked against the weapon catalog. */
-	void SetLoadoutSelection(const TArray<TSubclassOf<AWDWeapon>>& Weapons);
-
-	/** Empty for the game mode's default loadout. Only known to the server and the owning player. */
-	const TArray<TSubclassOf<AWDWeapon>>& GetLoadoutSelection() const { return LoadoutSelection; }
-
-	/** GetLoadoutSelection changed. Fires on the server and the owning client. */
-	FWDOnPlayerInfoChanged OnLoadoutSelectionChanged;
-
 	/** Server: world time of the player's last team change of their own, for the game mode's cooldown; negative before any. */
 	void SetTeamChangeTime(double Time) { TeamChangeTime = Time; }
 	double GetTeamChangeTime() const { return TeamChangeTime; }
@@ -157,14 +147,7 @@ protected:
 	UFUNCTION()
 	void OnRep_Money();
 
-	UFUNCTION()
-	void OnRep_LoadoutSelection();
-
 	double TeamChangeTime = -1.0;
-
-	/** Carried over by seamless travel. */
-	UPROPERTY(ReplicatedUsing = OnRep_LoadoutSelection)
-	TArray<TSubclassOf<AWDWeapon>> LoadoutSelection;
 
 	/** Not carried over by seamless travel; the game mode hands out starting money to every arriving player. */
 	UPROPERTY(ReplicatedUsing = OnRep_Money)

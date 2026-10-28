@@ -116,6 +116,16 @@ public:
 
 	FWDOnAmmoChanged OnAmmoChanged;
 
+	/**
+	 * Server: bought this buy phase for Price in place of a weapon of class Replaced (none when the slot was empty),
+	 * which selling it gives back. A Price of 0 makes it no longer sellable.
+	 */
+	void SetPurchase(int32 Price, TSubclassOf<AWDWeapon> Replaced);
+	/** What selling it gives back; 0 when it cannot be sold. Known to the owner. */
+	int32 GetRefundPrice() const { return RefundPrice; }
+	/** Server: the weapon selling it gives back; none to leave the slot empty. */
+	TSubclassOf<AWDWeapon> GetReplacedClass() const { return ReplacedClass; }
+
 	/** A reload began; it takes ReloadTime. Fires wherever the reload effects play. */
 	FWDOnReloadStarted OnReloadStarted;
 
@@ -310,6 +320,10 @@ protected:
 	UFUNCTION()
 	void OnRep_Ammo();
 
+	/** Tells the carrier's equipment, so the buy menu shows what can be sold back. */
+	UFUNCTION()
+	void OnRep_RefundPrice();
+
 	/** The mesh this machine sees: first person for the local player, third person for everyone else. */
 	USkeletalMeshComponent* GetVisibleMesh() const;
 	void EjectShell(USkeletalMeshComponent* Mesh) const;
@@ -327,6 +341,12 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Ammo)
 	int32 ReserveAmmo = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_RefundPrice)
+	int32 RefundPrice = 0;
+
+	UPROPERTY(Transient)
+	TSubclassOf<AWDWeapon> ReplacedClass;
 
 private:
 	double LastFireTime = -1.0;

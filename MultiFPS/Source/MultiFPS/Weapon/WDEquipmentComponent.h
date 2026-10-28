@@ -9,6 +9,7 @@
 class AWDCharacter;
 class AWDWeapon;
 class UWDLoadout;
+enum class EWDWeaponSlot : uint8;
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnWeaponChanged, AWDWeapon* /*NewWeapon*/, AWDWeapon* /*OldWeapon*/);
 
@@ -34,6 +35,15 @@ public:
 	/** Server: replaces whatever is carried with Weapons, one per slot, and holds the first that can be held. */
 	void GiveWeapons(TConstArrayView<TSubclassOf<AWDWeapon>> WeaponClasses);
 
+	/** Server: puts a new weapon of WeaponClass in its slot in place of what was there, and holds it. */
+	AWDWeapon* GiveWeapon(TSubclassOf<AWDWeapon> WeaponClass);
+
+	/** Server: takes the weapon out of Slot, holding another if it was held. */
+	void RemoveWeapon(EWDWeaponSlot Slot);
+
+	/** The weapon carried in Slot, if any. */
+	AWDWeapon* GetWeapon(EWDWeaponSlot Slot) const;
+
 	/** Owning client or server: holds the weapon in Slot (an EWDWeaponSlot). Ignored if the slot is empty, out of ammo or already held. */
 	void EquipSlot(int32 Slot);
 
@@ -47,6 +57,9 @@ public:
 	const TArray<TObjectPtr<AWDWeapon>>& GetWeapons() const { return Weapons; }
 
 	FWDOnWeaponChanged OnWeaponChanged;
+
+	/** What is carried changed. Fires on the server and on clients. */
+	FSimpleMulticastDelegate OnWeaponsChanged;
 
 protected:
 	UFUNCTION(Server, Reliable)
@@ -67,6 +80,9 @@ protected:
 
 	/** True if Slot holds a weapon other than the current one that has ammo left. */
 	bool CanEquip(int32 Slot) const;
+
+	/** Server: destroys the weapon in Slot, letting go of it first if it is held. */
+	void ClearSlot(int32 Slot);
 
 	/** One entry per EWDWeaponSlot, null where nothing is carried. */
 	UPROPERTY(ReplicatedUsing = OnRep_Weapons)

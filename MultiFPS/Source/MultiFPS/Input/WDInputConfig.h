@@ -78,13 +78,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> ScoreboardAction;
 
-	/** Opens and closes the vehicle shop. */
+	/** Opens and closes the buy menu. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> ShopAction;
-
-	/** Opens and closes the loadout screen. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
-	TObjectPtr<UInputAction> LoadoutAction;
 
 	/** Opens and closes the map. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")

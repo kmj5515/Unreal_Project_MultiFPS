@@ -25,7 +25,6 @@
 #include "TimerManager.h"
 #include "UI/WDLanguage.h"
 #include "MultiFPS.h"
-#include "Weapon/WDWeaponCatalog.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 
@@ -185,7 +184,6 @@ void AWDPlayerController::SetupInputComponent()
 	EnhancedInput->BindAction(Config->ScoreboardAction, ETriggerEvent::Started, this, &ThisClass::Input_ShowScoreboard);
 	EnhancedInput->BindAction(Config->ScoreboardAction, ETriggerEvent::Completed, this, &ThisClass::Input_HideScoreboard);
 	EnhancedInput->BindAction(Config->ShopAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleShop);
-	EnhancedInput->BindAction(Config->LoadoutAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleLoadout);
 	EnhancedInput->BindAction(Config->MapAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleMap);
 	EnhancedInput->BindAction(Config->MenuAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleGameMenu);
 	EnhancedInput->BindAction(Config->PingAction, ETriggerEvent::Started, this, &ThisClass::Input_Ping);
@@ -229,7 +227,7 @@ void AWDPlayerController::OnRep_PlayerState()
 	{
 		WDGameState->NotifyLocalTeamChanged();
 	}
-	SendSavedLoadout();
+	SendProfile();
 }
 
 void AWDPlayerController::BeginPlay()
@@ -237,40 +235,63 @@ void AWDPlayerController::BeginPlay()
 	Super::BeginPlay();
 
 	// A listen server's or standalone player's PlayerState is there from the start
-	SendSavedLoadout();
+	SendProfile();
 }
 
-void AWDPlayerController::SendSavedLoadout()
+void AWDPlayerController::SendProfile()
 {
-	if (bSentSavedLoadout || !IsLocalController() || !PlayerState)
+	if (bSentProfile || !IsLocalController() || !PlayerState)
 	{
 		return;
 	}
-	bSentSavedLoadout = true;
+	bSentProfile = true;
 
-	// The profile first: the loadout is checked against the level it brings
 	if (const UWDProfileSubsystem* Profiles = UWDProfileSubsystem::Get(this))
 	{
 		ServerSetProfile(Profiles->GetProfile().DisplayName, Profiles->GetProfile().Experience);
 	}
+}
 
-	const TArray<TSubclassOf<AWDWeapon>> Weapons = UWDLoadoutSaveGame::FromSaved(UWDLoadoutSaveGame::Load()->LastLoadout);
-	if (!Weapons.IsEmpty())
+void AWDPlayerController::ServerBuyWeapon_Implementation(TSubclassOf<AWDWeapon> WeaponClass)
+{
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());
+	const EWDBuyResult Result = GameMode && Soldier ? GameMode->BuyWeapon(*Soldier, WeaponClass) : EWDBuyResult::NotAlive;
+	if (Result != EWDBuyResult::Bought)
 	{
-		ServerSetLoadout(Weapons);
+		ClientBuyFailed(Result);
 	}
 }
 
-void AWDPlayerController::ServerSetLoadout_Implementation(const TArray<TSubclassOf<AWDWeapon>>& Weapons)
+void AWDPlayerController::ServerSellWeapon_Implementation(uint8 Slot)
 {
-	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
-	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
-	AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	if (!WDPlayerState || (!Weapons.IsEmpty() && (!Catalog || Catalog->GetLoadoutPrice(Weapons) == INDEX_NONE)))
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());
+	if (Slot >= static_cast<uint8>(EWDWeaponSlot::MAX))
 	{
 		return;
 	}
-	WDPlayerState->SetLoadoutSelection(Weapons);
+	const EWDBuyResult Result = GameMode && Soldier ? GameMode->SellWeapon(*Soldier, static_cast<EWDWeaponSlot>(Slot)) : EWDBuyResult::NotAlive;
+	if (Result != EWDBuyResult::Sold)
+	{
+		ClientBuyFailed(Result);
+	}
+}
+
+void AWDPlayerController::ClientBuyFailed_Implementation(EWDBuyResult Result)
+{
+	FText Message;
+	switch (Result)
+	{
+	case EWDBuyResult::NotBuyPhase: Message = NSLOCTEXT("WDPlayerController", "BuyClosed", "Buying is only open in the buy phase"); break;
+	case EWDBuyResult::NotAlive: Message = NSLOCTEXT("WDPlayerController", "BuyDead", "You can only buy while alive"); break;
+	case EWDBuyResult::NotForSale: Message = NSLOCTEXT("WDPlayerController", "BuyNotForSale", "Not for sale"); break;
+	case EWDBuyResult::AlreadyOwned: Message = NSLOCTEXT("WDPlayerController", "BuyOwned", "You already have it"); break;
+	case EWDBuyResult::NotEnoughMoney: Message = NSLOCTEXT("WDPlayerController", "BuyNoMoney", "Not enough money"); break;
+	case EWDBuyResult::NothingToSell: Message = NSLOCTEXT("WDPlayerController", "BuyNothingToSell", "Only what you bought this buy phase can be sold back"); break;
+	default: return;
+	}
+	ShowNotice(Message);
 }
 
 void AWDPlayerController::ServerSetProfile_Implementation(const FString& Name, int32 Experience)
@@ -295,11 +316,6 @@ void AWDPlayerController::NotifyLevelUp(int32 OldLevel, int32 NewLevel)
 	ShowNotice(FText::Format(NSLOCTEXT("WDPlayerController", "LevelUp", "LEVEL {0}"), FText::AsNumber(NewLevel)));
 }
 
-void AWDPlayerController::ClientLoadoutCharged_Implementation(int32 Price, bool bFellBack)
-{
-	OnLoadoutCharged.Broadcast(Price, bFellBack);
-}
-
 UWDPlayerInputConfig* AWDPlayerController::LoadInputConfig()
 {
 	if (!LoadedInputConfig)
@@ -322,11 +338,6 @@ void AWDPlayerController::Input_HideScoreboard()
 void AWDPlayerController::Input_ToggleShop()
 {
 	OnShopRequested.Broadcast();
-}
-
-void AWDPlayerController::Input_ToggleLoadout()
-{
-	OnLoadoutRequested.Broadcast();
 }
 
 void AWDPlayerController::Input_ToggleMap()

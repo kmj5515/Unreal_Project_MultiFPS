@@ -12,11 +12,13 @@
 enum class EWDDeathCause : uint8;
 enum class EWDRoundEndReason : uint8;
 enum class EWDTeamChangeResult : uint8;
+enum class EWDWeaponSlot : uint8;
 
 class AWDBotController;
 class AWDCharacter;
 class AWDGameState;
 class AWDPlayerState;
+class AWDWeapon;
 class APlayerStart;
 class UWDLoadout;
 class UWDWeaponCatalog;
@@ -52,6 +54,14 @@ struct FWDRoundRules
 	/** The result shows this long before the next round. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0", Units = "s"))
 	float RoundEndTime = 7.f;
+
+	/** Money every player has at the start of each half, and when they join. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0"))
+	int32 StartingMoney = 800;
+
+	/** Money every player has at the start of each round of overtime. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0"))
+	int32 OvertimeMoney = 5000;
 };
 
 /**
@@ -64,7 +74,9 @@ struct FWDRoundRules
  * the match was started from one (AWDLobbyGameMode), otherwise the level restarts.
  *
  * The rules are a preset from RulesPresets: the URL option Rules (e.g. ?Rules=Full), otherwise DefaultRules.
- * Players start with StartingMoney and are paid for kills, up to MaxMoney.
+ * Everyone spawns with DefaultLoadout and buys the rest from the weapon catalog in the buy phase (BuyWeapon); what
+ * was bought that buy phase can be sold back. Players start each half with the rules' StartingMoney (OvertimeMoney
+ * every round of overtime) and are paid for kills and at the end of every round, more after each loss in a row, up to MaxMoney.
  * While anyone plays, bots fill every team up to BotFillTeamSize and give their places up to players who join.
  */
 UCLASS(Config = Game)
@@ -111,6 +123,18 @@ public:
 	/** Pays Player the reward for Reason, capped at MaxMoney, counts it with its experience for the match, and tells them. */
 	void RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason);
 
+	/** As RewardPlayer, paying Amount in place of what Reason pays. */
+	void PayPlayer(AWDPlayerState* Player, EWDRewardReason Reason, int32 Amount);
+
+	/**
+	 * The character's player buys a new WeaponClass from the weapon catalog, held at once, in place of what was in
+	 * its slot. Only in the buy phase. A weapon bought this buy phase that it replaces is paid back first.
+	 */
+	EWDBuyResult BuyWeapon(AWDCharacter& Character, TSubclassOf<AWDWeapon> WeaponClass);
+
+	/** Sells back the weapon in Slot bought this buy phase for what it cost, giving back what it replaced. */
+	EWDBuyResult SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot);
+
 	/** What Reason pays; 0 for none. */
 	int32 GetReward(EWDRewardReason Reason) const;
 
@@ -152,6 +176,9 @@ protected:
 
 	/** Ends the round when a team has players but none of them alive. Safe to call any time. */
 	void CheckElimination();
+
+	/** Pays every player their team's round win or loss and keeps count of each team's losses in a row. */
+	void PayRoundIncome(int32 Winner);
 
 	/** Picks the team with the fewest players, bots aside as they make room; ties go to the lowest team index. */
 	uint8 ChooseTeamFor(const AWDPlayerState* PlayerState) const;
@@ -202,11 +229,11 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bots")
 	TSubclassOf<AWDBotController> BotControllerClass;
 
-	/** Weapons a character spawns with when its player picked none or cannot pay for their pick. Free. */
+	/** Weapons every character spawns with, free. The rest is bought (BuyWeapon). */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDLoadout> DefaultLoadout;
 
-	/** Weapons players can pick for their loadout, paid at each spawn. Shared with clients through the game state. */
+	/** Weapons for sale in the buy phase. Shared with clients through the game state for the buy menu. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDWeaponCatalog> WeaponCatalog;
 
@@ -226,13 +253,24 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "0", Units = "cm"))
 	float SpawnClearRadius = 150.f;
 
-	/** Money every player has when they join or arrive with the next match. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
-	int32 StartingMoney = 1000;
-
 	/** Rewards stop adding up past this. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
-	int32 MaxMoney = 20000;
+	int32 MaxMoney = 9000;
+
+	/** Paid to everyone on the team that wins a round. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
+	int32 RoundWinReward = 3000;
+
+	/** Paid to everyone on the team that loses a round, plus LossStreakBonus for each loss in a row before it. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
+	int32 RoundLossReward = 1900;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
+	int32 LossStreakBonus = 500;
+
+	/** Losses in a row past this add nothing more. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
+	int32 MaxLossStreakBonuses = 2;
 
 	/** Paid for killing an enemy; teamkills and suicides pay nothing. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
@@ -268,4 +306,7 @@ private:
 
 	/** The number the next bot's name gets. */
 	int32 NextBotNumber = 1;
+
+	/** Rounds each team has lost in a row this half. */
+	int32 LossStreaks[NumTeams] = {};
 };

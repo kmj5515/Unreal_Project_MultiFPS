@@ -37,7 +37,6 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AWDPlayerState, PlayerLevel);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, MatchProgress, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, Money, COND_OwnerOnly);
-	DOREPLIFETIME_CONDITION(AWDPlayerState, LoadoutSelection, COND_OwnerOnly);
 }
 
 void AWDPlayerState::CopyProperties(APlayerState* PlayerState)
@@ -48,7 +47,6 @@ void AWDPlayerState::CopyProperties(APlayerState* PlayerState)
 	if (AWDPlayerState* NewPlayerState = Cast<AWDPlayerState>(PlayerState))
 	{
 		NewPlayerState->SetGenericTeamId(TeamId);
-		NewPlayerState->SetLoadoutSelection(LoadoutSelection);
 		NewPlayerState->SetProfileExperience(GetTotalExperience());
 	}
 }
@@ -199,17 +197,6 @@ bool AWDPlayerState::TrySpendMoney(int32 Cost)
 void AWDPlayerState::OnRep_Money()
 {
 	OnMoneyChanged.Broadcast(this);
-}
-
-void AWDPlayerState::SetLoadoutSelection(const TArray<TSubclassOf<AWDWeapon>>& Weapons)
-{
-	LoadoutSelection = Weapons;
-	OnRep_LoadoutSelection();
-}
-
-void AWDPlayerState::OnRep_LoadoutSelection()
-{
-	OnLoadoutSelectionChanged.Broadcast(this);
 }
 
 void AWDPlayerState::ServerReportBulletHit_Implementation(uint32 ShotId, uint8 Bullet, const FHitResult& Hit)

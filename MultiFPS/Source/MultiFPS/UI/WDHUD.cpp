@@ -6,8 +6,8 @@
 #include "Player/WDPlayerController.h"
 #include "UI/WDGameLayout.h"
 #include "UI/WDChatWidget.h"
+#include "UI/WDBuyMenuWidget.h"
 #include "UI/WDGameMenuWidget.h"
-#include "UI/WDLoadoutWidget.h"
 #include "UI/WDMapWidget.h"
 #include "UI/WDPlayerHUDWidget.h"
 
@@ -20,7 +20,7 @@ namespace WDHUDStyle
 AWDHUD::AWDHUD()
 {
 	PlayerHUDClass = UWDPlayerHUDWidget::StaticClass();
-	LoadoutClass = UWDLoadoutWidget::StaticClass();
+	BuyMenuClass = UWDBuyMenuWidget::StaticClass();
 	MapClass = UWDMapWidget::StaticClass();
 	GameMenuClass = UWDGameMenuWidget::StaticClass();
 	ChatClass = UWDChatWidget::StaticClass();
@@ -50,7 +50,7 @@ void AWDHUD::BeginPlay()
 
 	if (AWDPlayerController* WDController = Cast<AWDPlayerController>(PlayerOwner))
 	{
-		WDController->OnLoadoutRequested.AddUObject(this, &AWDHUD::ToggleLoadout);
+		WDController->OnShopRequested.AddUObject(this, &AWDHUD::ToggleBuyMenu);
 		WDController->OnMapRequested.AddUObject(this, &AWDHUD::ToggleMap);
 		WDController->OnGameMenuRequested.AddUObject(this, &AWDHUD::ToggleGameMenu);
 		WDController->OnChatRequested.AddUObject(this, &AWDHUD::OpenChat);
@@ -61,7 +61,7 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (AWDPlayerController* WDController = Cast<AWDPlayerController>(PlayerOwner))
 	{
-		WDController->OnLoadoutRequested.RemoveAll(this);
+		WDController->OnShopRequested.RemoveAll(this);
 		WDController->OnMapRequested.RemoveAll(this);
 		WDController->OnGameMenuRequested.RemoveAll(this);
 		WDController->OnChatRequested.RemoveAll(this);

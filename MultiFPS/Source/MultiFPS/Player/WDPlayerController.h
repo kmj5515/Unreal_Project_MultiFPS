@@ -22,13 +22,11 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnDamageTaken, const FVector& /*SourceLo
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnHitConfirmed, bool /*bKilled*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnScoreboardRequested, bool /*bVisible*/);
 DECLARE_MULTICAST_DELEGATE(FWDOnShopRequested);
-DECLARE_MULTICAST_DELEGATE(FWDOnLoadoutRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnMapRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnGameMenuRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnChatRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnDebugStatsToggled);
 DECLARE_MULTICAST_DELEGATE(FWDOnKeyBindingsChanged);
-DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnLoadoutCharged, int32 /*Price*/, bool /*bFellBack*/);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWDOnRewardReceived, EWDRewardReason /*Reason*/, int32 /*Amount*/, int32 /*Experience*/);
 DECLARE_MULTICAST_DELEGATE(FWDOnSpectateChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChangeResult, EWDTeamChangeResult /*Result*/, int32 /*Team*/);
@@ -103,12 +101,17 @@ public:
 	UFUNCTION(Exec)
 	void Language(const FString& Culture = TEXT(""));
 
-	/**
-	 * The weapons to buy at the next spawn, one per slot; empty for the default loadout. Ignored unless every
-	 * weapon is in the weapon catalog and no two share a slot.
-	 */
+	/** Buys a new WeaponClass for this player's soldier (AWDGameMode::BuyWeapon); a failure comes back as a notice. */
 	UFUNCTION(Server, Reliable)
-	void ServerSetLoadout(const TArray<TSubclassOf<AWDWeapon>>& Weapons);
+	void ServerBuyWeapon(TSubclassOf<AWDWeapon> WeaponClass);
+
+	/** Sells back the weapon in Slot (an EWDWeaponSlot) bought this buy phase (AWDGameMode::SellWeapon). */
+	UFUNCTION(Server, Reliable)
+	void ServerSellWeapon(uint8 Slot);
+
+	/** A purchase or sale did not go through, and why. */
+	UFUNCTION(Client, Reliable)
+	void ClientBuyFailed(EWDBuyResult Result);
 
 	/**
 	 * The name and experience of this player's profile (UWDProfileSubsystem), kept on their machine. Sent once on
@@ -116,10 +119,6 @@ public:
 	 */
 	UFUNCTION(Server, Reliable)
 	void ServerSetProfile(const FString& Name, int32 Experience);
-
-	/** This player spawned with their loadout for Price, or with the default one because they could not pay. */
-	UFUNCTION(Client, Reliable)
-	void ClientLoadoutCharged(int32 Price, bool bFellBack);
 
 	/** Console command moving this player to team Number, from 1 (Alpha). */
 	UFUNCTION(Exec)
@@ -179,8 +178,6 @@ public:
 	/** The shop key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
 	FWDOnShopRequested OnShopRequested;
 	FWDOnRewardReceived OnRewardReceived;
-	/** The loadout key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
-	FWDOnLoadoutRequested OnLoadoutRequested;
 	/** The map key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
 	FWDOnMapRequested OnMapRequested;
 	/** The menu key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
@@ -191,7 +188,6 @@ public:
 	FWDOnDebugStatsToggled OnDebugStatsToggled;
 	/** Local: the keys in effect changed, as the player rebound one or a mapping context came or went. Key hints refresh on it. */
 	FWDOnKeyBindingsChanged OnKeyBindingsChanged;
-	FWDOnLoadoutCharged OnLoadoutCharged;
 	FWDOnTeamChangeResult OnTeamChangeResult;
 	/** A short message for the player, shown on the HUD (ShowNotice). */
 	FWDOnNotice OnNotice;
@@ -214,7 +210,6 @@ protected:
 	void Input_ShowScoreboard();
 	void Input_HideScoreboard();
 	void Input_ToggleShop();
-	void Input_ToggleLoadout();
 	void Input_ToggleMap();
 	void Input_ToggleGameMenu();
 	void Input_Ping();
@@ -224,9 +219,9 @@ protected:
 	UFUNCTION()
 	void HandleControlMappingsRebuilt();
 
-	/** Local: hands the server this machine's profile and the loadout it saved last, once the PlayerState is there. */
-	void SendSavedLoadout();
-	bool bSentSavedLoadout = false;
+	/** Local: hands the server this machine's profile, once the PlayerState is there. */
+	void SendProfile();
+	bool bSentProfile = false;
 
 	UPROPERTY(VisibleAnywhere, Category = "Ping")
 	TObjectPtr<UWDPingComponent> PingComponent;

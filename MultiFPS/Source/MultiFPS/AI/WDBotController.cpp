@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
+#include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
 #include "HAL/IConsoleManager.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -21,6 +22,7 @@
 #include "TimerManager.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
+#include "Weapon/WDWeaponCatalog.h"
 #include "MultiFPS.h"
 
 namespace WDBot
@@ -555,4 +557,31 @@ void AWDBotController::HandlePhaseChanged(AWDGameState* GameState)
 	// A new round or phase: picks a fresh spot
 	NextWanderTime = 0.0;
 	UpdateThinking();
+}
+
+void AWDBotController::BuyWeapons()
+{
+	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
+	if (!Soldier || !GameMode || !WDPlayerState || !Catalog || Soldier->GetEquipment()->GetWeapon(EWDWeaponSlot::Primary))
+	{
+		return;
+	}
+
+	const FWDWeaponShopItem* Best = nullptr;
+	for (const FWDWeaponShopItem& Item : Catalog->Items)
+	{
+		const AWDWeapon* Weapon = Item.WeaponClass ? GetDefault<AWDWeapon>(Item.WeaponClass) : nullptr;
+		if (Weapon && Weapon->Slot == EWDWeaponSlot::Primary && Item.Price <= WDPlayerState->GetMoney() && (!Best || Item.Price > Best->Price))
+		{
+			Best = &Item;
+		}
+	}
+	if (Best)
+	{
+		GameMode->BuyWeapon(*Soldier, Best->WeaponClass);
+	}
 }

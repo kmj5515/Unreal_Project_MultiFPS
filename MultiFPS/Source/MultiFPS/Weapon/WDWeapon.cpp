@@ -6,6 +6,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
+#include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDShellCasing.h"
 #include "Weapon/WDWeaponAbilities.h"
 
@@ -49,6 +50,22 @@ void AWDWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetim
 
 	DOREPLIFETIME_CONDITION(AWDWeapon, Ammo, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDWeapon, ReserveAmmo, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(AWDWeapon, RefundPrice, COND_OwnerOnly);
+}
+
+void AWDWeapon::SetPurchase(int32 Price, TSubclassOf<AWDWeapon> Replaced)
+{
+	RefundPrice = FMath::Max(Price, 0);
+	ReplacedClass = RefundPrice > 0 ? Replaced : nullptr;
+	OnRep_RefundPrice();
+}
+
+void AWDWeapon::OnRep_RefundPrice()
+{
+	if (const AWDCharacter* Character = Cast<AWDCharacter>(GetOwner()))
+	{
+		Character->GetEquipment()->OnWeaponsChanged.Broadcast();
+	}
 }
 
 void AWDWeapon::BeginPlay()

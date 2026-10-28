@@ -11,7 +11,7 @@ class UTextBlock;
 class UWDPlayerInputConfig;
 
 /**
- * Base of the screens opened on AWDHUD's menu layer, such as the vehicle shop. Takes the cursor and stops game input
+ * Base of the screens opened on AWDHUD's menu layer, such as the buy menu. Takes the cursor and stops game input
  * while open. Game input being off, the key that opened the menu reaches the menu and not the controller, so the
  * menu closes itself on that key's mappings and on CloseKeys, and names them in CloseHintText.
  *
