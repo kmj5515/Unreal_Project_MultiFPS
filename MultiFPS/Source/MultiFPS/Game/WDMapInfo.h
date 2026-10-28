@@ -13,7 +13,7 @@ class UTexture2D;
  * centred on this actor, with +X up and +Y right. One per level, always loaded; levels without one get a plain
  * map sized to their spawns and zones.
  *
- * Tools/Map/mapgen.py renders L_Nuclear's image from the terrain sources.
+ * Tools/Map draws a grey-box level's image from its boxes: export_level.py, draw_map.py, then place_map_info.py.
  */
 UCLASS(NotBlueprintable)
 class MULTIFPS_API AWDMapInfo : public AActor

@@ -26,7 +26,7 @@
 
 ## 1. 한 판 해 보기 (라운드 뼈대)
 - [x] 테스트 맵 `L_TestRange` — 그레이박스(엔진 큐브 + 격자 머티리얼, 120×90m), 공격(서쪽) · 수비(동쪽) 스폰 각 5, A · B 길과 중앙, 구역 사이 건물 · 뒤쪽 회전로, 엄폐물, 움직이는 조명, 내비메시. `MatchMaps`에 등록, `MaxPlayers` 10
-  - [x] 설치 구역 A · B 배치(`Content/Maps/L_TestRange` 동쪽 두 갈래, 상자 2400×3000cm) · [ ] `WDMapInfo` 미니맵 이미지
+  - [x] 설치 구역 A · B 배치(`Content/Maps/L_TestRange` 동쪽 두 갈래, 상자 2400×3000cm) · [x] `WDMapInfo` 지도 이미지(`/Game/Maps/Images/T_Map_TestRange`, 128m 정사각형): `Tools/Map`의 `export_level.py`(UE 파이썬으로 상자 · 스폰 · 구역 내보내기) → `draw_map.py`(Pillow로 위에서 본 그림) → `place_map_info.py`(가져와서 레벨의 `WDMapInfo`에 지정). 맵 바꾸면 다시 실행. [ ] PIE에서 미니맵 · 지도 화면 확인
 - [x] 라운드 상태 머신 — `AWDGameState::Round`(`FWDRoundInfo`: 단계 · 번호 · 공격 팀 · 연장전 · 승자 · 사유) 복제, 구매 → 진행 → 라운드 종료 → 다음 라운드, 단계별 남은 시간(`GetPhaseTimeRemaining`). 스폰은 PlayerStart 태그 `Attack` / `Defense`
   - [x] 승패 판정: [x] 전멸(양쪽 전멸이면 수비 승) · [x] 시간 종료(수비 승) · [x] 폭발(공격 승) · [x] 해체(수비 승, PIE에서 해체 배너 확인)
   - [x] 선취승 · 교대 라운드 · 연장전을 설정값으로 — `AWDGameMode::RulesPresets`(`Test`: 2선승 · 1라운드 후 교대 · 구매 15초, `Full`: 13선승 · 12라운드 후 교대 · 2라운드 차 연장전), URL `?Rules=Full`로 선택, 기본 `DefaultRules`
