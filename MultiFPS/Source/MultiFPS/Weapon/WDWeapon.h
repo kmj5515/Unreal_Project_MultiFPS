@@ -111,6 +111,10 @@ public:
 	float GetSpreadBloom(double Now) const;
 	/** World time of the last shot on this machine, -1 before the first. */
 	double GetLastFireTime() const { return LastFireTime; }
+	/** Which shot of the current spray the last one was, from 0. */
+	int32 GetSprayShotIndex() const { return SprayShotIndex; }
+	/** How far shot ShotIndex of a spray turns the aim, as (up, right) in degrees. */
+	FVector2D GetSprayKick(int32 ShotIndex) const;
 	/** World times the fire and reload effects last played on this machine, -1 before the first. Bodies animate from these. */
 	double GetLastFireEffectTime() const { return LastFireEffectTime; }
 	double GetLastReloadEffectTime() const { return LastReloadEffectTime; }
@@ -191,6 +195,22 @@ public:
 	/** Degrees per second the added spread shrinks by. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
 	float SpreadRecoveryRate = 4.f;
+
+	/** Moving slower than this costs no accuracy, so stopping or walking keeps shots on target. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0", Units = "cm/s"))
+	float AccurateMoveSpeed = 140.f;
+
+	/** Spread added when running at full speed, growing from AccurateMoveSpeed. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0", Units = "deg"))
+	float MovingSpreadAngle = 2.5f;
+
+	/** Spread added while in the air. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0", Units = "deg"))
+	float AirSpreadAngle = 6.f;
+
+	/** Spread scale while crouched on the ground. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0"))
+	float CrouchSpreadMultiplier = 0.8f;
 
 	/** Radius of the sphere each bullet sweeps, 0 for a line. Melee weapons sweep a sphere a short way. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
@@ -276,13 +296,36 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0"))
 	float RecoilYaw = 30.f;
 
-	/** How far each shot raises the aim. The view settles back once firing stops, less whatever the player pulled down. */
+	/**
+	 * How far each shot of the climb raises the aim. The view settles back once firing stops, less whatever the player
+	 * pulled down. The kick follows a fixed spray pattern, the same every time, so it can be learned: see GetSprayKick.
+	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0", Units = "deg"))
 	float RecoilAimPitch = 0.f;
 
-	/** Largest random sideways turn of the aim per shot. It does not settle back. */
+	/** Sideways turn of the aim per shot at the widest of the sway after the climb. It does not settle back. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0", Units = "deg"))
 	float RecoilAimYaw = 0.f;
+
+	/** Shots of a spray that climb straight up before the aim starts swaying sideways. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0"))
+	int32 RecoilClimbShots = 6;
+
+	/** Share of RecoilAimPitch each shot keeps adding once the sway starts. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0"))
+	float RecoilSwayPitchScale = 0.2f;
+
+	/** Shots for the sway to go right, back across to the left and back again. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "1"))
+	int32 RecoilSwayShots = 10;
+
+	/** Kick of each shot of a spray as (up, right), in degrees, replacing the climb and sway when set. The last repeats. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil")
+	TArray<FVector2D> RecoilPattern;
+
+	/** A pause in firing longer than this starts a new spray at the first shot of the pattern. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0", Units = "s"))
+	float SprayResetTime = 0.3f;
 
 	/** Played on the weapon mesh. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
@@ -382,6 +425,7 @@ protected:
 
 private:
 	double LastFireTime = -1.0;
+	int32 SprayShotIndex = 0;
 	/** Bloom just after the last shot; GetSpreadBloom recovers it from there. */
 	float SpreadBloomAtLastShot = 0.f;
 	double LastFireEffectTime = -1.0;

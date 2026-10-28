@@ -272,7 +272,7 @@ void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bo
 
 		// And raise the aim itself, less when aimed
 		const float AimScale = FMath::Lerp(1.f, AimRecoilScale, FMath::SmoothStep(0.f, 1.f, AimAlpha));
-		PendingAimRecoil += FVector2D(Weapon->RecoilAimPitch, FMath::FRandRange(-1.f, 1.f) * Weapon->RecoilAimYaw) * AimScale;
+		PendingAimRecoil += Weapon->GetSprayKick(Weapon->GetSprayShotIndex()) * AimScale;
 	}
 
 	// Reload: tilt the weapon in, jolt when the magazine goes in, bring it back up at the end

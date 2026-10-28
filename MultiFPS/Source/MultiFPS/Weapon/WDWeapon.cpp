@@ -4,6 +4,7 @@
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -127,6 +128,7 @@ bool AWDWeapon::CanFire(double Now, bool bServerCheck) const
 void AWDWeapon::RecordShot(double Now)
 {
 	SpreadBloomAtLastShot = FMath::Min(GetSpreadBloom(Now) + SpreadPerShot, MaxSpreadBloom);
+	SprayShotIndex = LastFireTime >= 0.0 && Now - LastFireTime <= SprayResetTime ? SprayShotIndex + 1 : 0;
 	LastFireTime = Now;
 	if (bUsesAmmo)
 	{
@@ -149,8 +151,42 @@ float AWDWeapon::GetCurrentSpreadAngle() const
 	const AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
 	const UWDFirstPersonAnimComponent* FirstPersonAnim = Character ? Character->GetFirstPersonAnim() : nullptr;
 	const float AimAlpha = FirstPersonAnim ? FirstPersonAnim->GetAimAlpha() : (Character && Character->IsAiming() ? 1.f : 0.f);
-	const float Bloom = GetSpreadBloom(GetWorld()->GetTimeSeconds());
-	return (SpreadAngle + Bloom) * FMath::Lerp(1.f, AimSpreadMultiplier, AimAlpha);
+	float Spread = SpreadAngle + GetSpreadBloom(GetWorld()->GetTimeSeconds());
+
+	// Running and jumping throw shots wide; standing, walking and crouching keep them tight
+	if (const UCharacterMovementComponent* Movement = Character ? Character->GetCharacterMovement() : nullptr)
+	{
+		if (Movement->IsFalling())
+		{
+			Spread += AirSpreadAngle;
+		}
+		else
+		{
+			const float MoveRange = FMath::Max(Movement->MaxWalkSpeed - AccurateMoveSpeed, 1.f);
+			Spread += MovingSpreadAngle * FMath::Clamp((Movement->Velocity.Size2D() - AccurateMoveSpeed) / MoveRange, 0.f, 1.f);
+			if (Character->bIsCrouched)
+			{
+				Spread *= CrouchSpreadMultiplier;
+			}
+		}
+	}
+	return Spread * FMath::Lerp(1.f, AimSpreadMultiplier, AimAlpha);
+}
+
+FVector2D AWDWeapon::GetSprayKick(int32 ShotIndex) const
+{
+	if (!RecoilPattern.IsEmpty())
+	{
+		return RecoilPattern[FMath::Clamp(ShotIndex, 0, RecoilPattern.Num() - 1)];
+	}
+	if (ShotIndex < RecoilClimbShots)
+	{
+		return FVector2D(RecoilAimPitch, 0.f);
+	}
+
+	// Then right, back across to the left and back, a little higher each shot
+	const float SwayPhase = static_cast<float>(ShotIndex - RecoilClimbShots) / RecoilSwayShots;
+	return FVector2D(RecoilAimPitch * RecoilSwayPitchScale, RecoilAimYaw * FMath::Cos(SwayPhase * UE_TWO_PI));
 }
 
 float AWDWeapon::GetSpreadBloom(double Now) const
