@@ -1,6 +1,6 @@
 # MultiFPS
 
-UE 5.8 C++ 멀티플레이 5대5 라운드제 전술 FPS(발로란트식: 구매 시간 · 라운드 · 스파이크 설치/해체 · 요원 스킬). WarDogs(`../Unreal_Project_WarDogs`)를 복사해 시작함 — 클래스 접두사 `WD`는 그대로. 코드 `MultiFPS/Source/MultiFPS`, 할 일 · 진행 상황 `Docs/DevelopmentPlan.md` (작업 끝나면 갱신).
+UE 5.8 C++ 멀티플레이 5대5 라운드제 전술 FPS(발로란트식: 구매 시간 · 라운드 · 스파이크 설치/해체 · 요원 스킬). WarDogs(`../Unreal_Project_WarDogs`)를 복사해 시작함 — 클래스 접두사 `WD`는 그대로. 코드 `MultiFPS/Source/MultiFPS`, 할 일 · 진행 상황 `Docs/DevelopmentPlan.md` (작업 끝나면 갱신). AI가 잘하는 것 · 못하는 것 `Docs/AIWorkNotes.md` (새로 알게 되면 덧붙임).
 
 ## 규칙
 - 답변은 한국어.
