@@ -98,15 +98,9 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 
 	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_Reload::StaticClass() };
 
-	// Bodies of the character's physics asset
+	// Bodies of the character's physics asset. Arms count as body; legs take a little less.
 	BoneDamageMultipliers = {
-		{ TEXT("head"), 2.f },
-		{ TEXT("upperarm_l"), 0.8f }, { TEXT("upperarm_r"), 0.8f },
-		{ TEXT("lowerarm_l"), 0.7f }, { TEXT("lowerarm_r"), 0.7f },
-		{ TEXT("hand_l"), 0.6f }, { TEXT("hand_r"), 0.6f },
-		{ TEXT("thigh_l"), 0.8f }, { TEXT("thigh_r"), 0.8f },
-		{ TEXT("calf_l"), 0.7f }, { TEXT("calf_r"), 0.7f },
-		{ TEXT("foot_l"), 0.6f }, { TEXT("foot_r"), 0.6f },
+		{ TEXT("thigh_l"), 0.85f }, { TEXT("thigh_r"), 0.85f },
 	};
 }
 
@@ -123,11 +117,15 @@ void AWDCharacter::PostInitializeComponents()
 	}
 }
 
-float AWDCharacter::GetBoneDamageMultiplier(FName Bone) const
+float AWDCharacter::GetBoneDamageMultiplier(FName Bone, float HeadshotMultiplier) const
 {
 	const USkeletalMeshComponent* Body = GetMesh();
 	while (Bone != NAME_None)
 	{
+		if (Bone == HeadBone)
+		{
+			return HeadshotMultiplier;
+		}
 		if (const float* Multiplier = BoneDamageMultipliers.Find(Bone))
 		{
 			return *Multiplier;

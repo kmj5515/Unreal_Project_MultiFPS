@@ -132,8 +132,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	float GetLeanAmount() const { return LeanAmount; }
 
-	/** Damage scale for a hit on Bone of the body: BoneDamageMultipliers of the bone or its nearest listed parent, else 1. */
-	float GetBoneDamageMultiplier(FName Bone) const;
+	/**
+	 * Damage scale for a hit on Bone of the body: HeadshotMultiplier on the head or below it, else BoneDamageMultipliers of
+	 * the bone or its nearest listed parent, else 1.
+	 */
+	float GetBoneDamageMultiplier(FName Bone, float HeadshotMultiplier) const;
 
 	virtual void PostInitializeComponents() override;
 	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
@@ -281,7 +284,11 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Health|Fall", meta = (ClampMin = "0"))
 	float FallDamagePerSpeed = 0.12f;
 
-	/** Bullet and melee damage scale by the body part hit. A bone not listed takes its nearest listed parent's. */
+	/** Hits on this bone or below it are headshots, scaled by the weapon's AWDWeapon::HeadshotMultiplier. */
+	UPROPERTY(EditDefaultsOnly, Category = "Health")
+	FName HeadBone = TEXT("head");
+
+	/** Bullet and melee damage scale by the body part hit, below the head. A bone not listed takes its nearest listed parent's. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	TMap<FName, float> BoneDamageMultipliers;
 

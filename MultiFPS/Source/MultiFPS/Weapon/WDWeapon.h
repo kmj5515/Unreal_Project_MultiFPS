@@ -116,6 +116,8 @@ public:
 	double GetLastReloadEffectTime() const { return LastReloadEffectTime; }
 	/** World time this weapon was last brought out on this machine, -1 before the first. */
 	double GetLastEquipTime() const { return LastEquipTime; }
+	/** Damage of a bullet that hit Distance from the shooter, before the body part's multiplier. */
+	float GetDamageAtRange(float Distance) const;
 
 	FWDOnAmmoChanged OnAmmoChanged;
 
@@ -148,9 +150,24 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
 	float RoundsPerMinute = 600.f;
 
-	/** Damage per bullet. */
+	/** Damage per bullet to the body. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
 	float Damage = 25.f;
+
+	/** Damage scale for a bullet to the head (AWDCharacter::HeadBone). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
+	float HeadshotMultiplier = 3.f;
+
+	/** Damage starts falling off beyond this distance from the shooter, reaching MinRangeDamageScale at DamageFalloffEnd. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Range", meta = (ClampMin = "0", Units = "cm"))
+	float DamageFalloffStart = 5000.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Range", meta = (ClampMin = "0", Units = "cm"))
+	float DamageFalloffEnd = 5000.f;
+
+	/** Damage scale at DamageFalloffEnd and beyond. 1 keeps full damage at any range. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Range", meta = (ClampMin = "0", ClampMax = "1"))
+	float MinRangeDamageScale = 1.f;
 
 	/** Bullets per shot; more than one for shotguns. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))

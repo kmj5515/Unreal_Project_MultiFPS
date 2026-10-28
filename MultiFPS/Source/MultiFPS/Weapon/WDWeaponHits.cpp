@@ -72,7 +72,9 @@ namespace WDWeaponHits
 			return;
 		}
 
-		const float Damage = Weapon->Damage * (TargetCharacter ? TargetCharacter->GetBoneDamageMultiplier(Hit.BoneName) : 1.f);
+		const float Distance = FVector::Dist(Shooter->GetActorLocation(), Hit.ImpactPoint);
+		const float Damage = Weapon->GetDamageAtRange(Distance)
+			* (TargetCharacter ? TargetCharacter->GetBoneDamageMultiplier(Hit.BoneName, Weapon->HeadshotMultiplier) : 1.f);
 
 		FGameplayEffectContextHandle Context = ShooterAbilitySystem->MakeEffectContext();
 		Context.AddHitResult(Hit);

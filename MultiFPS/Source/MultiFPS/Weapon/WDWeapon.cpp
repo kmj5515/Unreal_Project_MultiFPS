@@ -105,6 +105,14 @@ void AWDWeapon::SetEquipped(bool bEquipped)
 	}
 }
 
+float AWDWeapon::GetDamageAtRange(float Distance) const
+{
+	const float Falloff = DamageFalloffEnd > DamageFalloffStart
+		? FMath::Clamp((Distance - DamageFalloffStart) / (DamageFalloffEnd - DamageFalloffStart), 0.f, 1.f)
+		: (Distance > DamageFalloffStart ? 1.f : 0.f);
+	return Damage * FMath::Lerp(1.f, MinRangeDamageScale, Falloff);
+}
+
 bool AWDWeapon::CanFire(double Now, bool bServerCheck) const
 {
 	if (bUsesAmmo && Ammo <= 0)
