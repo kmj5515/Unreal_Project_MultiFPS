@@ -8,6 +8,7 @@
 #include "BonePose.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDHandPose.h"
+#include "Character/WDThirdPersonAnimSet.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkeletalMeshSocket.h"
@@ -55,6 +56,10 @@ namespace WDCharacterAnim
 	constexpr float ReloadTilt = 25.f;
 	constexpr float ReloadBlendTime = 0.25f;
 	const FVector ReloadLeftHandGrip(0.f, 6.f, -12.f);
+	// Upper-body clips fade in and out over this long
+	constexpr float ActionBlendTime = 0.2f;
+	// The direction of travel the stepping clips blend toward turns at this rate
+	constexpr float MoveDirectionInterpSpeed = 8.f;
 
 	/** Actor frame (forward, right, up) to the mesh's component space, which faces +Y with +X to the left. */
 	FVector ToComponent(const FVector& ActorVector)
@@ -117,6 +122,53 @@ namespace WDCharacterAnim
 		const FAnimationPoseData OtherData(Other);
 		FAnimationRuntime::BlendTwoPosesTogetherInPlace(BaseData, OtherData, 1.f - OtherWeight);
 	}
+
+	/** Blends Layer into Base by Weight from spine_01 up, in local space; the legs and hips keep Base. */
+	void BlendUpperBody(FPoseContext& Base, const FPoseContext& Layer, float Weight)
+	{
+		const FBoneContainer& Bones = Base.Pose.GetBoneContainer();
+		const FCompactPoseBoneIndex Spine = FindBone(Bones, TEXT("spine_01"));
+		if (Weight <= KINDA_SMALL_NUMBER || !Spine.IsValid())
+		{
+			return;
+		}
+
+		// Parents come before their children, so each bone can look up whether its parent is in the upper body
+		TArray<bool, TInlineAllocator<256>> InUpperBody;
+		InUpperBody.SetNumZeroed(Base.Pose.GetNumBones());
+		for (const FCompactPoseBoneIndex Bone : Base.Pose.ForEachBoneIndex())
+		{
+			const FCompactPoseBoneIndex Parent = Base.Pose.GetParentBoneIndex(Bone);
+			InUpperBody[Bone.GetInt()] = Bone == Spine || (Parent.IsValid() && InUpperBody[Parent.GetInt()]);
+			if (InUpperBody[Bone.GetInt()])
+			{
+				Base.Pose[Bone].BlendWith(Layer.Pose[Bone], Weight);
+			}
+		}
+	}
+
+	/** Weight of a clip Time into a play of Length: fading in at the start and out at the end, 0 outside it. */
+	float ActionWeight(float Time, float Length)
+	{
+		if (Time < 0.f || Time >= Length)
+		{
+			return 0.f;
+		}
+		return FMath::Clamp(FMath::Min(Time, Length - Time) / ActionBlendTime, 0.f, 1.f);
+	}
+
+	/**
+	 * Where the left hand grips a weapon held at Weapon (component space, turned only about the X axis): like a right
+	 * hand would, mirrored across the weapon. Mirrored left bones' axes are the right bones' turned half a turn about X.
+	 */
+	FTransform LeftHandOnWeapon(const FTransform& Weapon, const FTransform& SocketInverse, const FVector& Grip)
+	{
+		const FVector GripPoint = Weapon.TransformPosition(Grip);
+		const FTransform RightLikeHand = SocketInverse * FTransform(Weapon.GetRotation(), GripPoint);
+		FVector Location = RightLikeHand.GetLocation();
+		Location.X = 2.f * GripPoint.X - Location.X;
+		return FTransform(AxisRotation(FVector::ForwardVector, 180.f) * RightLikeHand.GetRotation(), Location);
+	}
 }
 
 FAnimInstanceProxy* UWDCharacterAnimInstance::CreateAnimInstanceProxy()
@@ -165,10 +217,21 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 		Hold.TorsoYaw = Weapon->ThirdPersonTorsoYaw;
 		Hold.ReloadTime = Weapon->ReloadTime;
 		const double Now = Character->GetWorld()->GetTimeSeconds();
-		const double LastFire = Weapon->GetLastFireEffectTime();
-		const double LastReload = Weapon->GetLastReloadEffectTime();
-		Hold.TimeSinceFire = LastFire < 0.0 ? BIG_NUMBER : static_cast<float>(Now - LastFire);
-		Hold.TimeSinceReload = LastReload < 0.0 ? BIG_NUMBER : static_cast<float>(Now - LastReload);
+		const auto TimeSince = [Now](double Time) { return Time < 0.0 ? BIG_NUMBER : static_cast<float>(Now - Time); };
+		Hold.TimeSinceFire = TimeSince(Weapon->GetLastFireEffectTime());
+		Hold.TimeSinceReload = TimeSince(Weapon->GetLastReloadEffectTime());
+		Hold.TimeSinceEquip = TimeSince(Weapon->GetLastEquipTime());
+
+		const UWDThirdPersonAnimSet* AnimSet = Weapon->ThirdPersonAnims;
+		if (AnimSet && AnimSet->CanAnimate())
+		{
+			Hold.AnimSet = AnimSet;
+			Hold.WalkSpeed = AnimSet->GetWalkSpeed();
+			Hold.RunSpeed = AnimSet->GetRunSpeed();
+			Hold.WalkCycleLength = AnimSet->GetWalkCycleLength();
+			Hold.RunCycleLength = AnimSet->GetRunCycleLength();
+			Hold.CrouchCycleLength = AnimSet->GetCrouchCycleLength();
+		}
 	}
 }
 
@@ -180,9 +243,18 @@ void FWDCharacterAnimInstanceProxy::Update(float DeltaSeconds)
 	const float PlanarSpeed = PlanarVelocity.Size();
 	Speed = FMath::FInterpTo(Speed, PlanarSpeed, DeltaSeconds, 10.f);
 
-	// The legs face the way the character moves, turning around rather than past the side when it backs up
+	// Armed clips step in the direction of travel; otherwise the legs face the way the character moves, turning
+	// around rather than past the side when it backs up
 	float TargetLegYaw = 0.f;
 	if (PlanarSpeed > MinMoveSpeed)
+	{
+		MoveDirection = FMath::Vector2DInterpTo(MoveDirection, PlanarVelocity / PlanarSpeed, DeltaSeconds, MoveDirectionInterpSpeed).GetSafeNormal();
+	}
+	if (Hold.AnimSet)
+	{
+		StrideDirection = 1.f;
+	}
+	else if (PlanarSpeed > MinMoveSpeed)
 	{
 		TargetLegYaw = FMath::RadiansToDegrees(FMath::Atan2(PlanarVelocity.Y, PlanarVelocity.X));
 		const float FlipAngle = BackwardAngle + (StrideDirection < 0.f ? -BackwardAngleMargin : BackwardAngleMargin);
@@ -195,27 +267,50 @@ void FWDCharacterAnimInstanceProxy::Update(float DeltaSeconds)
 	}
 	LegYaw = FMath::FInterpTo(LegYaw, TargetLegYaw, DeltaSeconds, 8.f);
 
-	const float RunAlpha = FMath::Clamp((Speed - WalkSpeed) / (RunSpeed - WalkSpeed), 0.f, 1.f);
-	const float CycleLength = FMath::Lerp(WalkCycleLength, RunCycleLength, RunAlpha);
-	StridePhase = FMath::Frac(StridePhase + StrideDirection * Speed * DeltaSeconds / CycleLength);
+	CrouchAlpha = FMath::FInterpTo(CrouchAlpha, bCrouched ? 1.f : 0.f, DeltaSeconds, 10.f);
+	float CycleLength = 0.f;
+	if (Hold.AnimSet)
+	{
+		const float RunAlpha = FMath::Clamp((Speed - Hold.WalkSpeed) / (Hold.RunSpeed - Hold.WalkSpeed), 0.f, 1.f);
+		CycleLength = FMath::Lerp(FMath::Lerp(Hold.WalkCycleLength, Hold.RunCycleLength, RunAlpha), Hold.CrouchCycleLength, CrouchAlpha);
+	}
+	else
+	{
+		const float RunAlpha = FMath::Clamp((Speed - WalkSpeed) / (RunSpeed - WalkSpeed), 0.f, 1.f);
+		CycleLength = FMath::Lerp(WalkCycleLength, RunCycleLength, RunAlpha);
+	}
+	if (CycleLength > KINDA_SMALL_NUMBER)
+	{
+		StridePhase = FMath::Frac(StridePhase + StrideDirection * Speed * DeltaSeconds / CycleLength);
+	}
 
 	IdleTime += DeltaSeconds;
 	FallTime = bFalling ? FallTime + DeltaSeconds : 0.f;
 	FallAlpha = FMath::FInterpTo(FallAlpha, bFalling ? 1.f : 0.f, DeltaSeconds, 6.f);
-	CrouchAlpha = FMath::FInterpTo(CrouchAlpha, bCrouched ? 1.f : 0.f, DeltaSeconds, 10.f);
 	AimAlpha = FMath::FInterpTo(AimAlpha, bAiming ? 1.f : 0.f, DeltaSeconds, 12.f);
 	AimPitch = FMath::FInterpTo(AimPitch, TargetAimPitch, DeltaSeconds, 15.f);
-	TorsoYaw = FMath::FInterpTo(TorsoYaw, Hold.TorsoYaw, DeltaSeconds, 10.f);
+	TorsoYaw = FMath::FInterpTo(TorsoYaw, Hold.AnimSet ? 0.f : Hold.TorsoYaw, DeltaSeconds, 10.f);
 	HoldLocation = HoldLocation.IsZero() ? Hold.Location : FMath::VInterpTo(HoldLocation, Hold.Location, DeltaSeconds, 12.f);
 }
 
 bool FWDCharacterAnimInstanceProxy::Evaluate(FPoseContext& Output)
 {
-	EvaluateLocomotion(Output);
 	// A dead body is a ragdoll; physics poses it
-	if (!bDead)
+	if (Hold.AnimSet)
 	{
-		ApplyProceduralPose(Output);
+		EvaluateArmedLocomotion(Output);
+		if (!bDead)
+		{
+			ApplyArmedPose(Output, ApplyArmedActions(Output));
+		}
+	}
+	else
+	{
+		EvaluateLocomotion(Output);
+		if (!bDead)
+		{
+			ApplyProceduralPose(Output);
+		}
 	}
 	return true;
 }
@@ -352,17 +447,182 @@ void FWDCharacterAnimInstanceProxy::ApplyProceduralPose(FPoseContext& Output) co
 		const FCompactPoseBoneIndex UpperArmL = FindBone(Bones, TEXT("upperarm_l"));
 		if (Hold.bTwoHanded && UpperArmL.IsValid())
 		{
-			// The left hand grips like a right hand would, mirrored across the weapon. Mirrored left bones'
-			// axes are the right bones' turned half a turn about X.
-			const FVector GripPoint = Weapon.TransformPosition(FMath::Lerp(Hold.LeftHandGrip, ReloadLeftHandGrip, ReloadAlpha));
-			const FTransform RightLikeHand = SocketInverse * FTransform(WeaponRotation, GripPoint);
-			FVector HandLLocation = RightLikeHand.GetLocation();
-			HandLLocation.X = 2.f * GripPoint.X - HandLLocation.X;
-			const FQuat HandLRotation = AxisRotation(FVector::ForwardVector, 180.f) * RightLikeHand.GetRotation();
-
+			const FTransform HandL = LeftHandOnWeapon(Weapon, SocketInverse, FMath::Lerp(Hold.LeftHandGrip, ReloadLeftHandGrip, ReloadAlpha));
 			const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArmL).GetLocation();
-			const FVector Elbow = (Shoulder + HandLLocation) * 0.5f + ToComponent(FVector(0.f, -ElbowOut, -ElbowDown));
-			SolveLimb(Pose, UpperArmL, FindBone(Bones, TEXT("lowerarm_l")), FindBone(Bones, TEXT("hand_l")), HandLLocation, HandLRotation, Elbow);
+			const FVector Elbow = (Shoulder + HandL.GetLocation()) * 0.5f + ToComponent(FVector(0.f, -ElbowOut, -ElbowDown));
+			SolveLimb(Pose, UpperArmL, FindBone(Bones, TEXT("lowerarm_l")), FindBone(Bones, TEXT("hand_l")), HandL.GetLocation(), HandL.GetRotation(), Elbow);
+		}
+	}
+
+	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);
+}
+
+void FWDCharacterAnimInstanceProxy::EvaluateArmedLocomotion(FPoseContext& Output) const
+{
+	using namespace WDCharacterAnim;
+
+	const UWDThirdPersonAnimSet& Set = *Hold.AnimSet;
+	const float MoveAlpha = FMath::Clamp(Speed / FMath::Min(MoveBlendSpeed, Hold.WalkSpeed), 0.f, 1.f);
+
+	Sample(Set.Idle, FMath::Fmod(IdleTime, Set.Idle->GetPlayLength()), Output);
+	if (MoveAlpha > KINDA_SMALL_NUMBER)
+	{
+		FPoseContext Stride(Output);
+		SampleDirectional(Set.Walk, StridePhase, Stride);
+		const float RunAlpha = FMath::Clamp((Speed - Hold.WalkSpeed) / (Hold.RunSpeed - Hold.WalkSpeed), 0.f, 1.f);
+		if (RunAlpha > KINDA_SMALL_NUMBER)
+		{
+			FPoseContext Run(Output);
+			SampleDirectional(Set.Run, StridePhase, Run);
+			BlendInto(Stride, Run, RunAlpha);
+		}
+		BlendInto(Output, Stride, MoveAlpha);
+	}
+
+	if (CrouchAlpha > KINDA_SMALL_NUMBER && Set.CanCrouch())
+	{
+		FPoseContext Crouch(Output);
+		Sample(Set.CrouchIdle, FMath::Fmod(IdleTime, Set.CrouchIdle->GetPlayLength()), Crouch);
+		if (MoveAlpha > KINDA_SMALL_NUMBER)
+		{
+			FPoseContext Stride(Output);
+			SampleDirectional(Set.CrouchWalk, StridePhase, Stride);
+			BlendInto(Crouch, Stride, MoveAlpha);
+		}
+		BlendInto(Output, Crouch, CrouchAlpha);
+	}
+
+	if (Set.Fall && FallAlpha > KINDA_SMALL_NUMBER)
+	{
+		FPoseContext Fall(Output);
+		Sample(Set.Fall, FMath::Fmod(FallTime, Set.Fall->GetPlayLength()), Fall);
+		BlendInto(Output, Fall, FallAlpha);
+	}
+
+	// The capsule carries the character; the clips' own travel would walk the body away from it
+	Output.Pose[FCompactPoseBoneIndex(0)] = FTransform::Identity;
+}
+
+void FWDCharacterAnimInstanceProxy::SampleDirectional(const FWDDirectionalClips& Clips, float Phase, FPoseContext& Output) const
+{
+	using namespace WDCharacterAnim;
+
+	const UAnimSequence* const Directions[] = { Clips.Forward, Clips.Backward, Clips.Left, Clips.Right };
+	const float Weights[] = { FMath::Max(0.f, MoveDirection.X), FMath::Max(0.f, -MoveDirection.X), FMath::Max(0.f, -MoveDirection.Y), FMath::Max(0.f, MoveDirection.Y) };
+	float TotalWeight = 0.f;
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Directions); ++Index)
+	{
+		const float Weight = Weights[Index];
+		if (Weight <= KINDA_SMALL_NUMBER)
+		{
+			continue;
+		}
+
+		const UAnimSequence* Clip = Directions[Index];
+		if (TotalWeight <= 0.f)
+		{
+			Sample(Clip, Phase * Clip->GetPlayLength(), Output);
+		}
+		else
+		{
+			FPoseContext Direction(Output);
+			Sample(Clip, Phase * Clip->GetPlayLength(), Direction);
+			BlendInto(Output, Direction, Weight / (TotalWeight + Weight));
+		}
+		TotalWeight += Weight;
+	}
+}
+
+float FWDCharacterAnimInstanceProxy::ApplyArmedActions(FPoseContext& Output) const
+{
+	using namespace WDCharacterAnim;
+
+	const UWDThirdPersonAnimSet& Set = *Hold.AnimSet;
+	if (Set.AimIdle && AimAlpha > KINDA_SMALL_NUMBER)
+	{
+		FPoseContext Aim(Output);
+		Sample(Set.AimIdle, FMath::Fmod(IdleTime, Set.AimIdle->GetPlayLength()), Aim);
+		BlendUpperBody(Output, Aim, AimAlpha);
+	}
+
+	float ActionAlpha = 0.f;
+	const float EquipAlpha = Set.Equip ? ActionWeight(Hold.TimeSinceEquip, Set.Equip->GetPlayLength()) : 0.f;
+	if (EquipAlpha > 0.f)
+	{
+		FPoseContext Equip(Output);
+		Sample(Set.Equip, Hold.TimeSinceEquip, Equip);
+		BlendUpperBody(Output, Equip, EquipAlpha);
+		ActionAlpha = EquipAlpha;
+	}
+
+	// The reload clip is stretched over the weapon's reload time
+	const float ReloadAlpha = Set.Reload ? ActionWeight(Hold.TimeSinceReload, Hold.ReloadTime) : 0.f;
+	if (ReloadAlpha > 0.f)
+	{
+		FPoseContext Reload(Output);
+		Sample(Set.Reload, Hold.TimeSinceReload / Hold.ReloadTime * Set.Reload->GetPlayLength(), Reload);
+		BlendUpperBody(Output, Reload, ReloadAlpha);
+		ActionAlpha = FMath::Max(ActionAlpha, ReloadAlpha);
+	}
+
+	if (Set.Fire && Hold.TimeSinceFire < Set.Fire->GetPlayLength())
+	{
+		FPoseContext Fire(Output);
+		Sample(Set.Fire, Hold.TimeSinceFire, Fire);
+		if (Set.Fire->IsValidAdditive() && Set.Fire->GetAdditiveAnimType() == AAT_RotationOffsetMeshSpace)
+		{
+			FAnimationPoseData BaseData(Output);
+			const FAnimationPoseData FireData(Fire);
+			FAnimationRuntime::AccumulateMeshSpaceRotationAdditiveToLocalPose(BaseData, FireData, 1.f);
+		}
+		else
+		{
+			BlendUpperBody(Output, Fire, ActionWeight(Hold.TimeSinceFire, Set.Fire->GetPlayLength()));
+		}
+	}
+	return ActionAlpha;
+}
+
+void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float ActionAlpha) const
+{
+	using namespace WDCharacterAnim;
+
+	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+	FCSPose<FCompactPose> Pose;
+	Pose.InitPose(Output.Pose);
+
+	// The clips hold the weapon level; the chest takes the whole aim pitch so the arms and the head follow the view
+	const FQuat SpinePitch = AxisRotation(FVector::ForwardVector, AimPitch / 3.f);
+	RotateBone(Pose, FindBone(Bones, TEXT("spine_03")), SpinePitch);
+	RotateBone(Pose, FindBone(Bones, TEXT("spine_04")), SpinePitch);
+	RotateBone(Pose, FindBone(Bones, TEXT("spine_05")), SpinePitch);
+
+	// The clips were made for another weapon, so the right hand turns this one to point along the view and the left
+	// hand takes its grip, except while an action has the hands
+	const float HoldAlpha = 1.f - ActionAlpha;
+	const FCompactPoseBoneIndex HandR = FindBone(Bones, TEXT("hand_r"));
+	if (HoldAlpha > KINDA_SMALL_NUMBER && HandR.IsValid())
+	{
+		const float Kick = FMath::Max(0.f, 1.f - Hold.TimeSinceFire / FireKickTime);
+		// The weapon mesh faces +Y with +Z up, the same as the body mesh
+		const FQuat AimRotation = AxisRotation(FVector::ForwardVector, AimPitch + FireKickPitch * Kick);
+		FTransform HandRTransform = Pose.GetComponentSpaceTransform(HandR);
+		const FQuat Correction = AimRotation * (WeaponSocket * HandRTransform).GetRotation().Inverse();
+		HandRTransform.SetRotation((FQuat::Slerp(FQuat::Identity, Correction, HoldAlpha) * HandRTransform.GetRotation()).GetNormalized());
+		const FBoneTransform HandRBone(HandR, HandRTransform);
+		Pose.SafeSetCSBoneTransforms(MakeArrayView(&HandRBone, 1));
+
+		const FCompactPoseBoneIndex UpperArmL = FindBone(Bones, TEXT("upperarm_l"));
+		const FCompactPoseBoneIndex LowerArmL = FindBone(Bones, TEXT("lowerarm_l"));
+		const FCompactPoseBoneIndex HandL = FindBone(Bones, TEXT("hand_l"));
+		if (Hold.bTwoHanded && UpperArmL.IsValid() && LowerArmL.IsValid() && HandL.IsValid())
+		{
+			const FTransform Grip = LeftHandOnWeapon(WeaponSocket * HandRTransform, WeaponSocket.Inverse(), Hold.LeftHandGrip);
+			const FTransform Current = Pose.GetComponentSpaceTransform(HandL);
+			// The clip's elbow shows which way the arm bends
+			const FVector Elbow = Pose.GetComponentSpaceTransform(LowerArmL).GetLocation();
+			SolveLimb(Pose, UpperArmL, LowerArmL, HandL, FMath::Lerp(Current.GetLocation(), Grip.GetLocation(), HoldAlpha),
+				FQuat::Slerp(Current.GetRotation(), Grip.GetRotation(), HoldAlpha), Elbow);
 		}
 	}
 

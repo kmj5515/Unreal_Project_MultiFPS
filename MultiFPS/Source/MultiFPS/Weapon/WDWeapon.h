@@ -14,6 +14,7 @@ class UParticleSystem;
 class USkeletalMeshComponent;
 class USoundBase;
 class UStaticMesh;
+class UWDThirdPersonAnimSet;
 
 /** Trace channel for bullets. Defined as "Weapon" in DefaultEngine.ini, blocking by default. */
 #define WD_TRACE_CHANNEL_WEAPON ECC_GameTraceChannel1
@@ -113,6 +114,8 @@ public:
 	/** World times the fire and reload effects last played on this machine, -1 before the first. Bodies animate from these. */
 	double GetLastFireEffectTime() const { return LastFireEffectTime; }
 	double GetLastReloadEffectTime() const { return LastReloadEffectTime; }
+	/** World time this weapon was last brought out on this machine, -1 before the first. */
+	double GetLastEquipTime() const { return LastEquipTime; }
 
 	FWDOnAmmoChanged OnAmmoChanged;
 
@@ -233,6 +236,14 @@ public:
 	/** The torso turns this far right so the left hand reaches along a long weapon. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (Units = "deg"))
 	float ThirdPersonTorsoYaw = 0.f;
+
+	/**
+	 * How the body moves while holding this weapon. The weapon follows the right hand of these clips and is turned
+	 * along the view, and the left hand takes LeftHandGripLocation when bTwoHandedHold. Without a set the grip is
+	 * posed from ThirdPersonHoldLocation and ThirdPersonTorsoYaw.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person")
+	TObjectPtr<UWDThirdPersonAnimSet> ThirdPersonAnims;
 
 	/**
 	 * First-person kick per shot, as speeds given to the weapon's recoil springs. Visual only.
@@ -358,4 +369,5 @@ private:
 	float SpreadBloomAtLastShot = 0.f;
 	double LastFireEffectTime = -1.0;
 	double LastReloadEffectTime = -1.0;
+	double LastEquipTime = -1.0;
 };

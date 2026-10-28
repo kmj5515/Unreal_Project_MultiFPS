@@ -94,6 +94,10 @@ void AWDWeapon::SetEquipped(bool bEquipped)
 	const bool bWasEquipped = FirstPersonMesh->IsVisible();
 	FirstPersonMesh->SetVisibility(bEquipped, true);
 	ThirdPersonMesh->SetVisibility(bEquipped, true);
+	if (bEquipped && !bWasEquipped)
+	{
+		LastEquipTime = GetWorld()->GetTimeSeconds();
+	}
 
 	if (bEquipped && !bWasEquipped && EquipSound && GetNetMode() != NM_DedicatedServer)
 	{

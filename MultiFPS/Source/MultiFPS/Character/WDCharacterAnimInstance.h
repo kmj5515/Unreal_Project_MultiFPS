@@ -9,6 +9,8 @@
 
 class UAnimSequence;
 class UWDCharacterAnimInstance;
+class UWDThirdPersonAnimSet;
+struct FWDDirectionalClips;
 
 /** How the held weapon is carried, copied from the weapon each frame. */
 struct FWDThirdPersonHold
@@ -24,7 +26,17 @@ struct FWDThirdPersonHold
 	/** Seconds since the weapon last fired and reloaded here, or a large number. */
 	float TimeSinceFire = BIG_NUMBER;
 	float TimeSinceReload = BIG_NUMBER;
+	float TimeSinceEquip = BIG_NUMBER;
 	float ReloadTime = 1.f;
+
+	/** The weapon's clips; without them the grip is posed from Location and TorsoYaw. */
+	const UWDThirdPersonAnimSet* AnimSet = nullptr;
+	// Measured from AnimSet's clips on the game thread
+	float WalkSpeed = 0.f;
+	float RunSpeed = 0.f;
+	float WalkCycleLength = 0.f;
+	float RunCycleLength = 0.f;
+	float CrouchCycleLength = 0.f;
 };
 
 /** Worker-thread side of UWDCharacterAnimInstance. Blends the locomotion clips and poses the body procedurally. */
@@ -42,6 +54,15 @@ private:
 	void EvaluateLocomotion(FPoseContext& Output) const;
 	/** Crouch, body turn, aim pitch and the hands on the weapon, in component space. */
 	void ApplyProceduralPose(FPoseContext& Output) const;
+
+	/** The weapon's stepping, crouching and falling clips, blended by speed and direction. */
+	void EvaluateArmedLocomotion(FPoseContext& Output) const;
+	/** Blends the four clips by the direction of travel, all at Phase through their cycle. */
+	void SampleDirectional(const FWDDirectionalClips& Clips, float Phase, FPoseContext& Output) const;
+	/** Aiming, equipping, reloading and firing over the upper body. Returns how far an action has taken the hands. */
+	float ApplyArmedActions(FPoseContext& Output) const;
+	/** Aim pitch, the weapon turned along the view and the left hand on it, fading out while ActionAlpha has the hands. */
+	void ApplyArmedPose(FPoseContext& Output, float ActionAlpha) const;
 
 	// Clips, copied from the character
 	const UAnimSequence* IdleClip = nullptr;
@@ -74,11 +95,14 @@ private:
 	/** 1 stepping forward, -1 stepping backward. */
 	float StrideDirection = 1.f;
 	FVector HoldLocation = FVector::ZeroVector;
+	/** Direction of travel relative to the body, forward and right; kept while standing still. */
+	FVector2D MoveDirection = FVector2D(1.f, 0.f);
 };
 
 /**
  * Third-person body animation without an anim graph. The stepping clips are blended by speed and played at the
- * rate the character moves; turning, crouching, aiming and holding the weapon are posed in code.
+ * rate the character moves. A weapon with a UWDThirdPersonAnimSet moves the body with its clips, stepping in the
+ * direction of travel; otherwise turning, crouching, aiming and holding the weapon are posed in code.
  */
 UCLASS(Transient, NotBlueprintable)
 class MULTIFPS_API UWDCharacterAnimInstance : public UAnimInstance
