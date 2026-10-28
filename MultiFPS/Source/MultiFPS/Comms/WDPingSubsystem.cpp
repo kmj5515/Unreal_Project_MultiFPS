@@ -4,6 +4,8 @@
 #include "Character/WDCharacter.h"
 #include "Comms/WDPingComponent.h"
 #include "Engine/World.h"
+#include "Game/WDBomb.h"
+#include "Game/WDGameState.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "MultiFPS.h"
@@ -29,6 +31,9 @@ namespace WDPing
 	constexpr double BotCalloutInterval = 15.0;
 	constexpr double BotTeamCalloutInterval = 5.0;
 	constexpr float BotCalloutSpacing = 1500.f;
+
+	// A ping this close to the dropped or planted bomb marks it
+	constexpr float BombRadius = 200.f;
 
 	float GetLifetime(EWDPingKind Kind)
 	{
@@ -58,7 +63,7 @@ bool UWDPingSubsystem::Ping(AWDPlayerState* Pinger, const FVector& ViewLocation,
 	}
 
 	AActor* Target = nullptr;
-	EWDPingKind Kind = Classify(HitActor, *Pinger, Target);
+	EWDPingKind Kind = Classify(HitActor, Location, *Pinger, Target);
 	// Only what the pinger sees gets followed; anything else is marked where the ping landed
 	if (Target && !CanSee(*Pinger, ViewLocation, Location, *Target))
 	{
@@ -174,12 +179,23 @@ void UWDPingSubsystem::Broadcast(AWDPlayerState& Pinger, const FWDPing* Ping) co
 	}
 }
 
-EWDPingKind UWDPingSubsystem::Classify(AActor* HitActor, const AWDPlayerState& Pinger, AActor*& OutTarget)
+EWDPingKind UWDPingSubsystem::Classify(AActor* HitActor, const FVector& Location, const AWDPlayerState& Pinger, AActor*& OutTarget) const
 {
 	OutTarget = nullptr;
 	const FGenericTeamId PingerTeam = Pinger.GetGenericTeamId();
 
-	// A hit on a weapon or other attachment counts for the soldier or vehicle carrying it
+	// The bomb is small: a ping that lands near it marks it. A carried bomb is marked as its carrier
+	if (AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>())
+	{
+		AWDBomb* Bomb = WDGameState->GetBomb();
+		if (Bomb && !Bomb->GetCarrier() && (Bomb == HitActor || FVector::DistSquared(Bomb->GetActorLocation(), Location) < FMath::Square(WDPing::BombRadius)))
+		{
+			OutTarget = Bomb;
+			return EWDPingKind::Bomb;
+		}
+	}
+
+	// A hit on a weapon or other attachment counts for the soldier carrying it
 	for (AActor* Actor = HitActor; Actor; Actor = Actor->GetAttachParentActor())
 	{
 		if (const AWDCharacter* Character = Cast<AWDCharacter>(Actor))

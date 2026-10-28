@@ -96,6 +96,10 @@ namespace WDUIStyle
 		{
 			return Enemy;
 		}
+		if (Ping.Kind == EWDPingKind::Bomb)
+		{
+			return BombMark;
+		}
 		const AWDPlayerState* Pinger = Ping.Pinger.Get();
 		return Pinger && Pinger == LocalPlayer ? OwnMark : Friendly;
 	}
@@ -106,6 +110,8 @@ namespace WDUIStyle
 		{
 		case EWDPingKind::Enemy:
 			return NSLOCTEXT("WDPing", "Enemy", "ENEMY");
+		case EWDPingKind::Bomb:
+			return NSLOCTEXT("WDPing", "Bomb", "BOMB");
 		default:
 			return FText::GetEmpty();
 		}

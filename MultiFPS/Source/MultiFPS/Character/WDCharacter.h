@@ -14,6 +14,7 @@ class UAbilitySystemComponent;
 class UAnimSequence;
 class AWDGameState;
 class AWDPlayerState;
+struct FGameplayEffectContextHandle;
 class UGameplayAbility;
 class UMaterialInterface;
 class UCameraComponent;
@@ -148,6 +149,11 @@ public:
 	 * the bone or its nearest listed parent, else 1.
 	 */
 	float GetBoneDamageMultiplier(FName Bone, float HeadshotMultiplier) const;
+	/** Whether a hit on Bone is a headshot: HeadBone or below it. */
+	bool IsHeadBone(FName Bone) const;
+
+	/** Server: whether the last hit that hurt the soldier was a headshot, for the killfeed. */
+	bool WasLastHitHeadshot() const { return bLastHitHeadshot; }
 
 	virtual void PostInitializeComponents() override;
 	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
@@ -173,6 +179,8 @@ protected:
 	void HandleOutOfHealth(AActor* DamageInstigator, AActor* DamageCauser);
 	/** Server: tells the victim where the damage came from and the attacker that it landed. */
 	void HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser, float Damage);
+	/** Server: notes whether the hit was a headshot. */
+	void HandleDamageReceived(const FGameplayEffectContextHandle& Context, float Damage);
 
 	UFUNCTION()
 	void OnRep_DeathState();
@@ -307,6 +315,8 @@ protected:
 
 	/** Server: the players who have hurt this soldier, other than its own. */
 	TArray<TWeakObjectPtr<AWDPlayerState>> Attackers;
+
+	bool bLastHitHeadshot = false;
 
 	/** Server world time (AGameStateBase::GetServerWorldTimeSeconds) a scan shows the soldier until. */
 	UPROPERTY(Replicated)

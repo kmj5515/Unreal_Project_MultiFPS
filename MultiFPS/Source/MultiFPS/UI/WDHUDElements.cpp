@@ -1105,6 +1105,10 @@ UWidget* UWDKillfeedWidget::MakeRow(const FWDKillfeedEntry& Entry)
 		AddPart(FText::FromString(Entry.KillerName), WDUIStyle::GetTeamColor(Entry.KillerTeam, LocalTeam));
 	}
 	AddPart(FText::Format(LOCTEXT("KillCause", "[{0}]"), Entry.GetCauseText()), WDUIStyle::DimText);
+	if (Entry.bHeadshot)
+	{
+		AddPart(LOCTEXT("KillHeadshot", "HEADSHOT"), WDUIStyle::Warning);
+	}
 	AddPart(FText::FromString(Entry.VictimName), WDUIStyle::GetTeamColor(Entry.VictimTeam, LocalTeam));
 	return Frame;
 }

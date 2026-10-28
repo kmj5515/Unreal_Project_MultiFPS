@@ -42,4 +42,8 @@ struct FWDKillfeedEntry
 
 	UPROPERTY()
 	int32 VictimTeam = INDEX_NONE;
+
+	/** The killing hit was a headshot. */
+	UPROPERTY()
+	bool bHeadshot = false;
 };

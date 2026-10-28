@@ -113,6 +113,19 @@ void AWDCharacter::PostInitializeComponents()
 	}
 }
 
+bool AWDCharacter::IsHeadBone(FName Bone) const
+{
+	const USkeletalMeshComponent* Body = GetMesh();
+	for (; Bone != NAME_None; Bone = Body->GetParentBone(Bone))
+	{
+		if (Bone == HeadBone)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 float AWDCharacter::GetBoneDamageMultiplier(FName Bone, float HeadshotMultiplier) const
 {
 	const USkeletalMeshComponent* Body = GetMesh();
@@ -497,6 +510,7 @@ void AWDCharacter::BindHealthSet(UWDAttributeSet* HealthSet)
 	{
 		HealthSet->OnOutOfHealth.AddUObject(this, &ThisClass::HandleOutOfHealth);
 		HealthSet->OnDamaged.AddUObject(this, &ThisClass::HandleDamaged);
+		HealthSet->OnDamageReceived.AddUObject(this, &ThisClass::HandleDamageReceived);
 		BoundHealthSet = HealthSet;
 	}
 }
@@ -507,6 +521,7 @@ void AWDCharacter::UnbindHealthSet()
 	{
 		HealthSet->OnOutOfHealth.RemoveAll(this);
 		HealthSet->OnDamaged.RemoveAll(this);
+		HealthSet->OnDamageReceived.RemoveAll(this);
 	}
 	BoundHealthSet.Reset();
 }
@@ -546,6 +561,13 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		APawn* VictimPawn = VictimState && VictimState->GetPawn() ? VictimState->GetPawn() : this;
 		UAISense_Damage::ReportDamageEvent(this, VictimPawn, AttackerPawn, Damage, AttackerPawn->GetActorLocation(), GetActorLocation());
 	}
+}
+
+void AWDCharacter::HandleDamageReceived(const FGameplayEffectContextHandle& Context, float Damage)
+{
+	// Broadcast before OnOutOfHealth, so a killing hit is noted before the death
+	const FHitResult* Hit = Context.GetHitResult();
+	bLastHitHeadshot = Hit && IsHeadBone(Hit->BoneName);
 }
 
 void AWDCharacter::HandleOutOfHealth(AActor* DamageInstigator, AActor* DamageCauser)

@@ -49,8 +49,8 @@ private:
 	/** Sends Ping to the pinger's team; null takes the pinger's ping down. */
 	void Broadcast(AWDPlayerState& Pinger, const FWDPing* Ping) const;
 
-	/** What hitting HitActor marks for Pinger, and the soldier or vehicle to follow; null OutTarget for a spot. */
-	static EWDPingKind Classify(AActor* HitActor, const AWDPlayerState& Pinger, AActor*& OutTarget);
+	/** What a ping hitting HitActor at Location marks for Pinger, and the soldier or bomb to follow; null OutTarget for a spot. */
+	EWDPingKind Classify(AActor* HitActor, const FVector& Location, const AWDPlayerState& Pinger, AActor*& OutTarget) const;
 
 	/** Nothing but Target, or the pinger's own pawn and vehicle, stands between ViewLocation and Location. */
 	bool CanSee(const AWDPlayerState& Pinger, const FVector& ViewLocation, const FVector& Location, const AActor& Target) const;

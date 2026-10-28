@@ -2,6 +2,7 @@
 
 #include "Comms/WDPingTypes.h"
 #include "Character/WDCharacter.h"
+#include "Game/WDBomb.h"
 
 namespace WDPing
 {
@@ -18,6 +19,11 @@ bool FWDPing::GetShownLocation(FVector& OutLocation) const
 		return true;
 	}
 	if (const AWDCharacter* Character = Cast<AWDCharacter>(Marked); Character && Character->IsDead())
+	{
+		return false;
+	}
+	// Picked up: the mark would give its carrier away
+	if (const AWDBomb* Bomb = Cast<AWDBomb>(Marked); Bomb && Bomb->GetCarrier())
 	{
 		return false;
 	}

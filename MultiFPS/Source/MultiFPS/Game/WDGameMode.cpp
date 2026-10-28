@@ -1277,9 +1277,10 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	}
 	AddUltimatePoints(VictimState, UltimatePointsPerDeath);
 
-	UE_LOGF(LogMultiFPS, Log, "%ls killed by %ls",
+	const bool bHeadshot = !bBomb && Victim->WasLastHitHeadshot();
+	UE_LOGF(LogMultiFPS, Log, "%ls killed by %ls%ls",
 		VictimState ? *VictimState->GetPlayerName() : *Victim->GetName(),
-		KillerState ? *KillerState->GetPlayerName() : TEXT("nothing"));
+		KillerState ? *KillerState->GetPlayerName() : TEXT("nothing"), bHeadshot ? TEXT(" (headshot)") : TEXT(""));
 
 	FWDKillfeedEntry Entry;
 	Entry.VictimName = VictimState ? VictimState->GetPlayerName() : Victim->GetName();
@@ -1290,6 +1291,7 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		Entry.KillerTeam = KillerState->GetTeamIndex();
 	}
 	Entry.Cause = ClassifyDamageCauser(DamageCauser, Entry.WeaponName);
+	Entry.bHeadshot = bHeadshot;
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		if (AWDPlayerController* PlayerController = Cast<AWDPlayerController>(It->Get()))
