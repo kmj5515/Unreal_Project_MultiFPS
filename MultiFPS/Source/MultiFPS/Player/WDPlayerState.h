@@ -119,6 +119,14 @@ public:
 	/** The balance changed. Fires on the server and the owning client. */
 	FWDOnPlayerInfoChanged OnMoneyChanged;
 
+	/** Points toward the agent's ultimate (FWDAgentAbility::UltimateCost), from kills, deaths and the bomb. Everyone sees them. */
+	int32 GetUltimatePoints() const { return UltimatePoints; }
+	/** Server: the game mode decides the amounts and the cap. */
+	void SetUltimatePoints(int32 Points);
+
+	/** The ultimate points changed. Fires on every machine. */
+	FWDOnPlayerInfoChanged OnUltimatePointsChanged;
+
 	/** The agent this player plays; null until the game mode picks one. */
 	const UWDAgentDefinition* GetAgent() const { return Agent; }
 	/** Server. */
@@ -181,11 +189,17 @@ protected:
 	UFUNCTION()
 	void OnRep_Money();
 
+	UFUNCTION()
+	void OnRep_UltimatePoints();
+
 	double TeamChangeTime = -1.0;
 
 	/** Not carried over by seamless travel; the game mode hands out starting money to every arriving player. */
 	UPROPERTY(ReplicatedUsing = OnRep_Money)
 	int32 Money = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_UltimatePoints)
+	int32 UltimatePoints = 0;
 
 	UPROPERTY(Replicated)
 	TObjectPtr<const UWDAgentDefinition> Agent;

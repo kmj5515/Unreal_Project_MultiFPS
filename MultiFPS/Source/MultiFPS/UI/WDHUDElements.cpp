@@ -6,6 +6,7 @@
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Comms/WDChatComponent.h"
@@ -575,6 +576,24 @@ void UWDAbilitiesWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDChara
 	RebuildCards();
 }
 
+void UWDAbilitiesWidget::OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState)
+{
+	if (OldPlayerState)
+	{
+		OldPlayerState->OnUltimatePointsChanged.RemoveAll(this);
+	}
+	if (NewPlayerState)
+	{
+		NewPlayerState->OnUltimatePointsChanged.AddUObject(this, &ThisClass::HandleUltimatePointsChanged);
+	}
+	Refresh();
+}
+
+void UWDAbilitiesWidget::HandleUltimatePointsChanged(AWDPlayerState* PlayerState)
+{
+	Refresh();
+}
+
 void UWDAbilitiesWidget::HandleWeaponsChanged()
 {
 	RebuildCards();
@@ -650,13 +669,18 @@ void UWDAbilitiesWidget::RebuildCards()
 		{
 			ChargesSlot->SetHorizontalAlignment(HAlign_Center);
 		}
+		UTextBlock* RechargeText = MakeText(11, Warning);
+		if (UVerticalBoxSlot* RechargeSlot = Column->AddChildToVerticalBox(RechargeText))
+		{
+			RechargeSlot->SetHorizontalAlignment(HAlign_Center);
+		}
 		if (UHorizontalBoxSlot* CardSlot = CardRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Frame, 90.f, 0.f)))
 		{
 			CardSlot->SetPadding(FMargin(4.f, 0.f));
 		}
 
 		Weapon->OnAmmoChanged.AddUObject(this, &ThisClass::HandleAmmoChanged);
-		Cards.Add({ Weapon, Frame, KeyText, ChargesText });
+		Cards.Add({ Weapon, Frame, KeyText, ChargesText, RechargeText });
 	}
 	Refresh();
 }
@@ -670,10 +694,16 @@ void UWDAbilitiesWidget::Refresh()
 	SetVisible(CardRow, bShow);
 	if (!bShow)
 	{
+		StopTimer(RechargeTimer);
 		return;
 	}
 
 	const AWDWeapon* Held = Character->GetEquipment()->GetCurrentWeapon();
+	const AWDPlayerState* OwnerState = Character->GetPlayerState<AWDPlayerState>();
+	const UWDAgentDefinition* Agent = OwnerState ? OwnerState->GetAgent() : nullptr;
+	const AWDGameState* WDGameState = GetWDGameState();
+	const double ServerTime = WDGameState ? WDGameState->GetServerWorldTimeSeconds() : GetWorldTime();
+	bool bRecharging = false;
 	for (const FCard& Card : Cards)
 	{
 		const AWDWeapon* Weapon = Card.Weapon.Get();
@@ -693,11 +723,36 @@ void UWDAbilitiesWidget::Refresh()
 		}
 		if (UTextBlock* ChargesText = Card.ChargesText.Get())
 		{
-			// The bomb has no charges
+			// The bomb has no charges; an uncharged ultimate shows how far its points are
+			const int32 UltimateCost = Weapon->Slot == EWDWeaponSlot::Ultimate && Agent ? Agent->GetUltimateCost() : 0;
+			const bool bShowPoints = UltimateCost > 0 && Weapon->GetAmmo() == 0 && OwnerState;
 			SetVisible(ChargesText, Weapon->bUsesAmmo);
-			SetTextIfChanged(ChargesText, FText::AsNumber(Weapon->GetAmmo()));
+			SetTextIfChanged(ChargesText, bShowPoints
+				? FText::Format(LOCTEXT("UltimatePoints", "{0}/{1}"), FText::AsNumber(OwnerState->GetUltimatePoints()), FText::AsNumber(UltimateCost))
+				: FText::AsNumber(Weapon->GetAmmo()));
 			ChargesText->SetColorAndOpacity(FSlateColor(bUsable ? Text : DimText));
 		}
+		if (UTextBlock* RechargeText = Card.RechargeText.Get())
+		{
+			const double RechargeEnd = Weapon->GetRechargeEndTime();
+			const float Left = RechargeEnd > 0.0 ? static_cast<float>(RechargeEnd - ServerTime) : 0.f;
+			SetVisible(RechargeText, Left > 0.f);
+			if (Left > 0.f)
+			{
+				bRecharging = true;
+				SetTextIfChanged(RechargeText, FText::Format(LOCTEXT("RechargeSeconds", "{0}s"), FText::AsNumber(FMath::CeilToInt(Left))));
+			}
+		}
+	}
+
+	// Counts the seconds down only while a charge is on its way
+	if (bRecharging)
+	{
+		StartTimer(RechargeTimer, this, &ThisClass::Refresh, 0.25f);
+	}
+	else
+	{
+		StopTimer(RechargeTimer);
 	}
 }
 

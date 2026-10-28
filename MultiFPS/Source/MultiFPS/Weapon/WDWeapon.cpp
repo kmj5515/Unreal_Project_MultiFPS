@@ -8,6 +8,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "GameFramework/GameStateBase.h"
+#include "Player/WDPlayerState.h"
+#include "TimerManager.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDShellCasing.h"
 #include "Weapon/WDWeaponAbilities.h"
@@ -53,6 +56,7 @@ void AWDWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetim
 	DOREPLIFETIME_CONDITION(AWDWeapon, Ammo, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDWeapon, ReserveAmmo, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDWeapon, RefundPrice, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(AWDWeapon, RechargeEndTime, COND_OwnerOnly);
 }
 
 void AWDWeapon::SetPurchase(int32 Price, TSubclassOf<AWDWeapon> Replaced)
@@ -147,13 +151,57 @@ void AWDWeapon::RecordShot(double Now)
 	{
 		Ammo = FMath::Max(Ammo - 1, 0);
 	}
+	if (HasAuthority())
+	{
+		// Using the ultimate spends the points that charged it
+		const APawn* OwnerPawn = Slot == EWDWeaponSlot::Ultimate ? Cast<APawn>(GetOwner()) : nullptr;
+		if (AWDPlayerState* OwnerState = OwnerPawn ? OwnerPawn->GetPlayerState<AWDPlayerState>() : nullptr)
+		{
+			OwnerState->SetUltimatePoints(0);
+		}
+		UpdateRecharge();
+	}
 	OnAmmoChanged.Broadcast(this);
 }
 
 void AWDWeapon::SetAmmo(int32 NewAmmo)
 {
 	Ammo = FMath::Clamp(NewAmmo, 0, MagazineSize);
+	if (HasAuthority())
+	{
+		UpdateRecharge();
+	}
 	OnAmmoChanged.Broadcast(this);
+}
+
+void AWDWeapon::SetRecharge(float Time, int32 UpTo)
+{
+	RechargeTime = Time;
+	RechargeUpTo = FMath::Min(UpTo, MagazineSize);
+	UpdateRecharge();
+}
+
+void AWDWeapon::UpdateRecharge()
+{
+	FTimerManager& Timers = GetWorldTimerManager();
+	if (RechargeTime <= 0.f || Ammo >= RechargeUpTo)
+	{
+		Timers.ClearTimer(RechargeTimer);
+		RechargeEndTime = 0.0;
+		return;
+	}
+	if (!Timers.IsTimerActive(RechargeTimer))
+	{
+		Timers.SetTimer(RechargeTimer, this, &ThisClass::FinishRecharge, RechargeTime, false);
+		const AGameStateBase* GameState = GetWorld()->GetGameState();
+		RechargeEndTime = (GameState ? GameState->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds()) + RechargeTime;
+	}
+}
+
+void AWDWeapon::FinishRecharge()
+{
+	// Sets the next one going when still short
+	SetAmmo(Ammo + 1);
 }
 
 void AWDWeapon::SetReserveAmmo(int32 NewReserveAmmo)

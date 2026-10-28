@@ -205,6 +205,11 @@ protected:
 	/** Server: tops up the living soldier's abilities to their charges per round for a new round. */
 	void GrantRoundAbilityCharges(AWDCharacter& Character);
 
+	/** Server: Player earns Points toward their agent's ultimate, up to its cost; reaching the cost charges it. */
+	void AddUltimatePoints(AWDPlayerState* Player, int32 Points);
+	/** Server: gives the ultimate of Player's living soldier its charge once Player has the points for it. */
+	void ChargeUltimate(AWDPlayerState& Player);
+
 	/** Pays every player their team's round win or loss and keeps count of each team's losses in a row. */
 	void PayRoundIncome(int32 Winner);
 
@@ -268,6 +273,16 @@ protected:
 	/** The agent players get until they can choose one. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDAgentDefinition> DefaultAgent;
+
+	/** Ultimate points for a kill, for dying, and for planting or defusing the bomb. */
+	UPROPERTY(EditDefaultsOnly, Category = "Agents", meta = (ClampMin = "0"))
+	int32 UltimatePointsPerKill = 1;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Agents", meta = (ClampMin = "0"))
+	int32 UltimatePointsPerDeath = 1;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Agents", meta = (ClampMin = "0"))
+	int32 UltimatePointsPerBombObjective = 1;
 
 	/** Weapons for sale in the buy phase. Shared with clients through the game state for the buy menu. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")

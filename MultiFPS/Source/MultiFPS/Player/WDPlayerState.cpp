@@ -33,6 +33,7 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(AWDPlayerState, TeamId);
+	DOREPLIFETIME(AWDPlayerState, UltimatePoints);
 	DOREPLIFETIME(AWDPlayerState, Kills);
 	DOREPLIFETIME(AWDPlayerState, Deaths);
 	DOREPLIFETIME(AWDPlayerState, PlayerLevel);
@@ -280,4 +281,20 @@ bool AWDPlayerState::TrySpendMoney(int32 Cost)
 void AWDPlayerState::OnRep_Money()
 {
 	OnMoneyChanged.Broadcast(this);
+}
+
+void AWDPlayerState::SetUltimatePoints(int32 Points)
+{
+	Points = FMath::Max(Points, 0);
+	if (!HasAuthority() || UltimatePoints == Points)
+	{
+		return;
+	}
+	UltimatePoints = Points;
+	OnRep_UltimatePoints();
+}
+
+void AWDPlayerState::OnRep_UltimatePoints()
+{
+	OnUltimatePointsChanged.Broadcast(this);
 }

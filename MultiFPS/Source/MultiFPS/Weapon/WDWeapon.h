@@ -99,6 +99,14 @@ public:
 	/** Server: sets the rounds in reserve, as a weapon picked up from the ground keeps its own. */
 	void SetReserveAmmo(int32 NewReserveAmmo);
 
+	/**
+	 * Server: an agent's ability brings a spent charge back Time after it is spent, while it has fewer than UpTo
+	 * (FWDAgentAbility::RechargeTime). A Time of 0 brings none back.
+	 */
+	void SetRecharge(float Time, int32 UpTo);
+	/** Server world time the next charge comes back at; 0 while none is on its way. Seen by the owner only. */
+	double GetRechargeEndTime() const { return RechargeEndTime; }
+
 	/** Muzzle flash, sound, weapon animation and casing on this machine. Nothing on a dedicated server. */
 	void PlayFireEffects();
 	void PlayReloadEffects();
@@ -448,6 +456,17 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Ammo)
 	int32 ReserveAmmo = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Ammo)
+	double RechargeEndTime = 0.0;
+
+	float RechargeTime = 0.f;
+	int32 RechargeUpTo = 0;
+	FTimerHandle RechargeTimer;
+
+	/** Server: starts bringing a charge back when one is missing, or stops when none is. */
+	void UpdateRecharge();
+	void FinishRecharge();
 
 	UPROPERTY(ReplicatedUsing = OnRep_RefundPrice)
 	int32 RefundPrice = 0;

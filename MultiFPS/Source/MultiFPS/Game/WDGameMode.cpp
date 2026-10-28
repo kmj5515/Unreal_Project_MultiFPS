@@ -100,8 +100,37 @@ void AWDGameMode::GiveAbilities(AWDCharacter& Character)
 	{
 		if (AWDWeapon* Weapon = Character.GetEquipment()->GiveWeapon(Ability.WeaponClass, false))
 		{
+			Weapon->SetRecharge(Ability.RechargeTime, Ability.ChargesPerRound);
 			Weapon->SetAmmo(WDPlayerState->GetSavedAbilityCharges(Weapon->Slot));
 		}
+	}
+	ChargeUltimate(*WDPlayerState);
+}
+
+void AWDGameMode::AddUltimatePoints(AWDPlayerState* Player, int32 Points)
+{
+	const UWDAgentDefinition* Agent = Player ? Player->GetAgent() : nullptr;
+	const int32 Cost = Agent ? Agent->GetUltimateCost() : 0;
+	if (Points <= 0 || Cost <= 0)
+	{
+		return;
+	}
+	Player->SetUltimatePoints(FMath::Min(Player->GetUltimatePoints() + Points, Cost));
+	ChargeUltimate(*Player);
+}
+
+void AWDGameMode::ChargeUltimate(AWDPlayerState& Player)
+{
+	const UWDAgentDefinition* Agent = Player.GetAgent();
+	const AWDCharacter* Character = Player.GetPawn<AWDCharacter>();
+	if (!Agent || !Character || Character->IsDead() || Agent->GetUltimateCost() <= 0 || Player.GetUltimatePoints() < Agent->GetUltimateCost())
+	{
+		return;
+	}
+	AWDWeapon* Ultimate = Character->GetEquipment()->GetWeapon(EWDWeaponSlot::Ultimate);
+	if (Ultimate && Ultimate->GetAmmo() == 0)
+	{
+		Ultimate->SetAmmo(1);
 	}
 }
 
@@ -872,12 +901,14 @@ void AWDGameMode::HandleBombPlanted(AWDBomb& Bomb, AWDCharacter& Planter)
 			RewardPlayer(WDPlayer, EWDRewardReason::BombPlanted);
 		}
 	}
-	const AWDPlayerState* PlanterState = Planter.GetPlayerState<AWDPlayerState>();
+	AWDPlayerState* PlanterState = Planter.GetPlayerState<AWDPlayerState>();
+	AddUltimatePoints(PlanterState, UltimatePointsPerBombObjective);
 	UE_LOGF(LogMultiFPS, Log, "Bomb planted by %ls", PlanterState ? *PlanterState->GetPlayerName() : *Planter.GetName());
 }
 
 void AWDGameMode::HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser)
 {
+	AddUltimatePoints(Defuser.GetPlayerState<AWDPlayerState>(), UltimatePointsPerBombObjective);
 	if (const AWDGameState* WDGameState = GetWDGameState())
 	{
 		EndRound((WDGameState->GetRound().AttackingTeam + 1) % NumTeams, EWDRoundEndReason::Defused);
@@ -1108,7 +1139,9 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	{
 		KillerState->AddKill();
 		RewardPlayer(KillerState, EWDRewardReason::Kill);
+		AddUltimatePoints(KillerState, UltimatePointsPerKill);
 	}
+	AddUltimatePoints(VictimState, UltimatePointsPerDeath);
 
 	UE_LOGF(LogMultiFPS, Log, "%ls killed by %ls",
 		VictimState ? *VictimState->GetPlayerName() : *Victim->GetName(),

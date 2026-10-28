@@ -15,6 +15,28 @@ const FWDAgentAbility* UWDAgentDefinition::FindAbility(EWDWeaponSlot Slot) const
 	});
 }
 
+int32 UWDAgentDefinition::GetUltimateCost() const
+{
+	const FWDAgentAbility* Ultimate = FindAbility(EWDWeaponSlot::Ultimate);
+	return Ultimate ? Ultimate->UltimateCost : 0;
+}
+
+FText UWDAgentDefinition::GetRoleName(EWDAgentRole Role)
+{
+	switch (Role)
+	{
+	case EWDAgentRole::Entry:
+		return LOCTEXT("RoleEntry", "Entry");
+	case EWDAgentRole::Recon:
+		return LOCTEXT("RoleRecon", "Recon");
+	case EWDAgentRole::Strategist:
+		return LOCTEXT("RoleStrategist", "Strategist");
+	case EWDAgentRole::Guardian:
+		return LOCTEXT("RoleGuardian", "Guardian");
+	}
+	return FText::GetEmpty();
+}
+
 #if WITH_EDITOR
 EDataValidationResult UWDAgentDefinition::IsDataValid(FDataValidationContext& Context) const
 {

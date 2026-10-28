@@ -128,7 +128,8 @@ private:
 
 /**
  * The keys and charges of the agent's abilities, and the bomb while carried: a card for each thing the soldier carries
- * in the bomb and ability slots, lit while in hand. Bottom middle.
+ * in the bomb and ability slots, lit while in hand, with the seconds until a spent charge comes back and, for an
+ * uncharged ultimate, its points. Bottom middle. Counts down on a timer only while a charge is on its way.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDAbilitiesWidget : public UWDHUDElementWidget
@@ -138,6 +139,7 @@ class MULTIFPS_API UWDAbilitiesWidget : public UWDHUDElementWidget
 protected:
 	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
 	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
 	virtual void NativeDestruct() override;
 
 	/** Gets a card per carried ability and the bomb. */
@@ -151,18 +153,21 @@ private:
 		TWeakObjectPtr<UBorder> Frame;
 		TWeakObjectPtr<UTextBlock> KeyText;
 		TWeakObjectPtr<UTextBlock> ChargesText;
+		TWeakObjectPtr<UTextBlock> RechargeText;
 	};
 
 	void HandleWeaponsChanged();
 	void HandleWeaponChanged(AWDWeapon* NewWeapon, AWDWeapon* OldWeapon);
 	void HandleAmmoChanged(AWDWeapon* Weapon);
 	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
+	void HandleUltimatePointsChanged(AWDPlayerState* PlayerState);
 	/** A card for each carried thing outside the arms' slots, following its charges. */
 	void RebuildCards();
 	void UnbindCards();
 	void Refresh();
 
 	TArray<FCard> Cards;
+	FTimerHandle RechargeTimer;
 };
 
 /**
