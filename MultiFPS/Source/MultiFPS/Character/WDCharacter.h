@@ -12,7 +12,9 @@
 
 class UAbilitySystemComponent;
 class UAnimSequence;
+class AWDGameState;
 class UGameplayAbility;
+class UMaterialInterface;
 class UCameraComponent;
 class USpringArmComponent;
 class UStaticMeshComponent;
@@ -238,6 +240,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Third Person")
 	TObjectPtr<UAnimSequence> FallClip;
 
+	/** Drawn over the body of living enemies of the local player, so they stand out from teammates. */
+	UPROPERTY(EditDefaultsOnly, Category = "Team")
+	TObjectPtr<UMaterialInterface> EnemyHighlightMaterial;
+
 	/** How far the eye moves sideways at full lean. */
 	UPROPERTY(EditDefaultsOnly, Category = "Lean", meta = (ClampMin = "0", Units = "cm"))
 	float LeanDistance = 30.f;
@@ -311,6 +317,10 @@ protected:
 	int8 LeanInput = 0;
 
 private:
+	/** Puts EnemyHighlightMaterial on the body when the local player sees an enemy in it, and takes it off otherwise. */
+	void UpdateTeamHighlight();
+	void HandleTeamsChanged(AWDGameState* GameState);
+
 	TWeakObjectPtr<UWDAttributeSet> BoundHealthSet;
 	TWeakObjectPtr<UAbilitySystemComponent> StaminaAbilitySystem;
 	FDelegateHandle StaminaChangedHandle;

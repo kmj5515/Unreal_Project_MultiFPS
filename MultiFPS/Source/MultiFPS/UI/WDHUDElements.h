@@ -467,14 +467,20 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void BindController(AWDPlayerController& Controller) override;
 	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
+	virtual void OnLocalTeamChanged() override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
 
 private:
 	void HandlePingsChanged();
 
-	/** Shown while there is a ping to mark. */
+	/** Shown while there are teammates or a ping to mark. */
 	void UpdateVisibility();
+
+	/** Each living teammate's name over their head, where they are in view, walls or not. */
+	void PaintTeammates(const APlayerController& Controller, const FVector& ViewLocation, const FRotator& ViewRotation, const FGeometry& Geometry,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId) const;
 
 	/**
 	 * Where on screen a marker for Location goes: where it projects when in view, otherwise on the screen edge toward

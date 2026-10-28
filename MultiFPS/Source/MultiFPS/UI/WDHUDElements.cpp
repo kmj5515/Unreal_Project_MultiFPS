@@ -13,6 +13,7 @@
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/ProgressBar.h"
@@ -1664,6 +1665,16 @@ void UWDWorldMarkersWidget::UnbindController(AWDPlayerController& Controller)
 	Controller.GetPingComponent()->OnPingsChanged.RemoveAll(this);
 }
 
+void UWDWorldMarkersWidget::OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState)
+{
+	UpdateVisibility();
+}
+
+void UWDWorldMarkersWidget::OnLocalTeamChanged()
+{
+	UpdateVisibility();
+}
+
 void UWDWorldMarkersWidget::HandlePingsChanged()
 {
 	UpdateVisibility();
@@ -1673,7 +1684,44 @@ void UWDWorldMarkersWidget::UpdateVisibility()
 {
 	const UWDPingComponent* Pings = WDHUD::GetPings(GetOwningPlayer());
 	const bool bAnyPing = Pings && !Pings->GetPings().IsEmpty();
-	SetVisibility(bAnyPing ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	const bool bOnTeam = GetLocalTeam() != INDEX_NONE;
+	SetVisibility(bAnyPing || bOnTeam ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+}
+
+void UWDWorldMarkersWidget::PaintTeammates(const APlayerController& Controller, const FVector& ViewLocation, const FRotator& ViewRotation,
+	const FGeometry& Geometry, FSlateWindowElementList& OutDrawElements, int32 LayerId) const
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const int32 LocalTeam = GetLocalTeam();
+	if (!WDGameState || LocalTeam == INDEX_NONE)
+	{
+		return;
+	}
+	// Not the one the camera is in: the player's own soldier, or the teammate they watch
+	const AActor* Viewed = Controller.GetViewTarget();
+	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 11);
+	constexpr float Radius = 5.f;
+	for (const APlayerState* Other : WDGameState->PlayerArray)
+	{
+		const AWDPlayerState* OtherState = Cast<AWDPlayerState>(Other);
+		const AWDCharacter* Teammate = OtherState ? Cast<AWDCharacter>(OtherState->GetPawn()) : nullptr;
+		if (!Teammate || Teammate->IsDead() || OtherState->GetTeamIndex() != LocalTeam || Teammate == Viewed || Teammate == Controller.GetPawn())
+		{
+			continue;
+		}
+		const FVector Head = Teammate->GetActorLocation() + FVector(0.f, 0.f, Teammate->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 25.f);
+		FVector2D Projected;
+		if (ViewRotation.UnrotateVector(Head - ViewLocation).X <= 0.0
+			|| !UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(&Controller, Head, Projected, false))
+		{
+			continue;
+		}
+		const FVector2f Point(Projected);
+		WDUIStyle::DrawDiamond(OutDrawElements, LayerId, Geometry, Point, Radius, WDUIStyle::Friendly);
+		const FText Name = FText::AsCultureInvariant(OtherState->GetPlayerName());
+		const float NameHeight = static_cast<float>(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Name, Font).Y);
+		WDUIStyle::DrawCenteredText(OutDrawElements, LayerId, Geometry, Name, 11, Point - FVector2f(0.f, Radius + 2.f + NameHeight), WDUIStyle::Friendly);
+	}
 }
 
 int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -1693,6 +1741,8 @@ int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 	const FVector2f Size = AllottedGeometry.GetLocalSize();
 	const APawn* Pawn = Controller->GetPawn();
 	const FVector From = Pawn ? Pawn->GetActorLocation() : ViewLocation;
+
+	PaintTeammates(*Controller, ViewLocation, ViewRotation, AllottedGeometry, OutDrawElements, LayerId);
 
 	// The team's pings: who placed it above, what it marks and how far below, kept on screen at the edge
 	if (const UWDPingComponent* Pings = WDHUD::GetPings(Controller))

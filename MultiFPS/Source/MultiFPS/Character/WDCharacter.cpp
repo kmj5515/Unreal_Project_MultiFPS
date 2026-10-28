@@ -149,6 +149,15 @@ void AWDCharacter::BeginPlay()
 	{
 		LagCompensation->Register(this);
 	}
+
+	// Who is an enemy depends on the local player's team and this character's, either of which can change
+	AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	if (GetNetMode() != NM_DedicatedServer && WDGameState)
+	{
+		WDGameState->OnLocalTeamChanged.AddUObject(this, &ThisClass::HandleTeamsChanged);
+		WDGameState->OnPlayersChanged.AddUObject(this, &ThisClass::HandleTeamsChanged);
+	}
+	UpdateTeamHighlight();
 }
 
 void AWDCharacter::Tick(float DeltaSeconds)
@@ -182,6 +191,7 @@ void AWDCharacter::PossessedBy(AController* NewController)
 	// Server
 	InitAbilitySystem();
 	GrantDefaultAbilities();
+	UpdateTeamHighlight();
 }
 
 void AWDCharacter::UnPossessed()
@@ -199,6 +209,7 @@ void AWDCharacter::OnRep_PlayerState()
 
 	// Owning client and simulated proxies
 	InitAbilitySystem();
+	UpdateTeamHighlight();
 }
 
 void AWDCharacter::NotifyControllerChanged()
@@ -255,6 +266,11 @@ void AWDCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 
 void AWDCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>())
+	{
+		WDGameState->OnLocalTeamChanged.RemoveAll(this);
+		WDGameState->OnPlayersChanged.RemoveAll(this);
+	}
 	RemoveStaminaEffect();
 	UnbindStamina();
 	UnbindHealthSet();
@@ -306,6 +322,25 @@ FVector AWDCharacter::GetAimDirection() const
 {
 	// The camera only follows the control rotation while something views through it
 	return IsPlayerControlled() ? FirstPersonCamera->GetForwardVector() : GetBaseAimRotation().Vector();
+}
+
+void AWDCharacter::UpdateTeamHighlight()
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	const int32 LocalTeam = WDGameState ? WDGameState->GetLocalTeam() : INDEX_NONE;
+	const int32 Team = WDPlayerState ? WDPlayerState->GetTeamIndex() : INDEX_NONE;
+	const bool bEnemy = !IsDead() && LocalTeam != INDEX_NONE && Team != INDEX_NONE && Team != LocalTeam;
+	GetMesh()->SetOverlayMaterial(bEnemy ? EnemyHighlightMaterial.Get() : nullptr);
+}
+
+void AWDCharacter::HandleTeamsChanged(AWDGameState* GameState)
+{
+	UpdateTeamHighlight();
 }
 
 bool AWDCharacter::CanUseWeapons() const
@@ -637,6 +672,7 @@ void AWDCharacter::ApplyDeath()
 		Weapon->SetEquipped(false);
 	}
 	FirstPersonMesh->SetVisibility(false, true);
+	UpdateTeamHighlight();
 
 	if (IsLocallyControlled() && IsPlayerControlled())
 	{
