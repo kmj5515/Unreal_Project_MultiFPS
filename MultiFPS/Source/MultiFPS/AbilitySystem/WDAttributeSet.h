@@ -20,7 +20,8 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnDamageReceived, const FGameplayEffectC
 	GAMEPLAYATTRIBUTE_VALUE_INITTER(PropertyName)
 
 /**
- * Core survival attributes shared by every player: health and stamina.
+ * Core survival attributes shared by every player: health and armor. Damage comes in through IncomingDamage, and
+ * armor takes it before health does.
  */
 UCLASS()
 class MULTIFPS_API UWDAttributeSet : public UAttributeSet
@@ -40,7 +41,7 @@ public:
 	/** Server: an effect brought Health to 0. Fires once until Health is above 0 again. */
 	FWDOnOutOfHealth OnOutOfHealth;
 
-	/** Server: an effect lowered Health. Broadcast before OnOutOfHealth. */
+	/** Server: damage came in, Damage the whole of it, armor's share included. Broadcast before OnOutOfHealth. */
 	FWDOnDamaged OnDamaged;
 
 	/** Server: the same as OnDamaged, with the whole effect context. */
@@ -54,8 +55,23 @@ public:
 	FGameplayAttributeData MaxHealth;
 	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, MaxHealth)
 
+	/** Takes damage before Health does, until used up. Bought in the buy phase; kept by those who live through a round. */
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Armor, Category = "Attributes|Armor")
+	FGameplayAttributeData Armor;
+	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, Armor)
+
+	/** The armor bought: what Armor started at. */
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxArmor, Category = "Attributes|Armor")
+	FGameplayAttributeData MaxArmor;
+	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, MaxArmor)
+
+	/** Meta attribute, server only: damage an effect deals (UWDGameplayEffect_Damage), spread over Armor and Health. */
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes|Damage")
+	FGameplayAttributeData IncomingDamage;
+	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, IncomingDamage)
+
 protected:
-	/** Keeps Health inside [0, MaxHealth]. */
+	/** Keeps Health inside [0, MaxHealth] and Armor inside [0, MaxArmor]. */
 	void ClampAttribute(const FGameplayAttribute& Attribute, float& NewValue) const;
 
 	UFUNCTION()
@@ -63,6 +79,12 @@ protected:
 
 	UFUNCTION()
 	void OnRep_MaxHealth(const FGameplayAttributeData& OldValue);
+
+	UFUNCTION()
+	void OnRep_Armor(const FGameplayAttributeData& OldValue);
+
+	UFUNCTION()
+	void OnRep_MaxArmor(const FGameplayAttributeData& OldValue);
 
 private:
 	bool bOutOfHealth = false;

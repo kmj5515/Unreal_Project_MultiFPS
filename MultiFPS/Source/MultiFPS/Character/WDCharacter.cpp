@@ -382,7 +382,7 @@ void AWDCharacter::Landed(const FHitResult& Hit)
 	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
 	Context.AddInstigator(this, this);
 	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UWDGameplayEffect_Damage::StaticClass(), 1.f, Context);
-	Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, -Damage);
+	Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, Damage);
 	AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data);
 
 	UE_LOGF(LogMultiFPS, Log, "%ls fell at %.0f cm/s for %.0f", *GetName(), FallSpeed, Damage);

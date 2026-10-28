@@ -27,10 +27,10 @@ enum class EWDBuyResult : uint8
 	/** Only in the buy phase. */
 	NotBuyPhase,
 	NotAlive,
-	/** Not in the weapon catalog. */
+	/** Not in the catalog. */
 	NotForSale,
 	AlreadyOwned,
 	NotEnoughMoney,
-	/** Nothing in the slot was bought this buy phase. */
+	/** Nothing there was bought this buy phase. */
 	NothingToSell,
 };

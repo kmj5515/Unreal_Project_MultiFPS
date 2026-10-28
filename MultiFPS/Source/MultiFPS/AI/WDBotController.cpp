@@ -656,22 +656,34 @@ void AWDBotController::BuyWeapons()
 	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
 	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
-	if (!Soldier || !GameMode || !WDPlayerState || !Catalog || Soldier->GetEquipment()->GetWeapon(EWDWeaponSlot::Primary))
+	if (!Soldier || !GameMode || !WDPlayerState || !Catalog)
 	{
 		return;
 	}
 
-	const FWDWeaponShopItem* Best = nullptr;
-	for (const FWDWeaponShopItem& Item : Catalog->Items)
+	if (!Soldier->GetEquipment()->GetWeapon(EWDWeaponSlot::Primary))
 	{
-		const AWDWeapon* Weapon = Item.WeaponClass ? GetDefault<AWDWeapon>(Item.WeaponClass) : nullptr;
-		if (Weapon && Weapon->Slot == EWDWeaponSlot::Primary && Item.Price <= WDPlayerState->GetMoney() && (!Best || Item.Price > Best->Price))
+		const FWDWeaponShopItem* Best = nullptr;
+		for (const FWDWeaponShopItem& Item : Catalog->Items)
 		{
-			Best = &Item;
+			const AWDWeapon* Weapon = Item.WeaponClass ? GetDefault<AWDWeapon>(Item.WeaponClass) : nullptr;
+			if (Weapon && Weapon->Slot == EWDWeaponSlot::Primary && Item.Price <= WDPlayerState->GetMoney() && (!Best || Item.Price > Best->Price))
+			{
+				Best = &Item;
+			}
+		}
+		if (Best)
+		{
+			GameMode->BuyWeapon(*Soldier, Best->WeaponClass);
 		}
 	}
-	if (Best)
+
+	// The most armor the rest of the money buys
+	for (int32 Index = Catalog->Armors.Num() - 1; Index >= 0; --Index)
 	{
-		GameMode->BuyWeapon(*Soldier, Best->WeaponClass);
+		if (Catalog->Armors[Index].Price <= WDPlayerState->GetMoney() && GameMode->BuyArmor(*Soldier, Index) == EWDBuyResult::Bought)
+		{
+			break;
+		}
 	}
 }

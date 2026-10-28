@@ -7,7 +7,8 @@
 #include "WDDamageEffect.generated.h"
 
 /**
- * Instant health change. The caller sets the SetByCaller value under DamageDataName to minus the damage.
+ * Instant damage: armor takes it first, then health (UWDAttributeSet::IncomingDamage). The caller sets the
+ * SetByCaller value under DamageDataName to the damage.
  */
 UCLASS()
 class MULTIFPS_API UWDGameplayEffect_Damage : public UGameplayEffect

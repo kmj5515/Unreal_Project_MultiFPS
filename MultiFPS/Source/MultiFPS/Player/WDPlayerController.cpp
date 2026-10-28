@@ -310,6 +310,28 @@ void AWDPlayerController::ServerSellWeapon_Implementation(uint8 Slot)
 	}
 }
 
+void AWDPlayerController::ServerBuyArmor_Implementation(uint8 Index)
+{
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());
+	const EWDBuyResult Result = GameMode && Soldier ? GameMode->BuyArmor(*Soldier, Index) : EWDBuyResult::NotAlive;
+	if (Result != EWDBuyResult::Bought)
+	{
+		ClientBuyFailed(Result);
+	}
+}
+
+void AWDPlayerController::ServerSellArmor_Implementation()
+{
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());
+	const EWDBuyResult Result = GameMode && Soldier ? GameMode->SellArmor(*Soldier) : EWDBuyResult::NotAlive;
+	if (Result != EWDBuyResult::Sold)
+	{
+		ClientBuyFailed(Result);
+	}
+}
+
 void AWDPlayerController::ClientBuyFailed_Implementation(EWDBuyResult Result)
 {
 	FText Message;

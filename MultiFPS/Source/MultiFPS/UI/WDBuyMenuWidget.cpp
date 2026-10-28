@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "UI/WDBuyMenuWidget.h"
+#include "AbilitySystem/WDAttributeSet.h"
+#include "AbilitySystemComponent.h"
 #include "Blueprint/WidgetTree.h"
 #include "Character/WDCharacter.h"
 #include "Components/Border.h"
@@ -29,6 +31,7 @@ namespace WDBuyMenuStyle
 	constexpr float PanelWidth = 760.f;
 	constexpr float SlotLabelWidth = 110.f;
 	constexpr float WeaponButtonWidth = 190.f;
+	constexpr float ArmorButtonWidth = 230.f;
 	// Weapons not carried are tinted down so what is carried stands out
 	const FLinearColor NotOwned(0.35f, 0.35f, 0.35f, 1.f);
 
@@ -257,6 +260,12 @@ void UWDBuyMenuWidget::Bind()
 	if (AWDPlayerState* WDPlayerState = PlayerState.Get())
 	{
 		WDPlayerState->OnMoneyChanged.AddUObject(this, &ThisClass::HandleMoneyChanged);
+		WDPlayerState->OnArmorPurchaseChanged.AddUObject(this, &ThisClass::HandleArmorPurchaseChanged);
+		AbilitySystem = WDPlayerState->GetAbilitySystemComponent();
+		if (UAbilitySystemComponent* ArmorSystem = AbilitySystem.Get())
+		{
+			ArmorHandle = ArmorSystem->GetGameplayAttributeValueChangeDelegate(UWDAttributeSet::GetArmorAttribute()).AddUObject(this, &ThisClass::HandleArmorChanged);
+		}
 	}
 	BindEquipment();
 }
@@ -277,7 +286,14 @@ void UWDBuyMenuWidget::Unbind()
 	if (AWDPlayerState* WDPlayerState = PlayerState.Get())
 	{
 		WDPlayerState->OnMoneyChanged.RemoveAll(this);
+		WDPlayerState->OnArmorPurchaseChanged.RemoveAll(this);
 	}
+	if (UAbilitySystemComponent* ArmorSystem = AbilitySystem.Get())
+	{
+		ArmorSystem->GetGameplayAttributeValueChangeDelegate(UWDAttributeSet::GetArmorAttribute()).Remove(ArmorHandle);
+	}
+	AbilitySystem.Reset();
+	ArmorHandle.Reset();
 	if (UWDEquipmentComponent* OldEquipment = Equipment.Get())
 	{
 		OldEquipment->OnWeaponsChanged.RemoveAll(this);
@@ -331,6 +347,16 @@ void UWDBuyMenuWidget::HandleWeaponsChanged()
 	Refresh();
 }
 
+void UWDBuyMenuWidget::HandleArmorChanged(const FOnAttributeChangeData& Data)
+{
+	Refresh();
+}
+
+void UWDBuyMenuWidget::HandleArmorPurchaseChanged(AWDPlayerState* InPlayerState)
+{
+	Refresh();
+}
+
 UWDBuyButtonWidget* UWDBuyMenuWidget::MakeButton(UPanelWidget& Parent, const FText& Label, const FText& Detail, float Width)
 {
 	UWDBuyButtonWidget* Widget = CreateWidget<UWDBuyButtonWidget>(this, ButtonClass ? ButtonClass.Get() : UWDBuyButtonWidget::StaticClass());
@@ -362,6 +388,7 @@ void UWDBuyMenuWidget::RebuildButtons()
 	}
 	ListedCatalog = Catalog;
 	WeaponButtons.Reset();
+	ArmorButtons.Reset();
 	if (!SlotList)
 	{
 		return;
@@ -399,6 +426,29 @@ void UWDBuyMenuWidget::RebuildButtons()
 			}
 		}
 	}
+
+	if (!Catalog || Catalog->Armors.IsEmpty())
+	{
+		return;
+	}
+	UHorizontalBox* ArmorRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+	UTextBlock* ArmorName = MakeText(*WidgetTree, 13, DimText);
+	ArmorName->SetText(LOCTEXT("Armor", "ARMOR"));
+	AddColumn(*WidgetTree, ArmorRow, ArmorName, SlotLabelWidth);
+	if (UVerticalBoxSlot* RowSlot = Cast<UVerticalBoxSlot>(SlotList->AddChild(ArmorRow)))
+	{
+		RowSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing));
+	}
+	for (int32 Index = 0; Index < Catalog->Armors.Num(); ++Index)
+	{
+		const FWDArmorShopItem& Item = Catalog->Armors[Index];
+		UWDBuyButtonWidget* ArmorButton = MakeButton(*ArmorRow, Item.DisplayName, FormatPrice(Item.Price), ArmorButtonWidth);
+		if (ArmorButton)
+		{
+			ArmorButton->OnClicked.BindUObject(this, &ThisClass::ClickArmor, Index);
+		}
+		ArmorButtons.Add(ArmorButton);
+	}
 }
 
 bool UWDBuyMenuWidget::IsBuyOpen() const
@@ -426,7 +476,7 @@ void UWDBuyMenuWidget::Refresh()
 	if (StatusText)
 	{
 		StatusText->SetText(!ListedCatalog.IsValid() ? LOCTEXT("NoCatalog", "Nothing for sale.")
-			: bOpen ? LOCTEXT("Open", "Bought weapons are yours at once. Click one you bought this buy phase to sell it back.")
+			: bOpen ? LOCTEXT("Open", "What you buy is yours at once. Click what you bought this buy phase to sell it back.")
 			: LOCTEXT("Closed", "Buying opens in the next buy phase."));
 		StatusText->SetColorAndOpacity(FSlateColor(bOpen ? DimText : Warning));
 	}
@@ -459,6 +509,45 @@ void UWDBuyMenuWidget::Refresh()
 			Widget->SetClickable(bOpen && bAffordable);
 		}
 	}
+
+	const UWDWeaponCatalog* Catalog = ListedCatalog.Get();
+	const AWDCharacter* Soldier = Cast<AWDCharacter>(GetOwningPlayerPawn());
+	const float CurrentArmor = Soldier && !Soldier->IsDead() && WDPlayerState ? WDPlayerState->GetArmor() : 0.f;
+	const int32 Purchased = WDPlayerState ? WDPlayerState->GetPurchasedArmorIndex() : INDEX_NONE;
+	const int32 ArmorRefund = Catalog && Catalog->Armors.IsValidIndex(Purchased) ? Catalog->Armors[Purchased].Price : 0;
+	for (int32 Index = 0; Catalog && Index < ArmorButtons.Num() && Index < Catalog->Armors.Num(); ++Index)
+	{
+		UWDBuyButtonWidget* Widget = ArmorButtons[Index].Get();
+		if (!Widget)
+		{
+			continue;
+		}
+		const FWDArmorShopItem& Item = Catalog->Armors[Index];
+		const FText ArmorLabel = FText::Format(LOCTEXT("ArmorLabel", "{0} ({1})"), Item.DisplayName, FText::AsNumber(FMath::RoundToInt(Item.Armor)));
+		if (Index == Purchased)
+		{
+			Widget->SetOwned(true);
+			Widget->SetLabel(ArmorLabel, FText::Format(LOCTEXT("Sell", "SELL +${0}"), FText::AsNumber(ArmorRefund)));
+			Widget->SetDetailColor(Warning);
+			Widget->SetClickable(bOpen);
+		}
+		else if (Purchased == INDEX_NONE && CurrentArmor >= Item.Armor)
+		{
+			// Armor kept from the last round that is as good
+			Widget->SetOwned(true);
+			Widget->SetLabel(ArmorLabel, LOCTEXT("Owned", "OWNED"));
+			Widget->SetDetailColor(DimText);
+			Widget->SetClickable(false);
+		}
+		else
+		{
+			const bool bAffordable = Balance + ArmorRefund >= Item.Price;
+			Widget->SetOwned(false);
+			Widget->SetLabel(ArmorLabel, FormatPrice(Item.Price));
+			Widget->SetDetailColor(bAffordable ? Money : Bad);
+			Widget->SetClickable(bOpen && bAffordable);
+		}
+	}
 }
 
 void UWDBuyMenuWidget::Click(TSubclassOf<AWDWeapon> WeaponClass)
@@ -478,6 +567,24 @@ void UWDBuyMenuWidget::Click(TSubclassOf<AWDWeapon> WeaponClass)
 	else
 	{
 		WDController->ServerBuyWeapon(WeaponClass);
+	}
+}
+
+void UWDBuyMenuWidget::ClickArmor(int32 Index)
+{
+	AWDPlayerController* WDController = Controller.Get();
+	const AWDPlayerState* WDPlayerState = PlayerState.Get();
+	if (!WDController || !WDPlayerState)
+	{
+		return;
+	}
+	if (WDPlayerState->GetPurchasedArmorIndex() == Index)
+	{
+		WDController->ServerSellArmor();
+	}
+	else
+	{
+		WDController->ServerBuyArmor(static_cast<uint8>(Index));
 	}
 }
 

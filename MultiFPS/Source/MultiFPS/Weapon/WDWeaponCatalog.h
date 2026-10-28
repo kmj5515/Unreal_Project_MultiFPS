@@ -22,9 +22,26 @@ struct FWDWeaponShopItem
 	int32 Price = 0;
 };
 
+/** One armor the buy menu offers. Buying it sets the buyer's armor to Armor (UWDAttributeSet::Armor). */
+USTRUCT(BlueprintType)
+struct FWDArmorShopItem
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop")
+	FText DisplayName;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "1"))
+	float Armor = 25.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0"))
+	int32 Price = 0;
+};
+
 /**
- * Weapons players can buy in the buy phase (AWDGameMode::BuyWeapon), each in its slot (AWDWeapon::Slot). The game
- * mode names the catalog and shares it with clients through the game state for the buy menu.
+ * What players can buy in the buy phase: weapons (AWDGameMode::BuyWeapon), each in its slot (AWDWeapon::Slot), and
+ * armor (AWDGameMode::BuyArmor). The game mode names the catalog and shares it with clients through the game state
+ * for the buy menu.
  */
 UCLASS(BlueprintType, Const)
 class MULTIFPS_API UWDWeaponCatalog : public UPrimaryDataAsset
@@ -36,4 +53,8 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop")
 	TArray<FWDWeaponShopItem> Items;
+
+	/** From the least armor to the most. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop")
+	TArray<FWDArmorShopItem> Armors;
 };

@@ -139,6 +139,15 @@ public:
 	/** Sells back the weapon in Slot bought this buy phase for what it cost, giving back what it replaced. */
 	EWDBuyResult SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot);
 
+	/**
+	 * The character's player buys the catalog's Armors[Index], in place of the armor they have, unless that is as
+	 * much. Only in the buy phase. Armor bought this buy phase that it replaces is paid back first.
+	 */
+	EWDBuyResult BuyArmor(AWDCharacter& Character, int32 Index);
+
+	/** Sells back the armor bought this buy phase for what it cost, giving back the armor there was. */
+	EWDBuyResult SellArmor(AWDCharacter& Character);
+
 	/** What Reason pays; 0 for none. */
 	int32 GetReward(EWDRewardReason Reason) const;
 

@@ -155,7 +155,7 @@ void WDExplosion::ApplyDamage(UWorld* World, const FVector& Origin, const FWDExp
 		Context.AddOrigin(Origin);
 
 		FGameplayEffectSpecHandle Spec = Source->MakeOutgoingSpec(UWDGameplayEffect_Damage::StaticClass(), 1.f, Context);
-		Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, -Damage);
+		Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, Damage);
 		Source->ApplyGameplayEffectSpecToTarget(*Spec.Data, TargetAbilitySystem);
 
 		UE_LOGF(LogMultiFPS, Verbose, "%ls's explosion (%ls) hit %ls for %.0f", *GetNameSafe(Source->GetOwnerActor()), *GetNameSafe(Causer), *Target->GetName(), Damage);

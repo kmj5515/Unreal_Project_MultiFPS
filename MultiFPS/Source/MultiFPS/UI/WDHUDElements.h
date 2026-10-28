@@ -19,7 +19,7 @@ class UHorizontalBox;
 class UVerticalBox;
 struct FOnAttributeChangeData;
 
-/** Health bar, the balance and the rewards that just came in. Bottom left. */
+/** Health and armor bars, the balance and the rewards that just came in. Bottom left. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDVitalsWidget : public UWDHUDElementWidget
 {
@@ -40,6 +40,14 @@ protected:
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UProgressBar> HealthBar;
+
+	/** Hidden while there is no armor. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ArmorText;
+
+	/** Hidden while there is no armor. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> ArmorBar;
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> MoneyText;
@@ -75,6 +83,7 @@ private:
 	TArray<FDelegateHandle> AttributeHandles;
 	FTimerHandle RewardTimer;
 	int32 ShownHealth = INDEX_NONE;
+	int32 ShownArmor = INDEX_NONE;
 	int32 ShownMoney = INDEX_NONE;
 };
 

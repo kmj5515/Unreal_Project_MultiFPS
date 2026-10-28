@@ -12,11 +12,13 @@ class AWDCharacter;
 class AWDGameState;
 class AWDPlayerController;
 class AWDPlayerState;
+class UAbilitySystemComponent;
 class UButton;
 class UPanelWidget;
 class UTextBlock;
 class UWDEquipmentComponent;
 class UWDWeaponCatalog;
+struct FOnAttributeChangeData;
 
 /**
  * A button with a name and a detail beside it, such as a weapon and its price. UWDBuyMenuWidget makes one per weapon
@@ -61,12 +63,13 @@ private:
 };
 
 /**
- * The buy menu: the game state's weapon catalog in a row per slot, the balance, and what the soldier carries.
- * Clicking a weapon buys it at once in place of the one in its slot (AWDGameMode::BuyWeapon); clicking one bought
- * this buy phase sells it back. Buying is only open in the buy phase; outside it the menu shows the prices.
+ * The buy menu: the game state's weapon catalog in a row per slot and its armor in a row of its own, the balance,
+ * and what the soldier carries. Clicking a weapon buys it at once in place of the one in its slot
+ * (AWDGameMode::BuyWeapon), and armor in place of the armor there is (AWDGameMode::BuyArmor); clicking either again
+ * in the same buy phase sells it back. Buying is only open in the buy phase; outside it the menu shows the prices.
  *
  * Opened with the shop key, and closed by itself when the buy phase ends. Nothing here ticks: the screen follows
- * the catalog, the phase, the balance and the soldier's weapons through their events while open.
+ * the catalog, the phase, the balance, the soldier's weapons and the armor through their events while open.
  *
  * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
  * layout instead and bind any of the BindWidgetOptional widgets by name; slot rows go into SlotList.
@@ -97,7 +100,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Buy", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StatusText;
 
-	/** Gets a row per weapon slot with something for sale. */
+	/** Gets a row per weapon slot with something for sale, then the armor row. */
 	UPROPERTY(BlueprintReadOnly, Category = "Buy", meta = (BindWidgetOptional))
 	TObjectPtr<UPanelWidget> SlotList;
 
@@ -120,6 +123,8 @@ private:
 	void HandlePhaseChanged(AWDGameState* InGameState);
 	void HandleMoneyChanged(AWDPlayerState* InPlayerState);
 	void HandleWeaponsChanged();
+	void HandleArmorChanged(const FOnAttributeChangeData& Data);
+	void HandleArmorPurchaseChanged(AWDPlayerState* InPlayerState);
 
 	/** A row of weapon buttons per slot when the catalog differs from the one listed. */
 	void RebuildButtons();
@@ -128,6 +133,8 @@ private:
 
 	/** Buys WeaponClass, or sells it back when it was bought this buy phase. */
 	void Click(TSubclassOf<AWDWeapon> WeaponClass);
+	/** Buys the catalog's Armors[Index], or sells it back when it was bought this buy phase. */
+	void ClickArmor(int32 Index);
 
 	bool IsBuyOpen() const;
 	UWDBuyButtonWidget* MakeButton(UPanelWidget& Parent, const FText& Label, const FText& Detail, float Width);
@@ -138,6 +145,11 @@ private:
 	TWeakObjectPtr<UWDEquipmentComponent> Equipment;
 	TWeakObjectPtr<const UWDWeaponCatalog> ListedCatalog;
 
+	TWeakObjectPtr<UAbilitySystemComponent> AbilitySystem;
+	FDelegateHandle ArmorHandle;
+
 	TArray<FWeaponButton> WeaponButtons;
+	/** One per catalog armor, by index. */
+	TArray<TWeakObjectPtr<UWDBuyButtonWidget>> ArmorButtons;
 	bool bBound = false;
 };

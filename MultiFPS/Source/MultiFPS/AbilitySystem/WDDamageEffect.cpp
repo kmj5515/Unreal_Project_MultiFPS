@@ -13,7 +13,7 @@ UWDGameplayEffect_Damage::UWDGameplayEffect_Damage()
 	SetByCaller.DataName = DamageDataName;
 
 	FGameplayModifierInfo Modifier;
-	Modifier.Attribute = UWDAttributeSet::GetHealthAttribute();
+	Modifier.Attribute = UWDAttributeSet::GetIncomingDamageAttribute();
 	Modifier.ModifierOp = EGameplayModOp::Additive;
 	Modifier.ModifierMagnitude = FGameplayEffectModifierMagnitude(SetByCaller);
 	Modifiers.Add(Modifier);

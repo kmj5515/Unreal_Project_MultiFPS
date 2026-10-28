@@ -55,8 +55,26 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Team")
 	FWDOnTeamChanged OnTeamChanged;
 
-	/** Server: refills health and stamina for a new life. */
+	/** Server: refills health for a new round. Armor stays. */
 	void ResetVitals();
+
+	/** Server: sets armor to Amount, out of MaxAmount: the armor bought. */
+	void SetArmor(float Amount, float MaxAmount);
+	float GetArmor() const;
+	float GetMaxArmor() const;
+
+	/**
+	 * Server: the catalog's Armors[Index] was bought this buy phase over the armor there was, which selling it gives
+	 * back (UndoArmorPurchase). INDEX_NONE once it can no longer be sold.
+	 */
+	void SetArmorPurchase(int32 Index, float ArmorBefore = 0.f, float MaxArmorBefore = 0.f);
+	/** The catalog armor bought this buy phase, INDEX_NONE for none. Known to the owner. */
+	int32 GetPurchasedArmorIndex() const { return PurchasedArmorIndex; }
+	/** Server: gives back the armor there was before the purchase this buy phase, which is then over. */
+	void UndoArmorPurchase();
+
+	/** The armor bought this buy phase changed. Fires on the server and the owning client. */
+	FWDOnPlayerInfoChanged OnArmorPurchaseChanged;
 
 	/** The name, kills or deaths changed. Fires on every machine. */
 	FWDOnPlayerInfoChanged OnInfoChanged;
@@ -170,6 +188,16 @@ protected:
 
 	UPROPERTY(Replicated)
 	TObjectPtr<const UWDAgentDefinition> Agent;
+
+	UFUNCTION()
+	void OnRep_PurchasedArmorIndex();
+
+	UPROPERTY(ReplicatedUsing = OnRep_PurchasedArmorIndex)
+	int32 PurchasedArmorIndex = INDEX_NONE;
+
+	/** Server only: the armor there was before PurchasedArmorIndex was bought. */
+	float ArmorBeforePurchase = 0.f;
+	float MaxArmorBeforePurchase = 0.f;
 
 	/** Server only. */
 	TMap<EWDWeaponSlot, int32> SavedAbilityCharges;

@@ -79,10 +79,10 @@ namespace WDWeaponHits
 		FGameplayEffectContextHandle Context = ShooterAbilitySystem->MakeEffectContext();
 		Context.AddHitResult(Hit);
 		const FGameplayEffectSpecHandle Spec = ShooterAbilitySystem->MakeOutgoingSpec(UWDGameplayEffect_Damage::StaticClass(), 1.f, Context);
-		Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, -Damage);
+		Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, Damage);
 		ShooterAbilitySystem->ApplyGameplayEffectSpecToTarget(*Spec.Data, TargetAbilitySystem);
 
-		UE_LOGF(LogMultiFPS, Verbose, "%ls hit %ls (%ls) for %.0f, health now %.0f", *Shooter->GetName(), *Target->GetName(), *Hit.BoneName.ToString(),
-			Damage, TargetAbilitySystem->GetNumericAttribute(UWDAttributeSet::GetHealthAttribute()));
+		UE_LOGF(LogMultiFPS, Verbose, "%ls hit %ls (%ls) for %.0f, health now %.0f, armor %.0f", *Shooter->GetName(), *Target->GetName(), *Hit.BoneName.ToString(),
+			Damage, TargetAbilitySystem->GetNumericAttribute(UWDAttributeSet::GetHealthAttribute()), TargetAbilitySystem->GetNumericAttribute(UWDAttributeSet::GetArmorAttribute()));
 	}
 }

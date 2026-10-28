@@ -40,6 +40,46 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME_CONDITION(AWDPlayerState, MatchProgress, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, Money, COND_OwnerOnly);
 	DOREPLIFETIME(AWDPlayerState, Agent);
+	DOREPLIFETIME_CONDITION(AWDPlayerState, PurchasedArmorIndex, COND_OwnerOnly);
+}
+
+void AWDPlayerState::SetArmor(float Amount, float MaxAmount)
+{
+	// The cap first, or the clamp would hold the armor under the old one
+	AbilitySystemComponent->SetNumericAttributeBase(UWDAttributeSet::GetMaxArmorAttribute(), FMath::Max(MaxAmount, 0.f));
+	AbilitySystemComponent->SetNumericAttributeBase(UWDAttributeSet::GetArmorAttribute(), FMath::Clamp(Amount, 0.f, MaxAmount));
+}
+
+float AWDPlayerState::GetArmor() const
+{
+	return AttributeSet->GetArmor();
+}
+
+float AWDPlayerState::GetMaxArmor() const
+{
+	return AttributeSet->GetMaxArmor();
+}
+
+void AWDPlayerState::UndoArmorPurchase()
+{
+	SetArmor(ArmorBeforePurchase, MaxArmorBeforePurchase);
+	SetArmorPurchase(INDEX_NONE);
+}
+
+void AWDPlayerState::SetArmorPurchase(int32 Index, float ArmorBefore, float MaxArmorBefore)
+{
+	ArmorBeforePurchase = ArmorBefore;
+	MaxArmorBeforePurchase = MaxArmorBefore;
+	if (PurchasedArmorIndex != Index)
+	{
+		PurchasedArmorIndex = Index;
+		OnRep_PurchasedArmorIndex();
+	}
+}
+
+void AWDPlayerState::OnRep_PurchasedArmorIndex()
+{
+	OnArmorPurchaseChanged.Broadcast(this);
 }
 
 void AWDPlayerState::SetAgent(const UWDAgentDefinition* NewAgent)

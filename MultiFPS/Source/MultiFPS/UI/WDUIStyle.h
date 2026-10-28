@@ -38,6 +38,8 @@ namespace WDUIStyle
 	// HUD
 	inline const FLinearColor Health(0.85f, 0.85f, 0.85f);
 	inline const FLinearColor LowHealth(0.9f, 0.2f, 0.15f);
+	/** Armor. */
+	inline const FLinearColor Shield(0.45f, 0.75f, 0.95f);
 	inline const FLinearColor LowAmmo(1.f, 0.35f, 0.25f);
 	inline const FLinearColor Friendly(0.4f, 0.75f, 1.f);
 	inline const FLinearColor OwnMark(0.5f, 1.f, 0.6f);

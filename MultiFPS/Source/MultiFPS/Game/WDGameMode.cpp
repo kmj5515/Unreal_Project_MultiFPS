@@ -619,6 +619,7 @@ void AWDGameMode::StartRound()
 			{
 				WDPlayerState->SetMoney(Next.bOvertime ? Rules.OvertimeMoney : Rules.StartingMoney);
 				WDPlayerState->ResetAbilityCharges();
+				WDPlayerState->SetArmor(0.f, 0.f);
 			}
 		}
 		APawn* Survivor = Controller->GetPawn();
@@ -665,10 +666,17 @@ void AWDGameMode::BeginCombat()
 	{
 		return;
 	}
-	// Bought weapons can only be sold back while buying
+	// Bought weapons and armor can only be sold back while buying
 	for (TActorIterator<AWDWeapon> It(GetWorld()); It; ++It)
 	{
 		It->SetPurchase(0, nullptr);
+	}
+	for (APlayerState* Player : GameState->PlayerArray)
+	{
+		if (AWDPlayerState* WDPlayer = Cast<AWDPlayerState>(Player))
+		{
+			WDPlayer->SetArmorPurchase(INDEX_NONE);
+		}
 	}
 
 	FWDRoundInfo Next = WDGameState->GetRound();
@@ -941,6 +949,79 @@ EWDBuyResult AWDGameMode::SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot
 	return EWDBuyResult::Sold;
 }
 
+EWDBuyResult AWDGameMode::BuyArmor(AWDCharacter& Character, int32 Index)
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	AWDPlayerState* Buyer = Character.GetPlayerState<AWDPlayerState>();
+	if (!WDGameState || !WDGameState->IsBuyPhase())
+	{
+		return EWDBuyResult::NotBuyPhase;
+	}
+	if (!Buyer || Character.IsDead())
+	{
+		return EWDBuyResult::NotAlive;
+	}
+	const UWDWeaponCatalog* Catalog = WDGameState->GetWeaponCatalog();
+	if (!Catalog || !Catalog->Armors.IsValidIndex(Index))
+	{
+		return EWDBuyResult::NotForSale;
+	}
+	const FWDArmorShopItem& Item = Catalog->Armors[Index];
+
+	// Armor bought this buy phase is paid back, and the armor before it stays the one a sale gives back
+	if (Buyer->GetPurchasedArmorIndex() != INDEX_NONE)
+	{
+		const int32 Purchased = Buyer->GetPurchasedArmorIndex();
+		const int32 Refund = Catalog->Armors.IsValidIndex(Purchased) ? Catalog->Armors[Purchased].Price : 0;
+		if (Purchased == Index)
+		{
+			return EWDBuyResult::AlreadyOwned;
+		}
+		if (Buyer->GetMoney() + Refund < Item.Price)
+		{
+			return EWDBuyResult::NotEnoughMoney;
+		}
+		Buyer->SetMoney(Buyer->GetMoney() + Refund);
+		Buyer->UndoArmorPurchase();
+	}
+	if (Buyer->GetArmor() >= Item.Armor)
+	{
+		return EWDBuyResult::AlreadyOwned;
+	}
+	if (Buyer->GetMoney() < Item.Price)
+	{
+		return EWDBuyResult::NotEnoughMoney;
+	}
+
+	Buyer->SetMoney(Buyer->GetMoney() - Item.Price);
+	Buyer->SetArmorPurchase(Index, Buyer->GetArmor(), Buyer->GetMaxArmor());
+	Buyer->SetArmor(Item.Armor, Item.Armor);
+	return EWDBuyResult::Bought;
+}
+
+EWDBuyResult AWDGameMode::SellArmor(AWDCharacter& Character)
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	AWDPlayerState* Seller = Character.GetPlayerState<AWDPlayerState>();
+	if (!WDGameState || !WDGameState->IsBuyPhase())
+	{
+		return EWDBuyResult::NotBuyPhase;
+	}
+	if (!Seller || Character.IsDead())
+	{
+		return EWDBuyResult::NotAlive;
+	}
+	const UWDWeaponCatalog* Catalog = WDGameState->GetWeaponCatalog();
+	const int32 Purchased = Seller->GetPurchasedArmorIndex();
+	if (!Catalog || !Catalog->Armors.IsValidIndex(Purchased))
+	{
+		return EWDBuyResult::NothingToSell;
+	}
+	Seller->SetMoney(Seller->GetMoney() + Catalog->Armors[Purchased].Price);
+	Seller->UndoArmorPurchase();
+	return EWDBuyResult::Sold;
+}
+
 void AWDGameMode::HandleRoundEndOver()
 {
 	const AWDGameState* WDGameState = GetWDGameState();
@@ -991,8 +1072,10 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	if (VictimState)
 	{
 		VictimState->AddDeath();
-		// Ability charges are kept for the next soldier
+		// Ability charges are kept for the next soldier; armor is lost with the body
 		VictimState->SaveAbilityCharges(*Victim->GetEquipment());
+		VictimState->SetArmorPurchase(INDEX_NONE);
+		VictimState->SetArmor(0.f, 0.f);
 	}
 
 	// No credit for suicide or a teamkill

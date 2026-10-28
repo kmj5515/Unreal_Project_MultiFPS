@@ -109,6 +109,14 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerSellWeapon(uint8 Slot);
 
+	/** Buys the catalog's Armors[Index] for this player's soldier (AWDGameMode::BuyArmor). */
+	UFUNCTION(Server, Reliable)
+	void ServerBuyArmor(uint8 Index);
+
+	/** Sells back the armor bought this buy phase (AWDGameMode::SellArmor). */
+	UFUNCTION(Server, Reliable)
+	void ServerSellArmor();
+
 	/** A purchase or sale did not go through, and why. */
 	UFUNCTION(Client, Reliable)
 	void ClientBuyFailed(EWDBuyResult Result);

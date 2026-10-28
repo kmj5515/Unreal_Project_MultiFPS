@@ -129,7 +129,7 @@ void UWDCheatManager::ApplyDamage(AWDCharacter& Target, float Amount)
 		return;
 	}
 	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UWDGameplayEffect_Damage::StaticClass(), 1.f, AbilitySystem->MakeEffectContext());
-	Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, -Amount);
+	Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, Amount);
 	AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data);
 }
 
