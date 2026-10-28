@@ -37,6 +37,8 @@ struct FWDThirdPersonHold
 	float WalkCycleLength = 0.f;
 	float RunCycleLength = 0.f;
 	float CrouchCycleLength = 0.f;
+	/** Forward along the aim, right, up. */
+	FVector HoldOffset = FVector::ZeroVector;
 };
 
 /** Worker-thread side of UWDCharacterAnimInstance. Blends the locomotion clips and poses the body procedurally. */

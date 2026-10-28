@@ -76,6 +76,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
 	TObjectPtr<UAnimSequence> Equip;
 
+	/**
+	 * Moves the held weapon this far from where the clips put the right hand: forward along the aim, right, up. The
+	 * clips were made on a slimmer body, so without it the arms sink into a bulky chest. The arms reach after it.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hold", meta = (Units = "cm"))
+	FVector HoldOffset = FVector(10.f, 3.f, 0.f);
+
 	/** True when there is a clip for standing, walking and running, which the rest falls back on. */
 	bool CanAnimate() const { return Idle && Walk.IsComplete() && Run.IsComplete(); }
 	bool CanCrouch() const { return CrouchIdle && CrouchWalk.IsComplete(); }

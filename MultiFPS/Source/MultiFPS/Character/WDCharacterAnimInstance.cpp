@@ -231,6 +231,7 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 			Hold.WalkCycleLength = AnimSet->GetWalkCycleLength();
 			Hold.RunCycleLength = AnimSet->GetRunCycleLength();
 			Hold.CrouchCycleLength = AnimSet->GetCrouchCycleLength();
+			Hold.HoldOffset = AnimSet->HoldOffset;
 		}
 	}
 }
@@ -609,8 +610,15 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 		FTransform HandRTransform = Pose.GetComponentSpaceTransform(HandR);
 		const FQuat Correction = AimRotation * (WeaponSocket * HandRTransform).GetRotation().Inverse();
 		HandRTransform.SetRotation((FQuat::Slerp(FQuat::Identity, Correction, HoldAlpha) * HandRTransform.GetRotation()).GetNormalized());
-		const FBoneTransform HandRBone(HandR, HandRTransform);
-		Pose.SafeSetCSBoneTransforms(MakeArrayView(&HandRBone, 1));
+		// The weapon is held out from the chest, the arm reaching after it and bending as the clip bends it
+		HandRTransform.AddToTranslation(AimRotation.RotateVector(ToComponent(Hold.HoldOffset)) * HoldAlpha);
+		const FCompactPoseBoneIndex UpperArmR = FindBone(Bones, TEXT("upperarm_r"));
+		const FCompactPoseBoneIndex LowerArmR = FindBone(Bones, TEXT("lowerarm_r"));
+		if (UpperArmR.IsValid() && LowerArmR.IsValid())
+		{
+			SolveLimb(Pose, UpperArmR, LowerArmR, HandR, HandRTransform.GetLocation(), HandRTransform.GetRotation(),
+				Pose.GetComponentSpaceTransform(LowerArmR).GetLocation());
+		}
 
 		const FCompactPoseBoneIndex UpperArmL = FindBone(Bones, TEXT("upperarm_l"));
 		const FCompactPoseBoneIndex LowerArmL = FindBone(Bones, TEXT("lowerarm_l"));
