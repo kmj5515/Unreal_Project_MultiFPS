@@ -18,9 +18,7 @@ public class MultiFPS : ModuleRules
 		// Replicates through Iris (net.Iris.UseIrisReplication in DefaultEngine.ini)
 		SetupIrisSupport(Target);
 		
-		// Uncomment if you are using online features
-		// PrivateDependencyModuleNames.Add("OnlineSubsystem");
-
-		// To include OnlineSubsystemSteam, add it to the plugins section in your uproject file with the Enabled attribute set to true
+		// Sessions for the games on the local network (OnlineSubsystemNull, DefaultEngine.ini)
+		PrivateDependencyModuleNames.AddRange(new string[] { "OnlineSubsystem", "OnlineSubsystemUtils" });
 	}
 }

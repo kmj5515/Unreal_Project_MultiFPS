@@ -17,6 +17,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Online/WDSessionSubsystem.h"
 #include "Settings/WDGameUserSettings.h"
 #include "UI/WDLayoutHUD.h"
 #include "UI/WDProfileWidget.h"
@@ -29,7 +30,7 @@ namespace WDMainMenuStyle
 {
 	using namespace WDUIStyle;
 
-	constexpr float PanelWidth = 380.f;
+	constexpr float PanelWidth = 440.f;
 	constexpr float ButtonHeight = 40.f;
 	constexpr float JoinButtonWidth = 100.f;
 	constexpr float ButtonGap = 4.f;
@@ -39,6 +40,7 @@ UWDMainMenuWidget::UWDMainMenuWidget(const FObjectInitializer& ObjectInitializer
 	: Super(ObjectInitializer)
 {
 	SettingsClass = UWDSettingsWidget::StaticClass();
+	ChoiceClass = UWDSettingChoiceWidget::StaticClass();
 	// The root of the menu map; there is nothing behind it to go back to
 	CloseKeys.Reset();
 }
@@ -62,6 +64,34 @@ void UWDMainMenuWidget::NativeOnInitialized()
 	if (AddressBox)
 	{
 		AddressBox->OnTextCommitted.AddUniqueDynamic(this, &ThisClass::HandleAddressCommitted);
+	}
+	if (GameRow && ChoiceClass)
+	{
+		GameChoice = CreateWidget<UWDSettingChoiceWidget>(this, ChoiceClass);
+		if (GameChoice)
+		{
+			GameChoice->Setup(FText::GetEmpty(), {}, 0);
+			if (UHorizontalBoxSlot* ChoiceSlot = Cast<UHorizontalBoxSlot>(GameRow->InsertChildAt(0, GameChoice)))
+			{
+				ChoiceSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+				ChoiceSlot->SetVerticalAlignment(VAlign_Center);
+				ChoiceSlot->SetPadding(FMargin(0.f, 0.f, WDMainMenuStyle::ButtonGap, 0.f));
+			}
+		}
+	}
+	HandleGamesFound(true);
+	if (FindButton)
+	{
+		FindButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFindClicked);
+	}
+	if (JoinGameButton)
+	{
+		JoinGameButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleJoinGameClicked);
+	}
+	if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))
+	{
+		Sessions->OnGamesFound.AddUObject(this, &ThisClass::HandleGamesFound);
+		Sessions->OnJoinGameFailed.AddUObject(this, &ThisClass::HandleJoinGameFailed);
 	}
 	if (SettingsButton)
 	{
@@ -144,6 +174,15 @@ void UWDMainMenuWidget::BuildDefaultLayout()
 	AddColumn(*WidgetTree, JoinRow, JoinButton, JoinButtonWidth);
 	AddButtonRow(JoinRow);
 
+	// Games on the local network: search, then pick one and join it
+	FindButton = MakeButton(*WidgetTree, LOCTEXT("Find", "FIND GAMES"), 14);
+	AddButtonRow(FindButton);
+	UHorizontalBox* FoundRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+	GameRow = FoundRow;
+	JoinGameButton = MakeButton(*WidgetTree, LOCTEXT("JoinGame", "JOIN"), 14);
+	AddColumn(*WidgetTree, FoundRow, JoinGameButton, JoinButtonWidth);
+	AddButtonRow(FoundRow);
+
 	SettingsButton = MakeButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 14);
 	AddButtonRow(SettingsButton);
 	QuitButton = MakeButton(*WidgetTree, LOCTEXT("Quit", "QUIT GAME"), 14);
@@ -167,12 +206,28 @@ void UWDMainMenuWidget::NativeOnActivated()
 		}
 	}
 
+	// Out of the session of the game just left
+	if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))
+	{
+		Sessions->LeaveGame();
+	}
+
 	// Back here after a failed or lost connection
 	UWDGameInstance* GameInstance = Cast<UWDGameInstance>(GetGameInstance());
 	const FText Error = GameInstance ? GameInstance->TakeLastError() : FText::GetEmpty();
 	ShowMessage(Error, WDUIStyle::Bad);
 
 	Super::NativeOnActivated();
+}
+
+void UWDMainMenuWidget::NativeDestruct()
+{
+	if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))
+	{
+		Sessions->OnGamesFound.RemoveAll(this);
+		Sessions->OnJoinGameFailed.RemoveAll(this);
+	}
+	Super::NativeDestruct();
 }
 
 UWidget* UWDMainMenuWidget::NativeGetDesiredFocusTarget() const
@@ -228,6 +283,88 @@ void UWDMainMenuWidget::HandleAddressCommitted(const FText& InText, ETextCommit:
 	{
 		HandleJoinClicked();
 	}
+}
+
+void UWDMainMenuWidget::HandleFindClicked()
+{
+	if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))
+	{
+		bSearchStarted = true;
+		ShowMessage(LOCTEXT("Searching", "Looking for games on the local network..."), WDUIStyle::Text);
+		if (FindButton)
+		{
+			FindButton->SetIsEnabled(false);
+		}
+		Sessions->FindGames();
+	}
+}
+
+void UWDMainMenuWidget::HandleGamesFound(bool bSucceeded)
+{
+	const UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this);
+	const TArray<FWDFoundGame> Games = Sessions ? Sessions->GetFoundGames() : TArray<FWDFoundGame>();
+	if (FindButton)
+	{
+		FindButton->SetIsEnabled(!Sessions || !Sessions->IsSearching());
+	}
+
+	TArray<FText> Names;
+	for (const FWDFoundGame& Game : Games)
+	{
+		Names.Add(FText::Format(LOCTEXT("FoundGame", "{0}  {1}/{2}"), FText::AsCultureInvariant(Game.HostName),
+			FText::AsNumber(Game.Players), FText::AsNumber(Game.MaxPlayers)));
+	}
+	if (GameChoice)
+	{
+		GameChoice->Setup(FText::GetEmpty(), Names, 0);
+	}
+	if (GameRow)
+	{
+		// The default layout holds the row in a size box, which goes too
+		UWidget* Shown = GameRow;
+		if (USizeBox* Holder = Cast<USizeBox>(GameRow->GetParent()))
+		{
+			Shown = Holder;
+		}
+		Shown->SetVisibility(Games.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	}
+
+	// How the search the player started went
+	if (bSearchStarted && Sessions && !Sessions->IsSearching())
+	{
+		bSearchStarted = false;
+		if (!bSucceeded)
+		{
+			ShowMessage(LOCTEXT("SearchFailed", "Could not look for games."), WDUIStyle::Bad);
+		}
+		else if (Games.IsEmpty())
+		{
+			ShowMessage(LOCTEXT("NoGames", "No games found on the local network."), WDUIStyle::Text);
+		}
+		else
+		{
+			ShowMessage(FText::Format(LOCTEXT("GamesFound", "{0} {0}|plural(one=game,other=games) found."), FText::AsNumber(Games.Num())), WDUIStyle::Text);
+		}
+	}
+}
+
+void UWDMainMenuWidget::HandleJoinGameClicked()
+{
+	UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this);
+	const int32 Index = GameChoice ? GameChoice->GetSelected() : 0;
+	if (Sessions && Sessions->GetFoundGames().IsValidIndex(Index) && Sessions->JoinGame(Index))
+	{
+		ShowMessage(FText::Format(LOCTEXT("JoiningGame", "Joining {0}..."), FText::AsCultureInvariant(Sessions->GetFoundGames()[Index].HostName)), WDUIStyle::Text);
+	}
+	else
+	{
+		HandleJoinGameFailed();
+	}
+}
+
+void UWDMainMenuWidget::HandleJoinGameFailed()
+{
+	ShowMessage(LOCTEXT("JoinGameFailed", "Could not join that game. Look for games again."), WDUIStyle::Bad);
 }
 
 void UWDMainMenuWidget::HandleSettingsClicked()

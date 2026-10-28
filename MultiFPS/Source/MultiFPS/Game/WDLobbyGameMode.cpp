@@ -4,6 +4,8 @@
 #include "Engine/World.h"
 #include "Game/WDLobbyGameState.h"
 #include "Game/WDMapSettings.h"
+#include "GameFramework/GameSession.h"
+#include "Online/WDSessionSubsystem.h"
 #include "Player/WDLobbyPlayerController.h"
 #include "Player/WDLobbyPlayerState.h"
 #include "UI/WDMenuHUD.h"
@@ -19,6 +21,20 @@ AWDLobbyGameMode::AWDLobbyGameMode()
 	HUDClass = AWDLobbyHUD::StaticClass();
 	DefaultPawnClass = nullptr;
 	bUseSeamlessTravel = true;
+}
+
+void AWDLobbyGameMode::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// Found on the local network from the main menu while the lobby, and the match it starts, are up
+	if (GetNetMode() == NM_ListenServer || GetNetMode() == NM_DedicatedServer)
+	{
+		if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))
+		{
+			Sessions->AdvertiseGame(GameSession ? GameSession->MaxPlayers : GetDefault<UWDMapSettings>()->MaxPlayers);
+		}
+	}
 }
 
 void AWDLobbyGameMode::GenericPlayerInitialization(AController* Controller)

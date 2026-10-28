@@ -118,6 +118,8 @@ void UWDSettingChoiceWidget::BuildDefaultLayout()
 	AddColumn(*WidgetTree, RowBox, PreviousButton, ArrowWidth);
 	ValueText = MakeText(*WidgetTree, RowFontSize, Text);
 	ValueText->SetJustification(ETextJustify::Center);
+	ValueText->SetClipping(EWidgetClipping::ClipToBounds);
+	ValueText->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
 	AddFill(RowBox, ValueText);
 	NextButton = MakeButton(*WidgetTree, FText::AsCultureInvariant(TEXT(">")), RowFontSize);
 	AddColumn(*WidgetTree, RowBox, NextButton, ArrowWidth);
@@ -128,6 +130,13 @@ void UWDSettingChoiceWidget::Setup(const FText& Label, const TArray<FText>& InOp
 	if (LabelText)
 	{
 		LabelText->SetText(Label);
+		// Without a label its column goes too
+		UWidget* LabelColumn = LabelText;
+		if (USizeBox* Column = Cast<USizeBox>(LabelText->GetParent()))
+		{
+			LabelColumn = Column;
+		}
+		LabelColumn->SetVisibility(Label.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	}
 	Options = InOptions;
 	SetSelected(InSelected);

@@ -31,6 +31,7 @@ class MULTIFPS_API UWDSettingChoiceWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
+	/** An empty Label leaves out the label column, for a choice in a narrow row. */
 	void Setup(const FText& Label, const TArray<FText>& InOptions, int32 Selected);
 	/** Shows Index without telling OnChanged. */
 	void SetSelected(int32 Index);

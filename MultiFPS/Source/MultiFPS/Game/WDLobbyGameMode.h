@@ -25,6 +25,7 @@ class MULTIFPS_API AWDLobbyGameMode : public AGameModeBase
 public:
 	AWDLobbyGameMode();
 
+	virtual void BeginPlay() override;
 	virtual void GenericPlayerInitialization(AController* Controller) override;
 	virtual void Logout(AController* Exiting) override;
 	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override { return false; }

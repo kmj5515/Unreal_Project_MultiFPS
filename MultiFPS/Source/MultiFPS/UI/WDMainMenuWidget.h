@@ -10,12 +10,14 @@
 class UButton;
 class UCommonActivatableWidget;
 class UEditableTextBox;
+class UPanelWidget;
 class UTextBlock;
 class UWDProfileWidget;
+class UWDSettingChoiceWidget;
 
 /**
- * The main menu: host a game (opens the lobby as a listen server), join one by address, the settings screen and
- * quitting, beside the local profile. Shows why the last connection failed (UWDGameInstance). Stays open; Escape
+ * The main menu: host a game (opens the lobby as a listen server), join one by address or from the games found on
+ * the local network (UWDSessionSubsystem), the settings screen and quitting, beside the local profile. Shows why the last connection failed (UWDGameInstance). Stays open; Escape
  * does not close it.
  *
  * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
@@ -32,6 +34,7 @@ public:
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeOnActivated() override;
+	virtual void NativeDestruct() override;
 	virtual UWidget* NativeGetDesiredFocusTarget() const override;
 
 	/** Opened over the menu by the settings button. */
@@ -47,6 +50,21 @@ protected:
 
 	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> JoinButton;
+
+	/** Searches the local network for games. */
+	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
+	TObjectPtr<UButton> FindButton;
+
+	/** Takes a choice of the games found, before its other children; shown once there are any. */
+	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
+	TObjectPtr<UPanelWidget> GameRow;
+
+	/** Joins the game picked in GameRow. */
+	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
+	TObjectPtr<UButton> JoinGameButton;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Menu")
+	TSubclassOf<UWDSettingChoiceWidget> ChoiceClass;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> SettingsButton;
@@ -65,6 +83,13 @@ protected:
 private:
 	void BuildDefaultLayout();
 	void ShowMessage(const FText& Message, const FLinearColor& Color);
+	void HandleGamesFound(bool bSucceeded);
+	void HandleJoinGameFailed();
+
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> GameChoice;
+	/** The player looked for games and has not heard how it went. */
+	bool bSearchStarted = false;
 
 	UFUNCTION()
 	void HandleHostClicked();
@@ -72,6 +97,10 @@ private:
 	void HandleJoinClicked();
 	UFUNCTION()
 	void HandleAddressCommitted(const FText& InText, ETextCommit::Type CommitMethod);
+	UFUNCTION()
+	void HandleFindClicked();
+	UFUNCTION()
+	void HandleJoinGameClicked();
 	UFUNCTION()
 	void HandleSettingsClicked();
 	UFUNCTION()
