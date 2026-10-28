@@ -12,7 +12,7 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Perception/AISense_Hearing.h"
-#include "Weapon/WDBallistics.h"
+#include "Weapon/WDShotEffects.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDProjectile.h"
@@ -23,26 +23,24 @@
 namespace WDWeaponAbilities
 {
 	static bool bDrawDebug = false;
-	static FAutoConsoleVariableRef CVarDrawDebug(TEXT("wd.Weapon.DrawDebug"), bDrawDebug, TEXT("Draws hitscan traces and hits. Bullets: wd.Ballistics.DrawDebug."));
+	static FAutoConsoleVariableRef CVarDrawDebug(TEXT("wd.Weapon.DrawDebug"), bDrawDebug, TEXT("Draws shot traces and hits."));
 
 	constexpr float RangeTolerance = 100.f;
 
 	// Projectiles start this far in front of the eye, or short of a wall closer than that
 	constexpr float LaunchSpawnDistance = 40.f;
 
-	/** The ballistic shot in Data, or null for hitscan hits. */
-	const FWDShot* GetShot(const FGameplayAbilityTargetDataHandle& Data)
+	/** The hits of Data the server takes: one per bullet the weapon fires, however many the client sent. */
+	int32 GetNumHits(const FGameplayAbilityTargetDataHandle& Data, const AWDWeapon* Weapon)
 	{
-		const FGameplayAbilityTargetData* TargetData = Data.Get(0);
-		return TargetData && TargetData->GetScriptStruct() == FWDGameplayAbilityTargetData_Shot::StaticStruct()
-			? &static_cast<const FWDGameplayAbilityTargetData_Shot*>(TargetData)->Shot : nullptr;
+		return FMath::Min(Data.Num(), Weapon->BulletsPerShot);
 	}
 
-	/** Hitscan hits as a shot, for other machines to trace again for impacts. */
-	FWDShot MakeShot(const FGameplayAbilityTargetDataHandle& Data)
+	/** The hits as a shot, for other machines to trace again for impacts and tracers. */
+	FWDShot MakeShot(const FGameplayAbilityTargetDataHandle& Data, const AWDWeapon* Weapon)
 	{
 		FWDShot Shot;
-		for (int32 Index = 0; Index < Data.Num(); ++Index)
+		for (int32 Index = 0; Index < GetNumHits(Data, Weapon); ++Index)
 		{
 			const FGameplayAbilityTargetData* TargetData = Data.Get(Index);
 			if (const FHitResult* Hit = TargetData ? TargetData->GetHitResult() : nullptr)
@@ -148,22 +146,6 @@ void UWDGameplayAbility_FireWeapon::TraceShot()
 	const float SpreadRadians = FMath::DegreesToRadians(Weapon->GetCurrentSpreadAngle());
 
 	FGameplayAbilityTargetDataHandle TargetData;
-
-	// Bullets in flight are judged as they land; this sends where they left and which way
-	if (!Weapon->IsHitscan())
-	{
-		FWDGameplayAbilityTargetData_Shot* ShotData = new FWDGameplayAbilityTargetData_Shot();
-		ShotData->Shot.Origin = Start;
-		ShotData->Shot.Id = GetWorld()->GetSubsystem<UWDBallistics>()->MakeShotId();
-		for (int32 Bullet = 0; Bullet < FMath::Min(Weapon->BulletsPerShot, FWDShot::MaxBullets); ++Bullet)
-		{
-			ShotData->Shot.Directions.Add(FMath::VRandCone(Aim, SpreadRadians));
-		}
-		TargetData.Add(ShotData);
-		OnTargetDataReady(TargetData, FGameplayTag());
-		return;
-	}
-
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDWeaponTrace), true, Character);
 	Params.bReturnPhysicalMaterial = true;
 	for (int32 Bullet = 0; Bullet < Weapon->BulletsPerShot; ++Bullet)
@@ -227,39 +209,27 @@ void UWDGameplayAbility_FireWeapon::OnTargetDataReady(const FGameplayAbilityTarg
 			Weapon->PlayFireEffects();
 		}
 
-		const FWDShot* Shot = WDWeaponAbilities::GetShot(LocalData);
-		if (Shot)
+		if (bHeldByLocalPlayer)
 		{
-			// The shooter's machine flies the bullets and judges what they hit; the server checks those hits against its record
-			UWDBallistics* Ballistics = GetWorld()->GetSubsystem<UWDBallistics>();
-			if (CurrentActorInfo->IsLocallyControlled())
-			{
-				Ballistics->FireShot(Character, Weapon, *Shot, true, bHeldByLocalPlayer);
-			}
-			else if (CurrentActorInfo->IsNetAuthority())
-			{
-				Ballistics->RecordShot(Character, Weapon, *Shot);
-			}
-		}
-		else if (bHeldByLocalPlayer)
-		{
+			UWDShotEffects* ShotEffects = GetWorld()->GetSubsystem<UWDShotEffects>();
 			for (int32 Index = 0; Index < LocalData.Num(); ++Index)
 			{
 				const FGameplayAbilityTargetData* TargetData = LocalData.Get(Index);
 				if (const FHitResult* Hit = TargetData ? TargetData->GetHitResult() : nullptr)
 				{
 					Weapon->PlayImpactEffects(*Hit);
+					if (ShotEffects)
+					{
+						ShotEffects->SpawnTracer(Weapon, Hit->bBlockingHit ? FVector(Hit->ImpactPoint) : FVector(Hit->TraceEnd));
+					}
 				}
 			}
 		}
 
 		if (CurrentActorInfo->IsNetAuthority())
 		{
-			if (!Shot)
-			{
-				ApplyHits(LocalData);
-			}
-			Weapon->MulticastFired(Shot ? *Shot : WDWeaponAbilities::MakeShot(LocalData));
+			ApplyHits(LocalData);
+			Weapon->MulticastFired(WDWeaponAbilities::MakeShot(LocalData, Weapon));
 			if (Character && Weapon->NoiseRange > 0.f)
 			{
 				UAISense_Hearing::ReportNoiseEvent(GetWorld(), Character->GetActorLocation(), 1.f, Character, Weapon->NoiseRange);
@@ -275,7 +245,7 @@ void UWDGameplayAbility_FireWeapon::ApplyHits(const FGameplayAbilityTargetDataHa
 {
 	AWDCharacter* Character = GetCharacter(CurrentActorInfo);
 	const AWDWeapon* Weapon = GetWeapon();
-	for (int32 Index = 0; Index < Data.Num(); ++Index)
+	for (int32 Index = 0; Index < WDWeaponAbilities::GetNumHits(Data, Weapon); ++Index)
 	{
 		const FGameplayAbilityTargetData* TargetData = Data.Get(Index);
 		const FHitResult* Hit = TargetData ? TargetData->GetHitResult() : nullptr;

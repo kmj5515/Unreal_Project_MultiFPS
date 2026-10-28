@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "Weapon/WDBallistics.h"
+#include "Weapon/WDShotEffects.h"
 #include "WDWeapon.generated.h"
 
 class AWDCharacter;
@@ -63,8 +63,8 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnReloadStarted, AWDWeapon*);
  * its own shots so the magazine reads correctly before the server's value arrives.
  *
  * The fire input activates FireAbility, which reads the stats here: a shot by default
- * (UWDGameplayAbility_FireWeapon: bullets flying at MuzzleVelocity through UWDBallistics, or hitscan for melee
- * with a short swept trace), or a projectile (UWDGameplayAbility_LaunchProjectile: grenades, launchers). Reloading is
+ * (UWDGameplayAbility_FireWeapon: hitscan bullets, traced the moment they are fired, or a short swept trace for
+ * melee), or a projectile (UWDGameplayAbility_LaunchProjectile: grenades, launchers). Reloading is
  * UWDGameplayAbility_Reload.
  * Each weapon is a Blueprint subclass (Content/Blueprints/Weapons) that sets its stats, meshes, sounds and effects.
  */
@@ -108,13 +108,10 @@ public:
 
 	/**
 	 * Plays a shot on every machine except the shooter's, which already played it: the fire effects, and the
-	 * bullets flown again for tracers and impacts. Shot has no bullets for a throw.
+	 * bullets traced again for tracers and impacts. Shot has no bullets for a throw.
 	 */
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastFired(const FWDShot& Shot);
-
-	/** Bullets hit at once, without flight or fall: melee, or a MuzzleVelocity of 0. */
-	bool IsHitscan() const { return MuzzleVelocity <= 0.f; }
 
 	/** Where shots leave the mesh this machine sees, for tracers. */
 	FVector GetMuzzleLocation() const;
@@ -237,9 +234,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
 	float TraceRadius = 0.f;
 
-	/** Speed bullets leave the muzzle; they fall with the world's gravity on the way. 0 hits at once (melee). */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm/s"))
-	float MuzzleVelocity = 90000.f;
+	/** How fast a TracerMesh streak flies from the muzzle to where the bullet hit. Only a look; bullets hit at once. 0 shows none. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Effects", meta = (ClampMin = "0", Units = "cm/s"))
+	float TracerSpeed = 90000.f;
 
 	/** How far bots hear a shot. 0 makes no noise. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
@@ -379,7 +376,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TArray<FName> HiddenMuzzleEmitters = { TEXT("Smoke Residual"), TEXT("Smoke"), TEXT("FlashCore Smoke"), TEXT("FlashCoreSmoke") };
 
-	/** Rides each bullet from the muzzle, lying along its X axis. */
+	/** Flies from the muzzle to where each bullet hit, lying along its X axis (UWDShotEffects). None for melee. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<UStaticMesh> TracerMesh;
 

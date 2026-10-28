@@ -42,13 +42,6 @@ public:
 
 	UWDAttributeSet* GetAttributeSet() const { return AttributeSet; }
 
-	/**
-	 * Owning client: bullet Bullet of shot ShotId hit something (UWDBallistics). Sent here, on the ability
-	 * system's actor, so it arrives after the shot itself, which goes as the fire ability's target data.
-	 */
-	UFUNCTION(Server, Reliable)
-	void ServerReportBulletHit(uint32 ShotId, uint8 Bullet, const FHitResult& Hit);
-
 	UFUNCTION(BlueprintPure, Category = "Team")
 	int32 GetTeamIndex() const { return TeamId == FGenericTeamId::NoTeam ? INDEX_NONE : TeamId.GetId(); }
 

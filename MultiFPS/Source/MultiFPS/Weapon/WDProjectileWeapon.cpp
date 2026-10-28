@@ -9,6 +9,4 @@ AWDProjectileWeapon::AWDProjectileWeapon()
 	Slot = EWDWeaponSlot::Ability1;
 	FireAbility = UWDGameplayAbility_LaunchProjectile::StaticClass();
 	FireMode = EWDFireMode::SemiAutomatic;
-	// Rounds fly as actors, not through the bullet simulation
-	MuzzleVelocity = 0.f;
 }

@@ -11,7 +11,6 @@
 #include "Net/UnrealNetwork.h"
 #include "Player/WDPlayerController.h"
 #include "Progression/WDProfileSubsystem.h"
-#include "Weapon/WDBallistics.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 #include "MultiFPS.h"
@@ -281,12 +280,4 @@ bool AWDPlayerState::TrySpendMoney(int32 Cost)
 void AWDPlayerState::OnRep_Money()
 {
 	OnMoneyChanged.Broadcast(this);
-}
-
-void AWDPlayerState::ServerReportBulletHit_Implementation(uint32 ShotId, uint8 Bullet, const FHitResult& Hit)
-{
-	if (UWDBallistics* Ballistics = GetWorld()->GetSubsystem<UWDBallistics>())
-	{
-		Ballistics->ReportHit(this, ShotId, Bullet, Hit);
-	}
 }

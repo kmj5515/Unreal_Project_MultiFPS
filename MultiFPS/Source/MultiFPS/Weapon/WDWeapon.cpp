@@ -293,9 +293,9 @@ void AWDWeapon::MulticastFired_Implementation(const FWDShot& Shot)
 	}
 
 	PlayFireEffects();
-	if (UWDBallistics* Ballistics = GetWorld()->GetSubsystem<UWDBallistics>())
+	if (UWDShotEffects* ShotEffects = GetWorld()->GetSubsystem<UWDShotEffects>())
 	{
-		Ballistics->FireShot(Cast<AWDCharacter>(GetOwner()), this, Shot, false, true);
+		ShotEffects->PlayShot(Cast<AWDCharacter>(GetOwner()), this, Shot);
 	}
 }
 

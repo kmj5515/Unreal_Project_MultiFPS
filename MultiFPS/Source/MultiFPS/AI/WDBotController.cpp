@@ -87,19 +87,8 @@ FVector AWDBotController::GetFocalPointOnActor(const AActor* Actor) const
 		return Point;
 	}
 
-	// Ahead of a moving target and above it by the bullet's drop, over the time the bullet takes to get there
-	const AWDWeapon* Weapon = BotCharacter->GetEquipment()->GetCurrentWeapon();
-	const FVector Eye = BotPawn->GetPawnViewLocation();
-	if (Weapon && !Weapon->IsHitscan())
-	{
-		float FlightTime = FVector::Dist(Eye, Point) / Weapon->MuzzleVelocity;
-		const FVector LeadPoint = Point + Actor->GetVelocity() * FlightTime;
-		FlightTime = FVector::Dist(Eye, LeadPoint) / Weapon->MuzzleVelocity;
-		Point = LeadPoint - FVector(0.f, 0.f, 0.5f * GetWorld()->GetGravityZ() * FlightTime * FlightTime);
-	}
-
 	// The miss grows with distance, so the spread is an angle
-	const float Distance = FVector::Dist(Eye, Point);
+	const float Distance = FVector::Dist(BotPawn->GetPawnViewLocation(), Point);
 	Point += AimErrorDirection * Distance * FMath::Tan(FMath::DegreesToRadians(GetAimErrorAngle()));
 	return Point;
 }

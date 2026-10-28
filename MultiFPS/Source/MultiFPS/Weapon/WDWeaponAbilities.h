@@ -33,10 +33,9 @@ protected:
  * Fires one shot of the held weapon. Held triggers re-activate it every frame, and the weapon's fire interval
  * paces the shots.
  *
- * Bullets fly (UWDBallistics): the owning client sends the shot, where it left and which way each bullet went,
- * as target data, flies the bullets itself and reports what they hit; the server records the shot and checks
- * each reported hit against it. Hitscan weapons (melee) trace at once on the owning client and send the hits,
- * which the server checks for range, line of sight and lag compensation. Damage is UWDGameplayEffect_Damage.
+ * Bullets are hitscan: the owning client traces each one the moment it fires (a line, or a short swept sphere
+ * for melee) and sends the hits as target data; the server takes one per bullet and checks each for range, line
+ * of sight and lag compensation. UWDShotEffects shows the shot. Damage is UWDGameplayEffect_Damage.
  */
 UCLASS()
 class MULTIFPS_API UWDGameplayAbility_FireWeapon : public UWDWeaponAbility
@@ -59,15 +58,15 @@ public:
 
 protected:
 	/**
-	 * Owning client: aims every bullet of the shot from the camera. Bullets in flight go as one
-	 * FWDGameplayAbilityTargetData_Shot; hitscan ones are traced now, as a line or a swept sphere.
+	 * Owning client: aims every bullet of the shot from the camera and traces it now, as a line or a swept
+	 * sphere. Misses go too, so other machines can show them.
 	 */
 	void TraceShot();
 
 	/** Called with the local shot on the owning client and with the received copy on the server. */
 	void OnTargetDataReady(const FGameplayAbilityTargetDataHandle& Data, FGameplayTag ApplicationTag);
 
-	/** Server: damages each hitscan hit that passes the range, line-of-sight and lag compensation checks. */
+	/** Server: damages each hit, up to one per bullet, that passes the range, line-of-sight and lag compensation checks. */
 	void ApplyHits(const FGameplayAbilityTargetDataHandle& Data);
 
 	bool IsHitPlausible(const FHitResult& Hit) const;

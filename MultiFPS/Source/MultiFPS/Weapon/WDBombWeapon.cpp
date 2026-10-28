@@ -18,7 +18,6 @@ AWDBombWeapon::AWDBombWeapon()
 	SpreadAngle = 0.f;
 	MovingSpreadAngle = 0.f;
 	AirSpreadAngle = 0.f;
-	MuzzleVelocity = 0.f;
 	NoiseRange = 0.f;
 
 	// Held low in front, facing +Y like the other weapon meshes
