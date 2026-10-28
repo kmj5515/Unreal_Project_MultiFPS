@@ -8,6 +8,8 @@
 #include "WDBotController.generated.h"
 
 class AWDBombSite;
+class AWDWeapon;
+enum class EWDWeaponSlot : uint8;
 class AWDCharacter;
 class AWDGameState;
 class UAISenseConfig_Damage;
@@ -23,6 +25,9 @@ class UAISenseConfig_Sight;
  *   against live PlayerState teams, as a pawn's team is set after it spawns.
  * - Weapon: after ReactionTime on a target it fires in bursts. Its aim wanders in a cone that narrows from
  *   AimErrorAngle to SettledAimErrorAngle the longer it keeps the same target. It reloads when out of targets and switches weapon when the held one is empty.
+ * - Abilities: now and then it takes out one of its agent's abilities that suits the moment (WantsToUse) and uses
+ *   it once in hand, then goes back to its gun: heals when hurt, scans for enemies it heard or near the site it
+ *   takes, a shield or a frag or the barrage at a target, the ultimate when it is charged. No dash, flash or smoke.
  * - Alerts: an enemy that hurts it, or gunfire and blasts it hears, it cannot see turn it toward where they came
  *   from for AlertMemory, so its sight can pick the enemy up. Getting hurt sends it there unless a player leads
  *   it; a noise does too when within InvestigateDistance.
@@ -112,6 +117,10 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float BurstPause = 0.4f;
 
+	/** Least time between two abilities. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "s"))
+	float AbilityPause = 4.f;
+
 	/** How long it waits at a spot before moving to another. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement")
 	FVector2D WanderPause = FVector2D(2.f, 6.f);
@@ -161,6 +170,10 @@ private:
 
 	void UpdateTarget();
 	void UpdateWeapon();
+	/** Takes out and uses an ability that suits the moment, then puts it away. True while busy with one. */
+	bool UpdateAbilities();
+	/** Whether the ability Weapon would do any good now. */
+	bool WantsToUse(const AWDWeapon& Weapon) const;
 	void UpdateMovement();
 
 	/** Turns toward and goes to look at an alert's source. False when it has no alert to act on. */
@@ -216,6 +229,13 @@ private:
 	bool bTriggerHeld = false;
 	double BurstEndTime = 0.0;
 	double NextBurstTime = 0.0;
+
+	/** The ability slot it took out to use, until it has used it. */
+	TOptional<EWDWeaponSlot> PendingAbility;
+	double PendingAbilityTime = 0.0;
+	/** When it goes back to its gun after an ability that has charges left; negative for no return pending. */
+	double ReturnToArmsTime = -1.0;
+	double NextAbilityTime = 0.0;
 
 	bool bMoving = false;
 	FVector MoveGoal = FVector::ZeroVector;

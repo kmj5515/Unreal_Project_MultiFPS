@@ -23,7 +23,11 @@
 #include "Perception/AISenseConfig_Sight.h"
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
+#include "AbilitySystem/WDAttributeSet.h"
+#include "Weapon/WDAgentDevices.h"
 #include "Weapon/WDEquipmentComponent.h"
+#include "Weapon/WDExplosiveProjectile.h"
+#include "Weapon/WDProjectileWeapon.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponCatalog.h"
 #include "MultiFPS.h"
@@ -214,7 +218,10 @@ void AWDBotController::Think()
 	}
 
 	UpdateTarget();
-	UpdateWeapon();
+	if (!UpdateAbilities())
+	{
+		UpdateWeapon();
+	}
 	UpdateMovement();
 }
 
@@ -228,6 +235,8 @@ void AWDBotController::StopActing()
 	AlertTime = -UE_BIG_NUMBER;
 	DamagedTime = -UE_BIG_NUMBER;
 	InvestigateGoal.Reset();
+	PendingAbility.Reset();
+	ReturnToArmsTime = -1.0;
 }
 
 void AWDBotController::UpdateTarget()
@@ -298,6 +307,12 @@ void AWDBotController::UpdateWeapon()
 		BotCharacter->GetEquipment()->CycleWeapon(1);
 		return;
 	}
+	// Abilities are only used by UpdateAbilities
+	if (WDWeaponSlots::IsAbility(Weapon->Slot))
+	{
+		SetTriggerHeld(false);
+		return;
+	}
 
 	const double Now = GetWorld()->GetTimeSeconds();
 	const AWDCharacter* TargetCharacter = Target.Get();
@@ -336,6 +351,150 @@ void AWDBotController::UpdateWeapon()
 		BotCharacter->StartFiring();
 		BotCharacter->StopFiring();
 	}
+}
+
+namespace WDBot
+{
+	// Time an ability is held before use, for the draw
+	constexpr double AbilityDrawTime = 0.4;
+	// Gives up on an ability that never came to hand
+	constexpr double AbilityGiveUpTime = 2.0;
+	// Time after a use before going back to the gun, for the throw or the device's recovery
+	constexpr double AbilityRecoveryTime = 1.0;
+	// Health fraction below which it heals
+	constexpr float HurtFraction = 0.6f;
+
+	float GetHealthFraction(const AWDCharacter& Character)
+	{
+		const AWDPlayerState* WDPlayerState = Character.GetWDPlayerState();
+		const UWDAttributeSet* Attributes = WDPlayerState ? WDPlayerState->GetAttributeSet() : nullptr;
+		return Attributes && Attributes->GetMaxHealth() > 0.f ? Attributes->GetHealth() / Attributes->GetMaxHealth() : 1.f;
+	}
+}
+
+bool AWDBotController::UpdateAbilities()
+{
+	AWDCharacter* BotCharacter = GetBotCharacter();
+	UWDEquipmentComponent* Equipment = BotCharacter->GetEquipment();
+	const AWDWeapon* Held = Equipment->GetCurrentWeapon();
+	const double Now = GetWorld()->GetTimeSeconds();
+
+	if (PendingAbility.IsSet())
+	{
+		if (!Held || Held->Slot != PendingAbility.GetValue())
+		{
+			// Not in hand yet
+			if (Now - PendingAbilityTime > WDBot::AbilityGiveUpTime)
+			{
+				PendingAbility.Reset();
+			}
+			return PendingAbility.IsSet();
+		}
+		if (Now - Held->GetLastEquipTime() >= WDBot::AbilityDrawTime)
+		{
+			UE_LOGF(LogMultiFPS, Verbose, "%ls uses %ls", *GetNameSafe(GetPlayerState<APlayerState>()), *Held->GetName());
+			BotCharacter->StartFiring();
+			BotCharacter->StopFiring();
+			PendingAbility.Reset();
+			ReturnToArmsTime = Now + WDBot::AbilityRecoveryTime;
+			NextAbilityTime = Now + AbilityPause;
+		}
+		return true;
+	}
+
+	// The last charge puts the ability away by itself; one with charges left stays in hand
+	if (ReturnToArmsTime >= 0.0 && Now >= ReturnToArmsTime)
+	{
+		ReturnToArmsTime = -1.0;
+		if (Held && WDWeaponSlots::IsAbility(Held->Slot))
+		{
+			Equipment->EquipPreviousWeapon();
+		}
+	}
+
+	if (!BotCharacter->CanUseWeapons() || Now < NextAbilityTime || ReturnToArmsTime >= 0.0)
+	{
+		return false;
+	}
+	for (const AWDWeapon* Ability : Equipment->GetWeapons())
+	{
+		if (Ability && WDWeaponSlots::IsAbility(Ability->Slot) && Ability->GetAmmo() > 0 && WantsToUse(*Ability))
+		{
+			SetTriggerHeld(false);
+			Equipment->EquipSlot(static_cast<int32>(Ability->Slot));
+			PendingAbility = Ability->Slot;
+			PendingAbilityTime = Now;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AWDBotController::WantsToUse(const AWDWeapon& Weapon) const
+{
+	const AWDCharacter* BotCharacter = GetBotCharacter();
+	const AWDCharacter* TargetCharacter = Target.Get();
+	const float TargetDistance = TargetCharacter ? FVector::Dist(BotCharacter->GetActorLocation(), TargetCharacter->GetActorLocation()) : 0.f;
+	const AWDGameState* WDGameState = GetWDGameState();
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	const bool bAttacker = WDGameState && WDPlayerState && WDGameState->IsAttacking(WDPlayerState->GetTeamIndex());
+
+	if (const AWDDeviceWeapon* Device = Cast<AWDDeviceWeapon>(&Weapon))
+	{
+		if (!Device->CanUse(*BotCharacter))
+		{
+			return false;
+		}
+		if (const AWDHealDevice* Heal = Cast<AWDHealDevice>(Device))
+		{
+			if (WDBot::GetHealthFraction(*BotCharacter) < WDBot::HurtFraction)
+			{
+				// Not in the middle of a fight, unless it is the ultimate
+				return !TargetCharacter || Heal->Slot == EWDWeaponSlot::Ultimate;
+			}
+			// A heal for the team: when a teammate in reach is hurt
+			for (TActorIterator<AWDCharacter> It(GetWorld()); Heal->Radius > 0.f && It; ++It)
+			{
+				const AWDCharacter* Teammate = *It;
+				if (Teammate != BotCharacter && !Teammate->IsDead() && Teammate->GetGenericTeamId() == BotCharacter->GetGenericTeamId()
+					&& FVector::Dist(Teammate->GetActorLocation(), BotCharacter->GetActorLocation()) <= Heal->Radius
+					&& WDBot::GetHealthFraction(*Teammate) < WDBot::HurtFraction)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+		if (const AWDScanDevice* Scan = Cast<AWDScanDevice>(Device))
+		{
+			if (TargetCharacter)
+			{
+				return false;
+			}
+			if (Scan->Radius <= 0.f || HasAlert())
+			{
+				return true;
+			}
+			// Attackers before walking onto the site
+			const AWDBombSite* Site = bAttacker ? GetAttackSite() : nullptr;
+			return Site && FVector::Dist(Site->GetActorLocation(), BotCharacter->GetActorLocation()) <= Scan->Radius;
+		}
+		if (const AWDBarrageDevice* Barrage = Cast<AWDBarrageDevice>(Device))
+		{
+			return TargetCharacter && TargetDistance >= 1500.f && TargetDistance <= Barrage->Range;
+		}
+		if (Cast<AWDShieldDevice>(Device))
+		{
+			// Cover against what it holds the site against
+			return TargetCharacter && !bAttacker && TargetDistance >= 800.f;
+		}
+		return false;
+	}
+
+	// Of the grenades only the frag: a flash or smoke thrown at the target would blind the bot or hide it
+	const AWDProjectileWeapon* Thrown = Cast<AWDProjectileWeapon>(&Weapon);
+	return Thrown && Thrown->ProjectileClass && Thrown->ProjectileClass->IsChildOf<AWDExplosiveProjectile>()
+		&& TargetCharacter && TargetDistance >= 700.f && TargetDistance <= 2000.f;
 }
 
 void AWDBotController::UpdateMovement()
