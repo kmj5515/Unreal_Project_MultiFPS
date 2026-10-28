@@ -17,8 +17,7 @@
 - [x] 에셋 연결 확인 — 에셋 986개 참조 검사: 깨진 것은 WarDogs 때부터 없던 스포츠카 텍스처 2개뿐(차량과 함께 정리). 메인 메뉴 PIE 정상. 커밋 ~200MB 단위 7개
 - [ ] 쓰지 않는 기능 걷어내기 (독립적인 것부터, 단계마다 빌드로 남은 참조 확인)
   - [x] 파괴 오브젝트 `World/WDDestructible` — 치트 `WDShoot destructible` · 차량 들이받기 피해도 같이 제거
-  - [ ] 항공기 `Aircraft/` + 전용 입력
-  - [ ] 차량 · 차량 상점 — `Vehicle/`, 좌석, 패드, 런오버, `WDVehicleShop*`, 차량 HUD, `ChaosVehicles` 모듈, 차량 BP · 에셋 · `DA_VehicleCatalog`
+  - [x] 항공기 · 차량 · 차량 상점 (한 번에) — `Aircraft/` · `Vehicle/` · 좌석 · 패드 · 런오버 · 차량 HUD · 차량 상점, `ChaosVehicles` 모듈 · 플러그인, 차량 BP · 에셋 · `DA_VehicleCatalog`, 차량 입력(DA · IMC · IA), 차량 핑 · 수송 보상 · 차량 파괴 보상 · 전적. 봇 탑승 · 운전 로직. 상점 키(`ShopAction`)는 구매 메뉴용으로 남김
   - [ ] 분대 — `Squad/`, 분대 RPC · 메뉴 · Squad 채팅 채널, 분대장 추종 봇
   - [ ] 거점 · 전진 스폰 · 리스폰 — `WDControlZone`, `FindForward/Squad/ZoneSpawn`, `WDMapWidget` 스폰 선택, 점수 · 이동 타이머
   - [ ] 기절 · 부활 — `WDDownedRegistry`, `UWDDownedWidget`, 봇 부활

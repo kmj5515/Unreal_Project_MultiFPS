@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameState.h"
-#include "Game/WDVehicleShopTypes.h"
 #include "WDGameState.generated.h"
 
 class AWDControlZone;
@@ -64,8 +63,6 @@ public:
 	/** Every team's squads. */
 	UWDSquadComponent* GetSquadComponent() const { return SquadComponent; }
 
-	/** Vehicles for sale; null until it arrives or when the game mode sells none. */
-	const UWDVehicleCatalog* GetVehicleCatalog() const { return VehicleCatalog; }
 	/** Whether Start is one of Team's spawns, by its PlayerStartTag. */
 	bool IsTeamStart(const APlayerStart* Start, int32 Team) const;
 
@@ -82,22 +79,15 @@ public:
 	/** Weapons for the loadout screen; null until it arrives or when the game mode offers none. */
 	const UWDWeaponCatalog* GetWeaponCatalog() const { return WeaponCatalog; }
 
-	/** Team's stock of catalog item ItemIndex; empty when the team has bought none. */
-	FWDVehicleStock GetVehicleStock(int32 Team, int32 ItemIndex) const;
-	/** Seconds until Team can buy ItemIndex again; 0 when it can now. */
-	float GetVehicleCooldownRemaining(int32 Team, int32 ItemIndex) const;
-
 	// Server
 	void ResetScores(int32 NumTeams, int32 InScoreToWin);
 	void AddTeamScore(int32 Team, int32 Points);
 	void SetActiveZone(AWDControlZone* Zone, double MoveTime);
 	void SetPhaseEndTime(double Time);
 	void SetWinningTeam(int32 Team);
-	void SetVehicleCatalog(UWDVehicleCatalog* Catalog);
 	void SetWeaponCatalog(UWDWeaponCatalog* Catalog);
 	void SetTeamStartTagPrefix(const FString& Prefix) { TeamStartTagPrefix = Prefix; }
 	void SetMaxTeamImbalance(int32 Imbalance) { MaxTeamImbalance = Imbalance; }
-	void SetVehicleStock(const FWDVehicleStock& Stock);
 
 	/** The local player's team, or INDEX_NONE without a local player or before its team arrives. */
 	int32 GetLocalTeam() const;
@@ -116,8 +106,6 @@ public:
 	FWDOnGameStateChanged OnPhaseChanged;
 	/** A player joined, left or changed team. */
 	FWDOnGameStateChanged OnPlayersChanged;
-	/** The vehicle catalog arrived or a team's vehicle stock changed. */
-	FWDOnGameStateChanged OnVehicleShopChanged;
 	/** The weapon catalog arrived. */
 	FWDOnGameStateChanged OnWeaponCatalogChanged;
 	/** The local player's team changed, or became known. Fires only where a local player plays. */
@@ -130,8 +118,6 @@ private:
 	void OnRep_Zone();
 	UFUNCTION()
 	void OnRep_Phase();
-	UFUNCTION()
-	void OnRep_VehicleShop();
 	UFUNCTION()
 	void OnRep_WeaponCatalog();
 
@@ -159,9 +145,6 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Phase)
 	int32 WinningTeam = INDEX_NONE;
 
-	UPROPERTY(ReplicatedUsing = OnRep_VehicleShop)
-	TObjectPtr<UWDVehicleCatalog> VehicleCatalog;
-
 	UPROPERTY(ReplicatedUsing = OnRep_WeaponCatalog)
 	TObjectPtr<UWDWeaponCatalog> WeaponCatalog;
 
@@ -172,8 +155,4 @@ private:
 	/** The game mode's, so clients can tell which team changes it allows. */
 	UPROPERTY(Replicated)
 	int32 MaxTeamImbalance = 1;
-
-	/** One entry per team and item bought at least once. */
-	UPROPERTY(ReplicatedUsing = OnRep_VehicleShop)
-	TArray<FWDVehicleStock> VehicleStock;
 };

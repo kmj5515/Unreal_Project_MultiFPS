@@ -17,22 +17,12 @@
 #include "Player/WDPlayerState.h"
 #include "Squad/WDSquadComponent.h"
 #include "UI/WDHUD.h"
-#include "Vehicle/WDVehiclePad.h"
-#include "Vehicle/WDVehiclePawn.h"
-#include "Vehicle/WDVehicleSeatComponent.h"
-#include "Vehicle/WDVehicleHealthComponent.h"
 #include "MultiFPS.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDProjectile.h"
 #include "Weapon/WDLoadout.h"
 #include "Weapon/WDWeaponCatalog.h"
 #include "Weapon/WDWeapon.h"
-
-namespace WDGameMode
-{
-	/** Seconds between attempts to respawn a vehicle whose spot is blocked. */
-	constexpr float VehicleRespawnRetryDelay = 3.f;
-}
 
 AWDGameMode::AWDGameMode()
 {
@@ -43,7 +33,6 @@ AWDGameMode::AWDGameMode()
 	HUDClass = AWDHUD::StaticClass();
 	BotControllerClass = AWDBotController::StaticClass();
 	bUseSeamlessTravel = true;
-	VehicleCatalog = TSoftObjectPtr<UWDVehicleCatalog>(FSoftObjectPath(TEXT("/Game/Data/DA_VehicleCatalog.DA_VehicleCatalog")));
 	DefaultLoadout = TSoftObjectPtr<UWDLoadout>(FSoftObjectPath(TEXT("/Game/Data/DA_Loadout_Default.DA_Loadout_Default")));
 	WeaponCatalog = TSoftObjectPtr<UWDWeaponCatalog>(FSoftObjectPath(TEXT("/Game/Data/DA_WeaponCatalog.DA_WeaponCatalog")));
 }
@@ -111,21 +100,6 @@ void AWDGameMode::InitGameState()
 		WDGameState->SetTeamStartTagPrefix(TeamStartTagPrefix);
 		WDGameState->SetMaxTeamImbalance(MaxTeamImbalance);
 	}
-
-	if (VehicleCatalog.IsNull())
-	{
-		return;
-	}
-	UWDVehicleCatalog* Catalog = VehicleCatalog.LoadSynchronous();
-	if (!Catalog)
-	{
-		UE_LOGF(LogMultiFPS, Warning, "Vehicle catalog %ls not found; the shop sells nothing", *VehicleCatalog.ToString());
-		return;
-	}
-	if (AWDGameState* WDGameState = GetWDGameState())
-	{
-		WDGameState->SetVehicleCatalog(Catalog);
-	}
 }
 
 void AWDGameMode::LoadWeaponCatalog()
@@ -144,16 +118,10 @@ void AWDGameMode::LoadWeaponCatalog()
 
 namespace
 {
-	/** Controller's soldier: the character it controls, or the one driving the vehicle it controls. */
+	/** Controller's soldier: the character it controls. */
 	AWDCharacter* GetSoldierOf(const AController& Controller)
 	{
-		APawn* Pawn = Controller.GetPawn();
-		if (AWDCharacter* Soldier = Cast<AWDCharacter>(Pawn))
-		{
-			return Soldier;
-		}
-		const UWDVehicleSeatComponent* Seats = Pawn ? Pawn->FindComponentByClass<UWDVehicleSeatComponent>() : nullptr;
-		return Seats ? Seats->GetDriver() : nullptr;
+		return Cast<AWDCharacter>(Controller.GetPawn());
 	}
 }
 
@@ -247,10 +215,6 @@ void AWDGameMode::MoveToTeam(AController& Controller, int32 Team, bool bBalancin
 	AWDCharacter* Soldier = GetSoldierOf(Controller);
 	if (Soldier && !Soldier->IsDead())
 	{
-		if (UWDVehicleSeatComponent* Seats = Soldier->GetVehicleSeats())
-		{
-			Seats->ExitSeat(Soldier);
-		}
 		Controller.UnPossess();
 		Soldier->Destroy();
 		WDPlayerState->SetRespawnTime(GetWorld()->GetTimeSeconds());
@@ -515,17 +479,12 @@ void AWDGameMode::HandleMatchHasEnded()
 	TimerManager.ClearTimer(ScoreTimer);
 	TimerManager.ClearTimer(ZoneMoveTimer);
 	TimerManager.ClearTimer(TimeLimitTimer);
-	// Nobody respawns into a finished match, and the next one places its own vehicles
+	// Nobody respawns into a finished match
 	for (TPair<TObjectKey<AController>, FTimerHandle>& RespawnTimer : RespawnTimers)
 	{
 		TimerManager.ClearTimer(RespawnTimer.Value);
 	}
 	RespawnTimers.Reset();
-	for (FTimerHandle& VehicleTimer : VehicleRespawnTimers)
-	{
-		TimerManager.ClearTimer(VehicleTimer);
-	}
-	VehicleRespawnTimers.Reset();
 
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
@@ -1062,23 +1021,6 @@ void AWDGameMode::CharacterRevived(AWDCharacter* Revived, AWDCharacter* Reviver)
 	}
 }
 
-void AWDGameMode::PassengerDelivered(AWDCharacter* Passenger, AWDCharacter* Driver, float Distance)
-{
-	if (!Passenger || !Driver || !Passenger->IsUp() || Distance < TransportMinDistance)
-	{
-		return;
-	}
-
-	AWDPlayerState* DriverState = Driver->GetWDPlayerState();
-	const AWDPlayerState* PassengerState = Passenger->GetWDPlayerState();
-	if (DriverState && PassengerState && DriverState != PassengerState
-		&& DriverState->GetGenericTeamId() != FGenericTeamId::NoTeam && DriverState->GetGenericTeamId() == PassengerState->GetGenericTeamId())
-	{
-		UE_LOGF(LogMultiFPS, Log, "%ls carried %ls %.0f m", *DriverState->GetPlayerName(), *PassengerState->GetPlayerName(), Distance / 100.f);
-		RewardPlayer(DriverState, EWDRewardReason::Transport);
-	}
-}
-
 void AWDGameMode::RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason)
 {
 	if (!Player)
@@ -1114,10 +1056,6 @@ int32 AWDGameMode::GetReward(EWDRewardReason Reason) const
 		return ReviveReward;
 	case EWDRewardReason::ZoneHold:
 		return ZoneHoldReward;
-	case EWDRewardReason::VehicleDestroy:
-		return VehicleDestroyReward;
-	case EWDRewardReason::Transport:
-		return TransportReward;
 	}
 	return 0;
 }
@@ -1138,14 +1076,6 @@ FWDMatchProgress AWDGameMode::GetRewardProgress(EWDRewardReason Reason) const
 	case EWDRewardReason::ZoneHold:
 		Progress.Experience = ZoneHoldExperience;
 		Progress.ZoneTime = ScoreInterval;
-		break;
-	case EWDRewardReason::VehicleDestroy:
-		Progress.Experience = VehicleDestroyExperience;
-		Progress.VehiclesDestroyed = 1;
-		break;
-	case EWDRewardReason::Transport:
-		Progress.Experience = TransportExperience;
-		Progress.Transports = 1;
 		break;
 	}
 	return Progress;
@@ -1282,8 +1212,6 @@ void AWDGameMode::RemoveBot(AWDBotController* Bot)
 	}
 	Bots.Remove(Bot);
 
-	// A driving bot possesses its vehicle; the vehicle stays and the soldier goes
-	Bot->LeaveVehicle();
 	if (APawn* BotPawn = Bot->GetPawn())
 	{
 		Bot->UnPossess();
@@ -1291,151 +1219,6 @@ void AWDGameMode::RemoveBot(AWDBotController* Bot)
 	}
 	// Logs the bot out, which takes it out of its squad and the game state
 	Bot->Destroy();
-}
-
-void AWDGameMode::VehicleDestroyed(AActor* Vehicle, const FTransform& Home, AActor* DamageInstigator, FGenericTeamId VehicleTeam)
-{
-	if (!Vehicle)
-	{
-		return;
-	}
-
-	AWDPlayerState* Destroyer = Cast<AWDPlayerState>(DamageInstigator);
-	if (Destroyer && Destroyer->GetGenericTeamId() != FGenericTeamId::NoTeam && VehicleTeam != FGenericTeamId::NoTeam
-		&& Destroyer->GetGenericTeamId() != VehicleTeam)
-	{
-		RewardPlayer(Destroyer, EWDRewardReason::VehicleDestroy);
-	}
-
-	// Bought vehicles are gone for good; the team buys another
-	if (PurchasedVehicles.Contains(Vehicle))
-	{
-		ReleasePurchasedVehicle(Vehicle);
-		return;
-	}
-
-	// The wreck may be gone by then, so hold on to the class and the team it belonged to
-	const AWDVehiclePawn* VehiclePawn = Cast<AWDVehiclePawn>(Vehicle);
-	const FGenericTeamId HomeTeam = VehiclePawn ? VehiclePawn->GetOwningTeam() : FGenericTeamId::NoTeam;
-	ScheduleVehicleRespawn(Vehicle, Vehicle->GetClass(), Home, HomeTeam, 1, VehicleRespawnDelay);
-}
-
-void AWDGameMode::ScheduleVehicleRespawn(TWeakObjectPtr<AActor> Wreck, TSubclassOf<AActor> VehicleClass, const FTransform& Home, FGenericTeamId Team, int32 Attempt, float Delay)
-{
-	FTimerManager& TimerManager = GetWorldTimerManager();
-	VehicleRespawnTimers.RemoveAll([&TimerManager](const FTimerHandle& Handle) { return !TimerManager.TimerExists(Handle); });
-
-	FTimerHandle& RespawnTimer = VehicleRespawnTimers.AddDefaulted_GetRef();
-	TimerManager.SetTimer(RespawnTimer, FTimerDelegate::CreateUObject(this, &ThisClass::RespawnVehicle, Wreck, VehicleClass, Home, Team, Attempt),
-		FMath::Max(Delay, KINDA_SMALL_NUMBER), false);
-}
-
-EWDVehiclePurchaseResult AWDGameMode::PurchaseVehicle(AWDPlayerState* Buyer, int32 ItemIndex)
-{
-	AWDGameState* WDGameState = GetWDGameState();
-	const UWDVehicleCatalog* Catalog = WDGameState ? WDGameState->GetVehicleCatalog() : nullptr;
-	const FWDVehicleShopItem* Item = Catalog ? Catalog->GetItem(ItemIndex) : nullptr;
-	const int32 Team = Buyer ? Buyer->GetTeamIndex() : INDEX_NONE;
-	if (!IsMatchInProgress() || !Item || !Item->VehicleClass || Team == INDEX_NONE)
-	{
-		return EWDVehiclePurchaseResult::Unavailable;
-	}
-
-	if (Buyer->GetMoney() < Item->Price)
-	{
-		return EWDVehiclePurchaseResult::NotEnoughMoney;
-	}
-
-	FWDVehicleStock Stock = WDGameState->GetVehicleStock(Team, ItemIndex);
-	if (Item->MaxPerTeam > 0 && Stock.ActiveCount >= Item->MaxPerTeam)
-	{
-		return EWDVehiclePurchaseResult::TeamLimitReached;
-	}
-
-	const double Now = GetWorld()->GetTimeSeconds();
-	if (Now < Stock.AvailableTime)
-	{
-		return EWDVehiclePurchaseResult::CoolingDown;
-	}
-
-	// Purchases are rare, so looking the pads up each time is cheaper than keeping a list current
-	AWDVehiclePawn* Vehicle = nullptr;
-	for (TActorIterator<AWDVehiclePad> It(GetWorld()); It && !Vehicle; ++It)
-	{
-		if (It->Accepts(Team, Item->PadType))
-		{
-			Vehicle = It->SpawnVehicle(Item->VehicleClass);
-		}
-	}
-	if (!Vehicle)
-	{
-		return EWDVehiclePurchaseResult::NoFreePad;
-	}
-
-	verify(Buyer->TrySpendMoney(Item->Price));
-	Vehicle->SetOwningTeam(FGenericTeamId(static_cast<uint8>(Team)));
-	Vehicle->SetAbandonLifeSpan(AbandonedVehicleLifeSpan);
-
-	PurchasedVehicles.Add(Vehicle, {static_cast<uint8>(Team), ItemIndex});
-	Vehicle->OnDestroyed.AddDynamic(this, &ThisClass::HandlePurchasedVehicleDestroyed);
-
-	++Stock.ActiveCount;
-	Stock.AvailableTime = Now + Item->Cooldown;
-	WDGameState->SetVehicleStock(Stock);
-
-	UE_LOGF(LogMultiFPS, Log, "%ls bought %ls for team %d", *Buyer->GetPlayerName(), *Vehicle->GetName(), Team);
-	return EWDVehiclePurchaseResult::Purchased;
-}
-
-void AWDGameMode::ReleasePurchasedVehicle(AActor* Vehicle)
-{
-	FPurchasedVehicle Purchase;
-	if (!PurchasedVehicles.RemoveAndCopyValue(Vehicle, Purchase))
-	{
-		return;
-	}
-	Vehicle->OnDestroyed.RemoveDynamic(this, &ThisClass::HandlePurchasedVehicleDestroyed);
-
-	if (AWDGameState* WDGameState = GetWDGameState())
-	{
-		FWDVehicleStock Stock = WDGameState->GetVehicleStock(Purchase.Team, Purchase.ItemIndex);
-		Stock.ActiveCount = FMath::Max(0, Stock.ActiveCount - 1);
-		WDGameState->SetVehicleStock(Stock);
-	}
-}
-
-void AWDGameMode::HandlePurchasedVehicleDestroyed(AActor* Vehicle)
-{
-	ReleasePurchasedVehicle(Vehicle);
-}
-
-void AWDGameMode::RespawnVehicle(TWeakObjectPtr<AActor> Wreck, TSubclassOf<AActor> VehicleClass, FTransform Home, FGenericTeamId Team, int32 Attempt)
-{
-	if (AActor* OldWreck = Wreck.Get())
-	{
-		OldWreck->Destroy();
-	}
-
-	// Spawning into something launches both, so wait for the spot to clear instead
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
-	if (AActor* NewVehicle = GetWorld()->SpawnActor<AActor>(VehicleClass, Home, Params))
-	{
-		if (AWDVehiclePawn* NewVehiclePawn = Cast<AWDVehiclePawn>(NewVehicle))
-		{
-			NewVehiclePawn->SetOwningTeam(Team);
-		}
-		UE_LOGF(LogMultiFPS, Log, "Respawned vehicle %ls", *NewVehicle->GetName());
-		return;
-	}
-
-	if (Attempt >= MaxVehicleRespawnAttempts)
-	{
-		UE_LOGF(LogMultiFPS, Warning, "Spawn point of %ls stayed blocked for %d tries; giving it up", *GetNameSafe(VehicleClass), Attempt);
-		return;
-	}
-	UE_LOGF(LogMultiFPS, Log, "Spawn point of %ls is blocked; trying again", *GetNameSafe(VehicleClass));
-	ScheduleVehicleRespawn(nullptr, VehicleClass, Home, Team, Attempt + 1, WDGameMode::VehicleRespawnRetryDelay);
 }
 
 EWDDeathCause AWDGameMode::ClassifyDamageCauser(const AActor* DamageCauser, FText& OutWeaponName)
@@ -1452,11 +1235,6 @@ EWDDeathCause AWDGameMode::ClassifyDamageCauser(const AActor* DamageCauser, FTex
 		OutWeaponName = GetDefault<AWDWeapon>(WeaponClass)->DisplayName;
 		return EWDDeathCause::Weapon;
 	}
-	if (DamageCauser && DamageCauser->FindComponentByClass<UWDVehicleHealthComponent>())
-	{
-		return EWDDeathCause::VehicleExplosion;
-	}
-
 	// Bullets and melee name the attacker's pawn as the causer; it still holds the weapon
 	const AWDWeapon* Weapon = Cast<AWDWeapon>(DamageCauser);
 	if (const AWDCharacter* Character = Cast<AWDCharacter>(DamageCauser))

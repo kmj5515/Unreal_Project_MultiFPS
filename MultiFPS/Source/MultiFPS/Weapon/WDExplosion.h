@@ -17,8 +17,6 @@ struct FWDExplosionParams
 	float Radius = 600.f;
 	/** Fraction of the damage left at the edge of the radius. */
 	float MinDamageFraction = 0.1f;
-	/** Damage to vehicles is multiplied by this. */
-	float VehicleDamageScale = 1.f;
 
 	/** Damages the source team as well as everyone else. */
 	bool bFriendlyFire = false;

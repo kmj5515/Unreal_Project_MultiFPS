@@ -166,7 +166,7 @@ void AWDWeapon::PlayImpactEffects(const FHitResult& Hit) const
 		return;
 	}
 
-	// Vehicles count as surfaces
+	// Anything but a character counts as a surface
 	const bool bHitCharacter = Hit.GetActor() && Hit.GetActor()->IsA<AWDCharacter>();
 	if (UParticleSystem* Effect = bHitCharacter ? ImpactPawnEffect : ImpactEffect)
 	{

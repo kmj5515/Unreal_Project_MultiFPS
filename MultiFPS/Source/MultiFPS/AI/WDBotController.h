@@ -9,8 +9,6 @@
 
 class AWDCharacter;
 class AWDGameState;
-class AWDVehiclePawn;
-class AWDWheeledVehicle;
 class UAISenseConfig_Damage;
 class UAISenseConfig_Hearing;
 class UAISenseConfig_Sight;
@@ -30,10 +28,6 @@ class UAISenseConfig_Sight;
  *   it; a noise does too when within InvestigateDistance.
  * - Movement: with a target it holds and shoots. Otherwise it follows an alert as above, follows its squad leader
  *   if a player leads, or heads to a random point in the active zone.
- * - Vehicles: it boards the vehicle its squad leader rides when one is near and has a free passenger seat, and gets
- *   out once the leader has. A bot leading its squad, or in none, drives a free team ground vehicle to a zone that
- *   is far away: it waits for squadmates to board, steers along a navmesh path, and gets out at the zone, when an
- *   enemy comes close or when it is hurt. Aircraft are not flown.
  * - Revives: with no enemy within ReviveAbortDistance it walks to the nearest downed teammate within
  *   ReviveSearchRadius that nobody is reviving and holds the revive like a player, breaking off when an enemy
  *   comes that close or it is hurt. Enemies farther off do not stop it.
@@ -53,11 +47,8 @@ public:
 
 	virtual void OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result) override;
 
-	/** Its soldier, also while it drives a vehicle and possesses that instead. */
+	/** Its soldier. */
 	AWDCharacter* GetBotCharacter() const { return OwnedCharacter.Get(); }
-
-	/** Server: gets its soldier out of any vehicle, so the vehicle stays when the bot leaves. */
-	void LeaveVehicle();
 
 protected:
 	virtual void BeginPlay() override;
@@ -138,50 +129,8 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Revive")
 	float ReviveAbortDistance = 1500.f;
 
-	/** A zone at least this far away is worth driving to. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float DriveMinDistance = 15000.f;
-
-	/** How far it walks to a vehicle to drive, and how often it looks for one. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float VehicleSearchRadius = 5000.f;
-
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float VehicleSearchInterval = 3.f;
-
-	/** How far it walks to its leader's vehicle to ride along. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float BoardSearchRadius = 3000.f;
-
-	/** It gets in from this close to a vehicle's body, like a player's enter range. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float BoardRange = 300.f;
-
-	/** How long a new driver waits for squadmates walking to the vehicle. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float BoardWaitTime = 10.f;
-
-	/** How often a driver steers, faster than it thinks. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float DriveInterval = 0.1f;
-
-	/** Cruising speed in cm/s, lowered for turns and for the last stretch. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float DriveSpeed = 1500.f;
-
-	/** It steers toward the path point this far ahead. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float DriveLookAhead = 1200.f;
-
-	/** Angle off the nose, in degrees, that takes full steering. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float MaxSteerAngle = 35.f;
-
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float DriveRepathInterval = 3.f;
-
 	/**
-	 * Navmesh is built only around navigation invokers: the pawn a bot controls (on foot or driving) and the active
+	 * Navmesh is built only around navigation invokers: the pawn a bot controls and the active
 	 * zone. A path to somewhere farther ends at the edge of what is built and goes on as the bot moves (repaths).
 	 */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Navigation", meta = (Units = "cm"))
@@ -190,29 +139,6 @@ protected:
 	/** Built navmesh is dropped once the bot is this far away. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Navigation", meta = (Units = "cm"))
 	float NavigationRemovalRadius = 8000.f;
-
-	/** A driver stops and gets out this far outside the zone's radius. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float ArriveDistance = 2000.f;
-
-	/** A driver stops and gets out to fight an enemy it sees this close. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float BailDistance = 4000.f;
-
-	/** It gets out once the vehicle is below this speed in cm/s. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float ExitSpeed = 200.f;
-
-	/** A driver held below walking pace this long backs up for ReverseTime. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float StuckTime = 2.5f;
-
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float ReverseTime = 1.5f;
-
-	/** A driver that gets no closer to the zone for this long gets out and walks. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Vehicle")
-	float GiveUpTime = 15.f;
 
 	UPROPERTY(VisibleAnywhere, Category = "Bot")
 	TObjectPtr<UAISenseConfig_Sight> SightConfig;
@@ -249,30 +175,6 @@ private:
 	bool UpdateRevive();
 	/** The closest downed teammate within ReviveSearchRadius that nobody is reviving. */
 	AWDCharacter* FindTeammateToRevive() const;
-
-	/** Walks to and gets into a vehicle to ride or drive. False when it has none to board. */
-	bool UpdateBoarding();
-	/** A passenger gets out once its leader is no longer aboard. */
-	void UpdateRiding();
-
-	/** The vehicle it possesses as driver. */
-	AWDVehiclePawn* GetDrivenVehicle() const;
-	void StartDriving();
-	void StopDriving();
-	/** Steers a driven ground vehicle on the DriveTimer. */
-	void Drive();
-	void SetDriveInput(AWDWheeledVehicle* Vehicle, float Throttle, float Brake, float Steering, bool bHandbrake) const;
-	void UpdateDrivePath(const FVector& Start, const FVector& Goal);
-
-	/** Its leader's vehicle when that is near and has a free passenger seat. */
-	AWDVehiclePawn* FindLeaderVehicle() const;
-	/** The closest free team ground vehicle within VehicleSearchRadius. */
-	AWDWheeledVehicle* FindVehicleToDrive() const;
-	bool CanDrive(const AWDWheeledVehicle* Vehicle) const;
-	/** It leads its squad (or has none), follows no player and the active zone is far away. */
-	bool ShouldDriveToZone() const;
-	/** A squadmate on foot near Vehicle may still get in. */
-	bool IsSquadmateComing(const AWDVehiclePawn* Vehicle) const;
 
 	/** Its squad leader's soldier when that is someone else and alive. */
 	AWDCharacter* GetSquadLeaderCharacter() const;
@@ -324,23 +226,7 @@ private:
 	/** Earliest time to look for someone to revive again, after a teammate could not be reached. */
 	double NextReviveSearchTime = 0.0;
 
-	/** The vehicle it walks to, and whether to drive it. */
-	TWeakObjectPtr<AWDVehiclePawn> VehicleToBoard;
-	bool bBoardAsDriver = false;
-	/** Earliest time to look for a vehicle again, after a search or a failed attempt. */
-	double NextVehicleSearchTime = 0.0;
-
-	TArray<FVector> DrivePath;
-	int32 DrivePathIndex = 0;
-	double NextRepathTime = 0.0;
-	double BoardDeadline = 0.0;
-	double StuckSince = 0.0;
-	double ReverseUntil = 0.0;
-	double LastProgressTime = 0.0;
-	double BestGoalDistance = 0.0;
-
 	FTimerHandle ThinkTimer;
-	FTimerHandle DriveTimer;
 	FDelegateHandle DiedHandle;
 	FDelegateHandle PhaseChangedHandle;
 	FDelegateHandle ZoneChangedHandle;

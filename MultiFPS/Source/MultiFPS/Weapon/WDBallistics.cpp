@@ -7,7 +7,6 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Player/WDPlayerState.h"
-#include "Vehicle/WDVehicleSeatComponent.h"
 #include "MultiFPS.h"
 #include "Weapon/WDLagCompensation.h"
 #include "Weapon/WDTracer.h"
@@ -139,7 +138,6 @@ void UWDBallistics::FireShot(AWDCharacter* Shooter, AWDWeapon* Weapon, const FWD
 	// A hitscan weapon covers its whole range in one step, at once
 	const bool bHitscan = Weapon->IsHitscan();
 	const float Speed = bHitscan ? Weapon->MaxRange : Weapon->MuzzleVelocity;
-	const UWDVehicleSeatComponent* Seats = Shooter ? Shooter->GetVehicleSeats() : nullptr;
 	const FVector Muzzle = bCosmetic ? Weapon->GetMuzzleLocation() : FVector(Shot.Origin);
 
 	const int32 NumBullets = FMath::Min(Shot.Directions.Num(), FWDShot::MaxBullets);
@@ -148,7 +146,6 @@ void UWDBallistics::FireShot(AWDCharacter* Shooter, AWDWeapon* Weapon, const FWD
 		FBullet Bullet;
 		Bullet.Shooter = Shooter;
 		Bullet.Weapon = Weapon;
-		Bullet.IgnoredVehicle = Seats ? Seats->GetOwner() : nullptr;
 		Bullet.Location = Shot.Origin;
 		Bullet.Velocity = FVector(Shot.Directions[Index]) * Speed;
 		Bullet.Time = World->GetTimeSeconds();
@@ -203,12 +200,6 @@ bool UWDBallistics::StepBullet(FBullet& Bullet, float DeltaSeconds)
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDBulletTrace), true, Bullet.Shooter.Get());
 	Params.bReturnPhysicalMaterial = true;
-	// Shooting out of a vehicle never hits the vehicle itself
-	if (AActor* Vehicle = Bullet.IgnoredVehicle.Get())
-	{
-		Params.AddIgnoredActor(Vehicle);
-	}
-
 	FHitResult Hit;
 	const bool bHit = Bullet.TraceRadius > 0.f
 		? World->SweepSingleByChannel(Hit, Start, End, FQuat::Identity, WD_TRACE_CHANNEL_WEAPON, FCollisionShape::MakeSphere(Bullet.TraceRadius), Params)
@@ -285,9 +276,8 @@ bool UWDBallistics::RecordShot(AWDCharacter* Shooter, AWDWeapon* Weapon, const F
 		return false;
 	}
 
-	// The shooter's own machine is a little ahead of the server, more so in a fast vehicle
-	const UWDVehicleSeatComponent* Seats = Shooter->GetVehicleSeats();
-	const float ShooterSpeed = (Seats ? Seats->GetOwner()->GetVelocity() : Shooter->GetVelocity()).Size();
+	// The shooter's own machine is a little ahead of the server, more so when moving
+	const float ShooterSpeed = Shooter->GetVelocity().Size();
 	const float Rewind = UWDLagCompensation::GetRewindTime(ShooterState->GetPingInMilliseconds() / 1000.f);
 	const float Allowed = WDBallistics::OriginTolerance + ShooterSpeed * Rewind;
 	const FVector Eye = Shooter->GetFirstPersonCamera()->GetComponentLocation();

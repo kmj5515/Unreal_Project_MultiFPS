@@ -12,21 +12,16 @@
 #include "UI/WDMapWidget.h"
 #include "UI/WDPlayerHUDWidget.h"
 #include "UI/WDSquadMenuWidget.h"
-#include "UI/WDVehicleHUDWidget.h"
-#include "UI/WDVehicleShopWidget.h"
-#include "Vehicle/WDVehicleInterface.h"
-#include "Vehicle/WDVehicleSeatComponent.h"
 
 namespace WDHUDStyle
 {
-	// Under the vehicle panel, which goes in at the default order
+	// Under widgets that go in at the default order
 	constexpr int32 PlayerHUDZOrder = -1;
 }
 
 AWDHUD::AWDHUD()
 {
 	PlayerHUDClass = UWDPlayerHUDWidget::StaticClass();
-	VehicleShopClass = UWDVehicleShopWidget::StaticClass();
 	SquadMenuClass = UWDSquadMenuWidget::StaticClass();
 	LoadoutClass = UWDLoadoutWidget::StaticClass();
 	MapClass = UWDMapWidget::StaticClass();
@@ -63,7 +58,6 @@ void AWDHUD::BeginPlay()
 	}
 	if (AWDPlayerController* WDController = Cast<AWDPlayerController>(PlayerOwner))
 	{
-		WDController->OnShopRequested.AddUObject(this, &AWDHUD::ToggleVehicleShop);
 		WDController->OnSquadMenuRequested.AddUObject(this, &AWDHUD::ToggleSquadMenu);
 		WDController->OnLoadoutRequested.AddUObject(this, &AWDHUD::ToggleLoadout);
 		WDController->OnMapRequested.AddUObject(this, &AWDHUD::ToggleMap);
@@ -80,7 +74,6 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	if (AWDPlayerController* WDController = Cast<AWDPlayerController>(PlayerOwner))
 	{
-		WDController->OnShopRequested.RemoveAll(this);
 		WDController->OnSquadMenuRequested.RemoveAll(this);
 		WDController->OnLoadoutRequested.RemoveAll(this);
 		WDController->OnMapRequested.RemoveAll(this);
@@ -88,7 +81,6 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		WDController->OnChatRequested.RemoveAll(this);
 	}
 	WatchCharacter(nullptr);
-	SetHUDVehicle(nullptr);
 	if (PlayerHUD)
 	{
 		PlayerHUD->RemoveFromParent();
@@ -99,7 +91,6 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void AWDHUD::HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
 {
-	// Possessing a vehicle leaves the character seated in it, so keep following that character's seat
 	if (AWDCharacter* Character = Cast<AWDCharacter>(NewPawn))
 	{
 		WatchCharacter(Character);
@@ -122,12 +113,6 @@ void AWDHUD::HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
 	{
 		WatchCharacter(nullptr);
 	}
-	RefreshVehicleHUD();
-}
-
-void AWDHUD::HandleSeatAssignmentChanged(AWDCharacter* Character)
-{
-	RefreshVehicleHUD();
 }
 
 void AWDHUD::HandleCharacterDied(AWDCharacter* Character)
@@ -140,11 +125,6 @@ void AWDHUD::HandleCharacterDied(AWDCharacter* Character)
 	bDeployScreenOpen = true;
 }
 
-void AWDHUD::HandleHUDVehicleDestroyed(AActor* DestroyedActor)
-{
-	SetHUDVehicle(nullptr);
-}
-
 void AWDHUD::WatchCharacter(AWDCharacter* Character)
 {
 	if (WatchedCharacter.Get() == Character)
@@ -153,74 +133,14 @@ void AWDHUD::WatchCharacter(AWDCharacter* Character)
 	}
 	if (AWDCharacter* OldCharacter = WatchedCharacter.Get())
 	{
-		OldCharacter->OnSeatAssignmentChanged.Remove(SeatAssignmentChangedHandle);
 		OldCharacter->OnDied.Remove(DiedHandle);
 	}
-	SeatAssignmentChangedHandle.Reset();
 	DiedHandle.Reset();
 
 	WatchedCharacter = Character;
 	if (Character)
 	{
-		SeatAssignmentChangedHandle = Character->OnSeatAssignmentChanged.AddUObject(this, &AWDHUD::HandleSeatAssignmentChanged);
 		DiedHandle = Character->OnDied.AddUObject(this, &AWDHUD::HandleCharacterDied);
 	}
 }
 
-void AWDHUD::RefreshVehicleHUD()
-{
-	// The pawn is the vehicle while driving; a passenger's pawn is the character, seated in the vehicle
-	APawn* Pawn = PlayerOwner ? PlayerOwner->GetPawn() : nullptr;
-	AActor* Vehicle = nullptr;
-	if (Pawn && Pawn->Implements<UWDVehicleInterface>())
-	{
-		Vehicle = Pawn;
-	}
-	else if (const AWDCharacter* Character = Cast<AWDCharacter>(Pawn))
-	{
-		const UWDVehicleSeatComponent* Seats = Character->GetVehicleSeats();
-		Vehicle = Seats ? Seats->GetOwner() : nullptr;
-	}
-
-	if (!IsValid(Vehicle) || Vehicle->IsActorBeingDestroyed() || !Vehicle->Implements<UWDVehicleInterface>())
-	{
-		Vehicle = nullptr;
-	}
-	SetHUDVehicle(Vehicle);
-}
-
-void AWDHUD::SetHUDVehicle(AActor* NewVehicle)
-{
-	if (HUDVehicle.Get() == NewVehicle)
-	{
-		return;
-	}
-
-	if (AActor* OldVehicle = HUDVehicle.Get())
-	{
-		OldVehicle->OnDestroyed.RemoveDynamic(this, &AWDHUD::HandleHUDVehicleDestroyed);
-	}
-	if (VehicleWidget)
-	{
-		VehicleWidget->RemoveFromParent();
-		VehicleWidget = nullptr;
-	}
-
-	HUDVehicle = NewVehicle;
-	if (!NewVehicle)
-	{
-		return;
-	}
-	NewVehicle->OnDestroyed.AddDynamic(this, &AWDHUD::HandleHUDVehicleDestroyed);
-
-	const TSubclassOf<UWDVehicleHUDWidget> WidgetClass = CastChecked<IWDVehicleInterface>(NewVehicle)->GetHUDWidgetClass();
-	if (WidgetClass && PlayerOwner)
-	{
-		VehicleWidget = CreateWidget<UWDVehicleHUDWidget>(PlayerOwner, WidgetClass);
-		if (VehicleWidget)
-		{
-			VehicleWidget->SetVehicle(NewVehicle);
-			VehicleWidget->AddToViewport();
-		}
-	}
-}

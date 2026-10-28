@@ -6,15 +6,12 @@
 #include "Engine/World.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
-#include "Vehicle/WDVehicleInterface.h"
-#include "Vehicle/WDVehicleSeatComponent.h"
 #include "MultiFPS.h"
 
 namespace WDPing
 {
 	// A spot stays until the team has had time to act on it; an enemy moves, so their mark is short
 	constexpr float LocationLifetime = 12.f;
-	constexpr float VehicleLifetime = 12.f;
 	constexpr float EnemyLifetime = 6.f;
 
 	// At most SpamCount pings in SpamWindow seconds per player
@@ -39,8 +36,6 @@ namespace WDPing
 		{
 		case EWDPingKind::Enemy:
 			return EnemyLifetime;
-		case EWDPingKind::Vehicle:
-			return VehicleLifetime;
 		default:
 			return LocationLifetime;
 		}
@@ -196,13 +191,6 @@ EWDPingKind UWDPingSubsystem::Classify(AActor* HitActor, const AWDPlayerState& P
 			}
 			OutTarget = Actor;
 			return EWDPingKind::Enemy;
-		}
-		if (const IWDVehicleInterface* Vehicle = Cast<IWDVehicleInterface>(Actor))
-		{
-			OutTarget = Actor;
-			const UWDVehicleSeatComponent* Seats = Vehicle->GetVehicleSeats();
-			const FGenericTeamId Occupants = Seats ? Seats->GetOccupantTeam() : FGenericTeamId::NoTeam;
-			return Occupants != FGenericTeamId::NoTeam && Occupants != PingerTeam ? EWDPingKind::Enemy : EWDPingKind::Vehicle;
 		}
 	}
 	return EWDPingKind::Location;

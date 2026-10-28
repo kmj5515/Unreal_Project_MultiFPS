@@ -3,16 +3,12 @@
 #include "AI/WDBotController.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDDownedRegistry.h"
-#include "ChaosWheeledVehicleMovementComponent.h"
 #include "Comms/WDPingSubsystem.h"
-#include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "Game/WDControlZone.h"
 #include "Game/WDGameState.h"
 #include "HAL/IConsoleManager.h"
 #include "Navigation/PathFollowingComponent.h"
-#include "NavigationPath.h"
 #include "NavigationSystem.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Damage.h"
@@ -24,8 +20,6 @@
 #include "Player/WDPlayerState.h"
 #include "Squad/WDSquadComponent.h"
 #include "TimerManager.h"
-#include "Vehicle/WDVehicleSeatComponent.h"
-#include "Vehicle/WDWheeledVehicle.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 #include "MultiFPS.h"
@@ -36,28 +30,12 @@ namespace WDBot
 	static TAutoConsoleVariable<bool> CVarPassive(TEXT("WD.BotsPassive"), false,
 		TEXT("Bots pick no targets, so they never shoot. Server."), ECVF_Cheat);
 
-	// Below this a driver counts as not moving
-	constexpr float StuckSpeed = 100.f;
-	// Getting this much closer to the zone counts as progress
-	constexpr float ProgressStep = 500.f;
-	// Slowest approach to the zone, and how far ahead of it the driver starts slowing
-	constexpr float MinApproachSpeed = 400.f;
-	constexpr float ApproachSlowdown = 0.5f;
-	// A passenger only gets out with ground this close below the vehicle
-	constexpr float ExitGroundDistance = 500.f;
 	// Sight is lost this much farther out than it is gained
 	constexpr float LoseSightMargin = 1.1f;
 	// Each noise says how far it carries; this only caps it
 	constexpr float MaxHearingRange = 50000.f;
-
-	/** From Location to the vehicle body's surface, as the player's enter range measures it. */
-	float DistanceToVehicle(const FVector& Location, const AActor* Vehicle)
-	{
-		const UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(Vehicle->GetRootComponent());
-		FVector ClosestPoint;
-		const float Distance = Body ? Body->GetClosestPointOnCollision(Location, ClosestPoint) : -1.f;
-		return Distance >= 0.f ? Distance : FVector::Dist(Location, Vehicle->GetActorLocation());
-	}
+	// After a teammate could not be reached or revived, the next look for one
+	constexpr float ReviveRetryDelay = 3.f;
 }
 
 AWDBotController::AWDBotController(const FObjectInitializer& ObjectInitializer)
@@ -133,15 +111,6 @@ void AWDBotController::OnMoveCompleted(FAIRequestID RequestID, const FPathFollow
 	NextWanderTime = GetWorld()->GetTimeSeconds() + FMath::FRandRange(WanderPause.X, WanderPause.Y);
 }
 
-void AWDBotController::LeaveVehicle()
-{
-	AWDCharacter* BotCharacter = GetBotCharacter();
-	if (UWDVehicleSeatComponent* Seats = BotCharacter ? BotCharacter->GetVehicleSeats() : nullptr)
-	{
-		Seats->ExitSeat(BotCharacter);
-	}
-}
-
 void AWDBotController::BeginPlay()
 {
 	Super::BeginPlay();
@@ -169,7 +138,6 @@ void AWDBotController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	SetOwnedCharacter(nullptr);
 	GetWorldTimerManager().ClearTimer(ThinkTimer);
-	GetWorldTimerManager().ClearTimer(DriveTimer);
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -227,7 +195,6 @@ AWDGameState* AWDBotController::GetWDGameState() const
 
 void AWDBotController::UpdateThinking()
 {
-	// The soldier stays ours while we possess a vehicle, so it is checked rather than the pawn
 	const AWDCharacter* BotCharacter = GetBotCharacter();
 	const AWDGameState* GameState = GetWDGameState();
 	const bool bShouldThink = GetPawn() && BotCharacter && !BotCharacter->IsDead() && GameState && GameState->IsMatchInProgress();
@@ -239,10 +206,6 @@ void AWDBotController::UpdateThinking()
 		if (!TimerManager.IsTimerActive(ThinkTimer))
 		{
 			TimerManager.SetTimer(ThinkTimer, this, &AWDBotController::Think, ThinkInterval, true, FMath::FRandRange(0.01f, ThinkInterval));
-		}
-		if (GetDrivenVehicle())
-		{
-			StartDriving();
 		}
 	}
 	else if (TimerManager.IsTimerActive(ThinkTimer))
@@ -262,26 +225,8 @@ void AWDBotController::Think()
 	}
 
 	UpdateTarget();
-
-	// The driver's hands are on the wheel; Drive() works the vehicle on its own timer
-	if (const AWDVehiclePawn* Vehicle = GetDrivenVehicle())
-	{
-		if (!Vehicle->IsA<AWDWheeledVehicle>())
-		{
-			LeaveVehicle();
-		}
-		return;
-	}
-
 	UpdateWeapon();
-	if (BotCharacter->IsSeated())
-	{
-		UpdateRiding();
-	}
-	else
-	{
-		UpdateMovement();
-	}
+	UpdateMovement();
 }
 
 void AWDBotController::StopActing()
@@ -289,10 +234,8 @@ void AWDBotController::StopActing()
 	SetTriggerHeld(false);
 	ClearFocus(EAIFocusPriority::Gameplay);
 	StopMovement();
-	StopDriving();
 	Target = nullptr;
 	bMoving = false;
-	VehicleToBoard = nullptr;
 	ReviveGoal = nullptr;
 	AlertTime = -UE_BIG_NUMBER;
 	DamagedTime = -UE_BIG_NUMBER;
@@ -311,7 +254,7 @@ void AWDBotController::UpdateTarget()
 	for (const TWeakObjectPtr<AWDCharacter>& Seen : SeenCharacters)
 	{
 		AWDCharacter* Enemy = Seen.Get();
-		if (bPicksNone || !IsEnemy(Enemy) || Enemy->IsSeated())
+		if (bPicksNone || !IsEnemy(Enemy))
 		{
 			continue;
 		}
@@ -424,16 +367,10 @@ void AWDBotController::UpdateMovement()
 			StopMovement();
 			bMoving = false;
 		}
-		VehicleToBoard = nullptr;
 		return;
 	}
 
 	if (UpdateInvestigation())
-	{
-		return;
-	}
-
-	if (UpdateBoarding())
 	{
 		return;
 	}
@@ -492,7 +429,6 @@ bool AWDBotController::UpdateInvestigation()
 	// Sets out once per alert location; one that cannot be reached is not retried until the alert moves
 	if (!InvestigateGoal.IsSet() || FVector::Dist(InvestigateGoal.GetValue(), AlertLocation) > InvestigateRadius)
 	{
-		VehicleToBoard = nullptr;
 		InvestigateGoal = AlertLocation;
 		MoveNear(AlertLocation, InvestigateRadius);
 	}
@@ -564,7 +500,7 @@ bool AWDBotController::UpdateRevive()
 		ReviveGoal = nullptr;
 		if (!BotCharacter->StartReviving(Downed))
 		{
-			NextReviveSearchTime = Now + VehicleSearchInterval;
+			NextReviveSearchTime = Now + WDBot::ReviveRetryDelay;
 			return false;
 		}
 		return true;
@@ -572,13 +508,12 @@ bool AWDBotController::UpdateRevive()
 
 	if (ReviveGoal.Get() != Downed || !bMoving)
 	{
-		VehicleToBoard = nullptr;
 		if (MoveToActor(Downed, BotCharacter->GetReviveRange() * 0.4f, /*bStopOnOverlap*/ true, true, /*bCanStrafe*/ false) != EPathFollowingRequestResult::RequestSuccessful)
 		{
 			// Out of reach on foot; looks again later rather than every think
 			ReviveGoal = nullptr;
 			bMoving = false;
-			NextReviveSearchTime = Now + VehicleSearchInterval;
+			NextReviveSearchTime = Now + WDBot::ReviveRetryDelay;
 			return false;
 		}
 		ReviveGoal = Downed;
@@ -619,341 +554,6 @@ AWDCharacter* AWDBotController::FindTeammateToRevive() const
 	return Best;
 }
 
-bool AWDBotController::UpdateBoarding()
-{
-	const double Now = GetWorld()->GetTimeSeconds();
-
-	// Riding with the leader comes first; a vehicle to drive is kept while it stays free, and searched for now and then
-	AWDVehiclePawn* Vehicle = FindLeaderVehicle();
-	bool bAsDriver = false;
-	if (!Vehicle)
-	{
-		AWDWheeledVehicle* ToDrive = bBoardAsDriver ? Cast<AWDWheeledVehicle>(VehicleToBoard.Get()) : nullptr;
-		if (!(ToDrive && CanDrive(ToDrive) && ShouldDriveToZone()))
-		{
-			ToDrive = nullptr;
-			if (Now >= NextVehicleSearchTime && ShouldDriveToZone())
-			{
-				NextVehicleSearchTime = Now + VehicleSearchInterval;
-				ToDrive = FindVehicleToDrive();
-			}
-		}
-		Vehicle = ToDrive;
-		bAsDriver = ToDrive != nullptr;
-	}
-
-	if (VehicleToBoard.Get() != Vehicle && bMoving)
-	{
-		StopMovement();
-		bMoving = false;
-	}
-	VehicleToBoard = Vehicle;
-	bBoardAsDriver = bAsDriver;
-	if (!Vehicle)
-	{
-		return false;
-	}
-
-	AWDCharacter* BotCharacter = GetBotCharacter();
-	if (WDBot::DistanceToVehicle(BotCharacter->GetActorLocation(), Vehicle) <= BoardRange)
-	{
-		StopMovement();
-		bMoving = false;
-		VehicleToBoard = nullptr;
-
-		UWDVehicleSeatComponent* Seats = Vehicle->GetVehicleSeats();
-		const int32 SeatIndex = bAsDriver ? Seats->GetDriverSeatIndex() : Seats->FindFreeSeat(/*bAllowDriver*/ false);
-		if (!Seats->EnterSeat(BotCharacter, SeatIndex))
-		{
-			NextVehicleSearchTime = Now + VehicleSearchInterval;
-		}
-		return true;
-	}
-
-	if (!bMoving)
-	{
-		// The vehicle body does not affect navigation, so the path runs up to it and stops on touching it
-		if (MoveToActor(Vehicle, BoardRange * 0.5f, /*bStopOnOverlap*/ true, true, /*bCanStrafe*/ false) != EPathFollowingRequestResult::RequestSuccessful)
-		{
-			VehicleToBoard = nullptr;
-			NextVehicleSearchTime = Now + VehicleSearchInterval;
-			return false;
-		}
-		bMoving = true;
-		MoveGoal = Vehicle->GetActorLocation();
-	}
-	return true;
-}
-
-void AWDBotController::UpdateRiding()
-{
-	AWDCharacter* BotCharacter = GetBotCharacter();
-	UWDVehicleSeatComponent* Seats = BotCharacter->GetVehicleSeats();
-	const AWDCharacter* Leader = GetSquadLeaderCharacter();
-	if (Leader && Leader->GetVehicleSeats() == Seats)
-	{
-		return;
-	}
-
-	// Waits for a driven vehicle to slow down, and for an aircraft to land
-	const APawn* Vehicle = Seats->GetVehiclePawn();
-	if (Seats->GetDriver() && Vehicle->GetVelocity().Size() > ExitSpeed)
-	{
-		return;
-	}
-	const FVector Start = Vehicle->GetActorLocation();
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDBotExit), false, Vehicle);
-	Params.AddIgnoredActor(BotCharacter);
-	FHitResult Hit;
-	if (!GetWorld()->LineTraceSingleByChannel(Hit, Start, Start - FVector(0.f, 0.f, WDBot::ExitGroundDistance), ECC_Visibility, Params))
-	{
-		return;
-	}
-
-	Seats->ExitSeat(BotCharacter);
-}
-
-AWDVehiclePawn* AWDBotController::GetDrivenVehicle() const
-{
-	return Cast<AWDVehiclePawn>(GetPawn());
-}
-
-void AWDBotController::StartDriving()
-{
-	FTimerManager& TimerManager = GetWorldTimerManager();
-	if (TimerManager.IsTimerActive(DriveTimer))
-	{
-		return;
-	}
-
-	const double Now = GetWorld()->GetTimeSeconds();
-	DrivePath.Reset();
-	DrivePathIndex = 0;
-	NextRepathTime = 0.0;
-	BoardDeadline = Now + BoardWaitTime;
-	StuckSince = 0.0;
-	ReverseUntil = 0.0;
-	// Waiting for passengers is not being stuck
-	LastProgressTime = BoardDeadline;
-	BestGoalDistance = TNumericLimits<double>::Max();
-	TimerManager.SetTimer(DriveTimer, this, &AWDBotController::Drive, DriveInterval, true);
-}
-
-void AWDBotController::StopDriving()
-{
-	GetWorldTimerManager().ClearTimer(DriveTimer);
-
-	// Without its controller the vehicle parks itself; while still ours it would keep the last input
-	if (AWDWheeledVehicle* Vehicle = Cast<AWDWheeledVehicle>(GetPawn()))
-	{
-		SetDriveInput(Vehicle, 0.f, 0.f, 0.f, true);
-	}
-}
-
-void AWDBotController::Drive()
-{
-	AWDWheeledVehicle* Vehicle = Cast<AWDWheeledVehicle>(GetPawn());
-	const AWDGameState* GameState = GetWDGameState();
-	if (!Vehicle || !GameState)
-	{
-		StopDriving();
-		return;
-	}
-
-	const double Now = GetWorld()->GetTimeSeconds();
-	const float Speed = Vehicle->GetChaosMovement()->GetForwardSpeed();
-	const FVector Location = Vehicle->GetActorLocation();
-	const AWDControlZone* Zone = GameState->GetActiveZone();
-	const double GoalDistance = Zone ? FVector::Dist2D(Location, Zone->GetActorLocation()) : 0.0;
-
-	if (GoalDistance < BestGoalDistance - WDBot::ProgressStep)
-	{
-		BestGoalDistance = GoalDistance;
-		LastProgressTime = FMath::Max(LastProgressTime, Now);
-	}
-
-	const AWDCharacter* TargetCharacter = Target.Get();
-	const bool bBail = IsUnderFire() || (TargetCharacter && FVector::Dist(Location, TargetCharacter->GetActorLocation()) <= BailDistance);
-	const bool bArrived = !Zone || GoalDistance <= Zone->Radius + ArriveDistance;
-	const bool bGiveUp = Now - LastProgressTime > GiveUpTime;
-	if (bBail || bArrived || bGiveUp)
-	{
-		// Brakes going forward, and throttles against rolling back
-		if (FMath::Abs(Speed) > ExitSpeed)
-		{
-			SetDriveInput(Vehicle, Speed < 0.f ? 1.f : 0.f, Speed > 0.f ? 1.f : 0.f, 0.f, false);
-			return;
-		}
-		if (bGiveUp)
-		{
-			// Walks from here instead of taking the same vehicle straight back
-			NextVehicleSearchTime = Now + GiveUpTime;
-		}
-		LeaveVehicle();
-		return;
-	}
-
-	if (Now < BoardDeadline && IsSquadmateComing(Vehicle))
-	{
-		SetDriveInput(Vehicle, 0.f, 0.f, 0.f, true);
-		return;
-	}
-
-	const FVector Goal = Zone->GetActorLocation();
-	if (Now >= NextRepathTime)
-	{
-		NextRepathTime = Now + DriveRepathInterval;
-		UpdateDrivePath(Location, Goal);
-	}
-	while (DrivePathIndex < DrivePath.Num() - 1 && FVector::Dist2D(Location, DrivePath[DrivePathIndex]) < DriveLookAhead)
-	{
-		++DrivePathIndex;
-	}
-	const FVector AimPoint = DrivePath.IsValidIndex(DrivePathIndex) ? DrivePath[DrivePathIndex] : Goal;
-
-	const FVector Local = Vehicle->GetActorTransform().InverseTransformVectorNoScale(AimPoint - Location);
-	const float Angle = FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X));
-	const float Steering = FMath::Clamp(Angle / MaxSteerAngle, -1.f, 1.f);
-
-	// Backs up out of whatever holds it, steering the other way
-	if (Now < ReverseUntil)
-	{
-		SetDriveInput(Vehicle, 0.f, 1.f, -Steering, false);
-		return;
-	}
-	if (Speed < WDBot::StuckSpeed)
-	{
-		if (StuckSince == 0.0)
-		{
-			StuckSince = Now;
-		}
-		else if (Now - StuckSince > StuckTime)
-		{
-			StuckSince = 0.0;
-			ReverseUntil = Now + ReverseTime;
-		}
-	}
-	else
-	{
-		StuckSince = 0.0;
-	}
-
-	// Slower into turns and over the last stretch
-	float TargetSpeed = DriveSpeed * FMath::Clamp(1.f - FMath::Abs(Angle) / 90.f, 0.25f, 1.f);
-	const float Remaining = GoalDistance - Zone->Radius - ArriveDistance;
-	TargetSpeed = FMath::Min(TargetSpeed, FMath::Max(WDBot::MinApproachSpeed, Remaining * WDBot::ApproachSlowdown));
-
-	const float Throttle = Speed < TargetSpeed ? 1.f : 0.f;
-	const float Brake = Speed > TargetSpeed + 300.f ? 0.5f : 0.f;
-	SetDriveInput(Vehicle, Throttle, Brake, Steering, false);
-}
-
-void AWDBotController::SetDriveInput(AWDWheeledVehicle* Vehicle, float Throttle, float Brake, float Steering, bool bHandbrake) const
-{
-	UChaosWheeledVehicleMovementComponent* Movement = Vehicle->GetChaosMovement();
-	Movement->SetThrottleInput(Throttle);
-	Movement->SetBrakeInput(Brake);
-	Movement->SetSteeringInput(Steering);
-	Movement->SetHandbrakeInput(bHandbrake);
-}
-
-void AWDBotController::UpdateDrivePath(const FVector& Start, const FVector& Goal)
-{
-	DrivePath.Reset();
-	DrivePathIndex = 1;
-
-	// Off the navmesh (or with none) it heads straight for the goal
-	const UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(this, Start, Goal, GetPawn());
-	if (Path && Path->IsValid() && Path->PathPoints.Num() > 1)
-	{
-		DrivePath = Path->PathPoints;
-	}
-	else
-	{
-		DrivePath = { Start, Goal };
-	}
-}
-
-AWDVehiclePawn* AWDBotController::FindLeaderVehicle() const
-{
-	const AWDCharacter* Leader = GetSquadLeaderCharacter();
-	const UWDVehicleSeatComponent* Seats = Leader ? Leader->GetVehicleSeats() : nullptr;
-	AWDVehiclePawn* Vehicle = Seats ? Cast<AWDVehiclePawn>(Seats->GetVehiclePawn()) : nullptr;
-	if (!Vehicle || Seats->FindFreeSeat(/*bAllowDriver*/ false) == INDEX_NONE)
-	{
-		return nullptr;
-	}
-	return FVector::Dist(GetBotCharacter()->GetActorLocation(), Vehicle->GetActorLocation()) <= BoardSearchRadius ? Vehicle : nullptr;
-}
-
-AWDWheeledVehicle* AWDBotController::FindVehicleToDrive() const
-{
-	const FVector Location = GetBotCharacter()->GetActorLocation();
-	AWDWheeledVehicle* Best = nullptr;
-	double BestDistance = VehicleSearchRadius;
-	for (TActorIterator<AWDWheeledVehicle> It(GetWorld()); It; ++It)
-	{
-		const double Distance = FVector::Dist(Location, It->GetActorLocation());
-		if (Distance <= BestDistance && CanDrive(*It))
-		{
-			Best = *It;
-			BestDistance = Distance;
-		}
-	}
-	return Best;
-}
-
-bool AWDBotController::CanDrive(const AWDWheeledVehicle* Vehicle) const
-{
-	const UWDVehicleSeatComponent* Seats = Vehicle ? Vehicle->GetVehicleSeats() : nullptr;
-	const int32 DriverSeat = Seats ? Seats->GetDriverSeatIndex() : INDEX_NONE;
-	if (DriverSeat == INDEX_NONE || Seats->IsLocked() || Seats->GetOccupant(DriverSeat))
-	{
-		return false;
-	}
-	// Ours, or nobody's
-	const FGenericTeamId VehicleTeam = Vehicle->GetGenericTeamId();
-	return VehicleTeam == FGenericTeamId::NoTeam || VehicleTeam == GetGenericTeamId();
-}
-
-bool AWDBotController::ShouldDriveToZone() const
-{
-	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	const FWDSquad* Squad = Squads && WDPlayerState ? Squads->FindSquadOf(WDPlayerState) : nullptr;
-	if (Squad && Squad->GetLeader() != WDPlayerState)
-	{
-		return false;
-	}
-
-	const AWDGameState* GameState = GetWDGameState();
-	const AWDControlZone* Zone = GameState ? GameState->GetActiveZone() : nullptr;
-	return Zone && FVector::Dist2D(GetBotCharacter()->GetActorLocation(), Zone->GetActorLocation()) > DriveMinDistance;
-}
-
-bool AWDBotController::IsSquadmateComing(const AWDVehiclePawn* Vehicle) const
-{
-	const UWDVehicleSeatComponent* Seats = Vehicle->GetVehicleSeats();
-	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	const FWDSquad* Squad = Squads && WDPlayerState ? Squads->FindSquadOf(WDPlayerState) : nullptr;
-	if (!Squad || Seats->FindFreeSeat(/*bAllowDriver*/ false) == INDEX_NONE)
-	{
-		return false;
-	}
-
-	for (const AWDPlayerState* Member : Squad->Members)
-	{
-		const AWDCharacter* MemberCharacter = Member && Member != WDPlayerState ? Cast<AWDCharacter>(Member->GetPawn()) : nullptr;
-		if (MemberCharacter && MemberCharacter->IsUp() && !MemberCharacter->IsSeated()
-			&& FVector::Dist(MemberCharacter->GetActorLocation(), Vehicle->GetActorLocation()) <= BoardSearchRadius)
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
 AWDCharacter* AWDBotController::GetSquadLeaderCharacter() const
 {
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
@@ -965,14 +565,7 @@ AWDCharacter* AWDBotController::GetSquadLeaderCharacter() const
 		return nullptr;
 	}
 
-	// A driving leader possesses the vehicle; its soldier sits in the Driver seat
-	APawn* LeaderPawn = Leader->GetPawn();
-	AWDCharacter* LeaderCharacter = Cast<AWDCharacter>(LeaderPawn);
-	if (!LeaderCharacter)
-	{
-		const UWDVehicleSeatComponent* Seats = LeaderPawn ? LeaderPawn->FindComponentByClass<UWDVehicleSeatComponent>() : nullptr;
-		LeaderCharacter = Seats ? Seats->GetDriver() : nullptr;
-	}
+	AWDCharacter* LeaderCharacter = Cast<AWDCharacter>(Leader->GetPawn());
 	return LeaderCharacter && !LeaderCharacter->IsDead() ? LeaderCharacter : nullptr;
 }
 
@@ -998,12 +591,7 @@ AWDCharacter* AWDBotController::GetSoldierBehind(AActor* Actor)
 		return Soldier;
 	}
 	// A grenade's thrower
-	if (AWDCharacter* Thrower = Actor ? Cast<AWDCharacter>(Actor->GetInstigator()) : nullptr)
-	{
-		return Thrower;
-	}
-	const UWDVehicleSeatComponent* Seats = Actor ? Actor->FindComponentByClass<UWDVehicleSeatComponent>() : nullptr;
-	return Seats ? Seats->GetDriver() : nullptr;
+	return Actor ? Cast<AWDCharacter>(Actor->GetInstigator()) : nullptr;
 }
 
 float AWDBotController::GetAimErrorAngle() const
@@ -1113,9 +701,4 @@ void AWDBotController::HandleZoneChanged(AWDGameState* GameState)
 		bMoving = false;
 	}
 	NextWanderTime = 0.0;
-
-	// A driver repaths to the new zone, and gets a fresh allowance to make progress toward it
-	NextRepathTime = 0.0;
-	BestGoalDistance = TNumericLimits<double>::Max();
-	LastProgressTime = FMath::Max(LastProgressTime, GetWorld()->GetTimeSeconds());
 }

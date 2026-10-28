@@ -382,8 +382,6 @@ FText UWDVitalsWidget::DescribeReward(const FReward& Reward)
 	case EWDRewardReason::Kill: Label = LOCTEXT("RewardKill", "KILL"); break;
 	case EWDRewardReason::Revive: Label = LOCTEXT("RewardRevive", "REVIVE"); break;
 	case EWDRewardReason::ZoneHold: Label = LOCTEXT("RewardZone", "ZONE"); break;
-	case EWDRewardReason::VehicleDestroy: Label = LOCTEXT("RewardVehicle", "VEHICLE"); break;
-	case EWDRewardReason::Transport: Label = LOCTEXT("RewardTransport", "TRANSPORT"); break;
 	}
 	// Past the money cap only the experience comes in
 	if (Reward.Experience <= 0)
@@ -1741,14 +1739,12 @@ void UWDDownedWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacte
 		OldCharacter->OnDownedStateChanged.RemoveAll(this);
 		OldCharacter->OnReviveTargetChanged.RemoveAll(this);
 		OldCharacter->OnDied.RemoveAll(this);
-		OldCharacter->OnSeatAssignmentChanged.RemoveAll(this);
 	}
 	if (NewCharacter)
 	{
 		NewCharacter->OnDownedStateChanged.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
 		NewCharacter->OnReviveTargetChanged.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
 		NewCharacter->OnDied.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
-		NewCharacter->OnSeatAssignmentChanged.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
 	}
 	UpdateTimer();
 }
@@ -1845,7 +1841,7 @@ void UWDDownedWidget::Refresh()
 			LineColor = WDUIStyle::Friendly;
 			Progress = Duration > 0.f ? 1.f - Remaining / Duration : 1.f;
 		}
-		else if (!IsScoreboardShown() && !Character->IsSeated() && Character->FindRevivableTeammate())
+		else if (!IsScoreboardShown() && Character->FindRevivableTeammate())
 		{
 			Line = FText::Format(LOCTEXT("RevivePrompt", "Hold {0} to revive"), GetInteractKeyName());
 		}

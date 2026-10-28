@@ -13,7 +13,6 @@
 #include "Player/WDPlayerState.h"
 #include "Squad/WDSquadComponent.h"
 #include "TimerManager.h"
-#include "Vehicle/WDVehiclePawn.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponCatalog.h"
@@ -111,7 +110,7 @@ void UWDCheatManager::WDDownTeammate()
 	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
 	{
 		AWDCharacter* Other = *It;
-		if (Other == Character || !Other->IsUp() || Other->IsSeated() || Other->GetGenericTeamId() != Character->GetGenericTeamId())
+		if (Other == Character || !Other->IsUp() || Other->GetGenericTeamId() != Character->GetGenericTeamId())
 		{
 			continue;
 		}
@@ -211,7 +210,7 @@ void UWDCheatManager::WDForceTeam(int32 Number)
 	UE_LOGF(LogMultiFPS, Log, "Cheat: forced onto team %d", Number - 1);
 }
 
-void UWDCheatManager::WDShoot(const FString& TargetKind)
+void UWDCheatManager::WDShoot(const FString& TargetName)
 {
 	AWDCharacter* Character = GetLocalCharacter();
 	APlayerController* Controller = GetPlayerController();
@@ -220,40 +219,27 @@ void UWDCheatManager::WDShoot(const FString& TargetKind)
 		return;
 	}
 
-	const bool bAtVehicle = TargetKind.Equals(TEXT("vehicle"), ESearchCase::IgnoreCase);
 	const FGenericTeamId Team = Character->GetGenericTeamId();
-	AActor* Target = nullptr;
+	AWDCharacter* Target = nullptr;
 	float BestDistance = TNumericLimits<float>::Max();
-	auto Consider = [&](AActor* Other)
+	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
 	{
+		AWDCharacter* Other = *It;
+		if (Other == Character || !Other->IsUp() || (Team != FGenericTeamId::NoTeam && Other->GetGenericTeamId() == Team)
+			|| (!TargetName.IsEmpty() && !Other->GetName().Contains(TargetName)))
+		{
+			continue;
+		}
 		const float Distance = FVector::Dist(Character->GetActorLocation(), Other->GetActorLocation());
 		if (Distance < BestDistance && Controller->LineOfSightTo(Other))
 		{
 			BestDistance = Distance;
 			Target = Other;
 		}
-	};
-	if (bAtVehicle)
-	{
-		for (TActorIterator<AWDVehiclePawn> It(GetWorld()); It; ++It)
-		{
-			Consider(*It);
-		}
-	}
-	else
-	{
-		for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
-		{
-			AWDCharacter* Other = *It;
-			if (Other != Character && Other->IsUp() && (Team == FGenericTeamId::NoTeam || Other->GetGenericTeamId() != Team))
-			{
-				Consider(Other);
-			}
-		}
 	}
 	if (!Target)
 	{
-		UE_LOGF(LogMultiFPS, Log, "Cheat: no %ls in sight to shoot", bAtVehicle ? TEXT("vehicle") : TEXT("enemy"));
+		UE_LOGF(LogMultiFPS, Log, "Cheat: no enemy in sight to shoot");
 		return;
 	}
 

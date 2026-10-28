@@ -13,10 +13,8 @@ enum class EWDPingKind : uint8
 {
 	/** A spot on the ground or a wall: go here, look here. */
 	Location,
-	/** An enemy soldier, or a vehicle with enemies in it. The marker follows them while they reach this machine. */
+	/** An enemy soldier. The marker follows them while they reach this machine. */
 	Enemy,
-	/** A vehicle without enemies in it. */
-	Vehicle,
 };
 
 /** A ping one player put on the world, sent by the server to everyone in their team. */
@@ -31,7 +29,7 @@ struct FWDPing
 	UPROPERTY()
 	EWDPingKind Kind = EWDPingKind::Location;
 
-	/** Where it was placed; an Enemy or Vehicle ping shows at its Target instead while the target is on this machine. */
+	/** Where it was placed; an Enemy ping shows at its Target instead while the target is on this machine. */
 	UPROPERTY()
 	FVector_NetQuantize Location = FVector::ZeroVector;
 

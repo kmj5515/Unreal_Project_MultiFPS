@@ -34,7 +34,6 @@
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "Settings/WDGameUserSettings.h"
-#include "Vehicle/WDVehicleSeatComponent.h"
 #include "MultiFPS.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDLagCompensation.h"
@@ -60,8 +59,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	// Movement and traces only: in the physics simulation the capsule would be an immovable wall that stops vehicles
-	// dead and that debris piles up on. Vehicles knock characters aside themselves (UWDVehicleRunOverComponent)
+	// Movement and traces only: in the physics simulation the capsule would be an immovable wall that debris piles up on
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 
 	FirstPersonCamera = CreateDefaultSubobject<UWDFirstPersonCameraComponent>(TEXT("FirstPersonCamera"));
@@ -172,7 +170,7 @@ void AWDCharacter::Tick(float DeltaSeconds)
 	// The revive breaks off when the reviver walks away, or either side can no longer take part
 	if (HasAuthority() && ReviveTarget)
 	{
-		const bool bCanContinue = IsUp() && !IsSeated() && ReviveTarget->IsDowned() && !ReviveTarget->IsDead()
+		const bool bCanContinue = IsUp() && ReviveTarget->IsDowned() && !ReviveTarget->IsDead()
 			&& FVector::DistSquared(GetActorLocation(), ReviveTarget->GetActorLocation()) <= FMath::Square(ReviveRange);
 		if (!bCanContinue)
 		{
@@ -291,11 +289,6 @@ void AWDCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		GetWorldTimerManager().ClearTimer(BleedOutTimer);
 	}
 
-	if (HasAuthority() && SeatAssignment.SeatComponent)
-	{
-		SeatAssignment.SeatComponent->ReleaseSeat(this);
-	}
-
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -303,7 +296,6 @@ void AWDCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(AWDCharacter, SeatAssignment);
 	DOREPLIFETIME(AWDCharacter, DeathState);
 	DOREPLIFETIME(AWDCharacter, DownedState);
 	DOREPLIFETIME_CONDITION(AWDCharacter, ReviveTarget, COND_OwnerOnly);
@@ -325,15 +317,7 @@ FGenericTeamId AWDCharacter::GetGenericTeamId() const
 
 AWDPlayerState* AWDCharacter::GetWDPlayerState() const
 {
-	if (AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>())
-	{
-		return WDPlayerState;
-	}
-
-	// Unpossessing cleared ours; the vehicle pawn has it now
-	const UWDVehicleSeatComponent* Seats = SeatAssignment.SeatComponent;
-	const APawn* Vehicle = Seats && Seats->GetDriver() == this ? Seats->GetVehiclePawn() : nullptr;
-	return Vehicle ? Vehicle->GetPlayerState<AWDPlayerState>() : nullptr;
+	return GetPlayerState<AWDPlayerState>();
 }
 
 UWDCharacterMovementComponent* AWDCharacter::GetWDMovement() const
@@ -355,17 +339,7 @@ FVector AWDCharacter::GetAimDirection() const
 bool AWDCharacter::CanUseWeapons() const
 {
 	// Both hands are on the patient while reviving
-	if (!IsUp() || ReviveTarget)
-	{
-		return false;
-	}
-	if (!IsSeated())
-	{
-		return true;
-	}
-
-	const FWDVehicleSeat* Seat = SeatAssignment.SeatComponent->GetSeat(SeatAssignment.SeatIndex);
-	return Seat && Seat->Role != EWDSeatRole::Driver && Seat->bCanUseWeapons;
+	return IsUp() && !ReviveTarget;
 }
 
 bool AWDCharacter::IsAiming() const
@@ -470,7 +444,7 @@ void AWDCharacter::UpdateCameraOffset(float DeltaSeconds)
 	}
 	const FVector EyeLocation = CameraBaseLocation + FVector(0.f, 0.f, CrouchCameraOffset);
 
-	const bool bCanLean = !IsSeated() && !IsDowned() && !GetWDMovement()->IsSprinting();
+	const bool bCanLean = !IsDowned() && !GetWDMovement()->IsSprinting();
 	LeanAmount = FMath::FInterpTo(LeanAmount, bCanLean ? static_cast<float>(LeanInput) : 0.f, DeltaSeconds, LeanSpeed);
 
 	float Reach = 1.f;
@@ -496,71 +470,6 @@ void AWDCharacter::UpdateCameraOffset(float DeltaSeconds)
 	const float Lean = LeanAmount * Reach;
 	FirstPersonCamera->SetRelativeLocation(EyeLocation + FVector(0.f, Lean * LeanDistance, 0.f));
 	FirstPersonCamera->ViewRoll = Lean * LeanAngle;
-}
-
-void AWDCharacter::SetSeatAssignment(UWDVehicleSeatComponent* SeatComponent, int32 SeatIndex)
-{
-	const FWDSeatAssignment OldAssignment = SeatAssignment;
-	SeatAssignment.SeatComponent = SeatComponent;
-	SeatAssignment.SeatIndex = static_cast<int8>(SeatIndex);
-	ApplySeatAssignment(OldAssignment);
-	OnSeatAssignmentChanged.Broadcast(this);
-}
-
-void AWDCharacter::ClearSeatAssignment(const FVector& ExitLocation, const FVector& ExitVelocity)
-{
-	const FWDSeatAssignment OldAssignment = SeatAssignment;
-	SeatAssignment = FWDSeatAssignment();
-	SeatAssignment.ExitLocation = ExitLocation;
-	ApplySeatAssignment(OldAssignment);
-
-	// Jumping out of a moving vehicle keeps its momentum
-	GetCharacterMovement()->Velocity = ExitVelocity;
-	OnSeatAssignmentChanged.Broadcast(this);
-}
-
-void AWDCharacter::OnRep_SeatAssignment(const FWDSeatAssignment& OldAssignment)
-{
-	ApplySeatAssignment(OldAssignment);
-	OnSeatAssignmentChanged.Broadcast(this);
-}
-
-void AWDCharacter::ApplySeatAssignment(const FWDSeatAssignment& OldAssignment)
-{
-	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	const FWDVehicleSeat* Seat = SeatAssignment.SeatComponent ? SeatAssignment.SeatComponent->GetSeat(SeatAssignment.SeatIndex) : nullptr;
-
-	if (Seat)
-	{
-		// Movement stays off while seated so the attachment, not the movement component, places the character
-		Movement->StopMovementImmediately();
-		Movement->DisableMovement();
-		Movement->SetComponentTickEnabled(false);
-		// The capsule would fight the vehicle; the body stays shootable unless the seat hides it
-		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		SetActorEnableCollision(!Seat->bHideOccupant);
-		bUseControllerRotationYaw = false;
-
-		AttachToComponent(SeatAssignment.SeatComponent->GetOwner()->GetRootComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-		SetActorRelativeTransform(FTransform(Seat->Rotation, Seat->Location));
-		SetActorHiddenInGame(Seat->bHideOccupant);
-		return;
-	}
-
-	if (!OldAssignment.SeatComponent)
-	{
-		return;
-	}
-
-	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-	SetActorHiddenInGame(false);
-	SetActorEnableCollision(true);
-	GetCapsuleComponent()->SetCollisionEnabled(GetClass()->GetDefaultObject<AWDCharacter>()->GetCapsuleComponent()->GetCollisionEnabled());
-	bUseControllerRotationYaw = GetClass()->GetDefaultObject<AWDCharacter>()->bUseControllerRotationYaw;
-
-	SetActorLocationAndRotation(SeatAssignment.ExitLocation, FRotator(0.f, GetActorRotation().Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
-	Movement->SetComponentTickEnabled(true);
-	Movement->SetMovementMode(MOVE_Falling);
 }
 
 void AWDCharacter::InitAbilitySystem()
@@ -696,8 +605,7 @@ void AWDCharacter::HandleOutOfHealth(AActor* DamageInstigator, AActor* DamageCau
 		return;
 	}
 
-	// Nobody can reach a seated passenger, so a vehicle seat kills outright
-	if (!IsSeated() && BleedOutDuration > 0.f)
+	if (BleedOutDuration > 0.f)
 	{
 		EnterDowned(DamageInstigator, DamageCauser);
 		return;
@@ -747,7 +655,7 @@ void AWDCharacter::GiveUp()
 AWDCharacter* AWDCharacter::FindRevivableTeammate() const
 {
 	const FGenericTeamId Team = GetGenericTeamId();
-	if (!IsUp() || IsSeated() || Team == FGenericTeamId::NoTeam)
+	if (!IsUp() || Team == FGenericTeamId::NoTeam)
 	{
 		return nullptr;
 	}
@@ -783,7 +691,7 @@ AWDCharacter* AWDCharacter::FindRevivableTeammate() const
 
 bool AWDCharacter::StartReviving(AWDCharacter* Target)
 {
-	if (!HasAuthority() || !Target || Target == this || ReviveTarget || !IsUp() || IsSeated()
+	if (!HasAuthority() || !Target || Target == this || ReviveTarget || !IsUp()
 		|| !Target->IsDowned() || Target->IsDead() || Target->Reviver.IsValid())
 	{
 		return false;
@@ -970,12 +878,6 @@ void AWDCharacter::Die(AActor* DamageInstigator, AActor* DamageCauser)
 	CancelRevive();
 	GetWorldTimerManager().ClearTimer(BleedOutTimer);
 
-	// Out of the vehicle first, so a driver's controller comes back to this pawn for the respawn
-	if (SeatAssignment.SeatComponent)
-	{
-		SeatAssignment.SeatComponent->ExitSeat(this);
-	}
-
 	// The PlayerState's ability system outlives this pawn; the next pawn binds again
 	UnbindHealthSet();
 	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
@@ -1119,7 +1021,7 @@ UWDCharacterInputConfig* AWDCharacter::LoadInputConfig()
 
 void AWDCharacter::Input_Move(const FInputActionValue& Value)
 {
-	if (IsSeated() || IsDead())
+	if (IsDead())
 	{
 		return;
 	}
@@ -1148,7 +1050,7 @@ void AWDCharacter::Input_Jump()
 		DeadPlayer->RequestDeploy();
 		return;
 	}
-	if (IsSeated() || !IsUp())
+	if (!IsUp())
 	{
 		return;
 	}
@@ -1171,7 +1073,7 @@ void AWDCharacter::Input_StartSprint()
 {
 	// Exhausted until some stamina comes back
 	const UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();
-	if (IsSeated() || !IsUp() || (AbilitySystem && AbilitySystem->GetNumericAttribute(UWDAttributeSet::GetStaminaAttribute()) <= 0.f))
+	if (!IsUp() || (AbilitySystem && AbilitySystem->GetNumericAttribute(UWDAttributeSet::GetStaminaAttribute()) <= 0.f))
 	{
 		return;
 	}
@@ -1190,7 +1092,7 @@ void AWDCharacter::Input_StopSprint()
 
 void AWDCharacter::Input_ToggleCrouch()
 {
-	if (IsSeated() || !IsUp())
+	if (!IsUp())
 	{
 		return;
 	}
@@ -1291,7 +1193,7 @@ void AWDCharacter::Input_StopAim()
 
 void AWDCharacter::Input_Lean(const FInputActionValue& Value)
 {
-	if (IsSeated() || !IsUp())
+	if (!IsUp())
 	{
 		return;
 	}

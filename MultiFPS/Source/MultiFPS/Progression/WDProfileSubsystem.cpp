@@ -115,8 +115,7 @@ void UWDProfileSubsystem::RecordMatchProgress(const AWDPlayerState& PlayerState)
 	const int32 Deaths = PlayerState.GetDeaths();
 	const bool bResultIn = Progress.Result != EWDMatchResult::None && RecordedProgress.Result == EWDMatchResult::None;
 	if (Progress.Experience == RecordedProgress.Experience && Kills == RecordedKills && Deaths == RecordedDeaths
-		&& Progress.Revives == RecordedProgress.Revives && Progress.VehiclesDestroyed == RecordedProgress.VehiclesDestroyed
-		&& Progress.Transports == RecordedProgress.Transports && Progress.ZoneTime == RecordedProgress.ZoneTime && !bResultIn)
+		&& Progress.Revives == RecordedProgress.Revives && Progress.ZoneTime == RecordedProgress.ZoneTime && !bResultIn)
 	{
 		return;
 	}
@@ -126,8 +125,6 @@ void UWDProfileSubsystem::RecordMatchProgress(const AWDPlayerState& PlayerState)
 	Profile.Kills += FMath::Max(Kills - RecordedKills, 0);
 	Profile.Deaths += FMath::Max(Deaths - RecordedDeaths, 0);
 	Profile.Revives += FMath::Max(Progress.Revives - RecordedProgress.Revives, 0);
-	Profile.VehiclesDestroyed += FMath::Max(Progress.VehiclesDestroyed - RecordedProgress.VehiclesDestroyed, 0);
-	Profile.Transports += FMath::Max(Progress.Transports - RecordedProgress.Transports, 0);
 	Profile.ZoneTime += FMath::Max(Progress.ZoneTime - RecordedProgress.ZoneTime, 0.f);
 	if (bResultIn)
 	{

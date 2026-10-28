@@ -52,11 +52,11 @@ public:
 
 	/**
 	 * Turns the local player to the nearest enemy in sight and fires one shot of the held weapon, as the fire input
-	 * does. Only input, so it works on a client too, for testing hits without a mouse. "vehicle" aims at the nearest
-	 * vehicle in sight instead, of any team.
+	 * does. Only input, so it works on a client too, for testing hits without a mouse. With TargetName, only enemies
+	 * whose name contains it.
 	 */
 	UFUNCTION(Exec)
-	void WDShoot(const FString& TargetKind = TEXT(""));
+	void WDShoot(const FString& TargetName = TEXT(""));
 
 	/**
 	 * Gives the local player the catalog weapon whose class name contains Name, e.g. RocketLauncher, in place of

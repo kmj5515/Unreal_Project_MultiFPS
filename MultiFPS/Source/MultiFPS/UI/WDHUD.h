@@ -9,7 +9,6 @@
 class AWDCharacter;
 class UCommonActivatableWidget;
 class UWDPlayerHUDWidget;
-class UWDVehicleHUDWidget;
 
 /**
  * Puts the local player's UMG on screen: the HUD (UWDPlayerHUDWidget, which follows the player's state through
@@ -30,8 +29,6 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Opens the vehicle shop, or closes it when open. */
-	void ToggleVehicleShop() { ToggleMenu(VehicleShopClass); }
 	/** Opens the squad menu, or closes it when open. */
 	void ToggleSquadMenu() { ToggleMenu(SquadMenuClass); }
 	/** Opens the loadout screen, or closes it when open. */
@@ -46,10 +43,6 @@ protected:
 	/** The HUD: vitals, weapon, crosshair, killfeed, match status and the rest. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UWDPlayerHUDWidget> PlayerHUDClass;
-
-	/** Opened on the menu layer by the shop key. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
-	TSubclassOf<UCommonActivatableWidget> VehicleShopClass;
 
 	/** Opened on the menu layer by the squad key. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
@@ -74,27 +67,16 @@ protected:
 private:
 	UFUNCTION()
 	void HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn);
-	void HandleSeatAssignmentChanged(AWDCharacter* Character);
 	/** Opens the deploy screen for the next life. */
 	void HandleCharacterDied(AWDCharacter* Character);
-	UFUNCTION()
-	void HandleHUDVehicleDestroyed(AActor* DestroyedActor);
 
-	/** Follows the seat changes of the local player's character, which stays seated while the controller drives. */
+	/** Follows the death of the local player's character. */
 	void WatchCharacter(AWDCharacter* Character);
-	/** Works out which vehicle the local player is aboard and shows its panel. */
-	void RefreshVehicleHUD();
-	void SetHUDVehicle(AActor* NewVehicle);
 
 	TWeakObjectPtr<AWDCharacter> WatchedCharacter;
-	FDelegateHandle SeatAssignmentChangedHandle;
 	FDelegateHandle DiedHandle;
 	/** The menus open now came with a death, so the next spawn closes them. */
 	bool bDeployScreenOpen = false;
-
-	TWeakObjectPtr<AActor> HUDVehicle;
-	UPROPERTY(Transient)
-	TObjectPtr<UWDVehicleHUDWidget> VehicleWidget;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UWDPlayerHUDWidget> PlayerHUD;

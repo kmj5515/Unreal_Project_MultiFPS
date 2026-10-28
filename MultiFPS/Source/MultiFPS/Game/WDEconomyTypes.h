@@ -13,8 +13,4 @@ enum class EWDRewardReason : uint8
 	Revive,
 	/** Paid every score tick to each player of the team holding the active zone while they are inside it. */
 	ZoneHold,
-	/** Wrecking a vehicle of another team. */
-	VehicleDestroy,
-	/** Paid to the driver for each teammate who gets out far enough from where they got in. */
-	Transport,
 };

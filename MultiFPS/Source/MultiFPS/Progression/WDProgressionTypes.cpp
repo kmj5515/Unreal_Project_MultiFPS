@@ -6,8 +6,6 @@ void FWDMatchProgress::Add(const FWDMatchProgress& Other)
 {
 	Experience += Other.Experience;
 	Revives += Other.Revives;
-	VehiclesDestroyed += Other.VehiclesDestroyed;
-	Transports += Other.Transports;
 	ZoneTime += Other.ZoneTime;
 	if (Other.Result != EWDMatchResult::None)
 	{

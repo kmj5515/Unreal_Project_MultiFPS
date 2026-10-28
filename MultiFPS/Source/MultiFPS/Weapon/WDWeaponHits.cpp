@@ -16,8 +16,8 @@
 
 namespace WDWeaponHits
 {
-	// How far a claimed hit on a vehicle may sit from where the server has it; vehicles are not rewound
-	constexpr float MaxHitDistanceFromVehicle = 300.f;
+	// How far a claimed hit on anything but a character may sit from where the server has it; only characters are rewound
+	constexpr float MaxHitDistanceFromTarget = 300.f;
 
 	bool IsTargetWhereShooterSawIt(const AWDCharacter* Shooter, const FHitResult& Hit)
 	{
@@ -40,7 +40,7 @@ namespace WDWeaponHits
 		FVector TargetOrigin;
 		FVector TargetExtent;
 		Target->GetActorBounds(true, TargetOrigin, TargetExtent);
-		return FVector::Dist(Hit.ImpactPoint, TargetOrigin) <= TargetExtent.Size() + MaxHitDistanceFromVehicle;
+		return FVector::Dist(Hit.ImpactPoint, TargetOrigin) <= TargetExtent.Size() + MaxHitDistanceFromTarget;
 	}
 
 	void ApplyHit(AWDCharacter* Shooter, const AWDWeapon* Weapon, const FHitResult& Hit)

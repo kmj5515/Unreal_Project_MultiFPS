@@ -109,8 +109,6 @@ private:
 	{
 		TWeakObjectPtr<AWDCharacter> Shooter;
 		TWeakObjectPtr<AWDWeapon> Weapon;
-		/** The shooter's vehicle, which its own bullets pass through. */
-		TWeakObjectPtr<AActor> IgnoredVehicle;
 		TWeakObjectPtr<AWDTracer> Tracer;
 		FVector Location = FVector::ZeroVector;
 		FVector Velocity = FVector::ZeroVector;

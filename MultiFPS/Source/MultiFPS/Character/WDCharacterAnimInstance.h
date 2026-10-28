@@ -55,7 +55,6 @@ private:
 	bool bCrouched = false;
 	bool bAiming = false;
 	bool bDead = false;
-	bool bSeated = false;
 	float TargetAimPitch = 0.f;
 	FWDThirdPersonHold Hold;
 	FTransform WeaponSocket = FTransform::Identity;
@@ -72,7 +71,6 @@ private:
 	float AimAlpha = 0.f;
 	float AimPitch = 0.f;
 	float TorsoYaw = 0.f;
-	float SeatAlpha = 0.f;
 	/** 1 stepping forward, -1 stepping backward. */
 	float StrideDirection = 1.f;
 	FVector HoldLocation = FVector::ZeroVector;

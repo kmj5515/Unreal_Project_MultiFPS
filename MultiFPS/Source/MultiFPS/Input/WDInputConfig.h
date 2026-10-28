@@ -110,65 +110,8 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> MenuAction;
 
-	/** One action per weapon slot on foot or seat in a vehicle, in slot order. */
+	/** One action per weapon slot, in slot order. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TArray<TObjectPtr<UInputAction>> SlotActions;
 };
 
-/** The driver's input shared by every vehicle: AWDVehiclePawn. */
-UCLASS(Abstract)
-class MULTIFPS_API UWDVehicleInputConfig : public UWDInputConfig
-{
-	GENERATED_BODY()
-
-public:
-	/** Switches between the third- and first-person camera. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Camera")
-	TObjectPtr<UInputAction> ToggleCameraAction;
-
-	/** Turns the camera around the vehicle; only bound on vehicles with free look. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Camera")
-	TObjectPtr<UInputAction> LookAction;
-};
-
-/** AWDWheeledVehicle. */
-UCLASS()
-class MULTIFPS_API UWDGroundVehicleInputConfig : public UWDVehicleInputConfig
-{
-	GENERATED_BODY()
-
-public:
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Driving")
-	TObjectPtr<UInputAction> ThrottleAction;
-
-	/** Reverses once stopped. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Driving")
-	TObjectPtr<UInputAction> BrakeAction;
-
-	/** Axis: negative steers left. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Driving")
-	TObjectPtr<UInputAction> SteeringAction;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Driving")
-	TObjectPtr<UInputAction> HandbrakeAction;
-};
-
-/** AWDAircraft. */
-UCLASS()
-class MULTIFPS_API UWDAircraftInputConfig : public UWDVehicleInputConfig
-{
-	GENERATED_BODY()
-
-public:
-	/** Axis: positive raises the throttle, negative lowers it. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Flight")
-	TObjectPtr<UInputAction> ThrottleAction;
-
-	/** Axis: negative yaws left. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Flight")
-	TObjectPtr<UInputAction> YawAction;
-
-	/** 2D mouse motion deflecting the virtual stick: X rolls, Y pitches. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input|Flight")
-	TObjectPtr<UInputAction> StickAction;
-};

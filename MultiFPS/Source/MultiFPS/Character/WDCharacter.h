@@ -22,26 +22,8 @@ class UWDCharacterMovementComponent;
 class UWDEquipmentComponent;
 class UWDFirstPersonAnimComponent;
 class UWDFirstPersonCameraComponent;
-class UWDVehicleSeatComponent;
 struct FInputActionValue;
 struct FOnAttributeChangeData;
-
-/** Which vehicle seat a character occupies. Replicated so every machine attaches the character the same way. */
-USTRUCT()
-struct FWDSeatAssignment
-{
-	GENERATED_BODY()
-
-	UPROPERTY()
-	TObjectPtr<UWDVehicleSeatComponent> SeatComponent;
-
-	UPROPERTY()
-	int8 SeatIndex = INDEX_NONE;
-
-	/** Where the character was placed when it last left a seat. */
-	UPROPERTY()
-	FVector_NetQuantize ExitLocation = FVector::ZeroVector;
-};
 
 /** Replicated so every machine turns the body into a ragdoll falling the same way. */
 USTRUCT()
@@ -75,7 +57,6 @@ struct FWDDownedState
 	double ReviveTime = 0.0;
 };
 
-DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnSeatAssignmentChanged, AWDCharacter* /*Character*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnCharacterStateChanged, AWDCharacter* /*Character*/);
 
 /**
@@ -135,16 +116,6 @@ public:
 	/** Parent of the first-person arms and the held weapon. */
 	USceneComponent* GetFirstPersonRig() const { return FirstPersonRig; }
 	UWDFirstPersonAnimComponent* GetFirstPersonAnim() const { return FirstPersonAnim; }
-
-	/** Server only. Called by UWDVehicleSeatComponent; use its EnterSeat / SwitchSeat / ExitSeat instead. */
-	void SetSeatAssignment(UWDVehicleSeatComponent* SeatComponent, int32 SeatIndex);
-	void ClearSeatAssignment(const FVector& ExitLocation, const FVector& ExitVelocity);
-
-	bool IsSeated() const { return SeatAssignment.SeatComponent != nullptr; }
-	UWDVehicleSeatComponent* GetVehicleSeats() const { return SeatAssignment.SeatComponent; }
-
-	/** The character got in, switched seats or got out. Fires on every machine. */
-	FWDOnSeatAssignmentChanged OnSeatAssignmentChanged;
 
 	/** Went down, got back up, or a revive started or broke off (GetDownedState changed). Fires on every machine. */
 	FWDOnCharacterStateChanged OnDownedStateChanged;
@@ -307,12 +278,6 @@ protected:
 	/** Loads the input config on first use; null when none is set up. */
 	UWDCharacterInputConfig* LoadInputConfig();
 
-	UFUNCTION()
-	void OnRep_SeatAssignment(const FWDSeatAssignment& OldAssignment);
-
-	/** Attaches to or detaches from the seat in SeatAssignment. Runs on every machine. */
-	void ApplySeatAssignment(const FWDSeatAssignment& OldAssignment);
-
 	void Input_Move(const FInputActionValue& Value);
 	void Input_Look(const FInputActionValue& Value);
 	void Input_Jump();
@@ -429,9 +394,6 @@ protected:
 	/** InputConfig once loaded by a locally controlled character. */
 	UPROPERTY(Transient)
 	TObjectPtr<UWDCharacterInputConfig> LoadedInputConfig;
-
-	UPROPERTY(ReplicatedUsing = OnRep_SeatAssignment)
-	FWDSeatAssignment SeatAssignment;
 
 	UPROPERTY(ReplicatedUsing = OnRep_DeathState)
 	FWDDeathState DeathState;

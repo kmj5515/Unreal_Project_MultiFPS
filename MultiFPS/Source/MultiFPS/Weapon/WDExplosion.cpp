@@ -11,7 +11,6 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Perception/AISense_Hearing.h"
-#include "Vehicle/WDVehicleHealthComponent.h"
 #include "MultiFPS.h"
 
 namespace WDExplosion
@@ -50,7 +49,7 @@ namespace WDExplosion
 		{
 			AWDCharacter* Character = Cast<AWDCharacter>(Overlap.GetActor());
 			// The server moves everyone; a client predicts only its own character
-			if (!Character || Pushed.Contains(Character) || Character->IsDead() || Character->IsSeated() || UnpushedCharacters.Contains(Character)
+			if (!Character || Pushed.Contains(Character) || Character->IsDead() || UnpushedCharacters.Contains(Character)
 				|| !(Character->HasAuthority() || Character->IsLocallyControlled()))
 			{
 				continue;
@@ -148,8 +147,7 @@ void WDExplosion::ApplyDamage(UWorld* World, const FVector& Origin, const FWDExp
 		Damaged.Add(Target);
 
 		const float Falloff = FMath::Clamp(Distance / FMath::Max(Params.Radius, 1.f), 0.f, 1.f);
-		const float VehicleScale = Target->FindComponentByClass<UWDVehicleHealthComponent>() ? Params.VehicleDamageScale : 1.f;
-		const float Damage = Params.Damage * FMath::Lerp(1.f, Params.MinDamageFraction, Falloff) * VehicleScale;
+		const float Damage = Params.Damage * FMath::Lerp(1.f, Params.MinDamageFraction, Falloff);
 
 		// Source's owner (a PlayerState for players) is the instigator, for the kill credit; the causer is where bodies fall away from
 		FGameplayEffectContextHandle Context = Source->MakeEffectContext();

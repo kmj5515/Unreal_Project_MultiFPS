@@ -11,7 +11,7 @@ public class MultiFPS : ModuleRules
 		// Allow includes relative to the module root, e.g. "Player/WDPlayerState.h"
 		PublicIncludePaths.Add(ModuleDirectory);
 	
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "NavigationSystem", "ChaosVehicles", "PhysicsCore", "AnimationCore", "UMG", "CommonUI", "DeveloperSettings", "Niagara" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "NavigationSystem", "PhysicsCore", "AnimationCore", "UMG", "CommonUI", "DeveloperSettings", "Niagara" });
 
 		PrivateDependencyModuleNames.AddRange(new string[] { "NetCore", "Slate", "SlateCore", "CommonInput", "RenderCore", "RHI", "Chaos", "GeometryCollectionEngine", "FieldSystemEngine" });
 

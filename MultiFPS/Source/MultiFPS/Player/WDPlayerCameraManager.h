@@ -22,17 +22,13 @@ class MULTIFPS_API AWDPlayerCameraManager : public APlayerCameraManager
 protected:
 	virtual void UpdateViewTarget(FTViewTarget& OutVT, float DeltaTime) override;
 
-	/** How far behind a teammate on foot the view sits. */
+	/** How far behind a teammate the view sits. */
 	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0", Units = "cm"))
 	float SpectateArmLength = 250.f;
 
 	/** How far to the right of their head, so the view looks past them. */
 	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (Units = "cm"))
 	float SpectateShoulderOffset = 50.f;
-
-	/** For a vehicle, the arm is the vehicle's size times this. */
-	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0"))
-	float SpectateVehicleArmScale = 1.5f;
 
 	/** Radius of the sweep that keeps the view out of walls. */
 	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0", Units = "cm"))

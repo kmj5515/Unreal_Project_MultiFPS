@@ -5,7 +5,6 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameMode.h"
 #include "Game/WDEconomyTypes.h"
-#include "Game/WDVehicleShopTypes.h"
 #include "GenericTeamAgentInterface.h"
 #include "Progression/WDProgressionTypes.h"
 #include "WDGameMode.generated.h"
@@ -28,9 +27,7 @@ class UWDWeaponCatalog;
  * and the zone moves to another one every ZoneMoveInterval. The first team to ScoreToWin wins, or the highest
  * score when TimeLimit runs out. PostMatchDuration later everyone goes back to the lobby when the match was started
  * from one (AWDLobbyGameMode), otherwise the level restarts.
- * Players start with StartingMoney and are paid for kills, revives, holding the zone and wrecking enemy vehicles,
- * up to MaxMoney. They spend it on vehicles from VehicleCatalog, which appear on a free AWDVehiclePad of their
- * team; a bought vehicle is not replaced when wrecked and is removed after sitting empty for AbandonedVehicleLifeSpan.
+ * Players start with StartingMoney and are paid for kills, revives and holding the zone, up to MaxMoney.
  * While anyone plays, bots fill every team up to BotFillTeamSize and give their places up to players who join.
  */
 UCLASS(Config = Game)
@@ -76,24 +73,8 @@ public:
 	 */
 	bool RequestDeploy(AController* Controller);
 
-	/**
-	 * Called by a vehicle's health component when it is wrecked. DamageInstigator is the destroyer's PlayerState,
-	 * VehicleTeam whose the vehicle was. Pays the destroyer for an enemy vehicle; a placed vehicle is replaced at Home
-	 * after VehicleRespawnDelay, a bought one is not.
-	 */
-	void VehicleDestroyed(AActor* Vehicle, const FTransform& Home, AActor* DamageInstigator, FGenericTeamId VehicleTeam);
-
-	/** Sells Buyer catalog item ItemIndex and spawns it on one of their team's pads. */
-	EWDVehiclePurchaseResult PurchaseVehicle(AWDPlayerState* Buyer, int32 ItemIndex);
-
 	/** Called by a downed character once Reviver has brought it back up. */
 	void CharacterRevived(AWDCharacter* Revived, AWDCharacter* Reviver);
-
-	/**
-	 * Called by a vehicle's seats when Passenger gets out of a passenger seat, Distance from where they took it.
-	 * Pays Driver for carrying a living teammate at least TransportMinDistance.
-	 */
-	void PassengerDelivered(AWDCharacter* Passenger, AWDCharacter* Driver, float Distance);
 
 	/** Pays Player the reward for Reason, capped at MaxMoney, counts it with its experience for the match, and tells them. */
 	void RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason);
@@ -172,23 +153,13 @@ protected:
 	/** What killed with DamageCauser, and the weapon's name when it was a weapon. */
 	static EWDDeathCause ClassifyDamageCauser(const AActor* DamageCauser, FText& OutWeaponName);
 
-	/** Clears the wreck if it still burns, then spawns a VehicleClass of Team at Home, or tries again later while something blocks the spot. */
 	/** Respawns Controller after Delay, replacing a respawn it already waits for. */
 	void ScheduleRespawn(AController* Controller, float Delay);
 	/** Players watching LostPlayer move on to another teammate. */
 	void NotifySpectatorsOfLoss(const AWDPlayerState* LostPlayer);
 
-	void RespawnVehicle(TWeakObjectPtr<AActor> Wreck, TSubclassOf<AActor> VehicleClass, FTransform Home, FGenericTeamId Team, int32 Attempt);
-	void ScheduleVehicleRespawn(TWeakObjectPtr<AActor> Wreck, TSubclassOf<AActor> VehicleClass, const FTransform& Home, FGenericTeamId Team, int32 Attempt, float Delay);
-
 	/** Hands the weapon catalog to the game state. */
 	void LoadWeaponCatalog();
-
-	/** A bought vehicle was wrecked or removed: its team may have one more of it. */
-	void ReleasePurchasedVehicle(AActor* Vehicle);
-
-	UFUNCTION()
-	void HandlePurchasedVehicleDestroyed(AActor* Vehicle);
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "1", ClampMax = "254"))
 	int32 NumTeams = 3;
@@ -212,14 +183,6 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Respawn", meta = (ClampMin = "0"))
 	float RespawnDelay = 5.f;
 
-	/** Seconds between a vehicle being wrecked and its replacement appearing where it started. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Respawn", meta = (ClampMin = "0"))
-	float VehicleRespawnDelay = 30.f;
-
-	/** Tries at spawning a replacement vehicle whose spot stays blocked before it is given up. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Respawn", meta = (ClampMin = "1"))
-	int32 MaxVehicleRespawnAttempts = 20;
-
 	/** Weapons a character spawns with when its player picked none or cannot pay for their pick. Free. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDLoadout> DefaultLoadout;
@@ -227,14 +190,6 @@ protected:
 	/** Weapons players can pick for their loadout, paid at each spawn. Shared with clients through the game state. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDWeaponCatalog> WeaponCatalog;
-
-	/** Vehicles players can buy, shared with clients through the game state. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Vehicles")
-	TSoftObjectPtr<UWDVehicleCatalog> VehicleCatalog;
-
-	/** Seconds a bought vehicle may sit empty before it is removed; 0 to keep it. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Vehicles", meta = (ClampMin = "0", Units = "s"))
-	float AbandonedVehicleLifeSpan = 90.f;
 
 	/** Seconds a corpse stays after its player respawns. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Respawn", meta = (ClampMin = "0"))
@@ -314,18 +269,6 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 ZoneHoldReward = 5;
 
-	/** Paid for wrecking a vehicle of another team. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
-	int32 VehicleDestroyReward = 300;
-
-	/** Paid to the driver per teammate carried at least TransportMinDistance. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
-	int32 TransportReward = 50;
-
-	/** Straight-line distance from boarding to getting out that counts as a transport, so driving in circles pays nothing. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0", Units = "cm"))
-	float TransportMinDistance = 30000.f;
-
 	// Experience, earned for the same things as money and kept in the player's profile; levels unlock weapons
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
@@ -337,12 +280,6 @@ protected:
 	/** Every ScoreInterval, like ZoneHoldReward. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
 	int32 ZoneHoldExperience = 2;
-
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
-	int32 VehicleDestroyExperience = 150;
-
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
-	int32 TransportExperience = 25;
 
 	/** For everyone on a team when the match ends, win or lose. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
@@ -365,16 +302,6 @@ private:
 
 	/** One pending respawn per controller, so a second death or a logout can replace or cancel it. */
 	TMap<TObjectKey<AController>, FTimerHandle> RespawnTimers;
-	/** Pending vehicle replacements, cancelled when the match ends. */
-	TArray<FTimerHandle> VehicleRespawnTimers;
-
-	/** The catalog item each bought vehicle still out was bought as. */
-	struct FPurchasedVehicle
-	{
-		uint8 Team = 0;
-		int32 ItemIndex = INDEX_NONE;
-	};
-	TMap<TObjectKey<AActor>, FPurchasedVehicle> PurchasedVehicles;
 
 	/** World time the warmup ends at, or negative while waiting for players. */
 	double WarmupEndTime = -1.0;

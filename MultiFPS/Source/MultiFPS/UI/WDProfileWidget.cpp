@@ -170,8 +170,6 @@ void UWDProfileWidget::Refresh()
 		? FText::AsNumber(static_cast<double>(Profile.Kills) / Profile.Deaths, &Ratio)
 		: (Profile.Kills > 0 ? FText::AsNumber(Profile.Kills) : None));
 	AddStat(LOCTEXT("Revives", "REVIVES"), FText::AsNumber(Profile.Revives));
-	AddStat(LOCTEXT("VehiclesDestroyed", "VEHICLES DESTROYED"), FText::AsNumber(Profile.VehiclesDestroyed));
-	AddStat(LOCTEXT("Transports", "TEAMMATES CARRIED"), FText::AsNumber(Profile.Transports));
 	AddStat(LOCTEXT("ZoneTime", "TIME HOLDING ZONES"), FText::Format(LOCTEXT("ZoneTimeValue", "{0} min"), FText::AsNumber(FMath::FloorToInt(Profile.ZoneTime / 60.f))));
 }
 

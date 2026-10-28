@@ -55,10 +55,6 @@ namespace WDCharacterAnim
 	constexpr float ReloadTilt = 25.f;
 	constexpr float ReloadBlendTime = 0.25f;
 	const FVector ReloadLeftHandGrip(0.f, 6.f, -12.f);
-	// Seated, the capsule centre is on the seat, so the hips stay put and the feet rest forward of and below them
-	constexpr float SeatDrop = 5.f;
-	const FVector SeatFootOffset(65.f, 0.f, -30.f);
-	constexpr float SeatKneeRaise = 80.f;
 
 	/** Actor frame (forward, right, up) to the mesh's component space, which faces +Y with +X to the left. */
 	FVector ToComponent(const FVector& ActorVector)
@@ -147,11 +143,9 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 		return;
 	}
 
-	// A seated character rides along without stepping
-	bSeated = Character->IsSeated();
 	const UCharacterMovementComponent* Movement = Character->GetCharacterMovement();
-	LocalVelocity = bSeated ? FVector::ZeroVector : Character->GetActorTransform().InverseTransformVectorNoScale(Movement->Velocity);
-	bFalling = !bSeated && Movement->IsFalling();
+	LocalVelocity = Character->GetActorTransform().InverseTransformVectorNoScale(Movement->Velocity);
+	bFalling = Movement->IsFalling();
 	bCrouched = Character->bIsCrouched;
 	bAiming = Character->IsAiming();
 	bDead = Character->IsDead();
@@ -212,7 +206,6 @@ void FWDCharacterAnimInstanceProxy::Update(float DeltaSeconds)
 	AimAlpha = FMath::FInterpTo(AimAlpha, bAiming ? 1.f : 0.f, DeltaSeconds, 12.f);
 	AimPitch = FMath::FInterpTo(AimPitch, TargetAimPitch, DeltaSeconds, 15.f);
 	TorsoYaw = FMath::FInterpTo(TorsoYaw, Hold.TorsoYaw, DeltaSeconds, 10.f);
-	SeatAlpha = FMath::FInterpTo(SeatAlpha, bSeated ? 1.f : 0.f, DeltaSeconds, 8.f);
 	HoldLocation = HoldLocation.IsZero() ? Hold.Location : FMath::VInterpTo(HoldLocation, Hold.Location, DeltaSeconds, 12.f);
 }
 
@@ -285,11 +278,10 @@ void FWDCharacterAnimInstanceProxy::ApplyProceduralPose(FPoseContext& Output) co
 	FCSPose<FCompactPose> Pose;
 	Pose.InitPose(Output.Pose);
 
-	// Crouching lowers the hips and bends the legs to keep the feet where the clip put them. Sitting drops them
-	// further and puts the feet out in front.
-	const float CrouchDrop = CrouchDepth * CrouchAlpha + SeatDrop * SeatAlpha;
+	// Crouching lowers the hips and bends the legs to keep the feet where the clip put them
+	const float CrouchDrop = CrouchDepth * CrouchAlpha;
 	const FCompactPoseBoneIndex Pelvis = FindBone(Bones, TEXT("pelvis"));
-	if ((CrouchDrop > KINDA_SMALL_NUMBER || SeatAlpha > KINDA_SMALL_NUMBER) && Pelvis.IsValid())
+	if (CrouchDrop > KINDA_SMALL_NUMBER && Pelvis.IsValid())
 	{
 		const FCompactPoseBoneIndex Thighs[] = { FindBone(Bones, TEXT("thigh_l")), FindBone(Bones, TEXT("thigh_r")) };
 		const FCompactPoseBoneIndex Calves[] = { FindBone(Bones, TEXT("calf_l")), FindBone(Bones, TEXT("calf_r")) };
@@ -309,16 +301,11 @@ void FWDCharacterAnimInstanceProxy::ApplyProceduralPose(FPoseContext& Output) co
 		Pose.SafeSetCSBoneTransforms(MakeArrayView(&PelvisBone, 1));
 
 		const FVector KneeOffset = AxisRotation(FVector::UpVector, LegYaw).RotateVector(FVector(0.f, KneeForward, 0.f));
-		const FVector SeatFoot = ToComponent(SeatFootOffset);
 		for (int32 Side = 0; Side < 2; ++Side)
 		{
 			if (Calves[Side].IsValid())
 			{
-				// Keep the foot's spread across the body (component X), measure the rest from the hips
-				const FVector SeatedFoot = FootTransforms[Side].GetLocation() * FVector(1.f, 0.f, 0.f) + PelvisTransform.GetLocation() * FVector(0.f, 1.f, 1.f) + SeatFoot;
-				FootTransforms[Side].SetLocation(FMath::Lerp(FootTransforms[Side].GetLocation(), SeatedFoot, SeatAlpha));
-				// Seated knees point up as well as forward
-				const FVector KneeTarget = Pose.GetComponentSpaceTransform(Calves[Side]).GetLocation() + KneeOffset + FVector(0.f, 0.f, SeatKneeRaise * SeatAlpha);
+				const FVector KneeTarget = Pose.GetComponentSpaceTransform(Calves[Side]).GetLocation() + KneeOffset;
 				SolveLimb(Pose, Thighs[Side], Calves[Side], Feet[Side], FootTransforms[Side].GetLocation(), FootTransforms[Side].GetRotation(), KneeTarget);
 			}
 		}

@@ -10,8 +10,6 @@ FText FWDKillfeedEntry::GetCauseText() const
 	{
 	case EWDDeathCause::Weapon:
 		return WeaponName;
-	case EWDDeathCause::VehicleExplosion:
-		return LOCTEXT("VehicleExplosion", "Vehicle Explosion");
 	default:
 		return LOCTEXT("Unknown", "Unknown");
 	}

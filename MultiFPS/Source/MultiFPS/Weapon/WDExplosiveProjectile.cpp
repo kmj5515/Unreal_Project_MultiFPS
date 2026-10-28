@@ -31,7 +31,6 @@ FWDExplosionParams AWDExplosiveProjectile::GetExplosionParams() const
 	Params.Damage = ExplosionDamage;
 	Params.Radius = ExplosionRadius;
 	Params.MinDamageFraction = MinDamageFraction;
-	Params.VehicleDamageScale = VehicleDamageScale;
 	Params.bFriendlyFire = bFriendlyFire;
 	Params.BlastSpeed = BlastSpeed;
 	Params.BlastFullSpeedMass = BlastFullSpeedMass;

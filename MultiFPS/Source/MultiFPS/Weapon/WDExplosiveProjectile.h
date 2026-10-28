@@ -28,10 +28,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Explosion", meta = (ClampMin = "0", ClampMax = "1"))
 	float MinDamageFraction = 0.1f;
 
-	/** Damage to vehicles is multiplied by this, so anti-vehicle rounds can be weak against infantry. */
-	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Explosion", meta = (ClampMin = "0"))
-	float VehicleDamageScale = 1.f;
-
 	/** Damages the launcher's teammates. The launcher is always damaged. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Explosion")
 	bool bFriendlyFire = false;

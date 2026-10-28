@@ -12,7 +12,6 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Perception/AISense_Hearing.h"
-#include "Vehicle/WDVehicleSeatComponent.h"
 #include "Weapon/WDBallistics.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
@@ -167,12 +166,6 @@ void UWDGameplayAbility_FireWeapon::TraceShot()
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDWeaponTrace), true, Character);
 	Params.bReturnPhysicalMaterial = true;
-	// Shooting out of a vehicle never hits the vehicle itself
-	if (const UWDVehicleSeatComponent* Seats = Character->GetVehicleSeats())
-	{
-		Params.AddIgnoredActor(Seats->GetOwner());
-	}
-
 	for (int32 Bullet = 0; Bullet < Weapon->BulletsPerShot; ++Bullet)
 	{
 		const FVector End = Start + FMath::VRandCone(Aim, SpreadRadians) * Weapon->MaxRange;
@@ -384,9 +377,7 @@ void UWDGameplayAbility_LaunchProjectile::SpawnProjectile(AWDCharacter* Characte
 	const FVector Eye = Character->GetFirstPersonCamera()->GetComponentLocation();
 	FVector SpawnLocation = Eye + Direction * WDWeaponAbilities::LaunchSpawnDistance;
 	FHitResult Blocked;
-	const AActor* Vehicle = Character->GetVehicleSeats() ? Character->GetVehicleSeats()->GetOwner() : nullptr;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDLaunchSpawn), false, Character);
-	Params.AddIgnoredActor(Vehicle);
 	if (GetWorld()->LineTraceSingleByChannel(Blocked, Eye, SpawnLocation, ECC_Visibility, Params))
 	{
 		SpawnLocation = Blocked.Location - Direction * 10.f;
@@ -403,14 +394,9 @@ void UWDGameplayAbility_LaunchProjectile::SpawnProjectile(AWDCharacter* Characte
 	if (UPrimitiveComponent* ProjectileRoot = Cast<UPrimitiveComponent>(Projectile->GetRootComponent()))
 	{
 		ProjectileRoot->IgnoreActorWhenMoving(Character, true);
-		if (Vehicle)
-		{
-			ProjectileRoot->IgnoreActorWhenMoving(const_cast<AActor*>(Vehicle), true);
-		}
 	}
 	// Launched from a moving body, the projectile keeps its speed
-	Projectile->InitLaunch(GetAbilitySystemComponentFromActorInfo(), Weapon,
-		Direction * Weapon->LaunchSpeed + (Vehicle ? Vehicle->GetVelocity() : Character->GetVelocity()));
+	Projectile->InitLaunch(GetAbilitySystemComponentFromActorInfo(), Weapon, Direction * Weapon->LaunchSpeed + Character->GetVelocity());
 	Projectile->FinishSpawning(FTransform(LaunchRotation, SpawnLocation));
 }
 

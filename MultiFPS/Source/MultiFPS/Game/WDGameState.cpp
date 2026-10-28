@@ -26,11 +26,9 @@ void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDGameState, ZoneMoveTime);
 	DOREPLIFETIME(AWDGameState, PhaseEndTime);
 	DOREPLIFETIME(AWDGameState, WinningTeam);
-	DOREPLIFETIME(AWDGameState, VehicleCatalog);
 	DOREPLIFETIME(AWDGameState, WeaponCatalog);
 	DOREPLIFETIME(AWDGameState, TeamStartTagPrefix);
 	DOREPLIFETIME(AWDGameState, MaxTeamImbalance);
-	DOREPLIFETIME(AWDGameState, VehicleStock);
 }
 
 void AWDGameState::HandleMatchHasEnded()
@@ -157,34 +155,6 @@ float AWDGameState::GetZoneMoveTimeRemaining() const
 	return ZoneMoveTime < 0.0 ? -1.f : FMath::Max(0.f, static_cast<float>(ZoneMoveTime - GetServerWorldTimeSeconds()));
 }
 
-FWDVehicleStock AWDGameState::GetVehicleStock(int32 Team, int32 ItemIndex) const
-{
-	const FWDVehicleStock* Found = VehicleStock.FindByPredicate([Team, ItemIndex](const FWDVehicleStock& Stock)
-	{
-		return Stock.Team == Team && Stock.ItemIndex == ItemIndex;
-	});
-	if (Found)
-	{
-		return *Found;
-	}
-
-	FWDVehicleStock Empty;
-	Empty.Team = static_cast<uint8>(Team);
-	Empty.ItemIndex = ItemIndex;
-	return Empty;
-}
-
-float AWDGameState::GetVehicleCooldownRemaining(int32 Team, int32 ItemIndex) const
-{
-	return FMath::Max(0.f, static_cast<float>(GetVehicleStock(Team, ItemIndex).AvailableTime - GetServerWorldTimeSeconds()));
-}
-
-void AWDGameState::SetVehicleCatalog(UWDVehicleCatalog* Catalog)
-{
-	VehicleCatalog = Catalog;
-	OnRep_VehicleShop();
-}
-
 bool AWDGameState::IsTeamStart(const APlayerStart* Start, int32 Team) const
 {
 	return Start && Team != INDEX_NONE && Start->PlayerStartTag == FName(*FString::Printf(TEXT("%s%d"), *TeamStartTagPrefix, Team));
@@ -194,24 +164,6 @@ void AWDGameState::SetWeaponCatalog(UWDWeaponCatalog* Catalog)
 {
 	WeaponCatalog = Catalog;
 	OnRep_WeaponCatalog();
-}
-
-void AWDGameState::SetVehicleStock(const FWDVehicleStock& Stock)
-{
-	FWDVehicleStock* Found = VehicleStock.FindByPredicate([&Stock](const FWDVehicleStock& Existing)
-	{
-		return Existing.Team == Stock.Team && Existing.ItemIndex == Stock.ItemIndex;
-	});
-	if (Found)
-	{
-		*Found = Stock;
-	}
-	else
-	{
-		VehicleStock.Add(Stock);
-	}
-	ForceNetUpdate();
-	OnRep_VehicleShop();
 }
 
 void AWDGameState::ResetScores(int32 NumTeams, int32 InScoreToWin)
@@ -267,11 +219,6 @@ void AWDGameState::OnRep_Zone()
 void AWDGameState::OnRep_Phase()
 {
 	OnPhaseChanged.Broadcast(this);
-}
-
-void AWDGameState::OnRep_VehicleShop()
-{
-	OnVehicleShopChanged.Broadcast(this);
 }
 
 void AWDGameState::OnRep_WeaponCatalog()

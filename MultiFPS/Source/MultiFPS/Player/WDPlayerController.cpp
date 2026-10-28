@@ -26,7 +26,6 @@
 #include "Squad/WDSquadComponent.h"
 #include "TimerManager.h"
 #include "UI/WDLanguage.h"
-#include "Vehicle/WDVehicleSeatComponent.h"
 #include "MultiFPS.h"
 #include "Weapon/WDWeaponCatalog.h"
 #include "Weapon/WDEquipmentComponent.h"
@@ -185,18 +184,6 @@ void AWDPlayerController::SetDeployRequested(bool bRequested)
 void AWDPlayerController::OnRep_DeployState()
 {
 	OnDeployStateChanged.Broadcast();
-}
-
-void AWDPlayerController::PawnLeavingGame()
-{
-	// The possessed pawn may be a vehicle. Take the character out first so the vehicle stays and the character is destroyed.
-	AWDCharacter* OnFootCharacter = OwnedCharacter.Get();
-	if (UWDVehicleSeatComponent* Seats = OnFootCharacter ? OnFootCharacter->GetVehicleSeats() : nullptr)
-	{
-		Seats->ExitSeat(OnFootCharacter);
-	}
-
-	Super::PawnLeavingGame();
 }
 
 void AWDPlayerController::SetupInputComponent()
@@ -497,13 +484,10 @@ void AWDPlayerController::Input_ToggleSquadMenu()
 void AWDPlayerController::Input_SlotKey(int32 Slot)
 {
 	// The possessed pawn is known on the owning client, unlike OwnedCharacter
-	AWDCharacter* OnFootCharacter = Cast<AWDCharacter>(GetPawn());
-	if (OnFootCharacter && !OnFootCharacter->IsSeated())
+	if (AWDCharacter* OnFootCharacter = Cast<AWDCharacter>(GetPawn()))
 	{
 		OnFootCharacter->GetEquipment()->EquipSlot(Slot);
-		return;
 	}
-	ServerSwitchSeat(Slot);
 }
 
 void AWDPlayerController::ServerInteract_Implementation()
@@ -520,26 +504,9 @@ void AWDPlayerController::ServerInteract_Implementation()
 		return;
 	}
 
-	if (UWDVehicleSeatComponent* Seats = OnFootCharacter->GetVehicleSeats())
+	if (GetPawn() == OnFootCharacter)
 	{
-		Seats->ExitSeat(OnFootCharacter);
-		return;
-	}
-
-	if (GetPawn() != OnFootCharacter)
-	{
-		return;
-	}
-
-	// A downed teammate close by comes before any vehicle
-	if (OnFootCharacter->StartReviving(OnFootCharacter->FindRevivableTeammate()))
-	{
-		return;
-	}
-
-	if (UWDVehicleSeatComponent* Seats = FindVehicleToEnter(OnFootCharacter))
-	{
-		Seats->EnterSeat(OnFootCharacter);
+		OnFootCharacter->StartReviving(OnFootCharacter->FindRevivableTeammate());
 	}
 }
 
@@ -549,51 +516,6 @@ void AWDPlayerController::ServerStopInteract_Implementation()
 	{
 		OnFootCharacter->StopReviving();
 	}
-}
-
-void AWDPlayerController::ServerSwitchSeat_Implementation(int32 SeatIndex)
-{
-	AWDCharacter* OnFootCharacter = OwnedCharacter.Get();
-	if (UWDVehicleSeatComponent* Seats = OnFootCharacter ? OnFootCharacter->GetVehicleSeats() : nullptr)
-	{
-		Seats->SwitchSeat(OnFootCharacter, SeatIndex);
-	}
-}
-
-UWDVehicleSeatComponent* AWDPlayerController::FindVehicleToEnter(const AWDCharacter* OnFootCharacter) const
-{
-	const FVector Origin = OnFootCharacter->GetActorLocation();
-
-	TArray<FOverlapResult> Overlaps;
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(WDFindVehicle), false, OnFootCharacter);
-	GetWorld()->OverlapMultiByObjectType(Overlaps, Origin, FQuat::Identity, FCollisionObjectQueryParams(ECC_Vehicle),
-		FCollisionShape::MakeSphere(VehicleEnterRange), Params);
-
-	UWDVehicleSeatComponent* BestSeats = nullptr;
-	float BestDistance = TNumericLimits<float>::Max();
-	for (const FOverlapResult& Overlap : Overlaps)
-	{
-		const AActor* Vehicle = Overlap.GetActor();
-		UWDVehicleSeatComponent* Seats = Vehicle ? Vehicle->FindComponentByClass<UWDVehicleSeatComponent>() : nullptr;
-		if (!Seats || !Seats->HasFreeSeat())
-		{
-			continue;
-		}
-
-		FVector ClosestPoint;
-		float Distance = Overlap.GetComponent()->GetClosestPointOnCollision(Origin, ClosestPoint);
-		if (Distance < 0.f)
-		{
-			Distance = FVector::Dist(Origin, Vehicle->GetActorLocation());
-		}
-
-		if (Distance < BestDistance)
-		{
-			BestDistance = Distance;
-			BestSeats = Seats;
-		}
-	}
-	return BestSeats;
 }
 
 void AWDPlayerController::ClientAddKillfeedEntry_Implementation(const FWDKillfeedEntry& Entry)
@@ -635,20 +557,6 @@ void AWDPlayerController::ClientConfirmedHit_Implementation(bool bKilled)
 void AWDPlayerController::ClientReceivedReward_Implementation(EWDRewardReason Reason, int32 Amount, int32 Experience)
 {
 	OnRewardReceived.Broadcast(Reason, Amount, Experience);
-}
-
-void AWDPlayerController::ServerPurchaseVehicle_Implementation(int32 ItemIndex)
-{
-	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
-	const EWDVehiclePurchaseResult Result = GameMode
-		? GameMode->PurchaseVehicle(GetPlayerState<AWDPlayerState>(), ItemIndex)
-		: EWDVehiclePurchaseResult::Unavailable;
-	ClientVehiclePurchaseResult(ItemIndex, Result);
-}
-
-void AWDPlayerController::ClientVehiclePurchaseResult_Implementation(int32 ItemIndex, EWDVehiclePurchaseResult Result)
-{
-	OnVehiclePurchaseResult.Broadcast(ItemIndex, Result);
 }
 
 void AWDPlayerController::Language(const FString& Culture)

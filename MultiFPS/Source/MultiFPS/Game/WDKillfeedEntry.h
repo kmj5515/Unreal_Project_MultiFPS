@@ -11,8 +11,6 @@ enum class EWDDeathCause : uint8
 {
 	/** A weapon, named by WeaponName: guns, melee, and the grenades and rockets they launched. */
 	Weapon,
-	/** Caught in a vehicle blowing up, aboard or nearby. */
-	VehicleExplosion,
 	Unknown,
 };
 

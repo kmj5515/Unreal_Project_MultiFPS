@@ -114,8 +114,6 @@ namespace WDUIStyle
 		{
 		case EWDPingKind::Enemy:
 			return NSLOCTEXT("WDPing", "Enemy", "ENEMY");
-		case EWDPingKind::Vehicle:
-			return NSLOCTEXT("WDPing", "Vehicle", "VEHICLE");
 		default:
 			return FText::GetEmpty();
 		}

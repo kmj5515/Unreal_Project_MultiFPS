@@ -7,7 +7,6 @@
 #include "Game/WDEconomyTypes.h"
 #include "Game/WDGameState.h"
 #include "Game/WDKillfeedEntry.h"
-#include "Game/WDVehicleShopTypes.h"
 #include "Squad/WDSquadTypes.h"
 #include "WDPlayerController.generated.h"
 
@@ -18,7 +17,6 @@ class AWDWeapon;
 class UWDChatComponent;
 class UWDPingComponent;
 class UWDPlayerInputConfig;
-class UWDVehicleSeatComponent;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnKillfeedEntry, const FWDKillfeedEntry& /*Entry*/);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnDamageTaken, const FVector& /*SourceLocation*/, float /*Damage*/);
@@ -35,7 +33,6 @@ DECLARE_MULTICAST_DELEGATE(FWDOnKeyBindingsChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnLoadoutCharged, int32 /*Price*/, bool /*bFellBack*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnSquadResult, EWDSquadResult /*Result*/);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWDOnRewardReceived, EWDRewardReason /*Reason*/, int32 /*Amount*/, int32 /*Experience*/);
-DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnVehiclePurchaseResult, int32 /*ItemIndex*/, EWDVehiclePurchaseResult /*Result*/);
 DECLARE_MULTICAST_DELEGATE(FWDOnDeployStateChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChangeResult, EWDTeamChangeResult /*Result*/, int32 /*Team*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnNotice, const FText& /*Message*/);
@@ -57,7 +54,6 @@ class MULTIFPS_API AWDPlayerController : public APlayerController
 public:
 	AWDPlayerController();
 
-	virtual void PawnLeavingGame() override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void GetPlayerViewPoint(FVector& OutLocation, FRotator& OutRotation) const override;
 
@@ -117,18 +113,6 @@ public:
 	/** Console command showing the game in Culture, e.g. "ko", from now on; with none, lists the languages there are. */
 	UFUNCTION(Exec)
 	void Language(const FString& Culture = TEXT(""));
-
-	/** Console command buying vehicle catalog item ItemIndex. */
-	UFUNCTION(Exec)
-	void BuyVehicle(int32 ItemIndex) { ServerPurchaseVehicle(ItemIndex); }
-
-	/** Asks the game mode to sell this player catalog item ItemIndex; the answer comes back through ClientVehiclePurchaseResult. */
-	UFUNCTION(Server, Reliable)
-	void ServerPurchaseVehicle(int32 ItemIndex);
-
-	/** How this player's purchase of ItemIndex went. */
-	UFUNCTION(Client, Reliable)
-	void ClientVehiclePurchaseResult(int32 ItemIndex, EWDVehiclePurchaseResult Result);
 
 	/**
 	 * The weapons to buy at the next spawn, one per slot; empty for the default loadout. Ignored unless every
@@ -254,7 +238,6 @@ public:
 	FWDOnSquadMenuRequested OnSquadMenuRequested;
 	FWDOnSquadResult OnSquadResult;
 	FWDOnRewardReceived OnRewardReceived;
-	FWDOnVehiclePurchaseResult OnVehiclePurchaseResult;
 	/** The loadout key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
 	FWDOnLoadoutRequested OnLoadoutRequested;
 	/** The map key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
@@ -307,22 +290,13 @@ protected:
 	bool bSentSavedLoadout = false;
 	void Input_ToggleSquadMenu();
 
-	/** Gives up while downed, leaves the current vehicle, or starts reviving the closest downed teammate or else enters the closest vehicle with a free seat. */
+	/** Gives up while downed, or starts reviving the closest downed teammate. */
 	UFUNCTION(Server, Reliable)
 	void ServerInteract();
 
 	/** Interact released; ends a revive in progress. */
 	UFUNCTION(Server, Reliable)
 	void ServerStopInteract();
-
-	UFUNCTION(Server, Reliable)
-	void ServerSwitchSeat(int32 SeatIndex);
-
-	/** Closest vehicle with a free seat whose collision is within VehicleEnterRange of OnFootCharacter. */
-	UWDVehicleSeatComponent* FindVehicleToEnter(const AWDCharacter* OnFootCharacter) const;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Vehicle", meta = (ClampMin = "0", Units = "cm"))
-	float VehicleEnterRange = 300.f;
 
 	UPROPERTY(VisibleAnywhere, Category = "Ping")
 	TObjectPtr<UWDPingComponent> PingComponent;

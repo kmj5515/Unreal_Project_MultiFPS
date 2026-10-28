@@ -53,8 +53,6 @@ namespace WDInput
 		TArray<const UWDInputConfig*> Configs;
 		Configs.Add(Settings->CharacterInput.LoadSynchronous());
 		Configs.Add(Settings->PlayerInput.LoadSynchronous());
-		Configs.Add(Settings->GroundVehicleInput.LoadSynchronous());
-		Configs.Add(Settings->AircraftInput.LoadSynchronous());
 
 		TArray<const UInputMappingContext*> Contexts;
 		for (const UWDInputConfig* Config : Configs)

@@ -6,9 +6,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "WDInputSettings.generated.h"
 
-class UWDAircraftInputConfig;
 class UWDCharacterInputConfig;
-class UWDGroundVehicleInputConfig;
 class UWDPlayerInputConfig;
 
 /**
@@ -28,10 +26,4 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Input")
 	TSoftObjectPtr<UWDCharacterInputConfig> CharacterInput;
-
-	UPROPERTY(Config, EditAnywhere, Category = "Input")
-	TSoftObjectPtr<UWDGroundVehicleInputConfig> GroundVehicleInput;
-
-	UPROPERTY(Config, EditAnywhere, Category = "Input")
-	TSoftObjectPtr<UWDAircraftInputConfig> AircraftInput;
 };
