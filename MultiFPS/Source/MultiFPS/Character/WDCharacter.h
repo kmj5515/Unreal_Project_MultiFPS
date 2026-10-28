@@ -130,6 +130,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Health")
 	bool IsDead() const { return DeathState.bIsDead; }
 
+	/** Server: shows the soldier on its enemies' minimaps for Duration seconds, as a scan does. */
+	void Reveal(float Duration);
+	/** Whether a scan shows the soldier to its enemies now. */
+	bool IsRevealed() const;
+
 	/** Aim input is held and nothing (death, the bomb) prevents aiming. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool IsAiming() const;
@@ -295,6 +300,10 @@ protected:
 
 	UPROPERTY(Replicated)
 	bool bWantsToAim = false;
+
+	/** Server world time (AGameStateBase::GetServerWorldTimeSeconds) a scan shows the soldier until. */
+	UPROPERTY(Replicated)
+	double RevealedUntil = 0.0;
 
 private:
 	/** Puts EnemyHighlightMaterial on the body when the local player sees an enemy in it, and takes it off otherwise. */

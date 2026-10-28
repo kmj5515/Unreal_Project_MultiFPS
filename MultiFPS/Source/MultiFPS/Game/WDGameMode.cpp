@@ -23,6 +23,7 @@
 #include "Weapon/WDProjectile.h"
 #include "Weapon/WDLoadout.h"
 #include "Weapon/WDWeaponCatalog.h"
+#include "Weapon/WDShieldWall.h"
 #include "Weapon/WDWeaponPickup.h"
 #include "Weapon/WDWeapon.h"
 
@@ -633,6 +634,10 @@ void AWDGameMode::StartRound()
 		OldBomb->Destroy();
 	}
 	for (TActorIterator<AWDWeaponPickup> It(GetWorld()); It; ++It)
+	{
+		It->Destroy();
+	}
+	for (TActorIterator<AWDShieldWall> It(GetWorld()); It; ++It)
 	{
 		It->Destroy();
 	}

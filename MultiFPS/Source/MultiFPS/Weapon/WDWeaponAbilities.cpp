@@ -12,6 +12,7 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Perception/AISense_Hearing.h"
+#include "Weapon/WDDeviceWeapon.h"
 #include "Weapon/WDShotEffects.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
@@ -360,6 +361,75 @@ void UWDGameplayAbility_LaunchProjectile::SpawnProjectile(AWDCharacter* Characte
 }
 
 void UWDGameplayAbility_LaunchProjectile::OnLaunchFinished()
+{
+	const AWDWeapon* Weapon = GetWeapon();
+	if (CurrentActorInfo->IsLocallyControlled() && Weapon && !Weapon->HasAnyAmmo())
+	{
+		GetCharacter(CurrentActorInfo)->GetEquipment()->EquipPreviousWeapon();
+	}
+	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+}
+
+UWDGameplayAbility_UseDevice::UWDGameplayAbility_UseDevice()
+{
+	SetAssetTags(FGameplayTagContainer(WDGameplayTags::Ability_Weapon_Use));
+}
+
+bool UWDGameplayAbility_UseDevice::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayTagContainer* SourceTags, const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const
+{
+	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags))
+	{
+		return false;
+	}
+
+	const AWDDeviceWeapon* Weapon = Cast<AWDDeviceWeapon>(GetWeapon(ActorInfo));
+	const AWDCharacter* Character = GetCharacter(ActorInfo);
+	const bool bServerCheck = ActorInfo->IsNetAuthority() && !ActorInfo->IsLocallyControlled();
+	return Weapon && Character && Weapon->CanFire(ActorInfo->AvatarActor->GetWorld()->GetTimeSeconds(), bServerCheck) && Weapon->CanUse(*Character);
+}
+
+void UWDGameplayAbility_UseDevice::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
+{
+	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
+
+	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
+	AWDDeviceWeapon* Weapon = Cast<AWDDeviceWeapon>(GetWeapon());
+	AWDCharacter* Character = GetCharacter(ActorInfo);
+	Weapon->RecordShot(GetWorld()->GetTimeSeconds());
+
+	if (Weapon->IsHeldByLocalPlayer())
+	{
+		Weapon->PlayFireEffects();
+	}
+	// A listen server's own player uses it once, for real
+	if (ActorInfo->IsNetAuthority())
+	{
+		Weapon->Use(*Character, true);
+		Weapon->MulticastFired(FWDShot());
+	}
+	else
+	{
+		Weapon->Use(*Character, false);
+	}
+
+	if (Weapon->UseRecoveryTime <= 0.f)
+	{
+		OnUseFinished();
+		return;
+	}
+	UAbilityTask_WaitDelay* Wait = UAbilityTask_WaitDelay::WaitDelay(this, Weapon->UseRecoveryTime);
+	Wait->OnFinish.AddDynamic(this, &ThisClass::OnUseFinished);
+	Wait->ReadyForActivation();
+}
+
+void UWDGameplayAbility_UseDevice::OnUseFinished()
 {
 	const AWDWeapon* Weapon = GetWeapon();
 	if (CurrentActorInfo->IsLocallyControlled() && Weapon && !Weapon->HasAnyAmmo())

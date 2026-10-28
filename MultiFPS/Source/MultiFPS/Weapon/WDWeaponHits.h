@@ -17,9 +17,12 @@ namespace WDWeaponHits
 	/** Most walls one bullet goes through. */
 	constexpr int32 MaxWalls = 3;
 
+	/** Component tag of walls no bullet goes through, however thin, such as a deployed shield. */
+	MULTIFPS_API extern const FName ImpenetrableTag;
+
 	/**
 	 * Where Wall's far side is along Direction from Entry, where a bullet struck it: false when it is thicker than
-	 * MaxThickness there. Only Wall itself is traced.
+	 * MaxThickness there, or impenetrable (ImpenetrableTag). Only Wall itself is traced.
 	 */
 	bool FindWallExit(UPrimitiveComponent& Wall, const FVector& Entry, const FVector& Direction, float MaxThickness, FVector& OutExit);
 

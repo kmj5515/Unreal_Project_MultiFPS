@@ -66,11 +66,11 @@
 - [~] 3인칭 무장 애니메이션(남이 보는 몸) — 무기별 `UWDThirdPersonAnimSet`(`Content/Data/Animations/DA_ThirdPersonAnims_*`: 대기 · 조준 대기 · 걷기 · 달리기 · 앉아 걷기 4방향 · 낙하 · 사격 · 재장전 · 꺼내기)을 `AWDWeapon::ThirdPersonAnims`에 지정. 클립은 Lyra 마네킹 것(`Content/Characters/Heroes/Mannequin`, 노티파이 · 모디파이어 정리됨)을 Quantum 스켈레톤의 호환 스켈레톤으로 재생. 이동 방향대로 4방향 블렌드, 속도는 클립 루트 모션으로 맞춤, 조준 피치는 척추, 총은 시선 방향으로 보정하고 세트의 `HoldOffset`만큼 몸 앞으로 띄움(마른 Lyra 몸 기준 동작이라 조끼에 팔이 묻혀서, 오른팔 IK) · 왼손은 `LeftHandGripLocation`에 IK, 재장전 · 꺼내기 중엔 클립 손 그대로. 소총 · 저격 = 소총 세트, 산탄총 = 소총 이동 + 산탄총 사격 · 재장전, 권총 = 권총 세트. [x] 대기 · 달리기 확인, [ ] 사격 · 재장전 · 앉기 · 조준 화면 확인, [ ] 칼 · 수류탄 세트(지금은 예전 절차식 자세). 1인칭 팔은 기존 그대로
 
 ## 3. 요원
-- [~] 요원 데이터 에셋 — [x] `UWDAgentDefinition`(이름 · 능력 목록: 능력 무기 클래스 + `ChargesPerRound`), 게임모드 `DefaultAgent`, `AWDPlayerState::GetAgent`(복제). [ ] 역할 · 초상화
-- [~] 스킬 시스템 — [x] 능력은 능력 슬롯(`Ability1` C · `Ability2` Q · `Signature` E · `Ultimate` X)의 무기, 충전 = 탄창(`MagazineSize`가 최대). 구매 없음: 라운드 시작마다 `ChargesPerRound`까지 채움, 남은 충전은 죽어도 유지(`SaveAbilityCharges`), 반 교체 때 초기화. 치트 `WDFillAbilities`. [ ] 쿨다운 · 궁극기 포인트(처치 · 사망 · 구슬 · 설치), [ ] 던져서 충전 줄어드는 것 PIE 확인(투척 코드는 그대로)
-- [x] 스킬 입력 · 스킬 바 HUD — `UWDAbilitiesWidget`(아래 가운데: 키 · 이름 · 충전 수, 든 것 강조, 폭탄 소지 시 폭탄 칸). 무기 정보에 능력 예비탄 표시 안 함
-- [~] 첫 요원: 전략가(`DA_Agent_Strategist`) — C 세열 수류탄 1 · Q 섬광탄 2 · E 연막탄 2(기존 투사체 재사용). [ ] 고유 · 궁극기는 자체 디자인
-- [ ] 역할별 요원 4명(돌파 · 정찰 · 전략 · 수비) — 자체 디자인
+- [x] 요원 데이터 에셋 — `UWDAgentDefinition`(이름 · 설명 · 역할 `EWDAgentRole` · 초상화 · 능력 목록: 능력 무기 클래스 + `ChargesPerRound` · `RechargeTime` · `UltimateCost`), 게임모드 `DefaultAgent`, `AWDPlayerState::GetAgent`(복제). [ ] 초상화 이미지
+- [x] 스킬 시스템 — 능력은 능력 슬롯(`Ability1` C · `Ability2` Q · `Signature` E · `Ultimate` X)의 무기, 충전 = 탄창(`MagazineSize`가 최대). 구매 없음: 라운드 시작마다 `ChargesPerRound`까지 채움, 남은 충전은 죽어도 유지(`SaveAbilityCharges`), 반 교체 때 초기화. 재충전 `RechargeTime`(서버 `AWDWeapon::SetRecharge`, 남은 시간 HUD). 궁극기 포인트(처치 · 사망 · 설치 · 해체 각 1, `AWDPlayerState::UltimatePoints`, 다 차면 충전, 쓰면 0). 치트 `WDFillAbilities`. [ ] 던져서 충전 줄어드는 것 · 재충전 · 궁극기 HUD PIE 확인
+- [x] 스킬 입력 · 스킬 바 HUD — `UWDAbilitiesWidget`(아래 가운데: 키 · 이름 · 충전 수 · 재충전 남은 초 · 궁극기 포인트, 든 것 강조, 폭탄 소지 시 폭탄 칸). 무기 정보에 능력 예비탄 표시 안 함
+- [x] 즉시 쓰는 능력 틀 — `AWDDeviceWeapon`(꺼내서 발사 = 사용, `UWDGameplayAbility_UseDevice`: 소유 클라이언트는 예측할 것만 · 서버는 실제로 `Use`, 다 쓰면 이전 무기로). 종류(`WDAgentDevices.h`): 돌진 `AWDDashDevice`, 치유 `AWDHealDevice`(자신 또는 반경 안 보이는 아군, 방어구 보충), 방패 `AWDShieldDevice` → `AWDShieldWall`(총알 · 사람 다 막음: `WDWeaponHits::ImpenetrableTag`, 수명 뒤 · 다음 라운드에 사라짐), 탐지 `AWDScanDevice`(반경 또는 전체, 여러 번 맥박 → `AWDCharacter::Reveal`: 적 미니맵에 붉은 마름모), 포격 `AWDBarrageDevice`(조준 지점에 지연 후 충돌 폭발탄 `BP_BarrageShell`, 지붕 있으면 지붕 밑에서). BP는 `Content/Blueprints/Abilities`(UE 파이썬으로 생성). 손에 든 모양은 임시 구
+- [x] 역할별 요원 4명(자체 디자인) — 돌파 볼트(`DA_Agent_Entry`): C 세열 1 · Q 섬광 2 · E 추진기(돌진, 20초) · X 과부하(체력 +100 · 방어구 50, 6점) / 정찰 에코(`DA_Agent_Recon`): C 세열 1 · Q 섬광 1 · E 음파 탐지(35m 3초, 30초) · X 광역 탐지(전체 맵 3회, 7점) / 전략 아틀라스(`DA_Agent_Strategist`, 기본): C 세열 1 · Q 섬광 2 · E 연막 1(30초) · X 포격 요청(3발, 7점) / 수비 워든(`DA_Agent_Guardian`): C 응급 치료(+60, 40초) · Q 섬광 1 · E 엄폐 방패(20초 벽, 40초) · X 결속(15m 아군 +100, 7점). [ ] PIE 확인, [ ] 수치 조정, [ ] 포격 지점 예고 표시 · 능력 소리 · 효과
 - [ ] 요원 선택 화면 — 매치 시작 전, 팀 내 중복 금지, 제한 시간
 
 ## 4. 봇

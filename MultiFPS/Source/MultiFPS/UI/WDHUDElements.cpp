@@ -2289,6 +2289,17 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			const FVector2f Point = ToMinimap(OtherPawn->GetActorLocation());
 			DrawBox(OutDrawElements, LayerId, AllottedGeometry, Point - FVector2f(3.f), FVector2f(6.f), Friendly);
 		}
+
+		// Enemies a scan shows, at the edge when out of range
+		for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
+		{
+			const AWDCharacter* Revealed = *It;
+			const FGenericTeamId RevealedTeam = Revealed->GetGenericTeamId();
+			if (RevealedTeam != FGenericTeamId::NoTeam && RevealedTeam.GetId() != LocalTeam && Revealed->IsRevealed())
+			{
+				DrawDiamond(OutDrawElements, LayerId, AllottedGeometry, ClampInside(ToMinimap(Revealed->GetActorLocation()), 6.f), 4.f, Enemy);
+			}
+		}
 	}
 
 	// The bomb: attackers follow it wherever it is, and everyone knows where it is planted

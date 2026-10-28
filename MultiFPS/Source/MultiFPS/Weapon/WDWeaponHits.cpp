@@ -18,6 +18,8 @@
 
 namespace WDWeaponHits
 {
+	const FName ImpenetrableTag(TEXT("WDImpenetrable"));
+
 	// How far a claimed hit on anything but a character may sit from where the server has it; only characters are rewound
 	constexpr float MaxHitDistanceFromTarget = 300.f;
 
@@ -26,7 +28,7 @@ namespace WDWeaponHits
 
 	bool FindWallExit(UPrimitiveComponent& Wall, const FVector& Entry, const FVector& Direction, float MaxThickness, FVector& OutExit)
 	{
-		if (MaxThickness <= 0.f)
+		if (MaxThickness <= 0.f || Wall.ComponentHasTag(ImpenetrableTag))
 		{
 			return false;
 		}

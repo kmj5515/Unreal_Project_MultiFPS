@@ -264,6 +264,22 @@ void AWDCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 
 	DOREPLIFETIME(AWDCharacter, DeathState);
 	DOREPLIFETIME_CONDITION(AWDCharacter, bWantsToAim, COND_SkipOwner);
+	DOREPLIFETIME(AWDCharacter, RevealedUntil);
+}
+
+void AWDCharacter::Reveal(float Duration)
+{
+	const AGameStateBase* GameState = GetWorld()->GetGameState();
+	if (HasAuthority() && GameState && Duration > 0.f)
+	{
+		RevealedUntil = FMath::Max(RevealedUntil, GameState->GetServerWorldTimeSeconds() + Duration);
+	}
+}
+
+bool AWDCharacter::IsRevealed() const
+{
+	const AGameStateBase* GameState = GetWorld()->GetGameState();
+	return GameState && !IsDead() && GameState->GetServerWorldTimeSeconds() < RevealedUntil;
 }
 
 UAbilitySystemComponent* AWDCharacter::GetAbilitySystemComponent() const

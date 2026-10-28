@@ -106,6 +106,29 @@ protected:
 	void OnLaunchFinished();
 };
 
+/**
+ * Uses one charge of the held AWDDeviceWeapon: a dash, a heal, a shield. The owning client spends it and uses the
+ * device at once for what it predicts, the server spends it and uses it for real (AWDDeviceWeapon::Use). Spending the
+ * last charge switches back to the previous weapon.
+ */
+UCLASS()
+class MULTIFPS_API UWDGameplayAbility_UseDevice : public UWDWeaponAbility
+{
+	GENERATED_BODY()
+
+public:
+	UWDGameplayAbility_UseDevice();
+
+	virtual bool CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayTagContainer* SourceTags, const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const override;
+	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
+
+protected:
+	UFUNCTION()
+	void OnUseFinished();
+};
+
 /** Refills the held weapon's magazine after its reload time. Switching weapons cancels it. */
 UCLASS()
 class MULTIFPS_API UWDGameplayAbility_Reload : public UWDWeaponAbility
