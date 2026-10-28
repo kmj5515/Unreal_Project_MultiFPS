@@ -1,12 +1,13 @@
 # Run inside the editor (editor closed), after draw_map.py:
-#   UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<this file>"
+#   UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<this file> [level] [extent_cm]"
 # Imports MultiFPS/Saved/MapGen/T_Map_<level>.png to /Game/Maps/Images as a UI texture, and points LEVEL's
 # AWDMapInfo at it (placing one at the origin if the level has none), then saves both.
 import os
+import sys
 import unreal
 
-LEVEL = "/Game/Maps/L_TestRange"
-EXTENT = 12800.0  # The same extent draw_map.py drew
+LEVEL = sys.argv[1] if len(sys.argv) > 1 else "/Game/Maps/L_TestRange"
+EXTENT = float(sys.argv[2]) if len(sys.argv) > 2 else 12800.0  # The same extent draw_map.py drew
 
 level_name = LEVEL.split("/")[-1]
 texture_name = "T_Map_" + level_name[2:]

@@ -1,12 +1,13 @@
 # Run inside the editor (editor closed):
-#   UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<this file>"
+#   UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<this file> [level]"
 # Writes MultiFPS/Saved/MapGen/<level>.json: every box-shaped static mesh, spawn and bomb site of LEVEL,
 # for draw_map.py. Only axis-aligned meshes are drawn right; rotations are written but not used.
 import json
 import os
+import sys
 import unreal
 
-LEVEL = "/Game/Maps/L_TestRange"
+LEVEL = sys.argv[1] if len(sys.argv) > 1 else "/Game/Maps/L_TestRange"
 
 out_dir = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()), "MapGen")
 os.makedirs(out_dir, exist_ok=True)
