@@ -26,9 +26,6 @@ struct FWDMatchProgress
 	UPROPERTY()
 	int32 Experience = 0;
 
-	/** Seconds spent in the active zone while the player's team held it. */
-	UPROPERTY()
-	float ZoneTime = 0.f;
 
 	/** Set once, when the match ends. */
 	UPROPERTY()
@@ -73,8 +70,6 @@ struct FWDPlayerProfile
 	UPROPERTY()
 	int32 Deaths = 0;
 
-	UPROPERTY()
-	float ZoneTime = 0.f;
 };
 
 /**

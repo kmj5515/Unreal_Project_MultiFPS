@@ -64,7 +64,7 @@ private:
  * remembered as the loadout to send on the next join. The pick is paid at every spawn and lost on death; a player
  * who cannot pay spawns with the free default loadout.
  *
- * Opened with the loadout key, and by AWDHUD when the local player dies. Nothing here ticks: the screen follows the
+ * Opened with the loadout key. Nothing here ticks: the screen follows the
  * catalog, the balance and the server's copy of the pick through their events while open.
  *
  * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own

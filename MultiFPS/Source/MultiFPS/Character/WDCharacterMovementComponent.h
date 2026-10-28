@@ -25,7 +25,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Movement|Sprint")
 	bool IsSprinting() const;
 
+	/** 0 in the buy phase, which holds everyone at their spawn. */
 	virtual float GetMaxSpeed() const override;
+	virtual bool CanAttemptJump() const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
 	virtual FNetworkPredictionData_Client* GetPredictionData_Client() const override;
 

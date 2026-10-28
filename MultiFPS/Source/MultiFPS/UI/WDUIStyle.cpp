@@ -13,7 +13,6 @@
 #include "Components/TextBlock.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
-#include "Game/WDControlZone.h"
 #include "Game/WDGameState.h"
 #include "Player/WDPlayerState.h"
 #include "Rendering/DrawElements.h"
@@ -152,26 +151,6 @@ namespace WDUIStyle
 		}
 		return FText::Format(NSLOCTEXT("WDChat", "Line", "[{0}] {1}: {2}"), GetChatChannelName(Message.Channel),
 			FText::AsCultureInvariant(Message.SenderName), FText::AsCultureInvariant(Message.Text));
-	}
-
-	FText DescribeZoneStatus(const AWDControlZone& Zone, int32 LocalTeam, FLinearColor& OutColor)
-	{
-		bool bContested = false;
-		const int32 Holder = Zone.GetLeadingTeam(bContested);
-		if (bContested)
-		{
-			OutColor = Warning;
-			return NSLOCTEXT("WDZone", "Contested", "CONTESTED");
-		}
-		if (Holder == INDEX_NONE)
-		{
-			OutColor = Text;
-			return NSLOCTEXT("WDZone", "Neutral", "NEUTRAL");
-		}
-		OutColor = GetTeamColor(Holder, LocalTeam);
-		return Holder == LocalTeam
-			? NSLOCTEXT("WDZone", "Holding", "HOLDING")
-			: FText::Format(NSLOCTEXT("WDZone", "HeldBy", "HELD BY {0}"), AWDGameState::GetTeamName(Holder).ToUpper());
 	}
 
 	void DrawLine(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& From, const FVector2f& To, const FLinearColor& Color, float Thickness)

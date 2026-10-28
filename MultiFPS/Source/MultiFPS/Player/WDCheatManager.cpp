@@ -166,15 +166,6 @@ void UWDCheatManager::WDEndMatch(int32 Team)
 	}
 }
 
-void UWDCheatManager::WDPickZoneSpawn()
-{
-	if (AWDPlayerController* Controller = Cast<AWDPlayerController>(GetPlayerController()))
-	{
-		Controller->ServerSelectZoneSpawn();
-		UE_LOGF(LogMultiFPS, Log, "Cheat: spawning around the active zone if the team holds it");
-	}
-}
-
 void UWDCheatManager::WDForceTeam(int32 Number)
 {
 	APlayerController* Controller = GetPlayerController();

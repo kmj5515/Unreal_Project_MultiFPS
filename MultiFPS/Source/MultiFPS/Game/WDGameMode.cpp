@@ -3,9 +3,7 @@
 #include "Game/WDGameMode.h"
 #include "AI/WDBotController.h"
 #include "Character/WDCharacter.h"
-#include "Components/CapsuleComponent.h"
 #include "EngineUtils.h"
-#include "Game/WDControlZone.h"
 #include "Game/WDGameState.h"
 #include "Game/WDLobbyGameMode.h"
 #include "Game/WDMapSettings.h"
@@ -23,6 +21,8 @@
 #include "Weapon/WDWeaponCatalog.h"
 #include "Weapon/WDWeapon.h"
 
+const TCHAR* AWDGameMode::RulesOption = TEXT("Rules");
+
 AWDGameMode::AWDGameMode()
 {
 	DefaultPawnClass = AWDCharacter::StaticClass();
@@ -34,6 +34,16 @@ AWDGameMode::AWDGameMode()
 	bUseSeamlessTravel = true;
 	DefaultLoadout = TSoftObjectPtr<UWDLoadout>(FSoftObjectPath(TEXT("/Game/Data/DA_Loadout_Default.DA_Loadout_Default")));
 	WeaponCatalog = TSoftObjectPtr<UWDWeaponCatalog>(FSoftObjectPath(TEXT("/Game/Data/DA_WeaponCatalog.DA_WeaponCatalog")));
+
+	// A short match to try things out, and the full one
+	FWDRoundRules Test;
+	Test.RoundsToWin = 2;
+	Test.RoundsPerHalf = 1;
+	Test.bOvertime = false;
+	Test.BuyTime = 15.f;
+	Test.RoundEndTime = 5.f;
+	RulesPresets.Add(TEXT("Test"), Test);
+	RulesPresets.Add(TEXT("Full"), FWDRoundRules());
 }
 
 void AWDGameMode::SetPlayerDefaults(APawn* PlayerPawn)
@@ -87,6 +97,20 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 	Super::InitGame(MapName, Options, ErrorMessage);
 
 	bFromLobby = UGameplayStatics::HasOption(Options, AWDLobbyGameMode::FromLobbyOption);
+
+	const FString RulesName = UGameplayStatics::ParseOption(Options, RulesOption);
+	const FName PresetName = RulesName.IsEmpty() ? DefaultRules : FName(*RulesName);
+	if (const FWDRoundRules* Preset = RulesPresets.Find(PresetName))
+	{
+		Rules = *Preset;
+	}
+	else
+	{
+		UE_LOGF(LogMultiFPS, Warning, "No rules preset %ls; playing the full rules", *PresetName.ToString());
+		Rules = FWDRoundRules();
+	}
+	UE_LOGF(LogMultiFPS, Log, "Rules %ls: first to %d rounds, sides swap after %d, overtime %ls", *PresetName.ToString(), Rules.RoundsToWin,
+		Rules.RoundsPerHalf, Rules.bOvertime ? TEXT("on") : TEXT("off"));
 }
 
 void AWDGameMode::InitGameState()
@@ -96,7 +120,6 @@ void AWDGameMode::InitGameState()
 	LoadWeaponCatalog();
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
-		WDGameState->SetTeamStartTagPrefix(TeamStartTagPrefix);
 		WDGameState->SetMaxTeamImbalance(MaxTeamImbalance);
 	}
 }
@@ -148,11 +171,6 @@ void AWDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 
 void AWDGameMode::Logout(AController* Exiting)
 {
-	if (FTimerHandle* RespawnTimer = RespawnTimers.Find(Exiting))
-	{
-		GetWorldTimerManager().ClearTimer(*RespawnTimer);
-		RespawnTimers.Remove(Exiting);
-	}
 	if (const AWDPlayerState* ExitingState = Exiting ? Exiting->GetPlayerState<AWDPlayerState>() : nullptr)
 	{
 		NotifySpectatorsOfLoss(ExitingState);
@@ -168,10 +186,11 @@ void AWDGameMode::Logout(AController* Exiting)
 	Super::Logout(Exiting);
 	UpdateBots(Exiting);
 
-	// The leaver counts until their PlayerState goes, after this
+	// The leaver and their soldier count until they go, after this
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]()
 	{
 		BalanceTeams();
+		CheckElimination();
 	}));
 }
 
@@ -210,21 +229,18 @@ void AWDGameMode::MoveToTeam(AController& Controller, int32 Team, bool bBalancin
 	}
 	const int32 OldTeam = WDPlayerState->GetTeamIndex();
 
-	// A soldier that is up leaves without a death, and the player may deploy at once; a dead one stays a corpse
+	// A living soldier leaves without a death; a dead one stays a body until the round ends
 	AWDCharacter* Soldier = GetSoldierOf(Controller);
 	if (Soldier && !Soldier->IsDead())
 	{
 		Controller.UnPossess();
 		Soldier->Destroy();
-		WDPlayerState->SetRespawnTime(GetWorld()->GetTimeSeconds());
 	}
 
 	// Whoever watched them is on the old team
 	NotifySpectatorsOfLoss(WDPlayerState);
 
 	WDPlayerState->SetGenericTeamId(FGenericTeamId(static_cast<uint8>(Team)));
-	// The old team's spawn points
-	WDPlayerState->SetSelectedSpawn(nullptr);
 
 	if (AWDPlayerController* PlayerController = Cast<AWDPlayerController>(&Controller))
 	{
@@ -237,7 +253,15 @@ void AWDGameMode::MoveToTeam(AController& Controller, int32 Team, bool bBalancin
 	}
 	UE_LOGF(LogMultiFPS, Log, "%ls moved from team %d to team %d%ls", *WDPlayerState->GetPlayerName(), OldTeam, Team, bBalancing ? TEXT(" to even the teams") : TEXT(""));
 
+	// In the buy phase they play this round on their new side
+	APlayerController* PlayerController = Cast<APlayerController>(&Controller);
+	if (!Controller.GetPawn() && (PlayerController ? PlayerCanRestart(PlayerController) : GetWDGameState() && GetWDGameState()->IsBuyPhase()))
+	{
+		RestartPlayer(&Controller);
+	}
+
 	UpdateBots();
+	CheckElimination();
 }
 
 void AWDGameMode::BalanceTeams(const AController* Preferred)
@@ -335,15 +359,8 @@ AActor* AWDGameMode::ChoosePlayerStart_Implementation(AController* Player)
 		return false;
 	};
 
-	// The spawn the player picked on the map, while it is still theirs and clear
 	const AWDGameState* WDGameState = GetWDGameState();
-	APlayerStart* Selected = WDPlayerState->GetSelectedSpawn();
-	if (Selected && WDGameState && WDGameState->IsTeamStart(Selected, Team) && !IsOccupied(Selected))
-	{
-		return Selected;
-	}
-
-	const FName TeamTag(*FString::Printf(TEXT("%s%d"), *TeamStartTagPrefix, Team));
+	const FName TeamTag = WDGameState && WDGameState->IsAttacking(Team) ? AWDGameState::AttackStartTag : AWDGameState::DefenseStartTag;
 	TArray<APlayerStart*> TeamStarts;
 	TArray<APlayerStart*> FreeStarts;
 	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
@@ -363,9 +380,17 @@ AActor* AWDGameMode::ChoosePlayerStart_Implementation(AController* Player)
 	const TArray<APlayerStart*>& Candidates = FreeStarts.IsEmpty() ? TeamStarts : FreeStarts;
 	if (Candidates.IsEmpty())
 	{
+		UE_LOGF(LogMultiFPS, Warning, "No PlayerStart tagged %ls in %ls", *TeamTag.ToString(), *GetWorld()->GetMapName());
 		return Super::ChoosePlayerStart_Implementation(Player);
 	}
 	return Candidates[FMath::RandRange(0, Candidates.Num() - 1)];
+}
+
+bool AWDGameMode::PlayerCanRestart_Implementation(APlayerController* Player)
+{
+	// Within a round only from its buy phase; StartRound spawns everyone else
+	const AWDGameState* WDGameState = GetWDGameState();
+	return Super::PlayerCanRestart_Implementation(Player) && !(IsMatchInProgress() && !(WDGameState && WDGameState->IsBuyPhase()));
 }
 
 bool AWDGameMode::ReadyToStartMatch_Implementation()
@@ -406,7 +431,7 @@ void AWDGameMode::HandleMatchIsWaitingToStart()
 
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
-		WDGameState->ResetScores(NumTeams, ScoreToWin);
+		WDGameState->ResetScores(NumTeams, Rules.RoundsToWin);
 	}
 	UpdateBots();
 }
@@ -415,55 +440,14 @@ void AWDGameMode::HandleMatchHasStarted()
 {
 	// Everyone has arrived and nobody has a soldier yet, so anyone may move
 	BalanceTeams();
+	if (AWDGameState* WDGameState = GetWDGameState())
+	{
+		WDGameState->ResetScores(NumTeams, Rules.RoundsToWin);
+	}
 
-	// Spawns every player; bots are not player controllers, so they come after
+	// Spawns nobody, as there is no round yet (PlayerCanRestart); the first round does
 	Super::HandleMatchHasStarted();
-
-	for (AWDBotController* Bot : Bots)
-	{
-		if (Bot && !Bot->GetPawn())
-		{
-			RestartPlayer(Bot);
-		}
-	}
-
-	AWDGameState* WDGameState = GetWDGameState();
-	if (!WDGameState)
-	{
-		return;
-	}
-	WDGameState->ResetScores(NumTeams, ScoreToWin);
-
-	Zones.Reset();
-	for (TActorIterator<AWDControlZone> It(GetWorld()); It; ++It)
-	{
-		Zones.Add(*It);
-		It->SetActive(false);
-	}
-
-	const double Now = GetWorld()->GetTimeSeconds();
-	FTimerManager& TimerManager = GetWorldTimerManager();
-	if (TimeLimit > 0.f)
-	{
-		TimerManager.SetTimer(TimeLimitTimer, this, &ThisClass::OnTimeLimitReached, TimeLimit, false);
-		WDGameState->SetPhaseEndTime(Now + TimeLimit);
-	}
-	else
-	{
-		WDGameState->SetPhaseEndTime(-1.0);
-	}
-
-	if (Zones.IsEmpty())
-	{
-		UE_LOGF(LogMultiFPS, Warning, "No control zones in %ls; nobody can score", *GetWorld()->GetMapName());
-		return;
-	}
-	MoveZone();
-	TimerManager.SetTimer(ScoreTimer, this, &ThisClass::ScoreZone, ScoreInterval, true);
-	if (ZoneMoveInterval > 0.f && Zones.Num() > 1)
-	{
-		TimerManager.SetTimer(ZoneMoveTimer, this, &ThisClass::MoveZone, ZoneMoveInterval, true);
-	}
+	StartRound();
 }
 
 void AWDGameMode::HandleMatchHasEnded()
@@ -471,15 +455,7 @@ void AWDGameMode::HandleMatchHasEnded()
 	Super::HandleMatchHasEnded();
 
 	FTimerManager& TimerManager = GetWorldTimerManager();
-	TimerManager.ClearTimer(ScoreTimer);
-	TimerManager.ClearTimer(ZoneMoveTimer);
-	TimerManager.ClearTimer(TimeLimitTimer);
-	// Nobody respawns into a finished match
-	for (TPair<TObjectKey<AController>, FTimerHandle>& RespawnTimer : RespawnTimers)
-	{
-		TimerManager.ClearTimer(RespawnTimer.Value);
-	}
-	RespawnTimers.Reset();
+	TimerManager.ClearTimer(RoundTimer);
 
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
@@ -501,11 +477,6 @@ void AWDGameMode::HandleMatchHasEnded()
 		}
 
 		WDGameState->SetPhaseEndTime(GetWorld()->GetTimeSeconds() + PostMatchDuration);
-		if (AWDControlZone* Zone = WDGameState->GetActiveZone())
-		{
-			Zone->SetActive(false);
-		}
-		WDGameState->SetActiveZone(nullptr, -1.0);
 	}
 	TimerManager.SetTimer(RestartTimer, this, &ThisClass::FinishMatch, FMath::Max(PostMatchDuration, KINDA_SMALL_NUMBER), false);
 }
@@ -520,95 +491,6 @@ void AWDGameMode::FinishMatch()
 		return;
 	}
 	RestartGame();
-}
-
-void AWDGameMode::ScoreZone()
-{
-	AWDGameState* WDGameState = GetWDGameState();
-	AWDControlZone* Zone = WDGameState ? WDGameState->GetActiveZone() : nullptr;
-	if (!Zone || !IsMatchInProgress())
-	{
-		return;
-	}
-
-	// Count controllers rather than characters: a player driving is represented by the vehicle
-	TArray<int32> Counts;
-	Counts.SetNumZeroed(NumTeams);
-	TArray<AWDPlayerState*> Occupants;
-	for (FConstControllerIterator It = GetWorld()->GetControllerIterator(); It; ++It)
-	{
-		const AController* Controller = It->Get();
-		AWDPlayerState* WDPlayerState = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
-		const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
-		if (!WDPlayerState || !Pawn || !Counts.IsValidIndex(WDPlayerState->GetTeamIndex()))
-		{
-			continue;
-		}
-		const AWDCharacter* Character = Cast<AWDCharacter>(Pawn);
-		if ((Character && Character->IsDead()) || !Zone->IsInside(Pawn->GetActorLocation()))
-		{
-			continue;
-		}
-		++Counts[WDPlayerState->GetTeamIndex()];
-		Occupants.Add(WDPlayerState);
-	}
-	Zone->SetTeamOccupants(Counts);
-
-	bool bContested;
-	const int32 HoldingTeam = Zone->GetLeadingTeam(bContested);
-	if (HoldingTeam == INDEX_NONE)
-	{
-		return;
-	}
-
-	for (AWDPlayerState* Occupant : Occupants)
-	{
-		if (Occupant->GetTeamIndex() == HoldingTeam)
-		{
-			RewardPlayer(Occupant, EWDRewardReason::ZoneHold);
-		}
-	}
-
-	WDGameState->AddTeamScore(HoldingTeam, 1);
-	UE_LOGF(LogMultiFPS, Verbose, "Team %d holds zone %ls: %d", HoldingTeam, *Zone->ZoneName.ToString(), WDGameState->GetTeamScore(HoldingTeam));
-	if (WDGameState->GetTeamScore(HoldingTeam) >= WDGameState->GetScoreToWin())
-	{
-		FinishMatch(HoldingTeam);
-	}
-}
-
-void AWDGameMode::MoveZone()
-{
-	AWDGameState* WDGameState = GetWDGameState();
-	if (!WDGameState || Zones.IsEmpty())
-	{
-		return;
-	}
-
-	AWDControlZone* OldZone = WDGameState->GetActiveZone();
-	TArray<AWDControlZone*> Candidates;
-	for (AWDControlZone* Zone : Zones)
-	{
-		if (Zone && (Zone != OldZone || Zones.Num() == 1))
-		{
-			Candidates.Add(Zone);
-		}
-	}
-	if (Candidates.IsEmpty())
-	{
-		return;
-	}
-
-	AWDControlZone* NewZone = Candidates[FMath::RandRange(0, Candidates.Num() - 1)];
-	if (OldZone && OldZone != NewZone)
-	{
-		OldZone->SetActive(false);
-	}
-	NewZone->SetActive(true);
-
-	const bool bMoves = ZoneMoveInterval > 0.f && Zones.Num() > 1;
-	WDGameState->SetActiveZone(NewZone, bMoves ? GetWorld()->GetTimeSeconds() + ZoneMoveInterval : -1.0);
-	UE_LOGF(LogMultiFPS, Log, "Control zone %ls is active", *NewZone->ZoneName.ToString());
 }
 
 void AWDGameMode::FinishMatch(int32 WinningTeam)
@@ -626,27 +508,210 @@ void AWDGameMode::FinishMatch(int32 WinningTeam)
 	EndMatch();
 }
 
-void AWDGameMode::OnTimeLimitReached()
+int32 AWDGameMode::GetAttackingTeam(int32 Number) const
 {
-	const AWDGameState* WDGameState = GetWDGameState();
-	int32 BestTeam = INDEX_NONE;
-	int32 BestScore = -1;
-	bool bTied = false;
-	for (int32 Team = 0; WDGameState && Team < WDGameState->GetNumTeams(); ++Team)
+	const int32 RegulationRounds = 2 * Rules.RoundsPerHalf;
+	if (Number <= RegulationRounds)
 	{
-		const int32 Score = WDGameState->GetTeamScore(Team);
-		if (Score > BestScore)
+		return ((Number - 1) / Rules.RoundsPerHalf) % NumTeams;
+	}
+	return (Number - RegulationRounds - 1) % NumTeams;
+}
+
+void AWDGameMode::StartRound()
+{
+	AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState || !IsMatchInProgress())
+	{
+		return;
+	}
+	FTimerManager& TimerManager = GetWorldTimerManager();
+	TimerManager.ClearTimer(RoundTimer);
+
+	const FWDRoundInfo Previous = WDGameState->GetRound();
+	FWDRoundInfo Next;
+	Next.Phase = EWDRoundPhase::Buy;
+	Next.Number = Previous.Number + 1;
+	Next.AttackingTeam = GetAttackingTeam(Next.Number);
+	Next.bOvertime = Rules.bOvertime && Next.Number > 2 * Rules.RoundsPerHalf;
+	// Set first: the spawns below go by the new sides, and PlayerCanRestart by the buy phase
+	const double Now = GetWorld()->GetTimeSeconds();
+	WDGameState->SetRound(Next, Now + Rules.BuyTime);
+
+	// Weapons carry over within a half; on a side swap everyone starts afresh
+	const bool bFreshStart = Previous.Number == 0 || Next.AttackingTeam != Previous.AttackingTeam;
+
+	TArray<AController*> Fighters;
+	for (FConstControllerIterator It = GetWorld()->GetControllerIterator(); It; ++It)
+	{
+		AController* Controller = It->Get();
+		const AWDPlayerState* WDPlayerState = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
+		if (WDPlayerState && !WDPlayerState->IsOnlyASpectator() && WDPlayerState->GetTeamIndex() != INDEX_NONE)
 		{
-			BestTeam = Team;
-			BestScore = Score;
-			bTied = false;
-		}
-		else if (Score == BestScore)
-		{
-			bTied = true;
+			Fighters.Add(Controller);
 		}
 	}
-	FinishMatch(bTied ? INDEX_NONE : BestTeam);
+
+	// The last round's bodies go, with any soldier that does not carry over
+	for (AController* Controller : Fighters)
+	{
+		APawn* Pawn = Controller->GetPawn();
+		const AWDCharacter* Soldier = Cast<AWDCharacter>(Pawn);
+		if (Pawn && (bFreshStart || !Soldier || Soldier->IsDead()))
+		{
+			Controller->UnPossess();
+			Pawn->Destroy();
+		}
+	}
+	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
+	{
+		if (It->IsDead() && !It->GetController())
+		{
+			It->Destroy();
+		}
+	}
+
+	for (AController* Controller : Fighters)
+	{
+		if (AWDPlayerState* WDPlayerState = Controller->GetPlayerState<AWDPlayerState>())
+		{
+			WDPlayerState->ResetVitals();
+		}
+		APawn* Survivor = Controller->GetPawn();
+		if (!Survivor)
+		{
+			RestartPlayer(Controller);
+			continue;
+		}
+		// Back to the side's spawn, facing the way it faces
+		if (const AActor* Start = ChoosePlayerStart(Controller))
+		{
+			const FRotator Facing(0.f, Start->GetActorRotation().Yaw, 0.f);
+			Survivor->TeleportTo(Start->GetActorLocation(), Facing, false, true);
+			Controller->SetControlRotation(Facing);
+			if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
+			{
+				PlayerController->ClientSetRotation(Facing, true);
+			}
+		}
+	}
+
+	UE_LOGF(LogMultiFPS, Log, "Round %d%ls: %ls attacks", Next.Number, Next.bOvertime ? TEXT(" (overtime)") : TEXT(""),
+		*AWDGameState::GetTeamName(Next.AttackingTeam).ToString());
+	TimerManager.SetTimer(RoundTimer, this, &ThisClass::BeginCombat, FMath::Max(Rules.BuyTime, KINDA_SMALL_NUMBER), false);
+}
+
+void AWDGameMode::BeginCombat()
+{
+	AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState || !WDGameState->IsBuyPhase())
+	{
+		return;
+	}
+	FWDRoundInfo Next = WDGameState->GetRound();
+	Next.Phase = EWDRoundPhase::Combat;
+	WDGameState->SetRound(Next, GetWorld()->GetTimeSeconds() + Rules.RoundTime);
+	GetWorldTimerManager().SetTimer(RoundTimer, this, &ThisClass::HandleRoundTimeUp, Rules.RoundTime, false);
+
+	// A team may have emptied out while buying
+	CheckElimination();
+}
+
+void AWDGameMode::HandleRoundTimeUp()
+{
+	if (const AWDGameState* WDGameState = GetWDGameState())
+	{
+		EndRound((WDGameState->GetRound().AttackingTeam + 1) % NumTeams, EWDRoundEndReason::TimeUp);
+	}
+}
+
+void AWDGameMode::CheckElimination()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	if (!IsMatchInProgress() || !WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat)
+	{
+		return;
+	}
+
+	int32 Members[NumTeams] = {};
+	int32 Living[NumTeams] = {};
+	for (FConstControllerIterator It = GetWorld()->GetControllerIterator(); It; ++It)
+	{
+		const AController* Controller = It->Get();
+		const AWDPlayerState* WDPlayerState = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
+		const int32 Team = WDPlayerState && !WDPlayerState->IsOnlyASpectator() ? WDPlayerState->GetTeamIndex() : INDEX_NONE;
+		if (Team < 0 || Team >= NumTeams)
+		{
+			continue;
+		}
+		++Members[Team];
+		const AWDCharacter* Soldier = GetSoldierOf(*Controller);
+		if (Soldier && !Soldier->IsDead())
+		{
+			++Living[Team];
+		}
+	}
+
+	// A team nobody plays on cannot lose by elimination; when both go down together the defenders hold
+	const int32 Defenders = (WDGameState->GetRound().AttackingTeam + 1) % NumTeams;
+	const bool bAttackersOut = Members[1 - Defenders] > 0 && Living[1 - Defenders] == 0;
+	const bool bDefendersOut = Members[Defenders] > 0 && Living[Defenders] == 0;
+	if (bAttackersOut)
+	{
+		EndRound(Defenders, EWDRoundEndReason::Eliminated);
+	}
+	else if (bDefendersOut)
+	{
+		EndRound(1 - Defenders, EWDRoundEndReason::Eliminated);
+	}
+}
+
+void AWDGameMode::EndRound(int32 Winner, EWDRoundEndReason Reason)
+{
+	AWDGameState* WDGameState = GetWDGameState();
+	if (!IsMatchInProgress() || !WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat)
+	{
+		return;
+	}
+
+	WDGameState->AddTeamScore(Winner, 1);
+	// Both one round short: the match goes on until a team leads by two
+	if (Rules.bOvertime)
+	{
+		const int32 Lower = FMath::Min(WDGameState->GetTeamScore(0), WDGameState->GetTeamScore(1));
+		if (Lower >= Rules.RoundsToWin - 1)
+		{
+			WDGameState->SetScoreToWin(FMath::Max(WDGameState->GetScoreToWin(), Lower + 2));
+		}
+	}
+
+	FWDRoundInfo Next = WDGameState->GetRound();
+	Next.Phase = EWDRoundPhase::RoundEnd;
+	Next.Winner = Winner;
+	Next.EndReason = Reason;
+	WDGameState->SetRound(Next, GetWorld()->GetTimeSeconds() + Rules.RoundEndTime);
+	UE_LOGF(LogMultiFPS, Log, "Round %d to %ls (%ls): %d - %d", Next.Number, *AWDGameState::GetTeamName(Winner).ToString(),
+		*UEnum::GetDisplayValueAsText(Reason).ToString(), WDGameState->GetTeamScore(0), WDGameState->GetTeamScore(1));
+
+	GetWorldTimerManager().SetTimer(RoundTimer, this, &ThisClass::HandleRoundEndOver, FMath::Max(Rules.RoundEndTime, KINDA_SMALL_NUMBER), false);
+}
+
+void AWDGameMode::HandleRoundEndOver()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState)
+	{
+		return;
+	}
+	for (int32 Team = 0; Team < NumTeams; ++Team)
+	{
+		if (WDGameState->GetTeamScore(Team) >= WDGameState->GetScoreToWin())
+		{
+			FinishMatch(Team);
+			return;
+		}
+	}
+	StartRound();
 }
 
 AWDGameState* AWDGameMode::GetWDGameState() const
@@ -711,56 +776,16 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		NotifySpectatorsOfLoss(VictimState);
 	}
 
+	// The dead watch a living teammate until the round is over
 	AController* Controller = Victim->GetController();
-	if (!Controller)
+	if (AWDPlayerController* PlayerController = Cast<AWDPlayerController>(Controller))
 	{
-		return;
+		PlayerController->BeginSpectating();
+		// Uneven teams wait for a player of the largest one to die
+		BalanceTeams(Controller);
 	}
 
-	// The map counts down to it
-	if (VictimState)
-	{
-		VictimState->SetRespawnTime(GetWorld()->GetTimeSeconds() + FMath::Max(RespawnDelay, KINDA_SMALL_NUMBER));
-	}
-
-	// Players deploy when they choose to; bots go as soon as they can
-	if (!Controller->IsPlayerController())
-	{
-		ScheduleRespawn(Controller, RespawnDelay);
-		return;
-	}
-
-	// Uneven teams wait for a player of the largest one to die
-	BalanceTeams(Controller);
-}
-
-bool AWDGameMode::RequestDeploy(AController* Controller)
-{
-	const AWDCharacter* Character = Controller ? Cast<AWDCharacter>(Controller->GetPawn()) : nullptr;
-	if (!IsMatchInProgress() || !Controller || (Controller->GetPawn() && !(Character && Character->IsDead())))
-	{
-		return false;
-	}
-
-	const AWDPlayerState* WDPlayerState = Controller->GetPlayerState<AWDPlayerState>();
-	const double RespawnTime = WDPlayerState ? WDPlayerState->GetRespawnTime() : -1.0;
-	const float Delay = static_cast<float>(RespawnTime - GetWorld()->GetTimeSeconds());
-	UE_LOGF(LogMultiFPS, Verbose, "%ls deploys in %.1f s", WDPlayerState ? *WDPlayerState->GetPlayerName() : *Controller->GetName(), FMath::Max(Delay, 0.f));
-	ScheduleRespawn(Controller, Delay);
-	return true;
-}
-
-void AWDGameMode::ScheduleRespawn(AController* Controller, float Delay)
-{
-	// Setting an active handle again replaces its timer, so there is never more than one per controller
-	FTimerHandle& RespawnTimer = RespawnTimers.FindOrAdd(Controller);
-	GetWorldTimerManager().SetTimer(RespawnTimer, FTimerDelegate::CreateWeakLambda(this, [this, WeakController = TWeakObjectPtr<AController>(Controller)]()
-	{
-		if (AController* RespawningController = WeakController.Get())
-		{
-			RespawnPlayer(RespawningController);
-		}
-	}), FMath::Max(Delay, KINDA_SMALL_NUMBER), false);
+	CheckElimination();
 }
 
 void AWDGameMode::NotifySpectatorsOfLoss(const AWDPlayerState* LostPlayer)
@@ -773,184 +798,6 @@ void AWDGameMode::NotifySpectatorsOfLoss(const AWDPlayerState* LostPlayer)
 			Spectator->HandleSpectatedPlayerLost();
 		}
 	}
-}
-
-void AWDGameMode::RespawnPlayer(AController* Controller)
-{
-	RespawnTimers.Remove(Controller);
-
-	// PlayerCanRestart checks the match for players; bots need it checked here
-	APlayerController* PlayerController = Cast<APlayerController>(Controller);
-	if (!IsMatchInProgress() || (PlayerController && !PlayerCanRestart(PlayerController)))
-	{
-		return;
-	}
-
-	// Already back, e.g. respawned by something else
-	const AWDCharacter* CurrentCharacter = Cast<AWDCharacter>(Controller->GetPawn());
-	if (Controller->GetPawn() && !(CurrentCharacter && CurrentCharacter->IsDead()))
-	{
-		return;
-	}
-
-	// RestartPlayer reuses a possessed pawn, so let go of the corpse first
-	if (APawn* Corpse = Controller->GetPawn())
-	{
-		Controller->UnPossess();
-		Corpse->SetLifeSpan(CorpseLifeSpan > 0.f ? CorpseLifeSpan : KINDA_SMALL_NUMBER);
-	}
-
-	if (AWDPlayerState* WDPlayerState = Controller->GetPlayerState<AWDPlayerState>())
-	{
-		WDPlayerState->ResetVitals();
-		WDPlayerState->SetRespawnTime(-1.0);
-	}
-
-	FTransform ForwardSpawn;
-	if (FindForwardSpawn(*Controller, ForwardSpawn))
-	{
-		RestartPlayerAtTransform(Controller, ForwardSpawn);
-	}
-	else
-	{
-		RestartPlayer(Controller);
-	}
-}
-
-bool AWDGameMode::FindForwardSpawn(AController& Controller, FTransform& OutTransform)
-{
-	const AWDPlayerState* WDPlayerState = Controller.GetPlayerState<AWDPlayerState>();
-	if (!WDPlayerState)
-	{
-		return false;
-	}
-	if (WDPlayerState->IsZoneSpawnSelected() && FindZoneSpawn(Controller, OutTransform))
-	{
-		UE_LOGF(LogMultiFPS, Log, "%ls spawns by the zone at %ls", *GetNameSafe(&Controller), *OutTransform.GetLocation().ToString());
-		return true;
-	}
-	return false;
-}
-
-bool AWDGameMode::FindZoneSpawn(AController& Controller, FTransform& OutTransform)
-{
-	const AWDPlayerState* WDPlayerState = Controller.GetPlayerState<AWDPlayerState>();
-	const AWDGameState* WDGameState = GetWDGameState();
-	const AWDControlZone* SpawnZone = WDGameState ? WDGameState->GetActiveZone() : nullptr;
-	const int32 Team = WDPlayerState ? WDPlayerState->GetTeamIndex() : INDEX_NONE;
-	if (!WDPlayerState || !WDPlayerState->IsZoneSpawnSelected() || !SpawnZone)
-	{
-		return false;
-	}
-	if (!SpawnZone->IsSpawnableFor(Team))
-	{
-		UE_LOGF(LogMultiFPS, Log, "No zone spawn for %ls: the team does not hold zone %ls", *WDPlayerState->GetPlayerName(), *SpawnZone->ZoneName.ToString());
-		return false;
-	}
-
-	// Around the zone, as far from the enemy as can be; the ground there may be well above or below the zone's
-	const FVector ZoneCenter = SpawnZone->GetActorLocation();
-	const float RingDistance = SpawnZone->Radius + ZoneSpawnDistance;
-	const float FirstYaw = FMath::FRandRange(0.f, 360.f);
-	const AWDPlayerState* ClosestEnemy = nullptr;
-	float ClosestEnemyDistance = 0.f;
-	float BestEnemyDistance = -1.f;
-	for (int32 Index = 0; Index < ZoneSpawnDirections; ++Index)
-	{
-		const float Yaw = FirstYaw + 360.f * Index / ZoneSpawnDirections;
-		const FVector Around = ZoneCenter + FRotator(0.f, Yaw, 0.f).Vector() * RingDistance;
-		FVector Spot;
-		if (!FindStandingSpot(Controller, Around, SpawnZone->HalfHeight * 2.f, SpawnZone->HalfHeight * 2.f, nullptr, Spot))
-		{
-			continue;
-		}
-
-		float EnemyDistance = TNumericLimits<float>::Max();
-		if (const AWDPlayerState* Enemy = FindNearestEnemy(Spot, Team, EnemyDistance); Enemy && EnemyDistance < ZoneSpawnEnemyRadius)
-		{
-			if (!ClosestEnemy || EnemyDistance < ClosestEnemyDistance)
-			{
-				ClosestEnemy = Enemy;
-				ClosestEnemyDistance = EnemyDistance;
-			}
-			continue;
-		}
-		if (EnemyDistance > BestEnemyDistance)
-		{
-			BestEnemyDistance = EnemyDistance;
-			OutTransform = FTransform(FRotator(0.f, (ZoneCenter - Spot).Rotation().Yaw, 0.f), Spot);
-		}
-	}
-	if (BestEnemyDistance < 0.f)
-	{
-		if (ClosestEnemy)
-		{
-			UE_LOGF(LogMultiFPS, Log, "No zone spawn around %ls: enemies by every clear spot, %ls %.0f m away", *SpawnZone->ZoneName.ToString(),
-				*ClosestEnemy->GetPlayerName(), ClosestEnemyDistance / 100.0);
-		}
-		else
-		{
-			UE_LOGF(LogMultiFPS, Log, "No zone spawn around %ls: no clear spot", *SpawnZone->ZoneName.ToString());
-		}
-		return false;
-	}
-	return true;
-}
-
-bool AWDGameMode::FindStandingSpot(AController& Controller, const FVector& Location, float SearchUp, float SearchDown, const AActor* Ignored, FVector& OutSpot)
-{
-	const UClass* PawnClass = GetDefaultPawnClassForController(&Controller);
-	const ACharacter* DefaultCharacter = PawnClass ? Cast<ACharacter>(PawnClass->GetDefaultObject()) : nullptr;
-	const UCapsuleComponent* DefaultCapsule = DefaultCharacter ? DefaultCharacter->GetCapsuleComponent() : nullptr;
-	const float CapsuleRadius = DefaultCapsule ? DefaultCapsule->GetScaledCapsuleRadius() : 35.f;
-	const float CapsuleHalfHeight = DefaultCapsule ? DefaultCapsule->GetScaledCapsuleHalfHeight() : 90.f;
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(WDStandingSpot), false, Ignored);
-
-	FHitResult Ground;
-	if (!GetWorld()->LineTraceSingleByChannel(Ground, Location + FVector(0.f, 0.f, SearchUp), Location - FVector(0.f, 0.f, SearchDown), ECC_Visibility, Params))
-	{
-		return false;
-	}
-	const FVector Spot = Ground.ImpactPoint + FVector(0.f, 0.f, CapsuleHalfHeight + 2.f);
-	if (GetWorld()->OverlapBlockingTestByChannel(Spot, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(CapsuleRadius, CapsuleHalfHeight), Params))
-	{
-		return false;
-	}
-	OutSpot = Spot;
-	return true;
-}
-
-const AWDPlayerState* AWDGameMode::FindNearestEnemy(const FVector& Location, int32 Team, float& OutDistance) const
-{
-	const AWDGameState* WDGameState = GetWDGameState();
-	if (!WDGameState)
-	{
-		return nullptr;
-	}
-
-	const AWDPlayerState* Nearest = nullptr;
-	float NearestDistanceSquared = TNumericLimits<float>::Max();
-	for (const APlayerState* Other : WDGameState->PlayerArray)
-	{
-		const AWDPlayerState* OtherState = Cast<AWDPlayerState>(Other);
-		const APawn* EnemyPawn = OtherState ? OtherState->GetPawn() : nullptr;
-		const AWDCharacter* EnemyCharacter = Cast<AWDCharacter>(EnemyPawn);
-		if (!EnemyPawn || OtherState->GetTeamIndex() == Team || (EnemyCharacter && EnemyCharacter->IsDead()))
-		{
-			continue;
-		}
-		const float DistanceSquared = FVector::DistSquared(EnemyPawn->GetActorLocation(), Location);
-		if (DistanceSquared < NearestDistanceSquared)
-		{
-			Nearest = OtherState;
-			NearestDistanceSquared = DistanceSquared;
-		}
-	}
-	if (Nearest)
-	{
-		OutDistance = FMath::Sqrt(NearestDistanceSquared);
-	}
-	return Nearest;
 }
 
 void AWDGameMode::RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason)
@@ -984,8 +831,6 @@ int32 AWDGameMode::GetReward(EWDRewardReason Reason) const
 	{
 	case EWDRewardReason::Kill:
 		return KillReward;
-	case EWDRewardReason::ZoneHold:
-		return ZoneHoldReward;
 	}
 	return 0;
 }
@@ -998,10 +843,6 @@ FWDMatchProgress AWDGameMode::GetRewardProgress(EWDRewardReason Reason) const
 	case EWDRewardReason::Kill:
 		// Kills are counted on the player state
 		Progress.Experience = KillExperience;
-		break;
-	case EWDRewardReason::ZoneHold:
-		Progress.Experience = ZoneHoldExperience;
-		Progress.ZoneTime = ScoreInterval;
 		break;
 	}
 	return Progress;
@@ -1098,6 +939,9 @@ void AWDGameMode::UpdateBots(const AController* Leaving)
 			AddBot(static_cast<uint8>(Team));
 		}
 	}
+
+	// A bot that left may have been its team's last one alive
+	CheckElimination();
 }
 
 void AWDGameMode::AddBot(uint8 Team)
@@ -1124,7 +968,8 @@ void AWDGameMode::AddBot(uint8 Team)
 	BotState->SetGenericTeamId(FGenericTeamId(Team));
 	UE_LOGF(LogMultiFPS, Log, "Added %ls to team %d", *BotState->GetPlayerName(), Team);
 
-	if (IsMatchInProgress())
+	// Like a player, it joins in a buy phase or waits for the next round
+	if (const AWDGameState* WDGameState = GetWDGameState(); WDGameState && WDGameState->IsBuyPhase())
 	{
 		RestartPlayer(Bot);
 	}
@@ -1150,7 +995,7 @@ void AWDGameMode::RemoveBot(AWDBotController* Bot)
 EWDDeathCause AWDGameMode::ClassifyDamageCauser(const AActor* DamageCauser, FText& OutWeaponName)
 {
 	OutWeaponName = FText::GetEmpty();
-	// Grenades and rockets are named after what launched them
+	// Grenades are named after what threw them
 	if (const AWDProjectile* Projectile = Cast<AWDProjectile>(DamageCauser))
 	{
 		const TSubclassOf<AWDWeapon> WeaponClass = Projectile->GetSourceWeaponClass();

@@ -18,7 +18,7 @@ class UAISenseConfig_Sight;
  * game mode spawns it, scores it and respawns it the same way.
  *
  * It thinks on a ThinkInterval timer while it has a living character and the match is on, and stops otherwise:
- * - Target: the nearest enemy it can see, downed ones last. Sight reports every pawn; the team check happens here
+ * - Target: the nearest enemy it can see. Sight reports every pawn; the team check happens here
  *   against live PlayerState teams, as a pawn's team is set after it spawns.
  * - Weapon: after ReactionTime on a target it fires in bursts. Its aim leads the target and allows for the
  *   bullet's drop, and wanders in a cone that narrows from AimErrorAngle to SettledAimErrorAngle the longer it
@@ -26,8 +26,8 @@ class UAISenseConfig_Sight;
  * - Alerts: an enemy that hurts it, or gunfire and blasts it hears, it cannot see turn it toward where they came
  *   from for AlertMemory, so its sight can pick the enemy up. Getting hurt sends it there unless a player leads
  *   it; a noise does too when within InvestigateDistance.
- * - Movement: with a target it holds and shoots. Otherwise it follows an alert as above
- *   if a player leads, or heads to a random point in the active zone.
+ * - Movement: with a target it holds and shoots. Otherwise it follows an alert as above, or wanders around a random
+ *   defender spawn: attackers push in, defenders hold. A stand-in until bots play the spike.
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDBotController : public AAIController
@@ -107,9 +107,13 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float BurstPause = 0.4f;
 
-	/** How long it waits at a spot in the zone before moving to another. */
+	/** How long it waits at a spot before moving to another. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement")
 	FVector2D WanderPause = FVector2D(2.f, 6.f);
+
+	/** How far from a defender spawn it picks the next spot. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
+	float WanderRadius = 1500.f;
 
 	/**
 	 * Navmesh is built only around navigation invokers: the pawn a bot controls and the active
@@ -166,7 +170,6 @@ private:
 
 	void HandleCharacterDied(AWDCharacter* DeadCharacter);
 	void HandlePhaseChanged(AWDGameState* GameState);
-	void HandleZoneChanged(AWDGameState* GameState);
 
 	/** Characters sight currently reports. */
 	TArray<TWeakObjectPtr<AWDCharacter>> SeenCharacters;
@@ -195,5 +198,4 @@ private:
 	FTimerHandle ThinkTimer;
 	FDelegateHandle DiedHandle;
 	FDelegateHandle PhaseChangedHandle;
-	FDelegateHandle ZoneChangedHandle;
 };

@@ -38,9 +38,6 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME_CONDITION(AWDPlayerState, MatchProgress, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, Money, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, LoadoutSelection, COND_OwnerOnly);
-	DOREPLIFETIME_CONDITION(AWDPlayerState, SelectedSpawn, COND_OwnerOnly);
-	DOREPLIFETIME_CONDITION(AWDPlayerState, bZoneSpawnSelected, COND_OwnerOnly);
-	DOREPLIFETIME_CONDITION(AWDPlayerState, RespawnTime, COND_OwnerOnly);
 }
 
 void AWDPlayerState::CopyProperties(APlayerState* PlayerState)
@@ -213,31 +210,6 @@ void AWDPlayerState::SetLoadoutSelection(const TArray<TSubclassOf<AWDWeapon>>& W
 void AWDPlayerState::OnRep_LoadoutSelection()
 {
 	OnLoadoutSelectionChanged.Broadcast(this);
-}
-
-void AWDPlayerState::SetSelectedSpawn(APlayerStart* Start)
-{
-	SelectedSpawn = Start;
-	bZoneSpawnSelected = false;
-	OnRep_SpawnInfo();
-}
-
-void AWDPlayerState::SetZoneSpawnSelected()
-{
-	bZoneSpawnSelected = true;
-	SelectedSpawn = nullptr;
-	OnRep_SpawnInfo();
-}
-
-void AWDPlayerState::SetRespawnTime(double Time)
-{
-	RespawnTime = Time;
-	OnRep_SpawnInfo();
-}
-
-void AWDPlayerState::OnRep_SpawnInfo()
-{
-	OnSpawnInfoChanged.Broadcast(this);
 }
 
 void AWDPlayerState::ServerReportBulletHit_Implementation(uint32 ShotId, uint8 Bullet, const FHitResult& Hit)

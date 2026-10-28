@@ -12,11 +12,7 @@ class UWDPlayerHUDWidget;
 
 /**
  * Puts the local player's UMG on screen: the HUD (UWDPlayerHUDWidget, which follows the player's state through
- * events) besides the game layout (AWDLayoutHUD) that screens such as the vehicle shop open on. The map opens by itself as the deploy
- * screen when the local player dies; it and a loadout screen opened from it close again when they respawn.
- *
- * Also owns the vehicle panel: while the local player is aboard a vehicle it shows the UMG widget the vehicle
- * names, created when they get in and removed when they get out. Driven by possession and seat events, not polled.
+ * events) besides the game layout (AWDLayoutHUD) that menus such as the loadout and the map open on.
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDHUD : public AWDLayoutHUD
@@ -42,11 +38,11 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UWDPlayerHUDWidget> PlayerHUDClass;
 
-	/** Opened on the menu layer by the loadout key, and from the deploy screen. */
+	/** Opened on the menu layer by the loadout key. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UCommonActivatableWidget> LoadoutClass;
 
-	/** Opened on the menu layer by the map key, and as the deploy screen on death. */
+	/** Opened on the menu layer by the map key. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UCommonActivatableWidget> MapClass;
 
@@ -59,19 +55,6 @@ protected:
 	TSubclassOf<UCommonActivatableWidget> ChatClass;
 
 private:
-	UFUNCTION()
-	void HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn);
-	/** Opens the deploy screen for the next life. */
-	void HandleCharacterDied(AWDCharacter* Character);
-
-	/** Follows the death of the local player's character. */
-	void WatchCharacter(AWDCharacter* Character);
-
-	TWeakObjectPtr<AWDCharacter> WatchedCharacter;
-	FDelegateHandle DiedHandle;
-	/** The menus open now came with a death, so the next spawn closes them. */
-	bool bDeployScreenOpen = false;
-
 	UPROPERTY(Transient)
 	TObjectPtr<UWDPlayerHUDWidget> PlayerHUD;
 };

@@ -26,7 +26,6 @@
 #include "EngineUtils.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
-#include "Game/WDControlZone.h"
 #include "Game/WDGameState.h"
 #include "GameFramework/GameMode.h"
 #include "GameplayEffectTypes.h"
@@ -372,7 +371,6 @@ FText UWDVitalsWidget::DescribeReward(const FReward& Reward)
 	switch (Reward.Reason)
 	{
 	case EWDRewardReason::Kill: Label = LOCTEXT("RewardKill", "KILL"); break;
-	case EWDRewardReason::ZoneHold: Label = LOCTEXT("RewardZone", "ZONE"); break;
 	}
 	// Past the money cap only the experience comes in
 	if (Reward.Experience <= 0)
@@ -1105,18 +1103,14 @@ void UWDMatchStatusWidget::BuildDefaultLayout(UCanvasPanel& Root)
 		TeamSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 	}
 
-	UBorder* Zone = MakePanel(*WidgetTree, HUDPanel, 0.f);
-	Zone->SetPadding(FMargin(10.f, 4.f));
-	UHorizontalBox* ZoneLine = WidgetTree->ConstructWidget<UHorizontalBox>();
-	ZoneStatusText = MakeText(14, Text);
-	ZoneLine->AddChildToHorizontalBox(ZoneStatusText);
-	ZoneMoveText = MakeText(14, DimText);
-	ZoneLine->AddChildToHorizontalBox(ZoneMoveText);
-	Zone->SetContent(ZoneLine);
-	ZonePanel = Zone;
-	if (UVerticalBoxSlot* ZoneSlot = Column->AddChildToVerticalBox(Zone))
+	UBorder* RoundFrame = MakePanel(*WidgetTree, HUDPanel, 0.f);
+	RoundFrame->SetPadding(FMargin(10.f, 4.f));
+	RoundText = MakeText(14, Text);
+	RoundFrame->SetContent(RoundText);
+	RoundPanel = RoundFrame;
+	if (UVerticalBoxSlot* RoundSlot = Column->AddChildToVerticalBox(RoundFrame))
 	{
-		ZoneSlot->SetHorizontalAlignment(HAlign_Center);
+		RoundSlot->SetHorizontalAlignment(HAlign_Center);
 	}
 }
 
@@ -1131,19 +1125,17 @@ void UWDMatchStatusWidget::OnGameStateChanged(AWDGameState* OldGameState, AWDGam
 	if (OldGameState)
 	{
 		OldGameState->OnScoresChanged.RemoveAll(this);
-		OldGameState->OnZoneChanged.RemoveAll(this);
 		OldGameState->OnPhaseChanged.RemoveAll(this);
 	}
 	if (NewGameState)
 	{
 		NewGameState->OnScoresChanged.AddUObject(this, &ThisClass::HandleScoresChanged);
-		NewGameState->OnZoneChanged.AddUObject(this, &ThisClass::HandleZoneChanged);
 		NewGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandlePhaseChanged);
 	}
 
 	SetVisibility(NewGameState ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
-	BindZone(NewGameState ? NewGameState->GetActiveZone() : nullptr);
 	RebuildTeams();
+	RefreshRound();
 	RefreshClock();
 }
 
@@ -1155,7 +1147,7 @@ void UWDMatchStatusWidget::OnPlayerStateChanged(AWDPlayerState* OldPlayerState, 
 void UWDMatchStatusWidget::OnLocalTeamChanged()
 {
 	RebuildTeams();
-	RefreshZone();
+	RefreshRound();
 }
 
 void UWDMatchStatusWidget::HandleScoresChanged(AWDGameState* ChangedGameState)
@@ -1163,44 +1155,10 @@ void UWDMatchStatusWidget::HandleScoresChanged(AWDGameState* ChangedGameState)
 	RefreshScores();
 }
 
-void UWDMatchStatusWidget::HandleZoneChanged(AWDGameState* ChangedGameState)
-{
-	BindZone(ChangedGameState->GetActiveZone());
-	RefreshClock();
-}
-
 void UWDMatchStatusWidget::HandlePhaseChanged(AWDGameState* ChangedGameState)
 {
+	RefreshRound();
 	RefreshClock();
-	RefreshZone();
-}
-
-void UWDMatchStatusWidget::HandleOccupantsChanged(AWDControlZone* Zone)
-{
-	RefreshZone();
-}
-
-void UWDMatchStatusWidget::BindZone(AWDControlZone* NewZone)
-{
-	if (AWDControlZone* OldZone = BoundZone.Get())
-	{
-		OldZone->OnOccupantsChanged.Remove(OccupantsHandle);
-	}
-	OccupantsHandle.Reset();
-
-	BoundZone = NewZone;
-	if (NewZone)
-	{
-		OccupantsHandle = NewZone->OnOccupantsChanged.AddUObject(this, &ThisClass::HandleOccupantsChanged);
-	}
-	RefreshZone();
-}
-
-void UWDMatchStatusWidget::UpdateClock()
-{
-	RefreshClock();
-	// The zone line counts down too, and shows the teams inside while the player is in it
-	RefreshZone();
 }
 
 void UWDMatchStatusWidget::RebuildTeams()
@@ -1279,43 +1237,29 @@ void UWDMatchStatusWidget::RefreshScores()
 	}
 }
 
-void UWDMatchStatusWidget::RefreshZone()
+void UWDMatchStatusWidget::RefreshRound()
 {
 	const AWDGameState* WDGameState = GetWDGameState();
-	const AWDControlZone* Zone = BoundZone.Get();
-	SetVisible(ZonePanel, WDGameState && Zone);
-	if (!WDGameState || !Zone)
+	const FWDRoundInfo* Round = WDGameState && WDGameState->IsMatchInProgress() ? &WDGameState->GetRound() : nullptr;
+	SetVisible(RoundPanel, Round && Round->Number > 0);
+	if (!Round || Round->Number <= 0)
 	{
 		return;
 	}
 
 	const int32 LocalTeam = GetLocalTeam();
-	FLinearColor StatusColor;
 	TArray<FText> Parts;
-	Parts.Add(FText::Format(LOCTEXT("ZoneStatus", "ZONE {0}  {1}"), Zone->ZoneName, WDUIStyle::DescribeZoneStatus(*Zone, LocalTeam, StatusColor)));
-
-	// Inside the zone, show how many of each team are there
-	const APawn* Pawn = GetOwningPlayerPawn();
-	if (Pawn && Zone->IsInside(Pawn->GetActorLocation()))
+	Parts.Add(Round->bOvertime ? FText::Format(LOCTEXT("OvertimeRound", "ROUND {0}  OVERTIME"), FText::AsNumber(Round->Number))
+		: FText::Format(LOCTEXT("RoundNumber", "ROUND {0}"), FText::AsNumber(Round->Number)));
+	if (LocalTeam != INDEX_NONE)
 	{
-		for (const int32 Team : WDHUD::GetTeamDisplayOrder(*WDGameState, LocalTeam))
-		{
-			const int32 Count = Zone->GetTeamOccupants().IsValidIndex(Team) ? Zone->GetTeamOccupants()[Team] : 0;
-			Parts.Add(FText::Format(LOCTEXT("ZoneOccupants", "{0} {1}"), AWDGameState::GetTeamName(Team), FText::AsNumber(Count)));
-		}
+		Parts.Add(WDGameState->IsAttacking(LocalTeam) ? LOCTEXT("SideAttack", "ATTACK") : LOCTEXT("SideDefense", "DEFENSE"));
 	}
-	SetTextIfChanged(ZoneStatusText, FText::Join(FText::AsCultureInvariant(TEXT("   ")), Parts));
-	if (ZoneStatusText)
+	if (Round->Phase == EWDRoundPhase::Buy)
 	{
-		ZoneStatusText->SetColorAndOpacity(FSlateColor(StatusColor));
+		Parts.Add(LOCTEXT("BuyPhase", "BUY PHASE"));
 	}
-
-	const float MoveTime = WDGameState->GetZoneMoveTimeRemaining();
-	SetVisible(ZoneMoveText, MoveTime >= 0.f);
-	if (MoveTime >= 0.f)
-	{
-		SetTextIfChanged(ZoneMoveText, FText::Format(LOCTEXT("ZoneMoves", "   moves in {0}"), WDHUD::FormatTime(MoveTime)));
-	}
+	SetTextIfChanged(RoundText, FText::Join(FText::AsCultureInvariant(TEXT("   ")), Parts));
 }
 
 void UWDMatchStatusWidget::RefreshClock()
@@ -1328,11 +1272,16 @@ void UWDMatchStatusWidget::RefreshClock()
 	if (bInProgress && TimeLeft >= 0.f)
 	{
 		SetTextIfChanged(TimeText, WDHUD::FormatTime(TimeLeft));
+		if (TimeText)
+		{
+			// The buy phase counts down in its own colour
+			TimeText->SetColorAndOpacity(FSlateColor(WDGameState->IsBuyPhase() ? WDUIStyle::Warning : WDUIStyle::Text));
+		}
 	}
 
 	if (bInProgress)
 	{
-		StartTimer(ClockTimer, this, &ThisClass::UpdateClock, WDHUD::ClockInterval);
+		StartTimer(ClockTimer, this, &ThisClass::RefreshClock, WDHUD::ClockInterval);
 	}
 	else
 	{
@@ -1422,6 +1371,39 @@ void UWDMatchBannerWidget::Refresh()
 			if (LocalTeam != INDEX_NONE)
 			{
 				SubtitleParts.Add(FText::Format(LOCTEXT("YourTeam", "You are on {0}"), WDHUD::GetTeamName(LocalTeam)));
+			}
+		}
+		else if (WDGameState->IsMatchInProgress() && WDGameState->GetRound().Phase == EWDRoundPhase::Buy)
+		{
+			const FWDRoundInfo& Round = WDGameState->GetRound();
+			Title = LOCTEXT("BuyBanner", "BUY PHASE");
+			TitleColor = WDUIStyle::Warning;
+			if (LocalTeam != INDEX_NONE)
+			{
+				SubtitleParts.Add(WDGameState->IsAttacking(LocalTeam) ? LOCTEXT("YouAttack", "You attack") : LOCTEXT("YouDefend", "You defend"));
+			}
+			if (TimeLeft >= 0.f)
+			{
+				SubtitleParts.Add(FText::Format(LOCTEXT("RoundStartsIn", "Round {0} starts in {1}"), FText::AsNumber(Round.Number), FText::AsNumber(FMath::CeilToInt(TimeLeft))));
+			}
+		}
+		else if (WDGameState->IsMatchInProgress() && WDGameState->GetRound().Phase == EWDRoundPhase::RoundEnd)
+		{
+			const FWDRoundInfo& Round = WDGameState->GetRound();
+			const bool bWon = Round.Winner != INDEX_NONE && Round.Winner == LocalTeam;
+			Title = LocalTeam == INDEX_NONE ? FText::Format(LOCTEXT("RoundTo", "ROUND TO {0}"), WDHUD::GetTeamName(Round.Winner).ToUpper())
+				: bWon ? LOCTEXT("RoundWon", "ROUND WON") : LOCTEXT("RoundLost", "ROUND LOST");
+			TitleColor = WDUIStyle::GetTeamColor(Round.Winner, LocalTeam);
+			switch (Round.EndReason)
+			{
+			case EWDRoundEndReason::Eliminated:
+				SubtitleParts.Add(Round.Winner == LocalTeam ? LOCTEXT("EnemiesEliminated", "Enemy team eliminated") : LOCTEXT("TeamEliminated", "Your team was eliminated"));
+				break;
+			case EWDRoundEndReason::TimeUp:
+				SubtitleParts.Add(LOCTEXT("TimeUp", "Time ran out: the defenders hold"));
+				break;
+			default:
+				break;
 			}
 		}
 		else if (WDGameState->GetMatchState() == MatchState::WaitingPostMatch)
@@ -1688,59 +1670,11 @@ void UWDWorldMarkersWidget::HandlePingsChanged()
 	UpdateVisibility();
 }
 
-void UWDWorldMarkersWidget::OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState)
-{
-	if (OldGameState)
-	{
-		OldGameState->OnZoneChanged.RemoveAll(this);
-	}
-	if (NewGameState)
-	{
-		NewGameState->OnZoneChanged.AddUObject(this, &ThisClass::HandleZoneChanged);
-	}
-	BindZone(NewGameState ? NewGameState->GetActiveZone() : nullptr);
-}
-
-void UWDWorldMarkersWidget::OnLocalTeamChanged()
-{
-	HandleOccupantsChanged(BoundZone.Get());
-}
-
-void UWDWorldMarkersWidget::HandleZoneChanged(AWDGameState* ChangedGameState)
-{
-	BindZone(ChangedGameState->GetActiveZone());
-}
-
-void UWDWorldMarkersWidget::HandleOccupantsChanged(AWDControlZone* Zone)
-{
-	if (Zone)
-	{
-		ZoneStatus = WDUIStyle::DescribeZoneStatus(*Zone, GetLocalTeam(), ZoneColor);
-	}
-}
-
-void UWDWorldMarkersWidget::BindZone(AWDControlZone* NewZone)
-{
-	if (AWDControlZone* OldZone = BoundZone.Get())
-	{
-		OldZone->OnOccupantsChanged.Remove(OccupantsHandle);
-	}
-	OccupantsHandle.Reset();
-
-	BoundZone = NewZone;
-	if (NewZone)
-	{
-		OccupantsHandle = NewZone->OnOccupantsChanged.AddUObject(this, &ThisClass::HandleOccupantsChanged);
-	}
-	HandleOccupantsChanged(NewZone);
-	UpdateVisibility();
-}
-
 void UWDWorldMarkersWidget::UpdateVisibility()
 {
 	const UWDPingComponent* Pings = WDHUD::GetPings(GetOwningPlayer());
 	const bool bAnyPing = Pings && !Pings->GetPings().IsEmpty();
-	SetVisibility(BoundZone.IsValid() || bAnyPing ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	SetVisibility(bAnyPing ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -1760,40 +1694,6 @@ int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 	const FVector2f Size = AllottedGeometry.GetLocalSize();
 	const APawn* Pawn = Controller->GetPawn();
 	const FVector From = Pawn ? Pawn->GetActorLocation() : ViewLocation;
-
-	// The active zone, kept on screen at the edge when it is off to the side
-	if (const AWDControlZone* Zone = BoundZone.Get())
-	{
-		const FVector MarkerLocation = Zone->GetActorLocation() + FVector(0.f, 0.f, ZoneMarkerHeight);
-		constexpr float Half = 20.f;
-		FVector2f Center;
-		FVector2f EdgeDirection;
-		// Kept in far enough for the status above, the distance below and the arrow
-		if (PlaceMarker(*Controller, ViewLocation, ViewRotation, MarkerLocation, Size, WDUIStyle::HUDMargin + Half + 24.f, Center, EdgeDirection))
-		{
-			// Past the distance line when pointing down
-			DrawEdgeArrow(OutDrawElements, LayerId + 1, AllottedGeometry, Center, Half * UE_SQRT_2 + FMath::Max(EdgeDirection.Y, 0.f) * 16.f, EdgeDirection, ZoneColor);
-		}
-		{
-			WDUIStyle::DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(Half), FVector2f(Half * 2.f), FLinearColor(0.f, 0.f, 0.f, 0.5f));
-			const FVector2f Corners[] = { Center + FVector2f(-Half, -Half), Center + FVector2f(Half, -Half), Center + FVector2f(Half, Half), Center + FVector2f(-Half, Half) };
-			for (int32 Corner = 0; Corner < 4; ++Corner)
-			{
-				WDUIStyle::DrawLine(OutDrawElements, LayerId + 1, AllottedGeometry, Corners[Corner], Corners[(Corner + 1) % 4], ZoneColor, 2.f);
-			}
-			const FText& Name = Zone->ZoneName;
-			const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 20);
-			const float NameHeight = static_cast<float>(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Name, Font).Y);
-			WDUIStyle::DrawCenteredText(OutDrawElements, LayerId + 1, AllottedGeometry, Name, 20, Center - FVector2f(0.f, NameHeight * 0.5f), ZoneColor);
-
-			const int32 Meters = FMath::RoundToInt(FVector::Dist2D(From, Zone->GetActorLocation()) / 100.f);
-			WDUIStyle::DrawCenteredText(OutDrawElements, LayerId + 1, AllottedGeometry, WDUIStyle::FormatDistance(Meters), 13, Center + FVector2f(0.f, Half + 4.f), WDUIStyle::Text);
-
-			const FSlateFontInfo StatusFont = FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 12);
-			const float StatusHeight = static_cast<float>(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(ZoneStatus, StatusFont).Y);
-			WDUIStyle::DrawCenteredText(OutDrawElements, LayerId + 1, AllottedGeometry, ZoneStatus, 12, Center - FVector2f(0.f, Half + 4.f + StatusHeight), ZoneColor);
-		}
-	}
 
 	// The team's pings: who placed it above, what it marks and how far below, kept on screen at the edge
 	if (const UWDPingComponent* Pings = WDHUD::GetPings(Controller))
@@ -1909,13 +1809,8 @@ void UWDMinimapWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
-	Zones.Reset();
 	if (UWorld* World = GetWorld())
 	{
-		for (TActorIterator<AWDControlZone> It(World); It; ++It)
-		{
-			Zones.Add(*It);
-		}
 		Image.Init(World);
 	}
 }
@@ -1968,36 +1863,9 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 	LayerId += 2;
 
-	// Control zones; the active one coloured by who holds it, and kept at the edge when out of range
 	const AWDGameState* WDGameState = GetWDGameState();
 	const int32 LocalTeam = GetLocalTeam();
-	for (const TWeakObjectPtr<AWDControlZone>& Entry : Zones)
-	{
-		const AWDControlZone* Zone = Entry.Get();
-		if (!Zone)
-		{
-			continue;
-		}
-		const bool bActive = WDGameState && WDGameState->GetActiveZone() == Zone;
-		FLinearColor Color = Text;
-		if (bActive)
-		{
-			DescribeZoneStatus(*Zone, LocalTeam, Color);
-		}
-		Color.A = bActive ? 1.f : 0.45f;
-		const FVector2f Point = ToMinimap(Zone->GetActorLocation());
-		const FVector2f Inside = ClampInside(Point, 7.f);
-		if (Inside.Equals(Point))
-		{
-			DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Point, FMath::Max(Zone->Radius * Scale, 5.f), Color, bActive ? 2.f : 1.f, 16);
-		}
-		else if (bActive)
-		{
-			DrawBox(OutDrawElements, LayerId, AllottedGeometry, Inside - FVector2f(4.f), FVector2f(8.f), Color);
-		}
-	}
-
-	// The local team's players; the downed show red
+	// The local team's living players
 	const AWDPlayerState* LocalState = GetWDPlayerState();
 	if (WDGameState && LocalTeam != INDEX_NONE)
 	{
@@ -2102,19 +1970,6 @@ int32 UWDCompassWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, Label, bNamed ? 13 : 9, FVector2f(X, Origin.Y + (bNamed ? 11.f : 12.f)), Color);
 	}
 
-	// The active zone's direction, above the strip; held to the end when behind
-	if (const AWDControlZone* Zone = GetWDGameState() ? GetWDGameState()->GetActiveZone() : nullptr)
-	{
-		FLinearColor Color;
-		WDUIStyle::DescribeZoneStatus(*Zone, GetLocalTeam(), Color);
-		const FVector ToZone = Zone->GetActorLocation() - Here;
-		const float Bearing = FMath::RadiansToDegrees(FMath::Atan2(static_cast<float>(ToZone.Y), static_cast<float>(ToZone.X)));
-		const float Delta = FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading, Bearing), -HalfSpan, HalfSpan);
-		const float X = FMath::Clamp(MiddleX + Delta * PixelsPerDegree, Origin.X + 6.f, Origin.X + CompassWidth - 6.f);
-		DrawBox(OutDrawElements, LayerId, AllottedGeometry, FVector2f(X - 4.f, Origin.Y - 10.f), FVector2f(8.f), Color);
-		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, Zone->ZoneName, 10, FVector2f(X, Origin.Y - 26.f), Color);
-	}
-
 	// The team's pings along the bottom of the strip, held to the ends when behind
 	if (const UWDPingComponent* Pings = WDHUD::GetPings(GetOwningPlayer()))
 	{
@@ -2187,7 +2042,7 @@ void UWDSpectateWidget::NativeDestruct()
 
 void UWDSpectateWidget::BindController(AWDPlayerController& Controller)
 {
-	Controller.OnDeployStateChanged.AddUObject(this, &ThisClass::HandleDeployStateChanged);
+	Controller.OnSpectateChanged.AddUObject(this, &ThisClass::Refresh);
 	// The hint names the keys
 	Controller.OnKeyBindingsChanged.AddUObject(this, &ThisClass::Refresh);
 	Refresh();
@@ -2195,19 +2050,19 @@ void UWDSpectateWidget::BindController(AWDPlayerController& Controller)
 
 void UWDSpectateWidget::UnbindController(AWDPlayerController& Controller)
 {
-	Controller.OnDeployStateChanged.RemoveAll(this);
+	Controller.OnSpectateChanged.RemoveAll(this);
 	Controller.OnKeyBindingsChanged.RemoveAll(this);
 }
 
-void UWDSpectateWidget::OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState)
+void UWDSpectateWidget::OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState)
 {
-	if (OldPlayerState)
+	if (OldGameState)
 	{
-		OldPlayerState->OnSpawnInfoChanged.RemoveAll(this);
+		OldGameState->OnPhaseChanged.RemoveAll(this);
 	}
-	if (NewPlayerState)
+	if (NewGameState)
 	{
-		NewPlayerState->OnSpawnInfoChanged.AddUObject(this, &ThisClass::HandleSpawnInfoChanged);
+		NewGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandlePhaseChanged);
 	}
 	Refresh();
 }
@@ -2235,12 +2090,7 @@ void UWDSpectateWidget::HandleCharacterDied(AWDCharacter* DeadCharacter)
 	Refresh();
 }
 
-void UWDSpectateWidget::HandleSpawnInfoChanged(AWDPlayerState* ChangedPlayerState)
-{
-	Refresh();
-}
-
-void UWDSpectateWidget::HandleDeployStateChanged()
+void UWDSpectateWidget::HandlePhaseChanged(AWDGameState* ChangedGameState)
 {
 	Refresh();
 }
@@ -2265,22 +2115,18 @@ void UWDSpectateWidget::Refresh()
 		SetTextIfChanged(NameText, FText::FromString(Watched->GetPlayerName()));
 	}
 
-	const AWDPlayerState* WDPlayerState = GetWDPlayerState();
-	const double RespawnTime = WDPlayerState ? WDPlayerState->GetRespawnTime() : -1.0;
-	// The respawn time is the server's clock
+	// Out until the next round; its countdown runs once this one is decided
 	const AWDGameState* WDGameState = GetWDGameState();
-	const double Now = WDGameState ? WDGameState->GetServerWorldTimeSeconds() : GetWorldTime();
-	const int32 Seconds = RespawnTime >= 0.0 ? FMath::Max(0, FMath::CeilToInt(static_cast<float>(RespawnTime - Now))) : 0;
-	const bool bRequested = Controller && Controller->HasRequestedDeploy();
-	if (Seconds > 0)
+	const bool bRoundOver = WDGameState && WDGameState->GetRound().Phase == EWDRoundPhase::RoundEnd;
+	const float TimeLeft = WDGameState ? WDGameState->GetPhaseTimeRemaining() : -1.f;
+	if (bRoundOver && TimeLeft >= 0.f)
 	{
-		SetTextIfChanged(StatusText, FText::Format(bRequested ? LOCTEXT("SpectateDeployingIn", "Deploying in {0}") : LOCTEXT("SpectateDeployIn", "Deploy in {0}"),
-			FText::AsNumber(Seconds)));
+		SetTextIfChanged(StatusText, FText::Format(LOCTEXT("SpectateNextRound", "Next round in {0}"), FText::AsNumber(FMath::CeilToInt(TimeLeft))));
 		StartTimer(CountdownTimer, this, &ThisClass::Refresh, CountdownInterval);
 	}
 	else
 	{
-		SetTextIfChanged(StatusText, bRequested ? LOCTEXT("SpectateDeploying", "Deploying") : LOCTEXT("SpectateReady", "Ready to deploy"));
+		SetTextIfChanged(StatusText, LOCTEXT("SpectateOut", "Out until the next round"));
 		StopTimer(CountdownTimer);
 	}
 	SetTextIfChanged(HintText, MakeHint());
@@ -2294,9 +2140,8 @@ FText UWDSpectateWidget::MakeHint() const
 	const UWDPlayerInputConfig* PlayerConfig = Controller ? Controller->GetInputConfig() : nullptr;
 	const FText NextKey = WDInput::GetMappedKeyName(Controller, CharacterConfig ? CharacterConfig->FireAction.Get() : nullptr, LOCTEXT("DefaultFireKey", "Left Mouse Button"));
 	const FText PreviousKey = WDInput::GetMappedKeyName(Controller, CharacterConfig ? CharacterConfig->AimAction.Get() : nullptr, LOCTEXT("DefaultAimKey", "Right Mouse Button"));
-	const FText DeployKey = WDInput::GetMappedKeyName(Controller, CharacterConfig ? CharacterConfig->JumpAction.Get() : nullptr, LOCTEXT("DefaultJumpKey", "Space Bar"));
 	const FText MapKey = WDInput::GetMappedKeyName(Controller, PlayerConfig ? PlayerConfig->MapAction.Get() : nullptr, LOCTEXT("DefaultMapKey", "M"));
-	return FText::Format(LOCTEXT("SpectateHint", "[{0}] / [{1}]  Switch teammate      [{2}]  Deploy      [{3}]  Map"), NextKey, PreviousKey, DeployKey, MapKey);
+	return FText::Format(LOCTEXT("SpectateHint", "[{0}] / [{1}]  Switch teammate      [{2}]  Map"), NextKey, PreviousKey, MapKey);
 }
 
 // ---- Notice

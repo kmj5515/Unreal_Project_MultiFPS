@@ -4,7 +4,8 @@
 #include "Character/WDCharacter.h"
 #include "Comms/WDPingSubsystem.h"
 #include "Engine/World.h"
-#include "Game/WDControlZone.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerStart.h"
 #include "Game/WDGameState.h"
 #include "HAL/IConsoleManager.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -120,7 +121,6 @@ void AWDBotController::BeginPlay()
 	if (AWDGameState* GameState = GetWDGameState())
 	{
 		PhaseChangedHandle = GameState->OnPhaseChanged.AddUObject(this, &AWDBotController::HandlePhaseChanged);
-		ZoneChangedHandle = GameState->OnZoneChanged.AddUObject(this, &AWDBotController::HandleZoneChanged);
 	}
 	UpdateThinking();
 }
@@ -130,7 +130,6 @@ void AWDBotController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (AWDGameState* GameState = GetWDGameState())
 	{
 		GameState->OnPhaseChanged.Remove(PhaseChangedHandle);
-		GameState->OnZoneChanged.Remove(ZoneChangedHandle);
 	}
 	SetOwnedCharacter(nullptr);
 	GetWorldTimerManager().ClearTimer(ThinkTimer);
@@ -363,11 +362,21 @@ void AWDBotController::UpdateMovement()
 		return;
 	}
 
-	const AWDGameState* GameState = GetWDGameState();
-	const AWDControlZone* Zone = GameState ? GameState->GetActiveZone() : nullptr;
-	if (Zone && !bMoving && GetWorld()->GetTimeSeconds() >= NextWanderTime)
+	if (bMoving || GetWorld()->GetTimeSeconds() < NextWanderTime)
 	{
-		MoveNear(Zone->GetActorLocation(), Zone->Radius * 0.8f);
+		return;
+	}
+	TArray<const APlayerStart*> DefenderStarts;
+	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
+	{
+		if (It->PlayerStartTag == AWDGameState::DefenseStartTag)
+		{
+			DefenderStarts.Add(*It);
+		}
+	}
+	if (!DefenderStarts.IsEmpty())
+	{
+		MoveNear(DefenderStarts[FMath::RandRange(0, DefenderStarts.Num() - 1)]->GetActorLocation(), WanderRadius);
 	}
 }
 
@@ -543,16 +552,7 @@ void AWDBotController::HandleCharacterDied(AWDCharacter* DeadCharacter)
 
 void AWDBotController::HandlePhaseChanged(AWDGameState* GameState)
 {
-	UpdateThinking();
-}
-
-void AWDBotController::HandleZoneChanged(AWDGameState* GameState)
-{
-	// Heads for the new zone now
-	if (bMoving)
-	{
-		StopMovement();
-		bMoving = false;
-	}
+	// A new round or phase: picks a fresh spot
 	NextWanderTime = 0.0;
+	UpdateThinking();
 }

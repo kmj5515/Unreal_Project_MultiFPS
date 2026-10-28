@@ -9,7 +9,6 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
-#include "Game/WDControlZone.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
 #include "Input/WDInputConfig.h"
@@ -57,7 +56,6 @@ void AWDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME_CONDITION(AWDPlayerController, SpectatedPlayer, COND_OwnerOnly);
-	DOREPLIFETIME_CONDITION(AWDPlayerController, bDeployRequested, COND_OwnerOnly);
 }
 
 void AWDPlayerController::GetPlayerViewPoint(FVector& OutLocation, FRotator& OutRotation) const
@@ -82,7 +80,7 @@ APawn* AWDPlayerController::GetSpectatedPawn() const
 	return WatchedCharacter && WatchedCharacter->IsDead() ? nullptr : Watched;
 }
 
-bool AWDPlayerController::IsWaitingToDeploy() const
+bool AWDPlayerController::IsOutOfPlay() const
 {
 	const AWDCharacter* PossessedCharacter = Cast<AWDCharacter>(GetPawn());
 	return !GetPawn() || (PossessedCharacter && PossessedCharacter->IsDead());
@@ -90,9 +88,17 @@ bool AWDPlayerController::IsWaitingToDeploy() const
 
 void AWDPlayerController::ServerCycleSpectate_Implementation(int32 Direction)
 {
-	if (IsWaitingToDeploy())
+	if (IsOutOfPlay())
 	{
 		SetSpectatedPlayer(FindSpectateTarget(SpectatedPlayer, Direction >= 0 ? 1 : -1));
+	}
+}
+
+void AWDPlayerController::BeginSpectating()
+{
+	if (IsOutOfPlay())
+	{
+		SetSpectatedPlayer(FindSpectateTarget(nullptr, 1));
 	}
 }
 
@@ -149,35 +155,13 @@ void AWDPlayerController::SetSpectatedPlayer(AWDPlayerState* NewSpectatedPlayer)
 	UE_LOGF(LogMultiFPS, Verbose, "%ls watches %ls", PlayerState ? *PlayerState->GetPlayerName() : *GetName(), NewSpectatedPlayer ? *NewSpectatedPlayer->GetPlayerName() : TEXT("nobody"));
 	if (IsLocalController())
 	{
-		OnRep_DeployState();
+		OnRep_SpectatedPlayer();
 	}
 }
 
-void AWDPlayerController::ServerRequestDeploy_Implementation()
+void AWDPlayerController::OnRep_SpectatedPlayer()
 {
-	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
-	if (IsWaitingToDeploy() && GameMode && GameMode->RequestDeploy(this))
-	{
-		SetDeployRequested(true);
-	}
-}
-
-void AWDPlayerController::SetDeployRequested(bool bRequested)
-{
-	if (bDeployRequested == bRequested)
-	{
-		return;
-	}
-	bDeployRequested = bRequested;
-	if (IsLocalController())
-	{
-		OnRep_DeployState();
-	}
-}
-
-void AWDPlayerController::OnRep_DeployState()
-{
-	OnDeployStateChanged.Broadcast();
+	OnSpectateChanged.Broadcast();
 }
 
 void AWDPlayerController::SetupInputComponent()
@@ -231,10 +215,9 @@ void AWDPlayerController::OnPossess(APawn* InPawn)
 	}
 
 	// Back in the fight
-	if (!IsWaitingToDeploy())
+	if (!IsOutOfPlay())
 	{
 		SetSpectatedPlayer(nullptr);
-		SetDeployRequested(false);
 	}
 }
 
@@ -310,29 +293,6 @@ void AWDPlayerController::ServerSetProfile_Implementation(const FString& Name, i
 void AWDPlayerController::NotifyLevelUp(int32 OldLevel, int32 NewLevel)
 {
 	ShowNotice(FText::Format(NSLOCTEXT("WDPlayerController", "LevelUp", "LEVEL {0}"), FText::AsNumber(NewLevel)));
-}
-
-void AWDPlayerController::ServerSelectSpawn_Implementation(APlayerStart* Start)
-{
-	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
-	AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	if (!WDPlayerState || !WDGameState || (Start && !WDGameState->IsTeamStart(Start, WDPlayerState->GetTeamIndex())))
-	{
-		return;
-	}
-	WDPlayerState->SetSelectedSpawn(Start);
-}
-
-void AWDPlayerController::ServerSelectZoneSpawn_Implementation()
-{
-	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
-	AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	const AWDControlZone* Zone = WDGameState ? WDGameState->GetActiveZone() : nullptr;
-	if (!WDPlayerState || !Zone || !Zone->IsSpawnableFor(WDPlayerState->GetTeamIndex()))
-	{
-		return;
-	}
-	WDPlayerState->SetZoneSpawnSelected();
 }
 
 void AWDPlayerController::ClientLoadoutCharged_Implementation(int32 Price, bool bFellBack)

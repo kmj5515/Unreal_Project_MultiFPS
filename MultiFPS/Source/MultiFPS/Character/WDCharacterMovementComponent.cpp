@@ -4,6 +4,7 @@
 #include "AbilitySystem/WDAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
+#include "Game/WDGameState.h"
 #include "GameFramework/Character.h"
 
 namespace
@@ -104,13 +105,31 @@ bool UWDCharacterMovementComponent::IsSprinting() const
 	return FVector::DotProduct(MoveDirection, Facing) >= FMath::Cos(FMath::DegreesToRadians(MaxSprintAngle));
 }
 
+namespace
+{
+	bool IsHeldAtSpawn(const UWorld* World)
+	{
+		const AWDGameState* GameState = World ? World->GetGameState<AWDGameState>() : nullptr;
+		return GameState && GameState->IsBuyPhase();
+	}
+}
+
 float UWDCharacterMovementComponent::GetMaxSpeed() const
 {
+	if (IsHeldAtSpawn(GetWorld()))
+	{
+		return 0.f;
+	}
 	if (IsSprinting())
 	{
 		return MaxSprintSpeed;
 	}
 	return Super::GetMaxSpeed();
+}
+
+bool UWDCharacterMovementComponent::CanAttemptJump() const
+{
+	return !IsHeldAtSpawn(GetWorld()) && Super::CanAttemptJump();
 }
 
 void UWDCharacterMovementComponent::UpdateFromCompressedFlags(uint8 Flags)

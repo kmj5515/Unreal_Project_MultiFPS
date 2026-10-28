@@ -169,7 +169,6 @@ void UWDProfileWidget::Refresh()
 	AddStat(LOCTEXT("KillDeathRatio", "K/D"), Profile.Deaths > 0
 		? FText::AsNumber(static_cast<double>(Profile.Kills) / Profile.Deaths, &Ratio)
 		: (Profile.Kills > 0 ? FText::AsNumber(Profile.Kills) : None));
-	AddStat(LOCTEXT("ZoneTime", "TIME HOLDING ZONES"), FText::Format(LOCTEXT("ZoneTimeValue", "{0} min"), FText::AsNumber(FMath::FloorToInt(Profile.ZoneTime / 60.f))));
 }
 
 void UWDProfileWidget::AddStat(const FText& Label, const FText& Value)

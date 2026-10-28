@@ -21,6 +21,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "Game/WDGameMode.h"
+#include "Game/WDGameState.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Input/WDInputConfig.h"
 #include "Input/WDInputHelpers.h"
@@ -308,7 +309,9 @@ FVector AWDCharacter::GetAimDirection() const
 
 bool AWDCharacter::CanUseWeapons() const
 {
-	return !IsDead();
+	// Nobody fires in the buy phase
+	const AWDGameState* WDGameState = GetWorld() ? GetWorld()->GetGameState<AWDGameState>() : nullptr;
+	return !IsDead() && !(WDGameState && WDGameState->IsBuyPhase());
 }
 
 bool AWDCharacter::IsAiming() const
@@ -737,12 +740,6 @@ void AWDCharacter::Input_Look(const FInputActionValue& Value)
 
 void AWDCharacter::Input_Jump()
 {
-	// Dead: deploys
-	if (AWDPlayerController* DeadPlayer = IsDead() ? Cast<AWDPlayerController>(GetController()) : nullptr)
-	{
-		DeadPlayer->RequestDeploy();
-		return;
-	}
 	if (IsDead())
 	{
 		return;

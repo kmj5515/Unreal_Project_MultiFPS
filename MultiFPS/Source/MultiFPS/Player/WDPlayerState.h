@@ -10,7 +10,6 @@
 #include "WDPlayerState.generated.h"
 
 class UAbilitySystemComponent;
-class APlayerStart;
 class AWDWeapon;
 class UWDAttributeSet;
 
@@ -108,24 +107,6 @@ public:
 	/** GetLoadoutSelection changed. Fires on the server and the owning client. */
 	FWDOnPlayerInfoChanged OnLoadoutSelectionChanged;
 
-	// Where to spawn next: one team spawn or the active zone, each pick clearing the other; none for
-	// any team spawn
-
-	/** Server: the team spawn to use at the next respawn, already checked against the team; null for any. */
-	void SetSelectedSpawn(APlayerStart* Start);
-	APlayerStart* GetSelectedSpawn() const { return SelectedSpawn; }
-
-	/** Server: spawn around the active zone, whichever it is then, while the team holds it. */
-	void SetZoneSpawnSelected();
-	bool IsZoneSpawnSelected() const { return bZoneSpawnSelected; }
-
-	/** Server: when the dead player respawns, in server world time; negative while alive. */
-	void SetRespawnTime(double Time);
-	double GetRespawnTime() const { return RespawnTime; }
-
-	/** The selected spawn or the respawn time changed. Fires on the server and the owning client. */
-	FWDOnPlayerInfoChanged OnSpawnInfoChanged;
-
 	/** Server: world time of the player's last team change of their own, for the game mode's cooldown; negative before any. */
 	void SetTeamChangeTime(double Time) { TeamChangeTime = Time; }
 	double GetTeamChangeTime() const { return TeamChangeTime; }
@@ -178,18 +159,6 @@ protected:
 
 	UFUNCTION()
 	void OnRep_LoadoutSelection();
-
-	UFUNCTION()
-	void OnRep_SpawnInfo();
-
-	UPROPERTY(ReplicatedUsing = OnRep_SpawnInfo)
-	TObjectPtr<APlayerStart> SelectedSpawn;
-
-	UPROPERTY(ReplicatedUsing = OnRep_SpawnInfo)
-	bool bZoneSpawnSelected = false;
-
-	UPROPERTY(ReplicatedUsing = OnRep_SpawnInfo)
-	double RespawnTime = -1.0;
 
 	double TeamChangeTime = -1.0;
 

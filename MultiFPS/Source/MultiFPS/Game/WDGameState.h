@@ -6,10 +6,8 @@
 #include "GameFramework/GameState.h"
 #include "WDGameState.generated.h"
 
-class AWDControlZone;
 class AWDGameState;
 class AWDPlayerState;
-class APlayerStart;
 class UWDWeaponCatalog;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnGameStateChanged, AWDGameState* /*GameState*/);
@@ -31,7 +29,60 @@ enum class EWDTeamChangeResult : uint8
 	MatchOver,
 };
 
-/** Control zone match state every player sees: team scores, the active zone and when the current phase ends. */
+/** Where a round is. The match's own states (waiting, in progress, over) are AGameState's MatchState. */
+UENUM(BlueprintType)
+enum class EWDRoundPhase : uint8
+{
+	/** No round yet: before the match starts. */
+	None,
+	/** Everyone is held at their side's spawn and can buy. */
+	Buy,
+	Combat,
+	/** The round is decided; the result shows until the next round. */
+	RoundEnd,
+};
+
+/** Why a round ended. */
+UENUM(BlueprintType)
+enum class EWDRoundEndReason : uint8
+{
+	None,
+	/** Every player of the losing team died. */
+	Eliminated,
+	/** The round time ran out; the defenders win. */
+	TimeUp,
+};
+
+/** The current round, replicated as one so its parts always arrive together. */
+USTRUCT(BlueprintType)
+struct FWDRoundInfo
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Round")
+	EWDRoundPhase Phase = EWDRoundPhase::None;
+
+	/** From 1; 0 before the first round. */
+	UPROPERTY(BlueprintReadOnly, Category = "Round")
+	int32 Number = 0;
+
+	/** The team attacking this round; the other defends. */
+	UPROPERTY(BlueprintReadOnly, Category = "Round")
+	int32 AttackingTeam = 0;
+
+	/** Rounds past regulation, where the sides swap every round and a team has to lead by two. */
+	UPROPERTY(BlueprintReadOnly, Category = "Round")
+	bool bOvertime = false;
+
+	/** In RoundEnd: who won the round and why. */
+	UPROPERTY(BlueprintReadOnly, Category = "Round")
+	int32 Winner = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Round")
+	EWDRoundEndReason EndReason = EWDRoundEndReason::None;
+};
+
+/** Match state every player sees: rounds won, the current round and when the current phase ends. */
 UCLASS()
 class MULTIFPS_API AWDGameState : public AGameState
 {
@@ -47,19 +98,24 @@ public:
 
 	static FText GetTeamName(int32 Team);
 
+	/** PlayerStartTag of the attacking team's spawns, and of the defending team's. */
+	static const FName AttackStartTag;
+	static const FName DefenseStartTag;
+
 	int32 GetNumTeams() const { return TeamScores.Num(); }
+	/** Rounds Team has won. */
 	int32 GetTeamScore(int32 Team) const { return TeamScores.IsValidIndex(Team) ? TeamScores[Team] : 0; }
+	/** Rounds a team needs to win the match; goes up in overtime so the winner leads by two. */
 	int32 GetScoreToWin() const { return ScoreToWin; }
-	AWDControlZone* GetActiveZone() const { return ActiveZone; }
 	int32 GetWinningTeam() const { return WinningTeam; }
 
-	/** Seconds left in the warmup, the match or the post-match, or a negative value when there is no limit. */
-	float GetPhaseTimeRemaining() const;
-	/** Seconds until the active zone moves, or a negative value when it stays. */
-	float GetZoneMoveTimeRemaining() const;
+	const FWDRoundInfo& GetRound() const { return Round; }
+	bool IsAttacking(int32 Team) const { return Team != INDEX_NONE && Team == Round.AttackingTeam; }
+	/** In the buy phase everyone stands still at their spawn and holds fire. */
+	bool IsBuyPhase() const { return IsMatchInProgress() && Round.Phase == EWDRoundPhase::Buy; }
 
-	/** Whether Start is one of Team's spawns, by its PlayerStartTag. */
-	bool IsTeamStart(const APlayerStart* Start, int32 Team) const;
+	/** Seconds left in the warmup, the round phase or the post-match, or a negative value when there is no limit. */
+	float GetPhaseTimeRemaining() const;
 
 	/** Players on each team; bots, which only fill the teams, and spectators do not count. */
 	TArray<int32> GetTeamPlayerCounts() const;
@@ -77,11 +133,12 @@ public:
 	// Server
 	void ResetScores(int32 NumTeams, int32 InScoreToWin);
 	void AddTeamScore(int32 Team, int32 Points);
-	void SetActiveZone(AWDControlZone* Zone, double MoveTime);
+	void SetScoreToWin(int32 InScoreToWin);
+	/** Sets the round and when its phase ends. */
+	void SetRound(const FWDRoundInfo& NewRound, double InPhaseEndTime);
 	void SetPhaseEndTime(double Time);
 	void SetWinningTeam(int32 Team);
 	void SetWeaponCatalog(UWDWeaponCatalog* Catalog);
-	void SetTeamStartTagPrefix(const FString& Prefix) { TeamStartTagPrefix = Prefix; }
 	void SetMaxTeamImbalance(int32 Imbalance) { MaxTeamImbalance = Imbalance; }
 
 	/** The local player's team, or INDEX_NONE without a local player or before its team arrives. */
@@ -95,9 +152,7 @@ public:
 
 	/** A team score or the score to win changed. */
 	FWDOnGameStateChanged OnScoresChanged;
-	/** The active zone or when it moves changed. */
-	FWDOnGameStateChanged OnZoneChanged;
-	/** The match state, when it ends or the winner changed. */
+	/** The match state, the round, when the phase ends or the winner changed. */
 	FWDOnGameStateChanged OnPhaseChanged;
 	/** A player joined, left or changed team. */
 	FWDOnGameStateChanged OnPlayersChanged;
@@ -110,8 +165,6 @@ private:
 	UFUNCTION()
 	void OnRep_Scores();
 	UFUNCTION()
-	void OnRep_Zone();
-	UFUNCTION()
 	void OnRep_Phase();
 	UFUNCTION()
 	void OnRep_WeaponCatalog();
@@ -122,14 +175,10 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Scores)
 	int32 ScoreToWin = 100;
 
-	UPROPERTY(ReplicatedUsing = OnRep_Zone)
-	TObjectPtr<AWDControlZone> ActiveZone;
+	UPROPERTY(ReplicatedUsing = OnRep_Phase)
+	FWDRoundInfo Round;
 
-	/** Server world time the active zone moves at. */
-	UPROPERTY(ReplicatedUsing = OnRep_Zone)
-	double ZoneMoveTime = -1.0;
-
-	/** Server world time the current match state ends at. */
+	/** Server world time the current match state or round phase ends at. */
 	UPROPERTY(ReplicatedUsing = OnRep_Phase)
 	double PhaseEndTime = -1.0;
 
@@ -139,10 +188,6 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_WeaponCatalog)
 	TObjectPtr<UWDWeaponCatalog> WeaponCatalog;
-
-	/** The game mode's team spawn tag prefix, so clients can tell their team's spawns apart on the map. */
-	UPROPERTY(Replicated)
-	FString TeamStartTagPrefix = TEXT("Team");
 
 	/** The game mode's, so clients can tell which team changes it allows. */
 	UPROPERTY(Replicated)

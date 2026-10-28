@@ -2,13 +2,14 @@
 
 #include "Game/WDGameState.h"
 #include "Engine/World.h"
-#include "Game/WDControlZone.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
-#include "GameFramework/PlayerStart.h"
 #include "Net/UnrealNetwork.h"
 #include "Player/WDPlayerState.h"
 #include "Weapon/WDWeaponCatalog.h"
+
+const FName AWDGameState::AttackStartTag(TEXT("Attack"));
+const FName AWDGameState::DefenseStartTag(TEXT("Defense"));
 
 void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -16,12 +17,10 @@ void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 
 	DOREPLIFETIME(AWDGameState, TeamScores);
 	DOREPLIFETIME(AWDGameState, ScoreToWin);
-	DOREPLIFETIME(AWDGameState, ActiveZone);
-	DOREPLIFETIME(AWDGameState, ZoneMoveTime);
+	DOREPLIFETIME(AWDGameState, Round);
 	DOREPLIFETIME(AWDGameState, PhaseEndTime);
 	DOREPLIFETIME(AWDGameState, WinningTeam);
 	DOREPLIFETIME(AWDGameState, WeaponCatalog);
-	DOREPLIFETIME(AWDGameState, TeamStartTagPrefix);
 	DOREPLIFETIME(AWDGameState, MaxTeamImbalance);
 }
 
@@ -136,16 +135,6 @@ float AWDGameState::GetPhaseTimeRemaining() const
 	return PhaseEndTime < 0.0 ? -1.f : FMath::Max(0.f, static_cast<float>(PhaseEndTime - GetServerWorldTimeSeconds()));
 }
 
-float AWDGameState::GetZoneMoveTimeRemaining() const
-{
-	return ZoneMoveTime < 0.0 ? -1.f : FMath::Max(0.f, static_cast<float>(ZoneMoveTime - GetServerWorldTimeSeconds()));
-}
-
-bool AWDGameState::IsTeamStart(const APlayerStart* Start, int32 Team) const
-{
-	return Start && Team != INDEX_NONE && Start->PlayerStartTag == FName(*FString::Printf(TEXT("%s%d"), *TeamStartTagPrefix, Team));
-}
-
 void AWDGameState::SetWeaponCatalog(UWDWeaponCatalog* Catalog)
 {
 	WeaponCatalog = Catalog;
@@ -157,6 +146,7 @@ void AWDGameState::ResetScores(int32 NumTeams, int32 InScoreToWin)
 	TeamScores.Init(0, NumTeams);
 	ScoreToWin = InScoreToWin;
 	OnRep_Scores();
+	Round = FWDRoundInfo();
 	SetWinningTeam(INDEX_NONE);
 }
 
@@ -173,11 +163,20 @@ void AWDGameState::AddTeamScore(int32 Team, int32 Points)
 	}
 }
 
-void AWDGameState::SetActiveZone(AWDControlZone* Zone, double MoveTime)
+void AWDGameState::SetScoreToWin(int32 InScoreToWin)
 {
-	ActiveZone = Zone;
-	ZoneMoveTime = MoveTime;
-	OnRep_Zone();
+	if (ScoreToWin != InScoreToWin)
+	{
+		ScoreToWin = InScoreToWin;
+		OnRep_Scores();
+	}
+}
+
+void AWDGameState::SetRound(const FWDRoundInfo& NewRound, double InPhaseEndTime)
+{
+	Round = NewRound;
+	PhaseEndTime = InPhaseEndTime;
+	OnRep_Phase();
 }
 
 void AWDGameState::SetPhaseEndTime(double Time)
@@ -195,11 +194,6 @@ void AWDGameState::SetWinningTeam(int32 Team)
 void AWDGameState::OnRep_Scores()
 {
 	OnScoresChanged.Broadcast(this);
-}
-
-void AWDGameState::OnRep_Zone()
-{
-	OnZoneChanged.Broadcast(this);
 }
 
 void AWDGameState::OnRep_Phase()

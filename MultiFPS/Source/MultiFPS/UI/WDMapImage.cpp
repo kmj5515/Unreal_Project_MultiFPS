@@ -4,7 +4,6 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "Game/WDControlZone.h"
 #include "Game/WDMapInfo.h"
 #include "GameFramework/PlayerStart.h"
 
@@ -30,14 +29,10 @@ void FWDMapImage::Init(const UWorld* World)
 		{
 			Bounds += It->GetActorLocation();
 		}
-		for (TActorIterator<AWDControlZone> It(World); It; ++It)
-		{
-			Bounds += It->GetActorLocation();
-		}
 		if (Bounds.IsValid)
 		{
 			Center = FVector2D(Bounds.GetCenter());
-			Extent = FMath::Max(Bounds.GetSize().X, Bounds.GetSize().Y) * 1.3 + 20000.0;
+			Extent = FMath::Max(Bounds.GetSize().X, Bounds.GetSize().Y) * 1.3 + 4000.0;
 		}
 	}
 

@@ -30,7 +30,7 @@ DECLARE_MULTICAST_DELEGATE(FWDOnDebugStatsToggled);
 DECLARE_MULTICAST_DELEGATE(FWDOnKeyBindingsChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnLoadoutCharged, int32 /*Price*/, bool /*bFellBack*/);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWDOnRewardReceived, EWDRewardReason /*Reason*/, int32 /*Amount*/, int32 /*Experience*/);
-DECLARE_MULTICAST_DELEGATE(FWDOnDeployStateChanged);
+DECLARE_MULTICAST_DELEGATE(FWDOnSpectateChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChangeResult, EWDTeamChangeResult /*Result*/, int32 /*Team*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnNotice, const FText& /*Message*/);
 
@@ -39,10 +39,9 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnNotice, const FText& /*Message*/);
  * key (B), the loadout screen (L), the map (M), pings (middle mouse), the chat box (Enter), the debug stats (F3) and
  * the number keys 1-4, which pick a weapon slot.
  *
- * While dead the player deploys when they choose to, once the respawn delay is over (RequestDeploy), and can watch
- * living teammates in the meantime (CycleSpectate). The server picks whom to watch, moves on when
- * that teammate dies or leaves, and stops on respawn; the watched pawn's location counts as this player's view for
- * replication, so the teammate and what is around them reach this player however far away they are.
+ * While dead the player watches living teammates until the next round (CycleSpectate). The server picks whom to
+ * watch, moves on when that teammate dies or leaves, and stops on respawn; the watched pawn's location counts as this
+ * player's view for replication, so the teammate and what is around them reach this player however far away they are.
  */
 UCLASS()
 class MULTIFPS_API AWDPlayerController : public APlayerController
@@ -58,29 +57,23 @@ public:
 	/** Local: while dead, watches the next teammate (Direction 1) or the previous one (-1). */
 	void CycleSpectate(int32 Direction) { ServerCycleSpectate(Direction); }
 
-	/** Local: respawns as soon as the respawn delay is over. */
-	void RequestDeploy() { ServerRequestDeploy(); }
-
-	/** Console commands doing what the fire (1) or aim (-1) key and the jump key do while dead. */
+	/** Console command doing what the fire (1) or aim (-1) key does while dead. */
 	UFUNCTION(Exec)
 	void Spectate(int32 Direction = 1) { CycleSpectate(Direction); }
-
-	UFUNCTION(Exec)
-	void Deploy() { RequestDeploy(); }
 
 	/** The teammate this dead player watches, or null. */
 	AWDPlayerState* GetSpectatedPlayer() const { return SpectatedPlayer; }
 	/** The pawn of the watched teammate, once it has reached this machine. */
 	APawn* GetSpectatedPawn() const;
 
-	/** This dead player asked to deploy and waits for the respawn delay. */
-	bool HasRequestedDeploy() const { return bDeployRequested; }
+	/** Server: this player died; starts watching a living teammate, if any. */
+	void BeginSpectating();
 
 	/** Server: the watched teammate died or left; moves on to the next one, or back to this player's own body. */
 	void HandleSpectatedPlayerLost();
 
-	/** Local: the watched teammate or the deploy request changed. */
-	FWDOnDeployStateChanged OnDeployStateChanged;
+	/** Local: the watched teammate changed. */
+	FWDOnSpectateChanged OnSpectateChanged;
 
 	/** Pings for the team (UWDPingComponent). */
 	UWDPingComponent* GetPingComponent() const { return PingComponent; }
@@ -124,14 +117,6 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerSetProfile(const FString& Name, int32 Experience);
 
-	/** The team spawn to respawn at; null for any. Ignored unless Start is one of this player's team's. */
-	UFUNCTION(Server, Reliable)
-	void ServerSelectSpawn(APlayerStart* Start);
-
-	/** Respawn around the active zone while this player's team holds it. Ignored unless the team holds it now. */
-	UFUNCTION(Server, Reliable)
-	void ServerSelectZoneSpawn();
-
 	/** This player spawned with their loadout for Price, or with the default one because they could not pay. */
 	UFUNCTION(Client, Reliable)
 	void ClientLoadoutCharged(int32 Price, bool bFellBack);
@@ -159,9 +144,6 @@ public:
 
 	UFUNCTION(Server, Reliable)
 	void ServerCycleSpectate(int32 Direction);
-
-	UFUNCTION(Server, Reliable)
-	void ServerRequestDeploy();
 
 	/** Someone died; shown in the killfeed. */
 	UFUNCTION(Client, Reliable)
@@ -262,23 +244,19 @@ protected:
 
 private:
 	/** Server: dead, or not spawned yet. */
-	bool IsWaitingToDeploy() const;
+	bool IsOutOfPlay() const;
 	/** Server: a living teammate to watch after From in Direction; null when there is none. Never Excluded. */
 	AWDPlayerState* FindSpectateTarget(const AWDPlayerState* From, int32 Direction, const AWDPlayerState* Excluded = nullptr) const;
 	void SetSpectatedPlayer(AWDPlayerState* NewSpectatedPlayer);
-	void SetDeployRequested(bool bRequested);
 
 	UFUNCTION()
-	void OnRep_DeployState();
+	void OnRep_SpectatedPlayer();
 
 	/** Server: the character this player controls on foot, kept while a vehicle is possessed instead. */
 	TWeakObjectPtr<AWDCharacter> OwnedCharacter;
 
-	UPROPERTY(ReplicatedUsing = OnRep_DeployState)
+	UPROPERTY(ReplicatedUsing = OnRep_SpectatedPlayer)
 	TObjectPtr<AWDPlayerState> SpectatedPlayer;
-
-	UPROPERTY(ReplicatedUsing = OnRep_DeployState)
-	bool bDeployRequested = false;
 
 	/** When the current flash wears off, on this machine. */
 	double FlashEndTime = 0.0;

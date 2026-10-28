@@ -9,20 +9,13 @@
 #include "WDMapWidget.generated.h"
 
 class APlayerStart;
-class AWDControlZone;
 class AWDGameState;
-class AWDPlayerState;
-class UButton;
 class UTextBlock;
 
-/** A team spawn point or the active zone was clicked; the other is null. */
-DECLARE_DELEGATE_TwoParams(FWDOnSpawnPicked, APlayerStart* /*Start*/, AWDControlZone* /*Zone*/);
-
 /**
- * The map itself, drawn in paint: the level's top-down image (AWDMapInfo) or a plain field sized to the spawns and
- * zones, a 1 km grid, the control zones, the local team's base and spawn points (the picked one marked), other
- * teams' bases, and the local team's players. While SetCanPickSpawn is on, clicking near one of the team's spawn
- * points, or on the active zone while the team holds it, picks it.
+ * The map itself, drawn in paint: the level's top-down image (AWDMapInfo) or a plain field sized to the spawns, a
+ * grid every GridSpacing, both sides' spawns (the local team's in its colour), the local team's living players, the
+ * team's pings and the local player.
  *
  * +X is up and +Y is right, as in the map image.
  */
@@ -31,27 +24,17 @@ class MULTIFPS_API UWDMapViewWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
-public:
-	void SetCanPickSpawn(bool bCan) { bCanPickSpawn = bCan; }
-
-	FWDOnSpawnPicked OnSpawnPicked;
-
 protected:
 	virtual void NativeConstruct() override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
-	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
-	/** Clicks this close to a spawn point, in widget units, pick it; the zone takes clicks inside its circle too. */
-	UPROPERTY(EditDefaultsOnly, Category = "Map", meta = (ClampMin = "1"))
-	float PickRadius = 18.f;
+	UPROPERTY(EditDefaultsOnly, Category = "Map", meta = (ClampMin = "100", Units = "cm"))
+	float GridSpacing = 1000.f;
 
 private:
-	/** Finds the map image, the spawns and the zones; they are level actors, so once is enough. */
+	/** Finds the map image and the spawns; they are level actors, so once is enough. */
 	void GatherWorld();
-
-	/** The active zone while the map offers to spawn around it, as the local team holds it; else null. */
-	AWDControlZone* GetSpawnableZone() const;
 
 	/** The square the map fills inside Geometry. */
 	void GetMapSquare(const FGeometry& Geometry, FVector2f& OutOrigin, float& OutSize) const;
@@ -64,18 +47,11 @@ private:
 	FWDMapImage Image;
 
 	TArray<TWeakObjectPtr<APlayerStart>> Starts;
-	TArray<TWeakObjectPtr<AWDControlZone>> Zones;
-	bool bCanPickSpawn = false;
 };
 
 /**
- * The map screen: the map, and while the local player is dead the deploy panel beside it: when they can respawn,
- * where (a team spawn point or the active zone, clicked on the map), the deploy button, which respawns them as soon as
- * the respawn delay allows, and buttons to watch teammates meanwhile (closing the map), for a random spawn and for
- * the loadout. Opened with the map key, and by AWDHUD when the local player dies; a death-opened one closes on respawn.
- *
- * Nothing here ticks. The panel follows the PlayerState's spawn info and the possessed pawn through events; only
- * the respawn countdown runs on a timer, while there is one.
+ * The map screen: the map and a legend beside it. Opened and closed with the map key. Nothing here ticks; the map
+ * repaints with the frame.
  *
  * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
  * layout instead and bind any of the BindWidgetOptional widgets by name.
@@ -90,12 +66,7 @@ public:
 
 protected:
 	virtual void NativeOnInitialized() override;
-	virtual void NativeOnActivated() override;
-	virtual void NativeOnDeactivated() override;
 	virtual const UInputAction* GetToggleAction(const UWDPlayerInputConfig& Config) const override;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Map", meta = (ClampMin = "0.05", Units = "s"))
-	float CountdownInterval = 0.25f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Map", meta = (BindWidgetOptional))
 	TObjectPtr<UWDMapViewWidget> MapView;
@@ -103,58 +74,6 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Map", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TitleText;
 
-	/** The respawn countdown, or how to pick a spawn. */
-	UPROPERTY(BlueprintReadOnly, Category = "Map", meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> StatusText;
-
-	/** Which spawn the next life starts at. */
-	UPROPERTY(BlueprintReadOnly, Category = "Map", meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> SpawnText;
-
-	/** Holds the deploy controls; shown only while dead. */
-	UPROPERTY(BlueprintReadOnly, Category = "Map", meta = (BindWidgetOptional))
-	TObjectPtr<UWidget> DeployPanel;
-
-	/** Respawns as soon as the respawn delay is over. A text block as its content is relabelled while deploying. */
-	UPROPERTY(BlueprintReadOnly, Category = "Map", meta = (BindWidgetOptional))
-	TObjectPtr<UButton> DeployButton;
-
-	/** Closes the map and watches a teammate until deploying. */
-	UPROPERTY(BlueprintReadOnly, Category = "Map", meta = (BindWidgetOptional))
-	TObjectPtr<UButton> SpectateButton;
-
-	UPROPERTY(BlueprintReadOnly, Category = "Map", meta = (BindWidgetOptional))
-	TObjectPtr<UButton> RandomSpawnButton;
-
-	UPROPERTY(BlueprintReadOnly, Category = "Map", meta = (BindWidgetOptional))
-	TObjectPtr<UButton> LoadoutButton;
-
 private:
 	void BuildDefaultLayout();
-
-	void Bind();
-	void Unbind();
-
-	void HandleSpawnInfoChanged(AWDPlayerState* InPlayerState);
-	UFUNCTION()
-	void HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn);
-	void HandleSpawnPicked(APlayerStart* Start, AWDControlZone* Zone);
-	void HandleDeployStateChanged();
-	UFUNCTION()
-	void HandleDeployClicked();
-	UFUNCTION()
-	void HandleSpectateClicked();
-	UFUNCTION()
-	void HandleRandomSpawnClicked();
-	UFUNCTION()
-	void HandleLoadoutClicked();
-
-	/** Dead or not yet spawned: the deploy panel shows and the map takes spawn picks. */
-	bool IsDeploying() const;
-	/** Updates the panel, and runs the countdown timer while one counts. */
-	void Refresh();
-
-	TWeakObjectPtr<AWDPlayerState> PlayerState;
-	FTimerHandle CountdownTimer;
-	bool bBound = false;
 };

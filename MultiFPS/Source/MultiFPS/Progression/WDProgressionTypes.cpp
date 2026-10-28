@@ -5,7 +5,6 @@
 void FWDMatchProgress::Add(const FWDMatchProgress& Other)
 {
 	Experience += Other.Experience;
-	ZoneTime += Other.ZoneTime;
 	if (Other.Result != EWDMatchResult::None)
 	{
 		Result = Other.Result;

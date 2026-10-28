@@ -5,7 +5,6 @@
 #include "Character/WDCharacter.h"
 #include "Comms/WDPingComponent.h"
 #include "Components/Border.h"
-#include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/SizeBox.h"
@@ -14,15 +13,12 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "Game/WDControlZone.h"
 #include "Game/WDGameState.h"
 #include "GameFramework/PlayerStart.h"
 #include "Input/WDInputConfig.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "Rendering/DrawElements.h"
-#include "TimerManager.h"
-#include "UI/WDHUD.h"
 #include "UI/WDUIStyle.h"
 
 #define LOCTEXT_NAMESPACE "WDMap"
@@ -33,10 +29,9 @@ namespace WDMapStyle
 
 	constexpr float MapSize = 820.f;
 	constexpr float PanelWidth = 300.f;
-	constexpr double GridSpacing = 100000.0;
 	const FLinearColor Field(0.22f, 0.26f, 0.19f, 1.f);
 	const FLinearColor Grid(1.f, 1.f, 1.f, 0.12f);
-	const FLinearColor Picked(1.f, 1.f, 1.f, 1.f);
+	const FLinearColor OwnMarker(1.f, 1.f, 1.f, 1.f);
 }
 
 // ---- Map view
@@ -45,15 +40,12 @@ void UWDMapViewWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
-	// Takes clicks for spawn picks
-	SetVisibility(ESlateVisibility::Visible);
 	GatherWorld();
 }
 
 void UWDMapViewWidget::GatherWorld()
 {
 	Starts.Reset();
-	Zones.Reset();
 	UWorld* World = GetWorld();
 	if (!World)
 	{
@@ -64,18 +56,7 @@ void UWDMapViewWidget::GatherWorld()
 	{
 		Starts.Add(*It);
 	}
-	for (TActorIterator<AWDControlZone> It(World); It; ++It)
-	{
-		Zones.Add(*It);
-	}
 	Image.Init(World);
-}
-
-AWDControlZone* UWDMapViewWidget::GetSpawnableZone() const
-{
-	const AWDGameState* WDGameState = GetWDGameState();
-	AWDControlZone* ActiveZone = bCanPickSpawn && WDGameState ? WDGameState->GetActiveZone() : nullptr;
-	return ActiveZone && ActiveZone->IsSpawnableFor(GetLocalTeam()) ? ActiveZone : nullptr;
 }
 
 void UWDMapViewWidget::GetMapSquare(const FGeometry& Geometry, FVector2f& OutOrigin, float& OutSize) const
@@ -125,7 +106,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 	++LayerId;
 
-	// A line every kilometre
+	// A line every GridSpacing
 	const double First = FMath::CeilToDouble((Image.Center.X - Image.Extent * 0.5) / GridSpacing) * GridSpacing;
 	for (double Line = First; Line < Image.Center.X + Image.Extent * 0.5; Line += GridSpacing)
 	{
@@ -141,88 +122,46 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 
 	const AWDGameState* WDGameState = GetWDGameState();
 	const int32 LocalTeam = GetLocalTeam();
-	const float Scale = Size / static_cast<float>(Image.Extent);
-
-	// Control zones, the active one bright and coloured by who holds it, ringed while the team can spawn around it
-	const AWDControlZone* SpawnableZone = GetSpawnableZone();
-	const AWDPlayerState* PickingState = GetOwningPlayerState<AWDPlayerState>();
-	const bool bZonePicked = PickingState && PickingState->IsZoneSpawnSelected();
-	for (const TWeakObjectPtr<AWDControlZone>& Entry : Zones)
-	{
-		const AWDControlZone* Zone = Entry.Get();
-		if (!Zone)
-		{
-			continue;
-		}
-		const bool bActive = WDGameState && WDGameState->GetActiveZone() == Zone;
-		FLinearColor Color = Text;
-		if (bActive)
-		{
-			DescribeZoneStatus(*Zone, LocalTeam, Color);
-		}
-		Color.A = bActive ? 1.f : 0.45f;
-		const FVector2f Center = ToMap(Zone->GetActorLocation());
-		const float ZoneRadius = FMath::Max(Zone->Radius * Scale, 8.f);
-		DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Center, ZoneRadius, Color, bActive ? 3.f : 1.5f);
-		if (Zone == SpawnableZone)
-		{
-			DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Center, ZoneRadius + (bZonePicked ? 7.f : 5.f), bZonePicked ? Picked : Color, 2.f, 24);
-		}
-		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, Zone->ZoneName, bActive ? 16 : 12, Center - FVector2f(0.f, bActive ? 11.f : 8.f), Color);
-	}
-
-	// Spawns: the local team's points, the picked one filled, named under the lowest; other teams' bases as one
-	// marker each
 	const AWDPlayerState* LocalState = GetOwningPlayerState<AWDPlayerState>();
-	const APlayerStart* Selected = LocalState ? LocalState->GetSelectedSpawn() : nullptr;
-	TMap<int32, TPair<FVector, int32>> EnemyBases;
-	FBox2f OwnBase(ForceInit);
+
+	// Spawns: the local team's side as points, the other side as one marker
+	const FName OwnTag = WDGameState && WDGameState->IsAttacking(LocalTeam) ? AWDGameState::AttackStartTag : AWDGameState::DefenseStartTag;
+	FBox2f OwnSpawn(ForceInit);
+	FVector EnemySpawnSum = FVector::ZeroVector;
+	int32 EnemySpawnCount = 0;
 	for (const TWeakObjectPtr<APlayerStart>& Entry : Starts)
 	{
 		const APlayerStart* Start = Entry.Get();
-		if (!Start || !WDGameState)
+		if (!Start || LocalTeam == INDEX_NONE)
 		{
 			continue;
 		}
-		if (WDGameState->IsTeamStart(Start, LocalTeam))
+		if (Start->PlayerStartTag == OwnTag)
 		{
 			const FVector2f Center = ToMap(Start->GetActorLocation());
-			OwnBase += Center;
-			if (Start == Selected)
-			{
-				DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(5.f), FVector2f(10.f), Picked);
-				DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Center, 11.f, Picked, 2.f, 16);
-			}
-			else
-			{
-				DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Center, 6.f, bCanPickSpawn ? Friendly : Friendly * FLinearColor(1.f, 1.f, 1.f, 0.6f), 2.f, 12);
-			}
-			continue;
+			OwnSpawn += Center;
+			DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Center, 5.f, Friendly, 2.f, 12);
 		}
-		for (int32 Team = 0; Team < WDGameState->GetNumTeams(); ++Team)
+		else if (Start->PlayerStartTag == AWDGameState::AttackStartTag || Start->PlayerStartTag == AWDGameState::DefenseStartTag)
 		{
-			if (Team != LocalTeam && WDGameState->IsTeamStart(Start, Team))
-			{
-				TPair<FVector, int32>& Base = EnemyBases.FindOrAdd(Team, TPair<FVector, int32>(FVector::ZeroVector, 0));
-				Base.Key += Start->GetActorLocation();
-				++Base.Value;
-			}
+			EnemySpawnSum += Start->GetActorLocation();
+			++EnemySpawnCount;
 		}
 	}
-	if (OwnBase.bIsValid)
+	if (OwnSpawn.bIsValid)
 	{
-		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, LOCTEXT("YourBase", "YOUR BASE"), 12,
-			FVector2f(OwnBase.GetCenter().X, OwnBase.Max.Y + 12.f), Friendly);
+		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, LOCTEXT("YourSpawn", "YOUR SPAWN"), 12,
+			FVector2f(OwnSpawn.GetCenter().X, OwnSpawn.Max.Y + 10.f), Friendly);
 	}
-	for (const TPair<int32, TPair<FVector, int32>>& Base : EnemyBases)
+	if (EnemySpawnCount > 0)
 	{
-		const FVector2f Center = ToMap(Base.Value.Key / FMath::Max(Base.Value.Value, 1));
+		const FVector2f Center = ToMap(EnemySpawnSum / EnemySpawnCount);
 		DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(7.f), FVector2f(14.f), Enemy);
-		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, AWDGameState::GetTeamName(Base.Key).ToUpper(), 12, Center + FVector2f(0.f, 9.f), Enemy);
+		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, LOCTEXT("EnemySpawn", "ENEMY SPAWN"), 12, Center + FVector2f(0.f, 9.f), Enemy);
 	}
 	++LayerId;
 
-	// The local team's players; the downed show red
+	// The local team's living players
 	if (WDGameState && LocalTeam != INDEX_NONE)
 	{
 		for (const APlayerState* Other : WDGameState->PlayerArray)
@@ -272,7 +211,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		const FVector2f Left = Center - Forward * 6.f + Side * 6.f;
 		const FVector2f Right = Center - Forward * 6.f - Side * 6.f;
 		FSlateDrawElement::MakeLines(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), TArray<FVector2f>{ Tip, Left, Right, Tip },
-			ESlateDrawEffect::None, Picked, true, 2.5f);
+			ESlateDrawEffect::None, OwnMarker, true, 2.5f);
 	}
 
 	// Frame
@@ -283,53 +222,6 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		DrawLine(OutDrawElements, LayerId, AllottedGeometry, Corners[Corner], Corners[(Corner + 1) % 4], Frame, 1.f);
 	}
 	return LayerId + 1;
-}
-
-FReply UWDMapViewWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-	const AWDGameState* WDGameState = GetWDGameState();
-	if (!bCanPickSpawn || !WDGameState || InMouseEvent.GetEffectingButton() != EKeys::LeftMouseButton)
-	{
-		return FReply::Handled();
-	}
-
-	FVector2f Origin;
-	float Size;
-	GetMapSquare(InGeometry, Origin, Size);
-	const FVector2f Click = InGeometry.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
-	const int32 LocalTeam = GetLocalTeam();
-
-	APlayerStart* BestStart = nullptr;
-	float BestDistance = PickRadius;
-	for (const TWeakObjectPtr<APlayerStart>& Entry : Starts)
-	{
-		APlayerStart* Start = Entry.Get();
-		if (!Start || !WDGameState->IsTeamStart(Start, LocalTeam))
-		{
-			continue;
-		}
-		const float Distance = FVector2f::Distance(Click, WorldToMap(Start->GetActorLocation(), Origin, Size));
-		if (Distance <= BestDistance)
-		{
-			BestStart = Start;
-			BestDistance = Distance;
-		}
-	}
-	// The zone is big on the map: anywhere inside it counts, unless a point there is closer
-	AWDControlZone* BestZone = nullptr;
-	if (AWDControlZone* SpawnableZone = GetSpawnableZone(); SpawnableZone && !BestStart)
-	{
-		const float ZoneRadius = FMath::Max(SpawnableZone->Radius * Size / static_cast<float>(Image.Extent), PickRadius);
-		if (FVector2f::Distance(Click, WorldToMap(SpawnableZone->GetActorLocation(), Origin, Size)) <= ZoneRadius)
-		{
-			BestZone = SpawnableZone;
-		}
-	}
-	if (BestStart || BestZone)
-	{
-		OnSpawnPicked.ExecuteIfBound(BestStart, BestZone);
-	}
-	return FReply::Handled();
 }
 
 // ---- Screen
@@ -348,25 +240,9 @@ void UWDMapWidget::NativeOnInitialized()
 	{
 		BuildDefaultLayout();
 	}
-	if (MapView)
+	if (TitleText)
 	{
-		MapView->OnSpawnPicked.BindUObject(this, &ThisClass::HandleSpawnPicked);
-	}
-	if (DeployButton)
-	{
-		DeployButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleDeployClicked);
-	}
-	if (SpectateButton)
-	{
-		SpectateButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSpectateClicked);
-	}
-	if (RandomSpawnButton)
-	{
-		RandomSpawnButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRandomSpawnClicked);
-	}
-	if (LoadoutButton)
-	{
-		LoadoutButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLoadoutClicked);
+		TitleText->SetText(LOCTEXT("MapTitle", "MAP"));
 	}
 }
 
@@ -410,41 +286,6 @@ void UWDMapWidget::BuildDefaultLayout()
 	CloseHintText = MakeText(*WidgetTree, 11, DimText);
 	Rows->AddChildToVerticalBox(CloseHintText);
 
-	UVerticalBox* Deploy = WidgetTree->ConstructWidget<UVerticalBox>();
-	if (UVerticalBoxSlot* DeploySlot = Rows->AddChildToVerticalBox(Deploy))
-	{
-		DeploySlot->SetPadding(FMargin(0.f, PanelPadding, 0.f, 0.f));
-	}
-	DeployPanel = Deploy;
-
-	StatusText = MakeText(*WidgetTree, 18, Warning);
-	Deploy->AddChildToVerticalBox(StatusText);
-	SpawnText = MakeText(*WidgetTree, 13, Text);
-	SpawnText->SetAutoWrapText(true);
-	if (UVerticalBoxSlot* SpawnSlot = Deploy->AddChildToVerticalBox(SpawnText))
-	{
-		SpawnSlot->SetPadding(FMargin(0.f, RowSpacing, 0.f, RowSpacing * 2.f));
-	}
-
-	DeployButton = MakeButton(*WidgetTree, LOCTEXT("Deploy", "DEPLOY"), 18);
-	if (UVerticalBoxSlot* DeployButtonSlot = Deploy->AddChildToVerticalBox(DeployButton))
-	{
-		DeployButtonSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing));
-	}
-	SpectateButton = MakeButton(*WidgetTree, LOCTEXT("Spectate", "WATCH TEAMMATES"), 13);
-	if (UVerticalBoxSlot* SpectateSlot = Deploy->AddChildToVerticalBox(SpectateButton))
-	{
-		SpectateSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing * 2.f));
-	}
-
-	RandomSpawnButton = MakeButton(*WidgetTree, LOCTEXT("RandomSpawn", "RANDOM SPAWN"), 13);
-	if (UVerticalBoxSlot* RandomSlot = Deploy->AddChildToVerticalBox(RandomSpawnButton))
-	{
-		RandomSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing));
-	}
-	LoadoutButton = MakeButton(*WidgetTree, LOCTEXT("Loadout", "LOADOUT"), 13);
-	Deploy->AddChildToVerticalBox(LoadoutButton);
-
 	// What the marks mean
 	UVerticalBox* Legend = WidgetTree->ConstructWidget<UVerticalBox>();
 	if (UVerticalBoxSlot* LegendSlot = Rows->AddChildToVerticalBox(Legend))
@@ -457,226 +298,15 @@ void UWDMapWidget::BuildDefaultLayout()
 		Line->SetText(Label);
 		Legend->AddChildToVerticalBox(Line);
 	};
-	AddLegend(LOCTEXT("LegendYou", "▲  You"), Picked);
+	AddLegend(LOCTEXT("LegendYou", "▲  You"), OwnMarker);
 	AddLegend(LOCTEXT("LegendTeam", "■  Team"), Friendly);
-	AddLegend(LOCTEXT("LegendSpawn", "○  Your spawn points"), Friendly);
-	AddLegend(LOCTEXT("LegendEnemyBase", "■  Enemy base"), Enemy);
-	AddLegend(LOCTEXT("LegendZone", "○  Control zone (active: bright, ringed: your team holds it and can spawn around it)"), Text);
+	AddLegend(LOCTEXT("LegendSpawn", "○  Your spawn"), Friendly);
+	AddLegend(LOCTEXT("LegendEnemySpawn", "■  Enemy spawn"), Enemy);
 }
 
 const UInputAction* UWDMapWidget::GetToggleAction(const UWDPlayerInputConfig& Config) const
 {
 	return Config.MapAction;
-}
-
-void UWDMapWidget::NativeOnActivated()
-{
-	// Set up before activating, which moves focus to NativeGetDesiredFocusTarget
-	Bind();
-	Refresh();
-
-	Super::NativeOnActivated();
-}
-
-void UWDMapWidget::NativeOnDeactivated()
-{
-	Unbind();
-	Super::NativeOnDeactivated();
-}
-
-void UWDMapWidget::Bind()
-{
-	if (bBound)
-	{
-		return;
-	}
-	bBound = true;
-
-	PlayerState = GetOwningPlayerState<AWDPlayerState>();
-	if (AWDPlayerState* WDPlayerState = PlayerState.Get())
-	{
-		WDPlayerState->OnSpawnInfoChanged.AddUObject(this, &ThisClass::HandleSpawnInfoChanged);
-	}
-	if (APlayerController* Controller = GetOwningPlayer())
-	{
-		Controller->OnPossessedPawnChanged.AddUniqueDynamic(this, &ThisClass::HandlePossessedPawnChanged);
-	}
-	if (AWDPlayerController* WDController = GetOwningPlayer<AWDPlayerController>())
-	{
-		WDController->OnDeployStateChanged.AddUObject(this, &ThisClass::HandleDeployStateChanged);
-	}
-}
-
-void UWDMapWidget::Unbind()
-{
-	if (!bBound)
-	{
-		return;
-	}
-	bBound = false;
-
-	if (AWDPlayerState* WDPlayerState = PlayerState.Get())
-	{
-		WDPlayerState->OnSpawnInfoChanged.RemoveAll(this);
-	}
-	if (APlayerController* Controller = GetOwningPlayer())
-	{
-		Controller->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::HandlePossessedPawnChanged);
-	}
-	if (AWDPlayerController* WDController = GetOwningPlayer<AWDPlayerController>())
-	{
-		WDController->OnDeployStateChanged.RemoveAll(this);
-	}
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().ClearTimer(CountdownTimer);
-	}
-}
-
-void UWDMapWidget::HandleSpawnInfoChanged(AWDPlayerState* InPlayerState)
-{
-	Refresh();
-}
-
-void UWDMapWidget::HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
-{
-	Refresh();
-}
-
-void UWDMapWidget::HandleSpawnPicked(APlayerStart* Start, AWDControlZone* Zone)
-{
-	if (AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>())
-	{
-		if (Zone)
-		{
-			Controller->ServerSelectZoneSpawn();
-		}
-		else
-		{
-			Controller->ServerSelectSpawn(Start);
-		}
-	}
-}
-
-void UWDMapWidget::HandleDeployStateChanged()
-{
-	Refresh();
-}
-
-void UWDMapWidget::HandleDeployClicked()
-{
-	if (AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>())
-	{
-		Controller->RequestDeploy();
-	}
-}
-
-void UWDMapWidget::HandleSpectateClicked()
-{
-	if (AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>())
-	{
-		// Keeps whoever is watched already
-		if (!Controller->GetSpectatedPlayer())
-		{
-			Controller->CycleSpectate(1);
-		}
-		DeactivateWidget();
-	}
-}
-
-void UWDMapWidget::HandleRandomSpawnClicked()
-{
-	HandleSpawnPicked(nullptr, nullptr);
-}
-
-void UWDMapWidget::HandleLoadoutClicked()
-{
-	const APlayerController* Controller = GetOwningPlayer();
-	if (AWDHUD* HUD = Controller ? Controller->GetHUD<AWDHUD>() : nullptr)
-	{
-		HUD->ToggleLoadout();
-	}
-}
-
-bool UWDMapWidget::IsDeploying() const
-{
-	const APlayerController* Controller = GetOwningPlayer();
-	const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
-	const AWDCharacter* Character = Cast<AWDCharacter>(Pawn);
-	return !Pawn || (Character && Character->IsDead());
-}
-
-void UWDMapWidget::Refresh()
-{
-	const bool bDeploying = IsDeploying();
-	const AWDPlayerState* WDPlayerState = PlayerState.Get();
-	if (MapView)
-	{
-		MapView->SetCanPickSpawn(bDeploying && WDPlayerState);
-	}
-	if (TitleText)
-	{
-		TitleText->SetText(bDeploying ? LOCTEXT("DeployTitle", "DEPLOY") : LOCTEXT("MapTitle", "MAP"));
-	}
-	if (DeployPanel)
-	{
-		DeployPanel->SetVisibility(bDeploying ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
-	}
-
-	UWorld* World = GetWorld();
-	const AGameStateBase* GameState = World ? World->GetGameState() : nullptr;
-	const AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>();
-	const bool bRequested = Controller && Controller->HasRequestedDeploy();
-	const double RespawnTime = WDPlayerState ? WDPlayerState->GetRespawnTime() : -1.0;
-	const int32 Seconds = GameState && RespawnTime >= 0.0
-		? FMath::Max(0, FMath::CeilToInt(static_cast<float>(RespawnTime - GameState->GetServerWorldTimeSeconds()))) : 0;
-	const bool bCounting = bDeploying && Seconds > 0;
-	if (StatusText)
-	{
-		if (bCounting)
-		{
-			StatusText->SetText(FText::Format(bRequested ? LOCTEXT("DeployingIn", "Deploying in {0}") : LOCTEXT("DeployIn", "Deploy in {0}"),
-				FText::AsNumber(Seconds)));
-		}
-		else
-		{
-			StatusText->SetText(bRequested ? LOCTEXT("Deploying", "Deploying") : LOCTEXT("ReadyToDeploy", "Ready to deploy"));
-		}
-	}
-	if (DeployButton)
-	{
-		DeployButton->SetIsEnabled(bDeploying && !bRequested);
-		if (UTextBlock* DeployLabel = Cast<UTextBlock>(DeployButton->GetContent()))
-		{
-			DeployLabel->SetText(bRequested ? LOCTEXT("DeployQueued", "DEPLOYING...") : LOCTEXT("Deploy", "DEPLOY"));
-		}
-	}
-	if (SpawnText)
-	{
-		if (WDPlayerState && WDPlayerState->IsZoneSpawnSelected())
-		{
-			SpawnText->SetText(LOCTEXT("SpawnZone", "Spawning around the active zone. If your team no longer holds it alone or enemies surround it by then, you spawn at your base."));
-		}
-		else
-		{
-			SpawnText->SetText(WDPlayerState && WDPlayerState->GetSelectedSpawn()
-				? LOCTEXT("SpawnPicked", "Spawning at the point you picked. Click another spawn point or a ringed zone to change it.")
-				: LOCTEXT("SpawnRandom", "Spawning at a random point of your base. Click one of your spawn points or a ringed zone on the map to pick it."));
-		}
-	}
-
-	if (World)
-	{
-		FTimerManager& Timers = World->GetTimerManager();
-		if (bCounting && !Timers.IsTimerActive(CountdownTimer))
-		{
-			Timers.SetTimer(CountdownTimer, this, &ThisClass::Refresh, CountdownInterval, true);
-		}
-		else if (!bCounting)
-		{
-			Timers.ClearTimer(CountdownTimer);
-		}
-	}
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -7,7 +7,6 @@
 #include "Comms/WDChatTypes.h"
 #include "Comms/WDPingTypes.h"
 
-class AWDControlZone;
 class AWDPlayerState;
 class FSlateWindowElementList;
 class UBorder;
@@ -95,9 +94,6 @@ namespace WDUIStyle
 
 	/** "ALL" or "TEAM". */
 	FText GetChatChannelName(EWDChatChannel Channel);
-
-	/** Who holds Zone from LocalTeam's point of view (HOLDING, HELD BY ..., CONTESTED, NEUTRAL) and its colour. */
-	FText DescribeZoneStatus(const AWDControlZone& Zone, int32 LocalTeam, FLinearColor& OutColor);
 
 	// Paint helpers, in the widget's local units
 

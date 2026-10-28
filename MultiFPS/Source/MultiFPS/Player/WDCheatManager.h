@@ -38,10 +38,6 @@ public:
 	UFUNCTION(Exec)
 	void WDEndMatch(int32 Team = 0);
 
-	/** Picks the active zone to spawn around, as clicking it on the deploy map does; only while the team holds it. */
-	UFUNCTION(Exec)
-	void WDPickZoneSpawn();
-
 	/** Moves the local player to team Number, from 1, however uneven that leaves the teams, to test balancing. Server only. */
 	UFUNCTION(Exec)
 	void WDForceTeam(int32 Number);

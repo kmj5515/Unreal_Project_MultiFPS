@@ -102,7 +102,7 @@ public:
 	/** The character died. Fires on every machine. */
 	FWDOnCharacterStateChanged OnDied;
 
-	/** Alive. */
+	/** Alive, and not in the buy phase. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool CanUseWeapons() const;
 

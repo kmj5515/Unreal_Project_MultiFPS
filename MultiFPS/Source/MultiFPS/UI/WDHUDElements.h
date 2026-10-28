@@ -11,7 +11,6 @@
 #include "UI/WDMapImage.h"
 #include "WDHUDElements.generated.h"
 
-class AWDControlZone;
 class AWDWeapon;
 class UAbilitySystemComponent;
 class UBorder;
@@ -330,7 +329,7 @@ private:
 	FTimerHandle UpdateTimer;
 };
 
-/** Time left, team scores with progress to the win, and who holds the active zone. Top centre. */
+/** Time left in the round phase, rounds won with progress to the win, and the round with the local side. Top centre. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMatchStatusWidget : public UWDHUDElementWidget
 {
@@ -354,14 +353,11 @@ protected:
 	TObjectPtr<UHorizontalBox> TeamBox;
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UWidget> ZonePanel;
+	TObjectPtr<UWidget> RoundPanel;
 
+	/** The round number, the local team's side and the buy phase. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> ZoneStatusText;
-
-	/** When the zone moves. */
-	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> ZoneMoveText;
+	TObjectPtr<UTextBlock> RoundText;
 
 private:
 	struct FTeamCells
@@ -374,25 +370,19 @@ private:
 	};
 
 	void HandleScoresChanged(AWDGameState* ChangedGameState);
-	void HandleZoneChanged(AWDGameState* ChangedGameState);
 	void HandlePhaseChanged(AWDGameState* ChangedGameState);
-	void HandleOccupantsChanged(AWDControlZone* Zone);
 
-	void BindZone(AWDControlZone* NewZone);
-	/** The countdowns, on ClockTimer while the match runs. */
-	void UpdateClock();
 	void RebuildTeams();
 	void RefreshScores();
-	void RefreshZone();
+	void RefreshRound();
+	/** The countdown, on ClockTimer while the match runs. */
 	void RefreshClock();
 
 	TArray<FTeamCells> TeamCells;
-	TWeakObjectPtr<AWDControlZone> BoundZone;
-	FDelegateHandle OccupantsHandle;
 	FTimerHandle ClockTimer;
 };
 
-/** The warmup countdown and the result after the match. Upper centre. */
+/** The warmup countdown, the buy phase, each round's result and the match's. Upper centre. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMatchBannerWidget : public UWDHUDElementWidget
 {
@@ -468,9 +458,9 @@ private:
 };
 
 /**
- * Markers placed over the world: the active zone (its name, who holds it, distance and the holder's colour) and the
- * team's pings. Both stay on screen when out of view, at the screen edge toward them (behind the player too) with an
- * arrow pointing the way. Drawn in paint, as they follow the view every frame; hidden while there is nothing to mark.
+ * Markers placed over the world: the team's pings (who placed it, what it marks and how far). They stay on screen when
+ * out of view, at the screen edge toward them (behind the player too) with an arrow pointing the way. Drawn in paint,
+ * as they follow the view every frame; hidden while there is nothing to mark.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDWorldMarkersWidget : public UWDHUDElementWidget
@@ -481,22 +471,13 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void BindController(AWDPlayerController& Controller) override;
 	virtual void UnbindController(AWDPlayerController& Controller) override;
-	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
-	virtual void OnLocalTeamChanged() override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
 
-	/** Height of the zone marker above the zone. */
-	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (Units = "cm"))
-	float ZoneMarkerHeight = 750.f;
-
 private:
-	void HandleZoneChanged(AWDGameState* ChangedGameState);
-	void HandleOccupantsChanged(AWDControlZone* Zone);
 	void HandlePingsChanged();
 
-	void BindZone(AWDControlZone* NewZone);
-	/** Shown while there is a zone or a ping to mark. */
+	/** Shown while there is a ping to mark. */
 	void UpdateVisibility();
 
 	/**
@@ -508,18 +489,11 @@ private:
 	/** An arrow just outside a marker of Radius at Center, pointing along Direction. */
 	static void DrawEdgeArrow(FSlateWindowElementList& OutDrawElements, int32 LayerId, const FGeometry& Geometry, const FVector2f& Center, float Radius,
 		const FVector2f& Direction, const FLinearColor& Color);
-
-	TWeakObjectPtr<AWDControlZone> BoundZone;
-	FDelegateHandle OccupantsHandle;
-	FLinearColor ZoneColor = FLinearColor::White;
-	/** Who holds the zone, e.g. "HOLDING" or "CONTESTED", kept with ZoneColor. */
-	FText ZoneStatus;
 };
 
 /**
  * A square minimap in the top left corner: the level's map image around the local player, turned so their view
- * points up, with the control zones (the active one kept at the edge when out of range), the local team's players,
- * the team's pings (kept at the edge) and north. Drawn in paint, as it follows the view every frame; empty while there is no living pawn.
+ * points up, with the local team's players, the team's pings (kept at the edge) and north. Drawn in paint, as it follows the view every frame; empty while there is no living pawn.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMinimapWidget : public UWDHUDElementWidget
@@ -541,14 +515,11 @@ protected:
 private:
 	UPROPERTY(Transient)
 	FWDMapImage Image;
-
-	/** Level actors, so gathered once. */
-	TArray<TWeakObjectPtr<AWDControlZone>> Zones;
 };
 
 /**
  * A compass strip at the bottom centre: the directions and bearings around the local player's view, their heading,
- * the active zone's direction in its holder colour, and the directions of the team's pings. Drawn in paint; empty while there is no living pawn.
+ * and the directions of the team's pings. Drawn in paint; empty while there is no living pawn.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDCompassWidget : public UWDHUDElementWidget
@@ -571,9 +542,9 @@ protected:
 };
 
 /**
- * While the local player is dead: whom they watch, when they can deploy, and the keys to switch teammates, deploy
- * and open the map. The deploy countdown runs on a timer while it counts; the rest follows the controller's deploy
- * state and the PlayerState's spawn info.
+ * While the local player is dead: whom they watch, that they are out until the next round (with its countdown once
+ * the round is decided), and the keys to switch teammates and open the map. The countdown runs on a timer while it
+ * counts; the rest follows whom the controller spectates and the round phase.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDSpectateWidget : public UWDHUDElementWidget
@@ -584,7 +555,7 @@ protected:
 	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
 	virtual void BindController(AWDPlayerController& Controller) override;
 	virtual void UnbindController(AWDPlayerController& Controller) override;
-	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
+	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
 	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
 	virtual void OnScoreboardShownChanged() override;
 	virtual void NativeDestruct() override;
@@ -599,7 +570,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> NameText;
 
-	/** The deploy countdown, or that the player can deploy. */
+	/** Out until the next round, or its countdown. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StatusText;
 
@@ -608,8 +579,7 @@ protected:
 
 private:
 	void HandleCharacterDied(AWDCharacter* DeadCharacter);
-	void HandleSpawnInfoChanged(AWDPlayerState* ChangedPlayerState);
-	void HandleDeployStateChanged();
+	void HandlePhaseChanged(AWDGameState* ChangedGameState);
 
 	void Refresh();
 	/** The keys from the player's mappings, so rebound keys show. */

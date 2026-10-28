@@ -10,24 +10,61 @@
 #include "WDGameMode.generated.h"
 
 enum class EWDDeathCause : uint8;
+enum class EWDRoundEndReason : uint8;
 enum class EWDTeamChangeResult : uint8;
 
 class AWDBotController;
 class AWDCharacter;
-class AWDControlZone;
 class AWDGameState;
 class AWDPlayerState;
+class APlayerStart;
 class UWDLoadout;
 class UWDWeaponCatalog;
 
+/** How long a match runs and how its rounds go. The game mode keeps named sets of these (AWDGameMode::RulesPresets). */
+USTRUCT(BlueprintType)
+struct FWDRoundRules
+{
+	GENERATED_BODY()
+
+	/** Round wins that take the match. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "1"))
+	int32 RoundsToWin = 13;
+
+	/** Rounds before the teams swap sides. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "1"))
+	int32 RoundsPerHalf = 12;
+
+	/**
+	 * When both teams are one round from winning, the match goes on until a team leads by two, swapping sides every
+	 * round. Off: the first to RoundsToWin wins.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
+	bool bOvertime = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0", Units = "s"))
+	float BuyTime = 30.f;
+
+	/** The defenders win when it runs out. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "1", Units = "s"))
+	float RoundTime = 100.f;
+
+	/** The result shows this long before the next round. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0", Units = "s"))
+	float RoundEndTime = 7.f;
+};
+
 /**
- * Server-only control zone rules. Assigns each joining player to the smaller of the two teams, spawns them
- * at their team's base, and respawns dead players when they deploy once RespawnDelay is over (bots by themselves). After a warmup one of the level's
- * control zones becomes active; every ScoreInterval the team with the most living players in it scores a point,
- * and the zone moves to another one every ZoneMoveInterval. The first team to ScoreToWin wins, or the highest
- * score when TimeLimit runs out. PostMatchDuration later everyone goes back to the lobby when the match was started
- * from one (AWDLobbyGameMode), otherwise the level restarts.
- * Players start with StartingMoney and are paid for kills and holding the zone, up to MaxMoney.
+ * Server-only round rules for two teams, one attacking and one defending. Assigns each joining player to the smaller
+ * team. After a warmup the rounds start: everyone spawns at their side's PlayerStarts (tagged
+ * AWDGameState::AttackStartTag or DefenseStartTag) and is held there for the buy phase, then fights for RoundTime.
+ * A team wins the round when every enemy is dead, or the defenders when the time runs out. Nobody respawns within a round; the dead watch living
+ * teammates. Survivors keep their weapons into the next round, except when the sides swap. The first team to the
+ * score to win takes the match (see FWDRoundRules), and PostMatchDuration later everyone goes back to the lobby when
+ * the match was started from one (AWDLobbyGameMode), otherwise the level restarts.
+ *
+ * The rules are a preset from RulesPresets: the URL option Rules (e.g. ?Rules=Full), otherwise DefaultRules.
+ * Players start with StartingMoney and are paid for kills, up to MaxMoney.
  * While anyone plays, bots fill every team up to BotFillTeamSize and give their places up to players who join.
  */
 UCLASS(Config = Game)
@@ -38,9 +75,13 @@ class MULTIFPS_API AWDGameMode : public AGameMode
 public:
 	AWDGameMode();
 
+	/** URL option naming the rules preset. */
+	static const TCHAR* RulesOption;
+
 	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
 	virtual bool ShouldSpawnAtStartSpot(AController* Player) override;
 	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void InitGameState() override;
 	virtual void SetPlayerDefaults(APawn* PlayerPawn) override;
@@ -48,14 +89,14 @@ public:
 
 	/**
 	 * Moves Controller's player to Team if the game state allows it (AWDGameState::CheckTeamChange) and they did not
-	 * change team in the last TeamChangeCooldown. Their soldier, if up, leaves the game without a death, and they
-	 * deploy again from the new team's map.
+	 * change team in the last TeamChangeCooldown. Their soldier, if alive, leaves the game without a death; they
+	 * play again from the next round.
 	 */
 	EWDTeamChangeResult RequestTeamChange(AController* Controller, int32 Team);
 
 	/**
-	 * Puts Controller's player on Team: takes their soldier out if it is up, drops their spawn pick, moves anyone
-	 * watching them on, refills the teams with bots and tells them. bBalancing when the server moves them. Checks nothing;
+	 * Puts Controller's player on Team: takes their soldier out if it is alive, moves anyone watching them on,
+	 * refills the teams with bots and tells them. bBalancing when the server moves them. Checks nothing;
 	 * RequestTeamChange and BalanceTeams decide who moves.
 	 */
 	void MoveToTeam(AController& Controller, int32 Team, bool bBalancing);
@@ -66,12 +107,6 @@ public:
 	 * DamageCauser the killer's pawn for weapons or the grenade.
 	 */
 	void CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, AActor* DamageCauser);
-
-	/**
-	 * A dead player wants back in: respawns them now, or once their respawn delay is over. False when they cannot
-	 * deploy, e.g. alive or the match not on.
-	 */
-	bool RequestDeploy(AController* Controller);
 
 	/** Pays Player the reward for Reason, capped at MaxMoney, counts it with its experience for the match, and tells them. */
 	void RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason);
@@ -85,52 +120,45 @@ public:
 	/** Ends the match in progress for WinningTeam, INDEX_NONE for a draw. */
 	void FinishMatch(int32 WinningTeam);
 
+	/** Ends the round in combat for Winner. */
+	void EndRound(int32 Winner, EWDRoundEndReason Reason);
+
+	const FWDRoundRules& GetRules() const { return Rules; }
+
 protected:
 	virtual bool ReadyToStartMatch_Implementation() override;
 	virtual void HandleMatchIsWaitingToStart() override;
 	virtual void HandleMatchHasStarted() override;
 	virtual void HandleMatchHasEnded() override;
 
-	/** Counts the players in the active zone, scores the team holding it and ends the match on a win. */
-	void ScoreZone();
-	/** Activates a random zone other than the current one. */
-	void MoveZone();
 	/** After the result: back to the lobby the match came from, or the level again. */
 	void FinishMatch();
-	/** The time limit ran out: the highest score wins, a tie is a draw. */
-	void OnTimeLimitReached();
 
 	AWDGameState* GetWDGameState() const;
 
-	/** Leaves the dead pawn as a corpse and spawns a fresh one with full health. */
-	void RespawnPlayer(AController* Controller);
-
-	/** Where Controller's player spawns away from their base, as they picked: around the active zone. False for the base. */
-	bool FindForwardSpawn(AController& Controller, FTransform& OutTransform);
-
 	/**
-	 * Where Controller's player can spawn around the active zone, having picked it: a clear spot ZoneSpawnDistance
-	 * outside its edge, facing it, the one furthest from enemies. False unless the team holds the zone alone, or
-	 * when every spot has a living enemy within ZoneSpawnEnemyRadius.
+	 * Starts the next round in its buy phase: clears the bodies, puts survivors back at their side's spawn with full
+	 * health and their weapons, and spawns everyone else. On a side swap everyone starts afresh.
 	 */
-	bool FindZoneSpawn(AController& Controller, FTransform& OutTransform);
+	void StartRound();
+	/** The buy phase is over. */
+	void BeginCombat();
+	void HandleRoundTimeUp();
+	/** The result has shown: the next round, or the end of the match. */
+	void HandleRoundEndOver();
 
-	/**
-	 * Where Controller's pawn would stand at Location: on the ground found between SearchUp above and SearchDown
-	 * below, with room for its capsule. Ignored is left out of both tests.
-	 */
-	bool FindStandingSpot(AController& Controller, const FVector& Location, float SearchUp, float SearchDown, const AActor* Ignored, FVector& OutSpot);
+	/** The team attacking in round Number, from 1: the sides swap after each half and every round of overtime. */
+	int32 GetAttackingTeam(int32 Number) const;
 
-	/** The living player not on Team closest to Location, and how far; null, with OutDistance unset, when there is none. */
-	const AWDPlayerState* FindNearestEnemy(const FVector& Location, int32 Team, float& OutDistance) const;
+	/** Ends the round when a team has players but none of them alive. Safe to call any time. */
+	void CheckElimination();
 
 	/** Picks the team with the fewest players, bots aside as they make room; ties go to the lowest team index. */
 	uint8 ChooseTeamFor(const AWDPlayerState* PlayerState) const;
 
-
 	/**
 	 * While a team has more than MaxTeamImbalance players more than another, moves players from the largest team to
-	 * the smallest: only ones without a soldier up, so nobody is taken out of a fight; the rest move as they die.
+	 * the smallest: only ones without a soldier alive, so nobody is taken out of a fight; the rest move as they die.
 	 * Among them, Preferred first, then the latest to join.
 	 */
 	void BalanceTeams(const AController* Preferred = nullptr);
@@ -143,16 +171,21 @@ protected:
 	/** What killed with DamageCauser, and the weapon's name when it was a weapon. */
 	static EWDDeathCause ClassifyDamageCauser(const AActor* DamageCauser, FText& OutWeaponName);
 
-	/** Respawns Controller after Delay, replacing a respawn it already waits for. */
-	void ScheduleRespawn(AController* Controller, float Delay);
 	/** Players watching LostPlayer move on to another teammate. */
 	void NotifySpectatorsOfLoss(const AWDPlayerState* LostPlayer);
 
 	/** Hands the weapon catalog to the game state. */
 	void LoadWeaponCatalog();
 
-	/** Two sides, as in a round of attack and defense. */
+	/** Two sides, attack and defense. */
 	static constexpr int32 NumTeams = 2;
+
+	/** Named rule sets; the match uses the one the URL option Rules names, otherwise DefaultRules. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Rules")
+	TMap<FName, FWDRoundRules> RulesPresets;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Rules")
+	FName DefaultRules = TEXT("Test");
 
 	/** Bots top every team up to this many members; 0 for no bots. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bots", meta = (ClampMin = "0"))
@@ -169,10 +202,6 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bots")
 	TSubclassOf<AWDBotController> BotControllerClass;
 
-	/** Seconds between death and respawn. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Respawn", meta = (ClampMin = "0"))
-	float RespawnDelay = 5.f;
-
 	/** Weapons a character spawns with when its player picked none or cannot pay for their pick. Free. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDLoadout> DefaultLoadout;
@@ -180,10 +209,6 @@ protected:
 	/** Weapons players can pick for their loadout, paid at each spawn. Shared with clients through the game state. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDWeaponCatalog> WeaponCatalog;
-
-	/** Seconds a corpse stays after its player respawns. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Respawn", meta = (ClampMin = "0"))
-	float CorpseLifeSpan = 15.f;
 
 	/** The match waits for this many players before the warmup starts. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "1"))
@@ -193,44 +218,13 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
 	float WarmupTime = 5.f;
 
-	/** Match length; 0 for no limit. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
-	float TimeLimit = 900.f;
-
 	/** Seconds the result stays on screen before the level restarts. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
 	float PostMatchDuration = 10.f;
 
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Zone", meta = (ClampMin = "1"))
-	int32 ScoreToWin = 100;
-
-	/** Seconds between points for holding the zone. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Zone", meta = (ClampMin = "0.1", Units = "s"))
-	float ScoreInterval = 1.f;
-
-	/** Seconds before the active zone moves; 0 to keep it. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Zone", meta = (ClampMin = "0", Units = "s"))
-	float ZoneMoveInterval = 120.f;
-
-	/** Team spawns are PlayerStarts tagged with this followed by the team index, e.g. Team0. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Team")
-	FString TeamStartTagPrefix = TEXT("Team");
-
-	/** A team start counts as taken while a living pawn stands this close to it. */
+	/** A start counts as taken while a living pawn stands this close to it. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "0", Units = "cm"))
 	float SpawnClearRadius = 150.f;
-
-	/** How far outside the active zone's edge a zone spawn puts the player, so they walk in rather than appear inside. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Zone", meta = (ClampMin = "0", Units = "cm"))
-	float ZoneSpawnDistance = 1500.f;
-
-	/** No zone spawn spot with a living enemy this close to it. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Zone", meta = (ClampMin = "0", Units = "cm"))
-	float ZoneSpawnEnemyRadius = 3000.f;
-
-	/** Spots tried evenly around the zone, from a random one. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Zone", meta = (ClampMin = "1"))
-	int32 ZoneSpawnDirections = 12;
 
 	/** Money every player has when they join or arrive with the next match. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
@@ -244,18 +238,10 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 KillReward = 200;
 
-	/** Paid every ScoreInterval to each living player of the holding team inside the active zone. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
-	int32 ZoneHoldReward = 5;
-
 	// Experience, earned for the same things as money and kept in the player's profile
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
 	int32 KillExperience = 100;
-
-	/** Every ScoreInterval, like ZoneHoldReward. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
-	int32 ZoneHoldExperience = 2;
 
 	/** For everyone on a team when the match ends, win or lose. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
@@ -266,18 +252,13 @@ protected:
 	int32 VictoryExperience = 300;
 
 private:
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<AWDControlZone>> Zones;
+	/** The preset this match plays by. */
+	FWDRoundRules Rules;
 
-	FTimerHandle ScoreTimer;
-	FTimerHandle ZoneMoveTimer;
-	FTimerHandle TimeLimitTimer;
+	FTimerHandle RoundTimer;
 	FTimerHandle RestartTimer;
 	/** Started from the lobby (its FromLobby URL option), so the players go back there after. */
 	bool bFromLobby = false;
-
-	/** One pending respawn per controller, so a second death or a logout can replace or cancel it. */
-	TMap<TObjectKey<AController>, FTimerHandle> RespawnTimers;
 
 	/** World time the warmup ends at, or negative while waiting for players. */
 	double WarmupEndTime = -1.0;

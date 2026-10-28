@@ -1,7 +1,6 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "UI/WDHUD.h"
-#include "Character/WDCharacter.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/WDPlayerController.h"
@@ -49,11 +48,6 @@ void AWDHUD::BeginPlay()
 		}
 	}
 
-	if (PlayerOwner)
-	{
-		PlayerOwner->OnPossessedPawnChanged.AddDynamic(this, &AWDHUD::HandlePossessedPawnChanged);
-		HandlePossessedPawnChanged(nullptr, PlayerOwner->GetPawn());
-	}
 	if (AWDPlayerController* WDController = Cast<AWDPlayerController>(PlayerOwner))
 	{
 		WDController->OnLoadoutRequested.AddUObject(this, &AWDHUD::ToggleLoadout);
@@ -65,10 +59,6 @@ void AWDHUD::BeginPlay()
 
 void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (PlayerOwner)
-	{
-		PlayerOwner->OnPossessedPawnChanged.RemoveDynamic(this, &AWDHUD::HandlePossessedPawnChanged);
-	}
 	if (AWDPlayerController* WDController = Cast<AWDPlayerController>(PlayerOwner))
 	{
 		WDController->OnLoadoutRequested.RemoveAll(this);
@@ -76,7 +66,6 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		WDController->OnGameMenuRequested.RemoveAll(this);
 		WDController->OnChatRequested.RemoveAll(this);
 	}
-	WatchCharacter(nullptr);
 	if (PlayerHUD)
 	{
 		PlayerHUD->RemoveFromParent();
@@ -84,59 +73,3 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	Super::EndPlay(EndPlayReason);
 }
-
-void AWDHUD::HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
-{
-	if (AWDCharacter* Character = Cast<AWDCharacter>(NewPawn))
-	{
-		WatchCharacter(Character);
-
-		// Back in the fight: the deploy screen and a loadout opened from it go away
-		UWDGameLayout* Layout = GetGameLayout();
-		if (bDeployScreenOpen && Layout && !Character->IsDead())
-		{
-			for (const TSubclassOf<UCommonActivatableWidget>& MenuClass : { LoadoutClass, MapClass })
-			{
-				if (UCommonActivatableWidget* Menu = MenuClass ? Layout->FindWidget(MenuClass) : nullptr)
-				{
-					Menu->DeactivateWidget();
-				}
-			}
-		}
-		bDeployScreenOpen = false;
-	}
-	else if (!NewPawn)
-	{
-		WatchCharacter(nullptr);
-	}
-}
-
-void AWDHUD::HandleCharacterDied(AWDCharacter* Character)
-{
-	UWDGameLayout* Layout = GetGameLayout();
-	if (Layout && MapClass && !Layout->FindWidget(MapClass))
-	{
-		Layout->PushWidget(EWDUILayer::Menu, MapClass);
-	}
-	bDeployScreenOpen = true;
-}
-
-void AWDHUD::WatchCharacter(AWDCharacter* Character)
-{
-	if (WatchedCharacter.Get() == Character)
-	{
-		return;
-	}
-	if (AWDCharacter* OldCharacter = WatchedCharacter.Get())
-	{
-		OldCharacter->OnDied.Remove(DiedHandle);
-	}
-	DiedHandle.Reset();
-
-	WatchedCharacter = Character;
-	if (Character)
-	{
-		DiedHandle = Character->OnDied.AddUObject(this, &AWDHUD::HandleCharacterDied);
-	}
-}
-
