@@ -41,5 +41,8 @@ public:
 protected:
 	bool HasStamina() const;
 
+	/** The character is kept still (AWDCharacter::IsHeldInPlace). */
+	bool IsHeldInPlace() const;
+
 	bool bWantsToSprint = false;
 };

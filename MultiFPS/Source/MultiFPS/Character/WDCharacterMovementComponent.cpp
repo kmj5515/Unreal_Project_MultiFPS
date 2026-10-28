@@ -4,7 +4,7 @@
 #include "AbilitySystem/WDAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
-#include "Game/WDGameState.h"
+#include "Character/WDCharacter.h"
 #include "GameFramework/Character.h"
 
 namespace
@@ -105,18 +105,9 @@ bool UWDCharacterMovementComponent::IsSprinting() const
 	return FVector::DotProduct(MoveDirection, Facing) >= FMath::Cos(FMath::DegreesToRadians(MaxSprintAngle));
 }
 
-namespace
-{
-	bool IsHeldAtSpawn(const UWorld* World)
-	{
-		const AWDGameState* GameState = World ? World->GetGameState<AWDGameState>() : nullptr;
-		return GameState && GameState->IsBuyPhase();
-	}
-}
-
 float UWDCharacterMovementComponent::GetMaxSpeed() const
 {
-	if (IsHeldAtSpawn(GetWorld()))
+	if (IsHeldInPlace())
 	{
 		return 0.f;
 	}
@@ -129,7 +120,7 @@ float UWDCharacterMovementComponent::GetMaxSpeed() const
 
 bool UWDCharacterMovementComponent::CanAttemptJump() const
 {
-	return !IsHeldAtSpawn(GetWorld()) && Super::CanAttemptJump();
+	return !IsHeldInPlace() && Super::CanAttemptJump();
 }
 
 void UWDCharacterMovementComponent::UpdateFromCompressedFlags(uint8 Flags)
@@ -147,6 +138,12 @@ FNetworkPredictionData_Client* UWDCharacterMovementComponent::GetPredictionData_
 		MutableThis->ClientPredictionData = new FWDNetworkPredictionData_Client(*this);
 	}
 	return ClientPredictionData;
+}
+
+bool UWDCharacterMovementComponent::IsHeldInPlace() const
+{
+	const AWDCharacter* Character = Cast<AWDCharacter>(CharacterOwner);
+	return Character && Character->IsHeldInPlace();
 }
 
 bool UWDCharacterMovementComponent::HasStamina() const

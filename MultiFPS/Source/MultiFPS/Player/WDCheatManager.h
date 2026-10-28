@@ -57,6 +57,18 @@ public:
 	UFUNCTION(Exec)
 	void WDGiveWeapon(const FString& Name);
 
+	/** Hands the round's bomb to the local player, wherever it is. Server only. */
+	UFUNCTION(Exec)
+	void WDGiveBomb();
+
+	/** Moves the local player to the middle of the bomb site named Name, or the first one. Server only. */
+	UFUNCTION(Exec)
+	void WDGoToBombSite(const FString& Name = TEXT(""));
+
+	/** Starts planting or defusing as holding the use key does, and keeps on until done. Server only. */
+	UFUNCTION(Exec)
+	void WDBombAction();
+
 private:
 	AWDCharacter* GetLocalCharacter() const;
 	/** False on a client, where the server's state cannot be changed from here. */

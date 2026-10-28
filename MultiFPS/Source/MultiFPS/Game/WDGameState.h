@@ -6,6 +6,7 @@
 #include "GameFramework/GameState.h"
 #include "WDGameState.generated.h"
 
+class AWDBomb;
 class AWDGameState;
 class AWDPlayerState;
 class UWDWeaponCatalog;
@@ -49,8 +50,12 @@ enum class EWDRoundEndReason : uint8
 	None,
 	/** Every player of the losing team died. */
 	Eliminated,
-	/** The round time ran out; the defenders win. */
+	/** The round time ran out before a plant; the defenders win. */
 	TimeUp,
+	/** The planted bomb went off; the attackers win. */
+	Detonated,
+	/** A defender defused the planted bomb. */
+	Defused,
 };
 
 /** The current round, replicated as one so its parts always arrive together. */
@@ -73,6 +78,10 @@ struct FWDRoundInfo
 	/** Rounds past regulation, where the sides swap every round and a team has to lead by two. */
 	UPROPERTY(BlueprintReadOnly, Category = "Round")
 	bool bOvertime = false;
+
+	/** In Combat: the bomb is planted, and the phase ends when it goes off rather than when the round time runs out. */
+	UPROPERTY(BlueprintReadOnly, Category = "Round")
+	bool bBombPlanted = false;
 
 	/** In RoundEnd: who won the round and why. */
 	UPROPERTY(BlueprintReadOnly, Category = "Round")
@@ -127,8 +136,11 @@ public:
 	 */
 	EWDTeamChangeResult CheckTeamChange(const AWDPlayerState* Player, int32 Team) const;
 
-	/** Weapons for the loadout screen; null until it arrives or when the game mode offers none. */
+	/** Weapons for the buy menu; null until it arrives or when the game mode offers none. */
 	const UWDWeaponCatalog* GetWeaponCatalog() const { return WeaponCatalog; }
+
+	/** The round's bomb; null on a level without bomb sites, and until it arrives. */
+	AWDBomb* GetBomb() const { return Bomb; }
 
 	// Server
 	void ResetScores(int32 NumTeams, int32 InScoreToWin);
@@ -139,6 +151,7 @@ public:
 	void SetPhaseEndTime(double Time);
 	void SetWinningTeam(int32 Team);
 	void SetWeaponCatalog(UWDWeaponCatalog* Catalog);
+	void SetBomb(AWDBomb* NewBomb);
 	void SetMaxTeamImbalance(int32 Imbalance) { MaxTeamImbalance = Imbalance; }
 
 	/** The local player's team, or INDEX_NONE without a local player or before its team arrives. */
@@ -158,6 +171,8 @@ public:
 	FWDOnGameStateChanged OnPlayersChanged;
 	/** The weapon catalog arrived. */
 	FWDOnGameStateChanged OnWeaponCatalogChanged;
+	/** The round's bomb arrived, or changed hands or state. */
+	FWDOnGameStateChanged OnBombChanged;
 	/** The local player's team changed, or became known. Fires only where a local player plays. */
 	FWDOnGameStateChanged OnLocalTeamChanged;
 
@@ -168,6 +183,8 @@ private:
 	void OnRep_Phase();
 	UFUNCTION()
 	void OnRep_WeaponCatalog();
+	UFUNCTION()
+	void OnRep_Bomb();
 
 	UPROPERTY(ReplicatedUsing = OnRep_Scores)
 	TArray<int32> TeamScores;
@@ -188,6 +205,9 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_WeaponCatalog)
 	TObjectPtr<UWDWeaponCatalog> WeaponCatalog;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Bomb)
+	TObjectPtr<AWDBomb> Bomb;
 
 	/** The game mode's, so clients can tell which team changes it allows. */
 	UPROPERTY(Replicated)

@@ -3,6 +3,8 @@
 #include "Game/WDGameMode.h"
 #include "AI/WDBotController.h"
 #include "Character/WDCharacter.h"
+#include "Game/WDBomb.h"
+#include "Game/WDBombSite.h"
 #include "EngineUtils.h"
 #include "Game/WDGameState.h"
 #include "Game/WDLobbyGameMode.h"
@@ -34,6 +36,7 @@ AWDGameMode::AWDGameMode()
 	bUseSeamlessTravel = true;
 	DefaultLoadout = TSoftObjectPtr<UWDLoadout>(FSoftObjectPath(TEXT("/Game/Data/DA_Loadout_Default.DA_Loadout_Default")));
 	WeaponCatalog = TSoftObjectPtr<UWDWeaponCatalog>(FSoftObjectPath(TEXT("/Game/Data/DA_WeaponCatalog.DA_WeaponCatalog")));
+	BombClass = AWDBomb::StaticClass();
 
 	// A short match to try things out, and the full one
 	FWDRoundRules Test;
@@ -534,6 +537,12 @@ void AWDGameMode::StartRound()
 		}
 	}
 
+	if (AWDBomb* OldBomb = WDGameState->GetBomb())
+	{
+		WDGameState->SetBomb(nullptr);
+		OldBomb->Destroy();
+	}
+
 	// The last round's bodies go, with any soldier that does not carry over
 	for (AController* Controller : Fighters)
 	{
@@ -589,6 +598,7 @@ void AWDGameMode::StartRound()
 			Bot->BuyWeapons();
 		}
 	}
+	SpawnBomb();
 
 	UE_LOGF(LogMultiFPS, Log, "Round %d%ls: %ls attacks", Next.Number, Next.bOvertime ? TEXT(" (overtime)") : TEXT(""),
 		*AWDGameState::GetTeamName(Next.AttackingTeam).ToString());
@@ -652,9 +662,10 @@ void AWDGameMode::CheckElimination()
 		}
 	}
 
-	// A team nobody plays on cannot lose by elimination; when both go down together the defenders hold
+	// A team nobody plays on cannot lose by elimination; when both go down together the defenders hold.
+	// After a plant the defenders still have to defuse, however many attackers are left.
 	const int32 Defenders = (WDGameState->GetRound().AttackingTeam + 1) % NumTeams;
-	const bool bAttackersOut = Members[1 - Defenders] > 0 && Living[1 - Defenders] == 0;
+	const bool bAttackersOut = Members[1 - Defenders] > 0 && Living[1 - Defenders] == 0 && !WDGameState->GetRound().bBombPlanted;
 	const bool bDefendersOut = Members[Defenders] > 0 && Living[Defenders] == 0;
 	if (bAttackersOut)
 	{
@@ -674,6 +685,10 @@ void AWDGameMode::EndRound(int32 Winner, EWDRoundEndReason Reason)
 		return;
 	}
 
+	if (AWDBomb* Bomb = WDGameState->GetBomb())
+	{
+		Bomb->Freeze();
+	}
 	WDGameState->AddTeamScore(Winner, 1);
 	PayRoundIncome(Winner);
 	// Both one round short: the match goes on until a team leads by two
@@ -720,6 +735,82 @@ void AWDGameMode::PayRoundIncome(int32 Winner)
 			const int32 Bonuses = FMath::Clamp(LossStreaks[Team] - 1, 0, MaxLossStreakBonuses);
 			PayPlayer(WDPlayer, EWDRewardReason::RoundLost, RoundLossReward + Bonuses * LossStreakBonus);
 		}
+	}
+}
+
+void AWDGameMode::SpawnBomb()
+{
+	AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState || !BombClass || !AWDBombSite::HasAny(GetWorld()))
+	{
+		return;
+	}
+
+	TArray<AWDCharacter*> Candidates;
+	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
+	{
+		const AWDPlayerState* WDPlayerState = It->GetPlayerState<AWDPlayerState>();
+		if (!It->IsDead() && WDPlayerState && WDGameState->IsAttacking(WDPlayerState->GetTeamIndex()))
+		{
+			Candidates.Add(*It);
+		}
+	}
+	if (Candidates.IsEmpty())
+	{
+		return;
+	}
+	AWDCharacter* Carrier = Candidates[FMath::RandRange(0, Candidates.Num() - 1)];
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWDBomb* Bomb = GetWorld()->SpawnActor<AWDBomb>(BombClass, Carrier->GetActorTransform(), SpawnParams);
+	if (!Bomb)
+	{
+		return;
+	}
+	WDGameState->SetBomb(Bomb);
+	Bomb->GiveTo(*Carrier);
+}
+
+void AWDGameMode::HandleBombPlanted(AWDBomb& Bomb, AWDCharacter& Planter)
+{
+	AWDGameState* WDGameState = GetWDGameState();
+	if (!IsMatchInProgress() || !WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat)
+	{
+		return;
+	}
+
+	// The fuse takes over from the round time
+	FWDRoundInfo Next = WDGameState->GetRound();
+	Next.bBombPlanted = true;
+	WDGameState->SetRound(Next, Bomb.GetDetonateTime());
+	GetWorldTimerManager().ClearTimer(RoundTimer);
+
+	for (APlayerState* Player : GameState->PlayerArray)
+	{
+		AWDPlayerState* WDPlayer = Cast<AWDPlayerState>(Player);
+		if (WDPlayer && WDGameState->IsAttacking(WDPlayer->GetTeamIndex()))
+		{
+			RewardPlayer(WDPlayer, EWDRewardReason::BombPlanted);
+		}
+	}
+	const AWDPlayerState* PlanterState = Planter.GetPlayerState<AWDPlayerState>();
+	UE_LOGF(LogMultiFPS, Log, "Bomb planted by %ls", PlanterState ? *PlanterState->GetPlayerName() : *Planter.GetName());
+}
+
+void AWDGameMode::HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser)
+{
+	if (const AWDGameState* WDGameState = GetWDGameState())
+	{
+		EndRound((WDGameState->GetRound().AttackingTeam + 1) % NumTeams, EWDRoundEndReason::Defused);
+	}
+}
+
+void AWDGameMode::HandleBombDetonated(AWDBomb& Bomb)
+{
+	if (const AWDGameState* WDGameState = GetWDGameState())
+	{
+		EndRound(WDGameState->GetRound().AttackingTeam, EWDRoundEndReason::Detonated);
 	}
 }
 
@@ -827,9 +918,16 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		return;
 	}
 
+	if (AWDBomb* Bomb = GetWDGameState() ? GetWDGameState()->GetBomb() : nullptr)
+	{
+		Bomb->HandleCharacterDied(*Victim);
+	}
+
 	AWDPlayerState* VictimState = Victim->GetPlayerState<AWDPlayerState>();
-	AWDPlayerState* KillerState = Cast<AWDPlayerState>(DamageInstigator);
-	if (!KillerState)
+	// The bomb's blast is nobody's kill
+	const bool bBomb = Cast<AWDBomb>(DamageCauser) != nullptr;
+	AWDPlayerState* KillerState = bBomb ? nullptr : Cast<AWDPlayerState>(DamageInstigator);
+	if (!KillerState && !bBomb)
 	{
 		if (const APawn* KillerPawn = Cast<APawn>(DamageInstigator))
 		{
@@ -941,6 +1039,8 @@ int32 AWDGameMode::GetReward(EWDRewardReason Reason) const
 		return RoundWinReward;
 	case EWDRewardReason::RoundLost:
 		return RoundLossReward;
+	case EWDRewardReason::BombPlanted:
+		return BombPlantReward;
 	}
 	return 0;
 }
@@ -1107,6 +1207,11 @@ void AWDGameMode::RemoveBot(AWDBotController* Bot)
 EWDDeathCause AWDGameMode::ClassifyDamageCauser(const AActor* DamageCauser, FText& OutWeaponName)
 {
 	OutWeaponName = FText::GetEmpty();
+	if (const AWDBomb* Bomb = Cast<AWDBomb>(DamageCauser))
+	{
+		OutWeaponName = Bomb->DisplayName;
+		return EWDDeathCause::Weapon;
+	}
 	// Grenades are named after what threw them
 	if (const AWDProjectile* Projectile = Cast<AWDProjectile>(DamageCauser))
 	{

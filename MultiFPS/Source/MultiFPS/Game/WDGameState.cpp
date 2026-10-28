@@ -2,6 +2,7 @@
 
 #include "Game/WDGameState.h"
 #include "Engine/World.h"
+#include "Game/WDBomb.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/UnrealNetwork.h"
@@ -21,6 +22,7 @@ void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDGameState, PhaseEndTime);
 	DOREPLIFETIME(AWDGameState, WinningTeam);
 	DOREPLIFETIME(AWDGameState, WeaponCatalog);
+	DOREPLIFETIME(AWDGameState, Bomb);
 	DOREPLIFETIME(AWDGameState, MaxTeamImbalance);
 }
 
@@ -204,4 +206,15 @@ void AWDGameState::OnRep_Phase()
 void AWDGameState::OnRep_WeaponCatalog()
 {
 	OnWeaponCatalogChanged.Broadcast(this);
+}
+
+void AWDGameState::SetBomb(AWDBomb* NewBomb)
+{
+	Bomb = NewBomb;
+	OnRep_Bomb();
+}
+
+void AWDGameState::OnRep_Bomb()
+{
+	OnBombChanged.Broadcast(this);
 }

@@ -9,6 +9,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "Game/WDBomb.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
 #include "Input/WDInputConfig.h"
@@ -184,6 +185,8 @@ void AWDPlayerController::SetupInputComponent()
 	EnhancedInput->BindAction(Config->ScoreboardAction, ETriggerEvent::Started, this, &ThisClass::Input_ShowScoreboard);
 	EnhancedInput->BindAction(Config->ScoreboardAction, ETriggerEvent::Completed, this, &ThisClass::Input_HideScoreboard);
 	EnhancedInput->BindAction(Config->ShopAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleShop);
+	EnhancedInput->BindAction(Config->InteractAction, ETriggerEvent::Started, this, &ThisClass::Input_StartUse);
+	EnhancedInput->BindAction(Config->InteractAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopUse);
 	EnhancedInput->BindAction(Config->MapAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleMap);
 	EnhancedInput->BindAction(Config->MenuAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleGameMenu);
 	EnhancedInput->BindAction(Config->PingAction, ETriggerEvent::Started, this, &ThisClass::Input_Ping);
@@ -263,6 +266,27 @@ void AWDPlayerController::ServerBuyWeapon_Implementation(TSubclassOf<AWDWeapon> 
 	}
 }
 
+void AWDPlayerController::ServerStartBombAction_Implementation()
+{
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	if (AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn()); Soldier && Bomb && Bomb->StartAction(*Soldier))
+	{
+		// Planting and defusing take both hands
+		Soldier->StopFiring();
+	}
+}
+
+void AWDPlayerController::ServerStopBombAction_Implementation()
+{
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	if (const AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn()); Soldier && Bomb)
+	{
+		Bomb->StopAction(*Soldier);
+	}
+}
+
 void AWDPlayerController::ServerSellWeapon_Implementation(uint8 Slot)
 {
 	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
@@ -338,6 +362,16 @@ void AWDPlayerController::Input_HideScoreboard()
 void AWDPlayerController::Input_ToggleShop()
 {
 	OnShopRequested.Broadcast();
+}
+
+void AWDPlayerController::Input_StartUse()
+{
+	ServerStartBombAction();
+}
+
+void AWDPlayerController::Input_StopUse()
+{
+	ServerStopBombAction();
 }
 
 void AWDPlayerController::Input_ToggleMap()

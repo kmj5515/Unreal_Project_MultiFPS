@@ -70,7 +70,7 @@ class MULTIFPS_API UWDPlayerInputConfig : public UWDInputConfig
 	GENERATED_BODY()
 
 public:
-	/** The use key. Nothing binds it yet; the spike plant and defuse will. */
+	/** The use key, held to plant or defuse the bomb. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> InteractAction;
 

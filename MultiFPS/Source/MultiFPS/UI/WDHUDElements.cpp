@@ -25,6 +25,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fonts/FontMeasure.h"
+#include "Game/WDBomb.h"
+#include "Game/WDBombSite.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/WDGameState.h"
 #include "GameFramework/GameMode.h"
@@ -354,6 +356,7 @@ FText UWDVitalsWidget::DescribeReward(const FReward& Reward)
 	case EWDRewardReason::Kill: Label = LOCTEXT("RewardKill", "KILL"); break;
 	case EWDRewardReason::RoundWon: Label = LOCTEXT("RewardRoundWon", "ROUND WON"); break;
 	case EWDRewardReason::RoundLost: Label = LOCTEXT("RewardRoundLost", "ROUND LOST"); break;
+	case EWDRewardReason::BombPlanted: Label = LOCTEXT("RewardBombPlanted", "BOMB PLANTED"); break;
 	}
 	// Past the money cap only the experience comes in
 	if (Reward.Experience <= 0)
@@ -1242,6 +1245,10 @@ void UWDMatchStatusWidget::RefreshRound()
 	{
 		Parts.Add(LOCTEXT("BuyPhase", "BUY PHASE"));
 	}
+	else if (Round->Phase == EWDRoundPhase::Combat && Round->bBombPlanted)
+	{
+		Parts.Add(LOCTEXT("BombPlantedTag", "BOMB PLANTED"));
+	}
 	SetTextIfChanged(RoundText, FText::Join(FText::AsCultureInvariant(TEXT("   ")), Parts));
 }
 
@@ -1257,8 +1264,11 @@ void UWDMatchStatusWidget::RefreshClock()
 		SetTextIfChanged(TimeText, WDHUD::FormatTime(TimeLeft));
 		if (TimeText)
 		{
-			// The buy phase counts down in its own colour
-			TimeText->SetColorAndOpacity(FSlateColor(WDGameState->IsBuyPhase() ? WDUIStyle::Warning : WDUIStyle::Text));
+			// The buy phase and the bomb's fuse count down in their own colours
+			const FWDRoundInfo& Round = WDGameState->GetRound();
+			const FLinearColor ClockColor = WDGameState->IsBuyPhase() ? WDUIStyle::Warning
+				: Round.Phase == EWDRoundPhase::Combat && Round.bBombPlanted ? WDUIStyle::Bad : WDUIStyle::Text;
+			TimeText->SetColorAndOpacity(FSlateColor(ClockColor));
 		}
 	}
 
@@ -1384,6 +1394,12 @@ void UWDMatchBannerWidget::Refresh()
 				break;
 			case EWDRoundEndReason::TimeUp:
 				SubtitleParts.Add(LOCTEXT("TimeUp", "Time ran out: the defenders hold"));
+				break;
+			case EWDRoundEndReason::Detonated:
+				SubtitleParts.Add(LOCTEXT("BombDetonated", "The bomb went off"));
+				break;
+			case EWDRoundEndReason::Defused:
+				SubtitleParts.Add(LOCTEXT("BombDefused", "The bomb was defused"));
 				break;
 			default:
 				break;
@@ -2125,6 +2141,168 @@ FText UWDSpectateWidget::MakeHint() const
 	const FText PreviousKey = WDInput::GetMappedKeyName(Controller, CharacterConfig ? CharacterConfig->AimAction.Get() : nullptr, LOCTEXT("DefaultAimKey", "Right Mouse Button"));
 	const FText MapKey = WDInput::GetMappedKeyName(Controller, PlayerConfig ? PlayerConfig->MapAction.Get() : nullptr, LOCTEXT("DefaultMapKey", "M"));
 	return FText::Format(LOCTEXT("SpectateHint", "[{0}] / [{1}]  Switch teammate      [{2}]  Map"), NextKey, PreviousKey, MapKey);
+}
+
+// ---- Bomb
+
+namespace WDHUD
+{
+	// The plant and defuse bars fill over seconds; this keeps them smooth
+	constexpr float BombProgressInterval = 0.05f;
+}
+
+void UWDBombWidget::BuildDefaultLayout(UCanvasPanel& Root)
+{
+	using namespace WDUIStyle;
+
+	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
+	AddToCanvas(Root, Column, FVector2D(0.5f, 0.68f), FVector2D(0.5f, 0.f), FVector2D::ZeroVector);
+
+	UBorder* Action = MakePanel(*WidgetTree, HUDPanel, 0.f);
+	Action->SetPadding(FMargin(12.f, 6.f));
+	UVerticalBox* ActionColumn = WidgetTree->ConstructWidget<UVerticalBox>();
+	Action->SetContent(ActionColumn);
+	ActionText = MakeText(16, Warning);
+	if (UVerticalBoxSlot* LabelSlot = ActionColumn->AddChildToVerticalBox(ActionText))
+	{
+		LabelSlot->SetHorizontalAlignment(HAlign_Center);
+		LabelSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
+	}
+	USizeBox* BarSize = WidgetTree->ConstructWidget<USizeBox>();
+	BarSize->SetWidthOverride(280.f);
+	BarSize->SetHeightOverride(8.f);
+	ActionBar = MakeBar(Warning);
+	BarSize->SetContent(ActionBar);
+	ActionColumn->AddChildToVerticalBox(BarSize);
+	ActionPanel = Action;
+	if (UVerticalBoxSlot* ActionSlot = Column->AddChildToVerticalBox(Action))
+	{
+		ActionSlot->SetHorizontalAlignment(HAlign_Center);
+		ActionSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+	}
+
+	HintText = MakeText(14, Text);
+	if (UVerticalBoxSlot* HintSlot = Column->AddChildToVerticalBox(HintText))
+	{
+		HintSlot->SetHorizontalAlignment(HAlign_Center);
+	}
+	SetVisible(ActionPanel, false);
+	SetVisible(HintText, false);
+}
+
+void UWDBombWidget::NativeDestruct()
+{
+	StopTimer(ProgressTimer);
+	Super::NativeDestruct();
+}
+
+void UWDBombWidget::OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState)
+{
+	if (OldGameState)
+	{
+		OldGameState->OnBombChanged.RemoveAll(this);
+		OldGameState->OnPhaseChanged.RemoveAll(this);
+	}
+	if (NewGameState)
+	{
+		NewGameState->OnBombChanged.AddUObject(this, &ThisClass::HandleGameStateEvent);
+		NewGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandleGameStateEvent);
+	}
+	Refresh();
+}
+
+void UWDBombWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter)
+{
+	if (OldCharacter)
+	{
+		OldCharacter->OnDied.RemoveAll(this);
+	}
+	if (NewCharacter)
+	{
+		NewCharacter->OnDied.AddUObject(this, &ThisClass::HandleCharacterDied);
+	}
+	Refresh();
+}
+
+void UWDBombWidget::OnLocalTeamChanged()
+{
+	Refresh();
+}
+
+void UWDBombWidget::HandleGameStateEvent(AWDGameState* ChangedGameState)
+{
+	Refresh();
+}
+
+void UWDBombWidget::HandleCharacterDied(AWDCharacter* DeadCharacter)
+{
+	Refresh();
+}
+
+void UWDBombWidget::Refresh()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	const AWDCharacter* Character = GetCharacter();
+	const bool bActing = Bomb && Character && !Character->IsDead() && Bomb->GetActionCharacter() == Character;
+
+	SetVisible(ActionPanel, bActing);
+	if (bActing)
+	{
+		SetTextIfChanged(ActionText, Bomb->GetState() == EWDBombState::Planted ? LOCTEXT("BombDefusing", "DEFUSING") : LOCTEXT("BombPlanting", "PLANTING"));
+		RefreshProgress();
+		StartTimer(ProgressTimer, this, &ThisClass::RefreshProgress, WDHUD::BombProgressInterval);
+	}
+	else
+	{
+		StopTimer(ProgressTimer);
+	}
+
+	const FText Hint = bActing ? FText::GetEmpty() : MakeHint();
+	SetTextIfChanged(HintText, Hint);
+	SetVisible(HintText, !Hint.IsEmpty());
+}
+
+void UWDBombWidget::RefreshProgress()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	if (ActionBar && Bomb)
+	{
+		ActionBar->SetPercent(Bomb->GetActionProgress());
+	}
+}
+
+FText UWDBombWidget::MakeHint() const
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	const AWDCharacter* Character = GetCharacter();
+	const EWDRoundPhase Phase = WDGameState ? WDGameState->GetRound().Phase : EWDRoundPhase::None;
+	if (!Bomb || !Character || Character->IsDead() || !WDGameState->IsMatchInProgress() || (Phase != EWDRoundPhase::Buy && Phase != EWDRoundPhase::Combat))
+	{
+		return FText::GetEmpty();
+	}
+
+	const AWDPlayerController* Controller = GetWDController();
+	const UWDPlayerInputConfig* PlayerConfig = Controller ? Controller->GetInputConfig() : nullptr;
+	const FText UseKey = WDInput::GetMappedKeyName(Controller, PlayerConfig ? PlayerConfig->InteractAction.Get() : nullptr, LOCTEXT("DefaultUseKey", "F"));
+	const bool bAttacker = WDGameState->IsAttacking(GetLocalTeam());
+	const FText SiteName = Bomb->GetSite() ? Bomb->GetSite()->SiteName : FText::GetEmpty();
+	switch (Bomb->GetState())
+	{
+	case EWDBombState::Carried:
+		return Bomb->GetCarrier() == Character
+			? FText::Format(LOCTEXT("BombCarriedHint", "You carry the bomb: hold [{0}] inside a bomb site to plant it"), UseKey)
+			: FText::GetEmpty();
+	case EWDBombState::Dropped:
+		return bAttacker ? LOCTEXT("BombDroppedHint", "The bomb was dropped: walk over it to pick it up") : FText::GetEmpty();
+	case EWDBombState::Planted:
+		return bAttacker ? FText::Format(LOCTEXT("BombPlantedAttackHint", "Bomb planted at {0}: hold the site until it goes off"), SiteName)
+			: FText::Format(LOCTEXT("BombPlantedDefendHint", "Bomb planted at {0}: hold [{1}] next to it to defuse"), SiteName, UseKey);
+	default:
+		return FText::GetEmpty();
+	}
 }
 
 // ---- Notice

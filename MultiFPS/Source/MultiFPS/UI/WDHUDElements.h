@@ -584,6 +584,44 @@ private:
 	FTimerHandle CountdownTimer;
 };
 
+/** The bomb: how far the local player's plant or defuse is, and what they can do with it now. Lower centre. */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDBombWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual void OnLocalTeamChanged() override;
+	virtual void NativeDestruct() override;
+
+	/** Up while the local player plants or defuses. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> ActionPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ActionText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> ActionBar;
+
+	/** What the local player can do with the bomb: plant it, pick it up, defuse it. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> HintText;
+
+private:
+	void HandleGameStateEvent(AWDGameState* ChangedGameState);
+	void HandleCharacterDied(AWDCharacter* DeadCharacter);
+	void Refresh();
+	/** The bar, on ProgressTimer while a plant or defuse is under way. */
+	void RefreshProgress();
+	FText MakeHint() const;
+
+	FTimerHandle ProgressTimer;
+};
+
 /** Short messages for the player (AWDPlayerController::ShowNotice), the latest one for NoticeDuration. Upper centre. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDNoticeWidget : public UWDHUDElementWidget

@@ -113,6 +113,14 @@ public:
 	UFUNCTION(Client, Reliable)
 	void ClientBuyFailed(EWDBuyResult Result);
 
+	/** The use key went down: plants or defuses the bomb if this player's soldier can now. */
+	UFUNCTION(Server, Reliable)
+	void ServerStartBombAction();
+
+	/** The use key came up: stops planting or defusing. */
+	UFUNCTION(Server, Reliable)
+	void ServerStopBombAction();
+
 	/**
 	 * The name and experience of this player's profile (UWDProfileSubsystem), kept on their machine. Sent once on
 	 * joining; the server goes on from there. An empty name keeps the one the player has.
@@ -210,6 +218,8 @@ protected:
 	void Input_ShowScoreboard();
 	void Input_HideScoreboard();
 	void Input_ToggleShop();
+	void Input_StartUse();
+	void Input_StopUse();
 	void Input_ToggleMap();
 	void Input_ToggleGameMenu();
 	void Input_Ping();

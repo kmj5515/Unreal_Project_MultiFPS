@@ -6,6 +6,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
+#include "Game/WDBomb.h"
+#include "Game/WDBombSite.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
 #include "HAL/IConsoleManager.h"
@@ -359,7 +361,7 @@ void AWDBotController::UpdateMovement()
 		return;
 	}
 
-	if (UpdateInvestigation())
+	if (UpdateBombObjective() || UpdateInvestigation())
 	{
 		return;
 	}
@@ -380,6 +382,90 @@ void AWDBotController::UpdateMovement()
 	{
 		MoveNear(DefenderStarts[FMath::RandRange(0, DefenderStarts.Num() - 1)]->GetActorLocation(), WanderRadius);
 	}
+}
+
+bool AWDBotController::UpdateBombObjective()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	AWDCharacter* BotCharacter = GetBotCharacter();
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	if (!Bomb || !BotCharacter || !WDPlayerState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat)
+	{
+		return false;
+	}
+	// Planting or defusing: stays at it
+	if (Bomb->GetActionCharacter() == BotCharacter)
+	{
+		return true;
+	}
+
+	const bool bAttacker = WDGameState->IsAttacking(WDPlayerState->GetTeamIndex());
+	const FVector Location = BotCharacter->GetActorLocation();
+	FVector Goal;
+	float Radius = 0.f;
+	switch (Bomb->GetState())
+	{
+	case EWDBombState::Carried:
+		if (Bomb->GetCarrier() != BotCharacter)
+		{
+			return false;
+		}
+		if (AWDBombSite::FindAt(GetWorld(), Location) && Bomb->StartAction(*BotCharacter))
+		{
+			StopMovement();
+			bMoving = false;
+			return true;
+		}
+		if (!ObjectiveSite.IsValid())
+		{
+			TArray<AWDBombSite*> Sites;
+			for (TActorIterator<AWDBombSite> It(GetWorld()); It; ++It)
+			{
+				Sites.Add(*It);
+			}
+			if (Sites.IsEmpty())
+			{
+				return false;
+			}
+			ObjectiveSite = Sites[FMath::RandRange(0, Sites.Num() - 1)];
+		}
+		Goal = ObjectiveSite->GetActorLocation();
+		Radius = 400.f;
+		break;
+	case EWDBombState::Dropped:
+		if (!bAttacker)
+		{
+			return false;
+		}
+		Goal = Bomb->GetActorLocation();
+		Radius = 50.f;
+		break;
+	case EWDBombState::Planted:
+		if (bAttacker)
+		{
+			return false;
+		}
+		if (FVector::Dist(Location, Bomb->GetActorLocation()) <= Bomb->DefuseRange && Bomb->StartAction(*BotCharacter))
+		{
+			StopMovement();
+			bMoving = false;
+			return true;
+		}
+		Goal = Bomb->GetActorLocation();
+		Radius = 50.f;
+		break;
+	default:
+		return false;
+	}
+
+	// Sets out once for the goal; a path that failed waits out the pause before the next try
+	const bool bHeadingThere = bMoving && FVector::Dist2D(MoveGoal, Goal) <= Radius + 100.f;
+	if (!bHeadingThere && (bMoving || GetWorld()->GetTimeSeconds() >= NextWanderTime))
+	{
+		MoveNear(Goal, Radius);
+	}
+	return true;
 }
 
 bool AWDBotController::UpdateInvestigation()
@@ -554,8 +640,12 @@ void AWDBotController::HandleCharacterDied(AWDCharacter* DeadCharacter)
 
 void AWDBotController::HandlePhaseChanged(AWDGameState* GameState)
 {
-	// A new round or phase: picks a fresh spot
+	// A new round or phase: picks a fresh spot, and a fresh site for the bomb
 	NextWanderTime = 0.0;
+	if (GameState && GameState->GetRound().Phase == EWDRoundPhase::Buy)
+	{
+		ObjectiveSite.Reset();
+	}
 	UpdateThinking();
 }
 

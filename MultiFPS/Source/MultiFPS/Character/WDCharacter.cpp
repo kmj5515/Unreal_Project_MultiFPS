@@ -21,6 +21,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "Game/WDGameMode.h"
+#include "Game/WDBomb.h"
 #include "Game/WDGameState.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Input/WDInputConfig.h"
@@ -309,9 +310,14 @@ FVector AWDCharacter::GetAimDirection() const
 
 bool AWDCharacter::CanUseWeapons() const
 {
-	// Nobody fires in the buy phase
+	return !IsDead() && !IsHeldInPlace();
+}
+
+bool AWDCharacter::IsHeldInPlace() const
+{
 	const AWDGameState* WDGameState = GetWorld() ? GetWorld()->GetGameState<AWDGameState>() : nullptr;
-	return !IsDead() && !(WDGameState && WDGameState->IsBuyPhase());
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	return WDGameState && (WDGameState->IsBuyPhase() || (Bomb && Bomb->GetActionCharacter() == this));
 }
 
 bool AWDCharacter::IsAiming() const

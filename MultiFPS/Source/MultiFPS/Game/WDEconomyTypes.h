@@ -14,6 +14,8 @@ enum class EWDRewardReason : uint8
 	RoundWon,
 	/** Their team lost the round; more after each loss in a row. */
 	RoundLost,
+	/** Their team planted the bomb. */
+	BombPlanted,
 };
 
 /** How a purchase or sale in the buy menu went. */

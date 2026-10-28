@@ -29,6 +29,7 @@ UWDPlayerHUDWidget::UWDPlayerHUDWidget(const FObjectInitializer& ObjectInitializ
 		UWDChatLogWidget::StaticClass(),
 		UWDMatchStatusWidget::StaticClass(),
 		UWDMatchBannerWidget::StaticClass(),
+		UWDBombWidget::StaticClass(),
 		UWDNoticeWidget::StaticClass(),
 		UWDScoreboardWidget::StaticClass(),
 		UWDDebugStatsWidget::StaticClass(),

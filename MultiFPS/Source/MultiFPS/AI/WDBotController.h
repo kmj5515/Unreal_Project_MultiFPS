@@ -7,6 +7,7 @@
 #include "Perception/AIPerceptionTypes.h"
 #include "WDBotController.generated.h"
 
+class AWDBombSite;
 class AWDCharacter;
 class AWDGameState;
 class UAISenseConfig_Damage;
@@ -155,6 +156,11 @@ private:
 
 	/** Turns toward and goes to look at an alert's source. False when it has no alert to act on. */
 	bool UpdateInvestigation();
+	/**
+	 * Goes for the bomb: its carrier to a site to plant it, attackers to it when dropped, defenders to it when planted
+	 * to defuse it. False when the bomb gives this bot nothing to do.
+	 */
+	bool UpdateBombObjective();
 	bool HasAlert() const;
 	bool IsUnderFire() const;
 	/** Remembers where an enemy it cannot see was hurting it from, or a noise came from. */
@@ -195,6 +201,9 @@ private:
 	bool bMoving = false;
 	FVector MoveGoal = FVector::ZeroVector;
 	double NextWanderTime = 0.0;
+
+	/** The site this round's carrier heads for, picked once a round. */
+	TWeakObjectPtr<AWDBombSite> ObjectiveSite;
 
 	TWeakObjectPtr<AWDCharacter> OwnedCharacter;
 

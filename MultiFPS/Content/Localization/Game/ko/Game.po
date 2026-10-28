@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-10-28 04:39\n"
-"PO-Revision-Date: 2026-10-28 04:39\n"
+"POT-Creation-Date: 2026-10-28 07:54\n"
+"PO-Revision-Date: 2026-10-28 07:54\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -398,6 +398,20 @@ msgctxt ",B673A9E64FD0DC85A784F890539C48B5"
 msgid "Lean right"
 msgstr "오른쪽 기울이기"
 
+#. Key:	A09698B84BD0761094C4F4AA6ABDDE50
+#. SourceLocation:	/Game/Maps/L_TestRange.L_TestRange:PersistentLevel.WDBombSite_0.SiteName
+#: /Game/Maps/L_TestRange.L_TestRange:PersistentLevel.WDBombSite_0.SiteName
+msgctxt ",A09698B84BD0761094C4F4AA6ABDDE50"
+msgid "A"
+msgstr "A"
+
+#. Key:	61771DA243B2611FE643279F3BBFCFF4
+#. SourceLocation:	/Game/Maps/L_TestRange.L_TestRange:PersistentLevel.WDBombSite_1.SiteName
+#: /Game/Maps/L_TestRange.L_TestRange:PersistentLevel.WDBombSite_1.SiteName
+msgctxt ",61771DA243B2611FE643279F3BBFCFF4"
+msgid "B"
+msgstr "B"
+
 #. Key:	TestRange
 #. SourceLocation:	Config/DefaultGame.ini(21)
 #: Config/DefaultGame.ini(21)
@@ -426,6 +440,13 @@ msgctxt "WDChat,TooFast"
 msgid "You are sending messages too fast."
 msgstr "메시지를 너무 빨리 보내고 있습니다."
 
+#. Key:	Bomb
+#. SourceLocation:	Source/MultiFPS/Game/WDBomb.cpp(51)
+#: Source/MultiFPS/Game/WDBomb.cpp(51)
+msgctxt "WDBomb,Bomb"
+msgid "Bomb"
+msgstr "폭탄"
+
 #. Key:	Disconnected
 #. SourceLocation:	Source/MultiFPS/Game/WDGameInstance.cpp(60)
 #: Source/MultiFPS/Game/WDGameInstance.cpp(60)
@@ -441,22 +462,22 @@ msgid "Could not connect: {0}"
 msgstr "접속하지 못했습니다: {0}"
 
 #. Key:	Alpha
-#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(125)
-#: Source/MultiFPS/Game/WDGameState.cpp(125)
+#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(127)
+#: Source/MultiFPS/Game/WDGameState.cpp(127)
 msgctxt "WDTeam,Alpha"
 msgid "Alpha"
 msgstr "알파"
 
 #. Key:	Bravo
-#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(125)
-#: Source/MultiFPS/Game/WDGameState.cpp(125)
+#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(127)
+#: Source/MultiFPS/Game/WDGameState.cpp(127)
 msgctxt "WDTeam,Bravo"
 msgid "Bravo"
 msgstr "브라보"
 
 #. Key:	Numbered
-#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(130)
-#: Source/MultiFPS/Game/WDGameState.cpp(130)
+#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(132)
+#: Source/MultiFPS/Game/WDGameState.cpp(132)
 msgctxt "WDTeam,Numbered"
 msgid "Team {0}"
 msgstr "{0}팀"
@@ -469,99 +490,99 @@ msgid "Unknown"
 msgstr "알 수 없음"
 
 #. Key:	BuyClosed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(286)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(286)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(310)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(310)
 msgctxt "WDPlayerController,BuyClosed"
 msgid "Buying is only open in the buy phase"
 msgstr "구매는 구매 시간에만 할 수 있습니다"
 
 #. Key:	BuyDead
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(287)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(287)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(311)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(311)
 msgctxt "WDPlayerController,BuyDead"
 msgid "You can only buy while alive"
 msgstr "살아 있을 때만 구매할 수 있습니다"
 
 #. Key:	BuyNotForSale
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(288)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(288)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(312)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(312)
 msgctxt "WDPlayerController,BuyNotForSale"
 msgid "Not for sale"
 msgstr "판매하지 않는 물품입니다"
 
 #. Key:	BuyOwned
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(289)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(289)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(313)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(313)
 msgctxt "WDPlayerController,BuyOwned"
 msgid "You already have it"
 msgstr "이미 가지고 있습니다"
 
 #. Key:	BuyNoMoney
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(290)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(290)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(314)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(314)
 msgctxt "WDPlayerController,BuyNoMoney"
 msgid "Not enough money"
 msgstr "돈이 부족합니다"
 
 #. Key:	BuyNothingToSell
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(291)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(291)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(315)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(315)
 msgctxt "WDPlayerController,BuyNothingToSell"
 msgid "Only what you bought this buy phase can be sold back"
 msgstr "이번 구매 시간에 산 것만 되팔 수 있습니다"
 
 #. Key:	LevelUp
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(316)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(316)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(340)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(340)
 msgctxt "WDPlayerController,LevelUp"
 msgid "LEVEL {0}"
 msgstr "레벨 {0}"
 
 #. Key:	Changed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(486)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(486)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(520)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(520)
 msgctxt "WDTeamChange,Changed"
 msgid "You joined {0}."
 msgstr "{0} 팀으로 이동했습니다."
 
 #. Key:	Balanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(488)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(488)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(522)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(522)
 msgctxt "WDTeamChange,Balanced"
 msgid "You were moved to {0} to even the teams."
 msgstr "팀 인원을 맞추기 위해 {0} 팀으로 이동했습니다."
 
 #. Key:	SameTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(490)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(490)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(524)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(524)
 msgctxt "WDTeamChange,SameTeam"
 msgid "You are already on {0}."
 msgstr "이미 {0} 팀입니다."
 
 #. Key:	Unbalanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(492)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(492)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(526)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(526)
 msgctxt "WDTeamChange,Unbalanced"
 msgid "{0} has too many players already."
 msgstr "{0} 팀은 이미 인원이 많습니다."
 
 #. Key:	TooSoon
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(494)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(494)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(528)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(528)
 msgctxt "WDTeamChange,TooSoon"
 msgid "You changed team too recently. Try again shortly."
 msgstr "최근에 팀을 바꿨습니다. 잠시 후 다시 시도하세요."
 
 #. Key:	MatchOver
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(496)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(496)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(530)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(530)
 msgctxt "WDTeamChange,MatchOver"
 msgid "Teams cannot be changed after the match."
 msgstr "경기가 끝난 뒤에는 팀을 바꿀 수 없습니다."
 
 #. Key:	NoSuchTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(500)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(500)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(534)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(534)
 msgctxt "WDTeamChange,NoSuchTeam"
 msgid "There is no such team."
 msgstr "없는 팀입니다."
@@ -714,351 +735,428 @@ msgid "QUIT GAME"
 msgstr "게임 종료"
 
 #. Key:	DebugFrame
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1048)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1048)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1051)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1051)
 msgctxt "WDHUD,DebugFrame"
 msgid "{0} FPS   {1} ms"
 msgstr "{0} FPS   {1} ms"
 
 #. Key:	DebugThreads
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1052)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1052)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1055)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1055)
 msgctxt "WDHUD,DebugThreads"
 msgid "Game {0} ms   Render {1} ms   GPU {2} ms"
 msgstr "게임 {0} ms   렌더 {1} ms   GPU {2} ms"
 
 #. Key:	DebugPing
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1058)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1058)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1061)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1061)
 msgctxt "WDHUD,DebugPing"
 msgid "Ping {0} ms"
 msgstr "핑 {0} ms"
 
 #. Key:	OvertimeRound
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1235)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1235)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1238)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1238)
 msgctxt "WDHUD,OvertimeRound"
 msgid "ROUND {0}  OVERTIME"
 msgstr "라운드 {0}  연장전"
 
 #. Key:	RoundNumber
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1236)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1236)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1239)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1239)
 msgctxt "WDHUD,RoundNumber"
 msgid "ROUND {0}"
 msgstr "라운드 {0}"
 
 #. Key:	SideAttack
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1239)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1239)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1242)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1242)
 msgctxt "WDHUD,SideAttack"
 msgid "ATTACK"
 msgstr "공격"
 
 #. Key:	SideDefense
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1239)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1239)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1242)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1242)
 msgctxt "WDHUD,SideDefense"
 msgid "DEFENSE"
 msgstr "수비"
 
 #. Key:	BuyPhase
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1243)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1243)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1246)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1246)
 msgctxt "WDHUD,BuyPhase"
 msgid "BUY PHASE"
 msgstr "구매 시간"
 
+#. Key:	BombPlantedTag
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1250)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1250)
+msgctxt "WDHUD,BombPlantedTag"
+msgid "BOMB PLANTED"
+msgstr "폭탄 설치됨"
+
 #. Key:	MatchStartsIn
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1352)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1352)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1362)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1362)
 msgctxt "WDHUD,MatchStartsIn"
 msgid "MATCH STARTS IN {0}"
 msgstr "{0}초 후 경기 시작"
 
 #. Key:	WaitingForPlayers
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1353)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1353)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1363)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1363)
 msgctxt "WDHUD,WaitingForPlayers"
 msgid "WAITING FOR PLAYERS"
 msgstr "플레이어 대기 중"
 
 #. Key:	YourTeam
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1356)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1356)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1366)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1366)
 msgctxt "WDHUD,YourTeam"
 msgid "You are on {0}"
 msgstr "{0} 팀 소속"
 
 #. Key:	BuyBanner
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1362)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1362)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1372)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1372)
 msgctxt "WDHUD,BuyBanner"
 msgid "BUY PHASE"
 msgstr "구매 시간"
 
 #. Key:	YouAttack
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1366)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1366)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1376)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1376)
 msgctxt "WDHUD,YouAttack"
 msgid "You attack"
 msgstr "공격 진영"
 
 #. Key:	YouDefend
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1366)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1366)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1376)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1376)
 msgctxt "WDHUD,YouDefend"
 msgid "You defend"
 msgstr "수비 진영"
 
 #. Key:	RoundStartsIn
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1370)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1370)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1380)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1380)
 msgctxt "WDHUD,RoundStartsIn"
 msgid "Round {0} starts in {1}"
 msgstr "{1}초 후 라운드 {0} 시작"
 
 #. Key:	RoundTo
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1377)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1377)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1387)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1387)
 msgctxt "WDHUD,RoundTo"
 msgid "ROUND TO {0}"
 msgstr "라운드 승리: {0}"
 
 #. Key:	RoundLost
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1378)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1378)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1388)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1388)
 msgctxt "WDHUD,RoundLost"
 msgid "ROUND LOST"
 msgstr "라운드 패배"
 
 #. Key:	RoundWon
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1378)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1378)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1388)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1388)
 msgctxt "WDHUD,RoundWon"
 msgid "ROUND WON"
 msgstr "라운드 승리"
 
 #. Key:	EnemiesEliminated
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1383)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1383)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1393)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1393)
 msgctxt "WDHUD,EnemiesEliminated"
 msgid "Enemy team eliminated"
 msgstr "적 팀 전멸"
 
 #. Key:	TeamEliminated
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1383)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1383)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1393)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1393)
 msgctxt "WDHUD,TeamEliminated"
 msgid "Your team was eliminated"
 msgstr "아군 팀 전멸"
 
 #. Key:	TimeUp
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1386)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1386)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1396)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1396)
 msgctxt "WDHUD,TimeUp"
 msgid "Time ran out: the defenders hold"
 msgstr "시간 종료: 수비 측 승리"
 
+#. Key:	BombDetonated
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1399)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1399)
+msgctxt "WDHUD,BombDetonated"
+msgid "The bomb went off"
+msgstr "폭탄이 폭발했습니다"
+
+#. Key:	BombDefused
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1402)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1402)
+msgctxt "WDHUD,BombDefused"
+msgid "The bomb was defused"
+msgstr "폭탄이 해체됐습니다"
+
 #. Key:	Draw
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1397)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1397)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1413)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1413)
 msgctxt "WDHUD,Draw"
 msgid "DRAW"
 msgstr "무승부"
 
 #. Key:	Defeat
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1402)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1402)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1418)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1418)
 msgctxt "WDHUD,Defeat"
 msgid "DEFEAT"
 msgstr "패배"
 
 #. Key:	Victory
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1402)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1402)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1418)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1418)
 msgctxt "WDHUD,Victory"
 msgid "VICTORY"
 msgstr "승리"
 
 #. Key:	TeamWins
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1404)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1404)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1420)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1420)
 msgctxt "WDHUD,TeamWins"
 msgid "{0} wins"
 msgstr "{0} 팀 승리"
 
 #. Key:	NextMatchIn
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1408)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1408)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1424)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1424)
 msgctxt "WDHUD,NextMatchIn"
 msgid "Next match in {0}"
 msgstr "{0}초 후 다음 경기"
 
 #. Key:	MatchExperience
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1414)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1414)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1430)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1430)
 msgctxt "WDHUD,MatchExperience"
 msgid "+{0} XP this match   LEVEL {1}"
 msgstr "이번 경기 +{0} XP   레벨 {1}"
 
 #. Key:	DeathsHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1575)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1575)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1591)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1591)
 msgctxt "WDHUD,DeathsHeader"
 msgid "D"
 msgstr "사망"
 
 #. Key:	KillsHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1575)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1575)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1591)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1591)
 msgctxt "WDHUD,KillsHeader"
 msgid "K"
 msgstr "처치"
 
 #. Key:	LevelHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1575)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1575)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1591)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1591)
 msgctxt "WDHUD,LevelHeader"
 msgid "LV"
 msgstr "LV"
 
 #. Key:	PlayerHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1575)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1575)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1591)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1591)
 msgctxt "WDHUD,PlayerHeader"
 msgid "PLAYER"
 msgstr "플레이어"
 
 #. Key:	TeamRow
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1595)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1595)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1611)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1611)
 msgctxt "WDHUD,TeamRow"
 msgid "{0}  {1}"
 msgstr "{0}  {1}"
 
 #. Key:	PingLine
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1715)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1715)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1731)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1731)
 msgctxt "WDHUD,PingLine"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
 #. Key:	Spectating
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1992)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1992)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2008)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2008)
 msgctxt "WDHUD,Spectating"
 msgid "WATCHING"
 msgstr "관전 중"
 
 #. Key:	SpectateNextRound
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2107)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2107)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2123)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2123)
 msgctxt "WDHUD,SpectateNextRound"
 msgid "Next round in {0}"
 msgstr "{0}초 후 다음 라운드"
 
 #. Key:	SpectateOut
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2112)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2112)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2128)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2128)
 msgctxt "WDHUD,SpectateOut"
 msgid "Out until the next round"
 msgstr "다음 라운드까지 대기"
 
 #. Key:	DefaultFireKey
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2124)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2124)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2140)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2140)
 msgctxt "WDHUD,DefaultFireKey"
 msgid "Left Mouse Button"
 msgstr "왼쪽 마우스 버튼"
 
 #. Key:	DefaultAimKey
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2125)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2125)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2141)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2141)
 msgctxt "WDHUD,DefaultAimKey"
 msgid "Right Mouse Button"
 msgstr "오른쪽 마우스 버튼"
 
 #. Key:	DefaultMapKey
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2126)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2126)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2142)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2142)
 msgctxt "WDHUD,DefaultMapKey"
 msgid "M"
 msgstr "M"
 
 #. Key:	SpectateHint
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2127)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2127)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2143)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2143)
 msgctxt "WDHUD,SpectateHint"
 msgid "[{0}] / [{1}]  Switch teammate      [{2}]  Map"
 msgstr "[{0}] / [{1}]  아군 전환      [{2}]  지도"
 
+#. Key:	BombDefusing
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2252)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2252)
+msgctxt "WDHUD,BombDefusing"
+msgid "DEFUSING"
+msgstr "해체 중"
+
+#. Key:	BombPlanting
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2252)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2252)
+msgctxt "WDHUD,BombPlanting"
+msgid "PLANTING"
+msgstr "설치 중"
+
+#. Key:	DefaultUseKey
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2289)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2289)
+msgctxt "WDHUD,DefaultUseKey"
+msgid "F"
+msgstr "F"
+
+#. Key:	BombCarriedHint
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2296)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2296)
+msgctxt "WDHUD,BombCarriedHint"
+msgid "You carry the bomb: hold [{0}] inside a bomb site to plant it"
+msgstr "폭탄 소지 중: 설치 구역 안에서 [{0}]를 길게 눌러 설치"
+
+#. Key:	BombDroppedHint
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2299)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2299)
+msgctxt "WDHUD,BombDroppedHint"
+msgid "The bomb was dropped: walk over it to pick it up"
+msgstr "폭탄이 떨어졌습니다: 위로 지나가면 줍습니다"
+
+#. Key:	BombPlantedAttackHint
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2301)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2301)
+msgctxt "WDHUD,BombPlantedAttackHint"
+msgid "Bomb planted at {0}: hold the site until it goes off"
+msgstr "{0} 구역에 폭탄 설치됨: 터질 때까지 지키세요"
+
+#. Key:	BombPlantedDefendHint
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2302)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2302)
+msgctxt "WDHUD,BombPlantedDefendHint"
+msgid "Bomb planted at {0}: hold [{1}] next to it to defuse"
+msgstr "{0} 구역에 폭탄 설치됨: 옆에서 [{1}]를 길게 눌러 해체"
+
 #. Key:	Money
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(270)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(270)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(272)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(272)
 msgctxt "WDHUD,Money"
 msgid "${0}"
 msgstr "${0}"
 
 #. Key:	RewardKill
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(354)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(354)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(356)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(356)
 msgctxt "WDHUD,RewardKill"
 msgid "KILL"
 msgstr "처치"
 
 #. Key:	RewardRoundWon
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(355)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(355)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(357)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(357)
 msgctxt "WDHUD,RewardRoundWon"
 msgid "ROUND WON"
 msgstr "라운드 승리"
 
 #. Key:	RewardRoundLost
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(356)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(356)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(358)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(358)
 msgctxt "WDHUD,RewardRoundLost"
 msgid "ROUND LOST"
 msgstr "라운드 패배"
 
+#. Key:	RewardBombPlanted
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(359)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(359)
+msgctxt "WDHUD,RewardBombPlanted"
+msgid "BOMB PLANTED"
+msgstr "폭탄 설치"
+
 #. Key:	Reward
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(361)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(361)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(364)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(364)
 msgctxt "WDHUD,Reward"
 msgid "+{0}  {1}"
 msgstr "+{0}  {1}"
 
 #. Key:	RewardExperienceOnly
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(365)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(365)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(368)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(368)
 msgctxt "WDHUD,RewardExperienceOnly"
 msgid "{0}  +{1} XP"
 msgstr "{0}  +{1} XP"
 
 #. Key:	RewardWithExperience
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(367)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(367)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(370)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(370)
 msgctxt "WDHUD,RewardWithExperience"
 msgid "+{0}  {1}  +{2} XP"
 msgstr "+{0}  {1}  +{2} XP"
 
 #. Key:	Reserve
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(505)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(505)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(508)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(508)
 msgctxt "WDHUD,Reserve"
 msgid " / {0}"
 msgstr " / {0}"
 
 #. Key:	Reloading
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(506)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(506)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(509)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(509)
 msgctxt "WDHUD,Reloading"
 msgid "{0}  RELOADING"
 msgstr "{0}  재장전 중"
 
 #. Key:	KillCause
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(858)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(858)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(861)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(861)
 msgctxt "WDHUD,KillCause"
 msgid "[{0}]"
 msgstr "[{0}]"

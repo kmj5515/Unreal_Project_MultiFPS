@@ -14,6 +14,7 @@ enum class EWDRoundEndReason : uint8;
 enum class EWDTeamChangeResult : uint8;
 enum class EWDWeaponSlot : uint8;
 
+class AWDBomb;
 class AWDBotController;
 class AWDCharacter;
 class AWDGameState;
@@ -68,8 +69,10 @@ struct FWDRoundRules
  * Server-only round rules for two teams, one attacking and one defending. Assigns each joining player to the smaller
  * team. After a warmup the rounds start: everyone spawns at their side's PlayerStarts (tagged
  * AWDGameState::AttackStartTag or DefenseStartTag) and is held there for the buy phase, then fights for RoundTime.
- * A team wins the round when every enemy is dead, or the defenders when the time runs out. Nobody respawns within a round; the dead watch living
- * teammates. Survivors keep their weapons into the next round, except when the sides swap. The first team to the
+ * On a level with bomb sites (AWDBombSite) one attacker gets the bomb (AWDBomb) each round: the attackers win when it
+ * goes off, the defenders when they defuse it or the time runs out before a plant. Otherwise a team wins the round
+ * when every enemy is dead, except that after a plant the defenders still have to defuse. Nobody respawns within a
+ * round; the dead watch living teammates. Survivors keep their weapons into the next round, except when the sides swap. The first team to the
  * score to win takes the match (see FWDRoundRules), and PostMatchDuration later everyone goes back to the lobby when
  * the match was started from one (AWDLobbyGameMode), otherwise the level restarts.
  *
@@ -147,6 +150,11 @@ public:
 	/** Ends the round in combat for Winner. */
 	void EndRound(int32 Winner, EWDRoundEndReason Reason);
 
+	/** Called by the bomb: the fuse replaces the round time, and the attackers are paid for the plant. */
+	void HandleBombPlanted(AWDBomb& Bomb, AWDCharacter& Planter);
+	void HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser);
+	void HandleBombDetonated(AWDBomb& Bomb);
+
 	const FWDRoundRules& GetRules() const { return Rules; }
 
 protected:
@@ -176,6 +184,9 @@ protected:
 
 	/** Ends the round when a team has players but none of them alive. Safe to call any time. */
 	void CheckElimination();
+
+	/** A new bomb for the round, carried by a random living attacker. */
+	void SpawnBomb();
 
 	/** Pays every player their team's round win or loss and keeps count of each team's losses in a row. */
 	void PayRoundIncome(int32 Winner);
@@ -275,6 +286,13 @@ protected:
 	/** Paid for killing an enemy; teamkills and suicides pay nothing. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 KillReward = 200;
+
+	/** Paid to every attacker when the bomb is planted. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
+	int32 BombPlantReward = 300;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb")
+	TSubclassOf<AWDBomb> BombClass;
 
 	// Experience, earned for the same things as money and kept in the player's profile
 

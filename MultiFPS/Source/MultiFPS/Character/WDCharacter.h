@@ -102,9 +102,12 @@ public:
 	/** The character died. Fires on every machine. */
 	FWDOnCharacterStateChanged OnDied;
 
-	/** Alive, and not in the buy phase. */
+	/** Alive, and not held in place. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool CanUseWeapons() const;
+
+	/** Kept still with weapons down: at the spawn in the buy phase, and while planting or defusing the bomb. */
+	bool IsHeldInPlace() const;
 
 	/** Pulls the trigger: fires, or reloads an empty magazine. Automatic weapons keep firing until StopFiring. */
 	void StartFiring();

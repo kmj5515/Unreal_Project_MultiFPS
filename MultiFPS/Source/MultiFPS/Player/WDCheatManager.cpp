@@ -6,6 +6,8 @@
 #include "Camera/CameraComponent.h"
 #include "Character/WDCharacter.h"
 #include "EngineUtils.h"
+#include "Game/WDBomb.h"
+#include "Game/WDBombSite.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
 #include "GameFramework/PlayerController.h"
@@ -55,6 +57,46 @@ void UWDCheatManager::WDGiveWeapon(const FString& Name)
 	Character->GetEquipment()->GiveWeapons(Carried);
 	Character->GetEquipment()->EquipSlot(static_cast<int32>(GivenSlot));
 	UE_LOGF(LogMultiFPS, Log, "Cheat: gave %ls", *Given->GetName());
+}
+
+void UWDCheatManager::WDGiveBomb()
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	if (HasServerAuthority() && Character && Bomb)
+	{
+		Bomb->GiveTo(*Character);
+	}
+}
+
+void UWDCheatManager::WDGoToBombSite(const FString& Name)
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	if (!HasServerAuthority() || !Character)
+	{
+		return;
+	}
+	for (TActorIterator<AWDBombSite> It(GetWorld()); It; ++It)
+	{
+		if (Name.IsEmpty() || It->SiteName.ToString().Equals(Name, ESearchCase::IgnoreCase))
+		{
+			Character->TeleportTo(It->GetActorLocation(), Character->GetActorRotation());
+			return;
+		}
+	}
+	UE_LOGF(LogMultiFPS, Log, "Cheat: no bomb site named %ls", *Name);
+}
+
+void UWDCheatManager::WDBombAction()
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	if (HasServerAuthority() && Character && Bomb)
+	{
+		UE_LOGF(LogMultiFPS, Log, "Cheat: bomb action %ls", Bomb->StartAction(*Character) ? TEXT("started") : TEXT("not possible now"));
+	}
 }
 
 AWDCharacter* UWDCheatManager::GetLocalCharacter() const
