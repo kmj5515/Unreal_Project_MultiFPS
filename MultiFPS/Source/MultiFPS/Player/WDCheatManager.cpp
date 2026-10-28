@@ -109,7 +109,7 @@ void UWDCheatManager::WDDownTeammate()
 	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
 	{
 		AWDCharacter* Other = *It;
-		if (Other == Character || !Other->IsUp() || Other->GetGenericTeamId() != Character->GetGenericTeamId())
+		if (Other == Character || Other->IsDead() || Other->GetGenericTeamId() != Character->GetGenericTeamId())
 		{
 			continue;
 		}
@@ -203,7 +203,7 @@ void UWDCheatManager::WDShoot(const FString& TargetName)
 	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
 	{
 		AWDCharacter* Other = *It;
-		if (Other == Character || !Other->IsUp() || (Team != FGenericTeamId::NoTeam && Other->GetGenericTeamId() == Team)
+		if (Other == Character || Other->IsDead() || (Team != FGenericTeamId::NoTeam && Other->GetGenericTeamId() == Team)
 			|| (!TargetName.IsEmpty() && !Other->GetName().Contains(TargetName)))
 		{
 			continue;

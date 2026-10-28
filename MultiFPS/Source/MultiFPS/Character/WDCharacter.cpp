@@ -11,7 +11,6 @@
 #include "Camera/CameraComponent.h"
 #include "Character/WDCharacterAnimInstance.h"
 #include "Character/WDCharacterMovementComponent.h"
-#include "Character/WDDownedRegistry.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Character/WDFirstPersonArmsAnimInstance.h"
 #include "Character/WDFirstPersonCameraComponent.h"
@@ -22,7 +21,6 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "Game/WDGameMode.h"
-#include "GameFramework/GameStateBase.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Input/WDInputConfig.h"
 #include "Input/WDInputHelpers.h"
@@ -45,13 +43,6 @@ namespace WDCharacter
 {
 	// Radius of the sweep that keeps a leaning eye out of walls
 	constexpr float LeanProbeRadius = 12.f;
-
-	// Clients show downed timers in the server's clock
-	double GetServerTime(const UWorld* World)
-	{
-		const AGameStateBase* GameState = World ? World->GetGameState() : nullptr;
-		return GameState ? GameState->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
-	}
 }
 
 AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
@@ -167,17 +158,6 @@ void AWDCharacter::Tick(float DeltaSeconds)
 		return;
 	}
 
-	// The revive breaks off when the reviver walks away, or either side can no longer take part
-	if (HasAuthority() && ReviveTarget)
-	{
-		const bool bCanContinue = IsUp() && ReviveTarget->IsDowned() && !ReviveTarget->IsDead()
-			&& FVector::DistSquared(GetActorLocation(), ReviveTarget->GetActorLocation()) <= FMath::Square(ReviveRange);
-		if (!bCanContinue)
-		{
-			StopReviving();
-		}
-	}
-
 	UpdateCameraOffset(DeltaSeconds);
 
 	if (HasAuthority())
@@ -276,17 +256,9 @@ void AWDCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	RemoveStaminaEffect();
 	UnbindStamina();
 	UnbindHealthSet();
-	UpdateDownedRegistration(false);
 	if (UWDLagCompensation* LagCompensation = GetWorld()->GetSubsystem<UWDLagCompensation>())
 	{
 		LagCompensation->Unregister(this);
-	}
-
-	if (HasAuthority())
-	{
-		StopReviving();
-		CancelRevive();
-		GetWorldTimerManager().ClearTimer(BleedOutTimer);
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -297,8 +269,6 @@ void AWDCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(AWDCharacter, DeathState);
-	DOREPLIFETIME(AWDCharacter, DownedState);
-	DOREPLIFETIME_CONDITION(AWDCharacter, ReviveTarget, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDCharacter, bWantsToAim, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AWDCharacter, LeanInput, COND_SkipOwner);
 }
@@ -338,8 +308,7 @@ FVector AWDCharacter::GetAimDirection() const
 
 bool AWDCharacter::CanUseWeapons() const
 {
-	// Both hands are on the patient while reviving
-	return IsUp() && !ReviveTarget;
+	return !IsDead();
 }
 
 bool AWDCharacter::IsAiming() const
@@ -444,7 +413,7 @@ void AWDCharacter::UpdateCameraOffset(float DeltaSeconds)
 	}
 	const FVector EyeLocation = CameraBaseLocation + FVector(0.f, 0.f, CrouchCameraOffset);
 
-	const bool bCanLean = !IsDowned() && !GetWDMovement()->IsSprinting();
+	const bool bCanLean = !GetWDMovement()->IsSprinting();
 	LeanAmount = FMath::FInterpTo(LeanAmount, bCanLean ? static_cast<float>(LeanInput) : 0.f, DeltaSeconds, LeanSpeed);
 
 	float Reach = 1.f;
@@ -590,281 +559,11 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		APawn* VictimPawn = VictimState && VictimState->GetPawn() ? VictimState->GetPawn() : this;
 		UAISense_Damage::ReportDamageEvent(this, VictimPawn, AttackerPawn, Damage, AttackerPawn->GetActorLocation(), GetActorLocation());
 	}
-
-	// Any damage finishes off a downed character
-	if (IsDowned())
-	{
-		Die(DamageInstigator, DamageCauser);
-	}
 }
 
 void AWDCharacter::HandleOutOfHealth(AActor* DamageInstigator, AActor* DamageCauser)
 {
-	if (!IsUp())
-	{
-		return;
-	}
-
-	if (BleedOutDuration > 0.f)
-	{
-		EnterDowned(DamageInstigator, DamageCauser);
-		return;
-	}
 	Die(DamageInstigator, DamageCauser);
-}
-
-void AWDCharacter::EnterDowned(AActor* DamageInstigator, AActor* DamageCauser)
-{
-	StopReviving();
-	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
-	{
-		AbilitySystem->CancelAllAbilities();
-	}
-
-	DownedInstigator = DamageInstigator;
-	DownedCauser = DamageCauser;
-
-	FWDDownedState NewState;
-	NewState.bIsDowned = true;
-	NewState.BleedOutTime = WDCharacter::GetServerTime(GetWorld()) + BleedOutDuration;
-	GetWorldTimerManager().SetTimer(BleedOutTimer, this, &ThisClass::BleedOut, BleedOutDuration, false);
-
-	SetDownedState(NewState);
-
-	UE_LOGF(LogMultiFPS, Log, "%ls is down", *GetName());
-}
-
-void AWDCharacter::BleedOut()
-{
-	if (IsDowned() && !IsDead())
-	{
-		Die(DownedInstigator.Get(), DownedCauser.Get());
-	}
-}
-
-void AWDCharacter::GiveUp()
-{
-	if (HasAuthority() && Reviver.IsValid())
-	{
-		// Being revived; giving up now would only waste the teammate's effort
-		return;
-	}
-	BleedOut();
-}
-
-AWDCharacter* AWDCharacter::FindRevivableTeammate() const
-{
-	const FGenericTeamId Team = GetGenericTeamId();
-	if (!IsUp() || Team == FGenericTeamId::NoTeam)
-	{
-		return nullptr;
-	}
-
-	const UWDDownedRegistry* Registry = GetWorld()->GetSubsystem<UWDDownedRegistry>();
-	if (!Registry)
-	{
-		return nullptr;
-	}
-
-	// Only the few downed characters, so no world query
-	AWDCharacter* Best = nullptr;
-	float BestDistanceSquared = FMath::Square(ReviveRange);
-	for (const TWeakObjectPtr<AWDCharacter>& Entry : Registry->GetDownedCharacters())
-	{
-		AWDCharacter* Candidate = Entry.Get();
-		// A revive in progress shows on the downed side, so clients can skip it too
-		if (!Candidate || Candidate == this || !Candidate->IsDowned() || Candidate->IsDead() || Candidate->DownedState.ReviveTime > 0.0
-			|| Candidate->GetGenericTeamId() != Team)
-		{
-			continue;
-		}
-
-		const float DistanceSquared = FVector::DistSquared(GetActorLocation(), Candidate->GetActorLocation());
-		if (DistanceSquared <= BestDistanceSquared)
-		{
-			BestDistanceSquared = DistanceSquared;
-			Best = Candidate;
-		}
-	}
-	return Best;
-}
-
-bool AWDCharacter::StartReviving(AWDCharacter* Target)
-{
-	if (!HasAuthority() || !Target || Target == this || ReviveTarget || !IsUp()
-		|| !Target->IsDowned() || Target->IsDead() || Target->Reviver.IsValid())
-	{
-		return false;
-	}
-	if (GetGenericTeamId() == FGenericTeamId::NoTeam || Target->GetGenericTeamId() != GetGenericTeamId()
-		|| FVector::DistSquared(GetActorLocation(), Target->GetActorLocation()) > FMath::Square(ReviveRange))
-	{
-		return false;
-	}
-
-	SetReviveTarget(Target);
-	Target->Reviver = this;
-	SetAiming(false);
-
-	// The bleed-out waits while the revive runs
-	FTimerManager& TimerManager = GetWorldTimerManager();
-	const double Now = WDCharacter::GetServerTime(GetWorld());
-	Target->PausedBleedOutRemaining = FMath::Max(static_cast<float>(Target->DownedState.BleedOutTime - Now), 0.f);
-	TimerManager.ClearTimer(Target->BleedOutTimer);
-
-	TimerManager.SetTimer(Target->ReviveTimer, Target, &ThisClass::CompleteRevive, FMath::Max(Target->ReviveDuration, KINDA_SMALL_NUMBER), false);
-
-	FWDDownedState TargetState = Target->DownedState;
-	TargetState.ReviveTime = Now + Target->ReviveDuration;
-	Target->SetDownedState(TargetState);
-	return true;
-}
-
-void AWDCharacter::StopReviving()
-{
-	if (ReviveTarget)
-	{
-		ReviveTarget->CancelRevive();
-	}
-	SetReviveTarget(nullptr);
-}
-
-void AWDCharacter::CancelRevive()
-{
-	if (AWDCharacter* RevivedBy = Reviver.Get())
-	{
-		RevivedBy->SetReviveTarget(nullptr);
-	}
-	Reviver.Reset();
-
-	FTimerManager& TimerManager = GetWorldTimerManager();
-	if (!TimerManager.IsTimerActive(ReviveTimer))
-	{
-		return;
-	}
-	TimerManager.ClearTimer(ReviveTimer);
-
-	FWDDownedState NewState = DownedState;
-	NewState.ReviveTime = 0.0;
-	if (IsDowned() && !IsDead())
-	{
-		// The bleed-out picks up where it stopped
-		NewState.BleedOutTime = WDCharacter::GetServerTime(GetWorld()) + PausedBleedOutRemaining;
-		TimerManager.SetTimer(BleedOutTimer, this, &ThisClass::BleedOut, FMath::Max(PausedBleedOutRemaining, KINDA_SMALL_NUMBER), false);
-	}
-	SetDownedState(NewState);
-}
-
-void AWDCharacter::CompleteRevive()
-{
-	AWDCharacter* RevivedBy = Reviver.Get();
-	if (RevivedBy)
-	{
-		RevivedBy->SetReviveTarget(nullptr);
-		UE_LOGF(LogMultiFPS, Log, "%ls revived %ls", *RevivedBy->GetName(), *GetName());
-	}
-	Reviver.Reset();
-	GetWorldTimerManager().ClearTimer(BleedOutTimer);
-	DownedInstigator.Reset();
-	DownedCauser.Reset();
-
-	if (!IsDowned() || IsDead())
-	{
-		return;
-	}
-
-	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
-	{
-		const float MaxHealth = AbilitySystem->GetNumericAttribute(UWDAttributeSet::GetMaxHealthAttribute());
-		AbilitySystem->SetNumericAttributeBase(UWDAttributeSet::GetHealthAttribute(), FMath::Min(ReviveHealth, MaxHealth));
-	}
-
-	SetDownedState(FWDDownedState());
-
-	if (AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>())
-	{
-		GameMode->CharacterRevived(this, RevivedBy);
-	}
-}
-
-void AWDCharacter::OnRep_DownedState(const FWDDownedState& OldState)
-{
-	ApplyDownedState(OldState.bIsDowned);
-	OnDownedStateChanged.Broadcast(this);
-}
-
-void AWDCharacter::SetDownedState(const FWDDownedState& NewState)
-{
-	const FWDDownedState OldState = DownedState;
-	DownedState = NewState;
-	OnRep_DownedState(OldState);
-	ForceNetUpdate();
-}
-
-void AWDCharacter::OnRep_ReviveTarget()
-{
-	OnReviveTargetChanged.Broadcast(this);
-}
-
-void AWDCharacter::SetReviveTarget(AWDCharacter* NewTarget)
-{
-	if (ReviveTarget == NewTarget)
-	{
-		return;
-	}
-	ReviveTarget = NewTarget;
-	OnRep_ReviveTarget();
-	ForceNetUpdate();
-}
-
-void AWDCharacter::ApplyDownedState(bool bWasDowned)
-{
-	UpdateDownedRegistration();
-
-	// Death takes the body over from here
-	if (IsDead() || IsDowned() == bWasDowned)
-	{
-		return;
-	}
-
-	AWDWeapon* Weapon = Equipment->GetCurrentWeapon();
-	if (IsDowned())
-	{
-		bWantsToFire = false;
-		bWantsToAim = false;
-		LeanInput = 0;
-		if (Weapon)
-		{
-			Weapon->SetEquipped(false);
-		}
-		FirstPersonMesh->SetVisibility(false, true);
-
-		// Crouch is predicted by the owner, so the owner has to ask for it
-		if (IsLocallyControlled())
-		{
-			GetWDMovement()->SetWantsToSprint(false);
-			Crouch();
-		}
-		return;
-	}
-
-	if (Weapon)
-	{
-		Weapon->SetEquipped(true);
-	}
-	FirstPersonMesh->SetVisibility(true, true);
-	if (IsLocallyControlled())
-	{
-		UnCrouch();
-	}
-}
-
-void AWDCharacter::UpdateDownedRegistration(bool bInPlay)
-{
-	if (UWDDownedRegistry* Registry = GetWorld()->GetSubsystem<UWDDownedRegistry>())
-	{
-		Registry->SetDowned(this, bInPlay && IsDowned() && !IsDead());
-	}
 }
 
 void AWDCharacter::Die(AActor* DamageInstigator, AActor* DamageCauser)
@@ -873,10 +572,6 @@ void AWDCharacter::Die(AActor* DamageInstigator, AActor* DamageCauser)
 	{
 		return;
 	}
-
-	StopReviving();
-	CancelRevive();
-	GetWorldTimerManager().ClearTimer(BleedOutTimer);
 
 	// The PlayerState's ability system outlives this pawn; the next pawn binds again
 	UnbindHealthSet();
@@ -915,8 +610,6 @@ void AWDCharacter::OnRep_DeathState()
 
 void AWDCharacter::ApplyDeath()
 {
-	UpdateDownedRegistration();
-
 	bWantsToFire = false;
 	bWantsToAim = false;
 	LeanInput = 0;
@@ -1050,7 +743,7 @@ void AWDCharacter::Input_Jump()
 		DeadPlayer->RequestDeploy();
 		return;
 	}
-	if (!IsUp())
+	if (IsDead())
 	{
 		return;
 	}
@@ -1073,7 +766,7 @@ void AWDCharacter::Input_StartSprint()
 {
 	// Exhausted until some stamina comes back
 	const UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();
-	if (!IsUp() || (AbilitySystem && AbilitySystem->GetNumericAttribute(UWDAttributeSet::GetStaminaAttribute()) <= 0.f))
+	if (IsDead() || (AbilitySystem && AbilitySystem->GetNumericAttribute(UWDAttributeSet::GetStaminaAttribute()) <= 0.f))
 	{
 		return;
 	}
@@ -1092,7 +785,7 @@ void AWDCharacter::Input_StopSprint()
 
 void AWDCharacter::Input_ToggleCrouch()
 {
-	if (!IsUp())
+	if (IsDead())
 	{
 		return;
 	}
@@ -1193,7 +886,7 @@ void AWDCharacter::Input_StopAim()
 
 void AWDCharacter::Input_Lean(const FInputActionValue& Value)
 {
-	if (!IsUp())
+	if (IsDead())
 	{
 		return;
 	}

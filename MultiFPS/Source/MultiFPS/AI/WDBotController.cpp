@@ -2,7 +2,6 @@
 
 #include "AI/WDBotController.h"
 #include "Character/WDCharacter.h"
-#include "Character/WDDownedRegistry.h"
 #include "Comms/WDPingSubsystem.h"
 #include "Engine/World.h"
 #include "Game/WDControlZone.h"
@@ -33,8 +32,6 @@ namespace WDBot
 	constexpr float LoseSightMargin = 1.1f;
 	// Each noise says how far it carries; this only caps it
 	constexpr float MaxHearingRange = 50000.f;
-	// After a teammate could not be reached or revived, the next look for one
-	constexpr float ReviveRetryDelay = 3.f;
 }
 
 AWDBotController::AWDBotController(const FObjectInitializer& ObjectInitializer)
@@ -217,7 +214,7 @@ void AWDBotController::UpdateThinking()
 void AWDBotController::Think()
 {
 	AWDCharacter* BotCharacter = GetBotCharacter();
-	if (!BotCharacter || !BotCharacter->IsUp())
+	if (!BotCharacter || BotCharacter->IsDead())
 	{
 		StopActing();
 		return;
@@ -235,7 +232,6 @@ void AWDBotController::StopActing()
 	StopMovement();
 	Target = nullptr;
 	bMoving = false;
-	ReviveGoal = nullptr;
 	AlertTime = -UE_BIG_NUMBER;
 	DamagedTime = -UE_BIG_NUMBER;
 	InvestigateGoal.Reset();
@@ -257,8 +253,7 @@ void AWDBotController::UpdateTarget()
 		{
 			continue;
 		}
-		// Downed enemies are no threat, so they come after any standing one nearby
-		const double Score = FVector::DistSquared(Location, Enemy->GetActorLocation()) * (Enemy->IsDowned() ? 4.0 : 1.0);
+		const double Score = FVector::DistSquared(Location, Enemy->GetActorLocation());
 		if (Score < BestScore)
 		{
 			Best = Enemy;
@@ -299,8 +294,7 @@ void AWDBotController::UpdateWeapon()
 {
 	AWDCharacter* BotCharacter = GetBotCharacter();
 	AWDWeapon* Weapon = BotCharacter->GetEquipment()->GetCurrentWeapon();
-	// Both hands are on the patient while reviving
-	if (!Weapon || BotCharacter->GetReviveTarget())
+	if (!Weapon)
 	{
 		SetTriggerHeld(false);
 		return;
@@ -353,11 +347,6 @@ void AWDBotController::UpdateWeapon()
 
 void AWDBotController::UpdateMovement()
 {
-	if (UpdateRevive())
-	{
-		return;
-	}
-
 	// Holds still to shoot
 	if (Target.IsValid())
 	{
@@ -439,98 +428,6 @@ void AWDBotController::Alert(const FVector& Location, bool bFromDamage)
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
 	UE_LOGF(LogMultiFPS, Verbose, "%ls %ls something %.0f m away", WDPlayerState ? *WDPlayerState->GetPlayerName() : *GetName(),
 		bFromDamage ? TEXT("was hurt by") : TEXT("heard"), FVector::Dist(GetBotCharacter()->GetActorLocation(), Location) / 100.f);
-}
-
-bool AWDBotController::UpdateRevive()
-{
-	AWDCharacter* BotCharacter = GetBotCharacter();
-	const AWDCharacter* Enemy = Target.Get();
-	const bool bThreatened = IsUnderFire() || (Enemy && FVector::Dist(BotCharacter->GetActorLocation(), Enemy->GetActorLocation()) <= ReviveAbortDistance);
-
-	// Holds the revive; the character breaks it off itself if either side can no longer take part
-	if (BotCharacter->GetReviveTarget())
-	{
-		if (bThreatened)
-		{
-			BotCharacter->StopReviving();
-			return false;
-		}
-		return true;
-	}
-
-	// Fights an enemy close by first; one farther off does not keep a teammate on the ground
-	const double Now = GetWorld()->GetTimeSeconds();
-	AWDCharacter* Downed = !bThreatened && Now >= NextReviveSearchTime ? FindTeammateToRevive() : nullptr;
-	if (!Downed)
-	{
-		if (ReviveGoal.IsValid() && bMoving)
-		{
-			StopMovement();
-			bMoving = false;
-		}
-		ReviveGoal = nullptr;
-		return false;
-	}
-
-	if (FVector::Dist(BotCharacter->GetActorLocation(), Downed->GetActorLocation()) < BotCharacter->GetReviveRange())
-	{
-		StopMovement();
-		bMoving = false;
-		ReviveGoal = nullptr;
-		if (!BotCharacter->StartReviving(Downed))
-		{
-			NextReviveSearchTime = Now + WDBot::ReviveRetryDelay;
-			return false;
-		}
-		return true;
-	}
-
-	if (ReviveGoal.Get() != Downed || !bMoving)
-	{
-		if (MoveToActor(Downed, BotCharacter->GetReviveRange() * 0.4f, /*bStopOnOverlap*/ true, true, /*bCanStrafe*/ false) != EPathFollowingRequestResult::RequestSuccessful)
-		{
-			// Out of reach on foot; looks again later rather than every think
-			ReviveGoal = nullptr;
-			bMoving = false;
-			NextReviveSearchTime = Now + WDBot::ReviveRetryDelay;
-			return false;
-		}
-		ReviveGoal = Downed;
-		bMoving = true;
-		MoveGoal = Downed->GetActorLocation();
-	}
-	return true;
-}
-
-AWDCharacter* AWDBotController::FindTeammateToRevive() const
-{
-	const AWDCharacter* BotCharacter = GetBotCharacter();
-	const UWDDownedRegistry* Registry = GetWorld()->GetSubsystem<UWDDownedRegistry>();
-	const FGenericTeamId Team = BotCharacter->GetGenericTeamId();
-	if (!Registry || Team == FGenericTeamId::NoTeam)
-	{
-		return nullptr;
-	}
-
-	AWDCharacter* Best = nullptr;
-	double BestDistance = ReviveSearchRadius;
-	for (const TWeakObjectPtr<AWDCharacter>& Entry : Registry->GetDownedCharacters())
-	{
-		AWDCharacter* Candidate = Entry.Get();
-		// Someone else already at work shows on the downed side
-		if (!Candidate || Candidate == BotCharacter || !Candidate->IsDowned() || Candidate->IsDead()
-			|| Candidate->GetDownedState().ReviveTime > 0.0 || Candidate->GetGenericTeamId() != Team)
-		{
-			continue;
-		}
-		const double Distance = FVector::Dist(BotCharacter->GetActorLocation(), Candidate->GetActorLocation());
-		if (Distance <= BestDistance)
-		{
-			Best = Candidate;
-			BestDistance = Distance;
-		}
-	}
-	return Best;
 }
 
 bool AWDBotController::IsEnemy(const AWDCharacter* Other) const

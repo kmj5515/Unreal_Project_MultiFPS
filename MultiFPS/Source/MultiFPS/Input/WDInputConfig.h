@@ -70,7 +70,7 @@ class MULTIFPS_API UWDPlayerInputConfig : public UWDInputConfig
 	GENERATED_BODY()
 
 public:
-	/** Enters and leaves vehicles, revives teammates and gives up while downed. */
+	/** The use key. Nothing binds it yet; the spike plant and defuse will. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> InteractAction;
 

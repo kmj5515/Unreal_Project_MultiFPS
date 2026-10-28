@@ -10,7 +10,6 @@ UENUM(BlueprintType)
 enum class EWDRewardReason : uint8
 {
 	Kill,
-	Revive,
 	/** Paid every score tick to each player of the team holding the active zone while they are inside it. */
 	ZoneHold,
 };

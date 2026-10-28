@@ -7,7 +7,6 @@
 #include "Blueprint/WidgetTree.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Character/WDCharacter.h"
-#include "Character/WDDownedRegistry.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Comms/WDChatComponent.h"
 #include "Comms/WDPingComponent.h"
@@ -95,12 +94,6 @@ namespace WDHUD
 	float GetPingOpacity(const UWDPingComponent::FShownPing& Shown, double Now)
 	{
 		return FMath::Clamp(static_cast<float>(Shown.ExpireTime - Now), 0.f, 1.f);
-	}
-
-	double GetServerTime(const UWorld* World)
-	{
-		const AGameStateBase* GameState = World ? World->GetGameState() : nullptr;
-		return GameState ? GameState->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
 	}
 
 	/** A box sized to Content, Width wide when Width > 0 and Height high when Height > 0. */
@@ -379,7 +372,6 @@ FText UWDVitalsWidget::DescribeReward(const FReward& Reward)
 	switch (Reward.Reason)
 	{
 	case EWDRewardReason::Kill: Label = LOCTEXT("RewardKill", "KILL"); break;
-	case EWDRewardReason::Revive: Label = LOCTEXT("RewardRevive", "REVIVE"); break;
 	case EWDRewardReason::ZoneHold: Label = LOCTEXT("RewardZone", "ZONE"); break;
 	}
 	// Past the money cap only the experience comes in
@@ -438,13 +430,11 @@ void UWDWeaponInfoWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDChar
 {
 	if (OldCharacter)
 	{
-		OldCharacter->OnDownedStateChanged.RemoveAll(this);
 		OldCharacter->OnDied.RemoveAll(this);
 		OldCharacter->GetEquipment()->OnWeaponChanged.RemoveAll(this);
 	}
 	if (NewCharacter)
 	{
-		NewCharacter->OnDownedStateChanged.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
 		NewCharacter->OnDied.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
 		NewCharacter->GetEquipment()->OnWeaponChanged.AddUObject(this, &ThisClass::HandleWeaponChanged);
 	}
@@ -510,7 +500,7 @@ void UWDWeaponInfoWidget::Refresh()
 {
 	const AWDCharacter* Character = GetCharacter();
 	const AWDWeapon* Weapon = BoundWeapon.Get();
-	const bool bShow = Character && Character->IsUp() && Weapon;
+	const bool bShow = Character && !Character->IsDead() && Weapon;
 	SetVisible(WeaponPanel, bShow);
 	if (!bShow)
 	{
@@ -557,7 +547,6 @@ void UWDCrosshairWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDChara
 {
 	if (OldCharacter)
 	{
-		OldCharacter->OnDownedStateChanged.RemoveAll(this);
 		OldCharacter->OnDied.RemoveAll(this);
 		OldCharacter->GetEquipment()->OnWeaponChanged.RemoveAll(this);
 		if (UWDFirstPersonAnimComponent* FirstPersonAnim = OldCharacter->GetFirstPersonAnim())
@@ -569,7 +558,6 @@ void UWDCrosshairWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDChara
 
 	if (NewCharacter)
 	{
-		NewCharacter->OnDownedStateChanged.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
 		NewCharacter->OnDied.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
 		NewCharacter->GetEquipment()->OnWeaponChanged.AddUObject(this, &ThisClass::HandleWeaponChanged);
 		if (UWDFirstPersonAnimComponent* FirstPersonAnim = NewCharacter->GetFirstPersonAnim())
@@ -629,7 +617,7 @@ void UWDCrosshairWidget::UpdateSpread()
 {
 	const AWDCharacter* Character = GetCharacter();
 	const AWDWeapon* Weapon = BoundWeapon.Get();
-	bShowCrosshair = Character && Character->IsUp() && Weapon && !IsScoreboardShown();
+	bShowCrosshair = Character && !Character->IsDead() && Weapon && !IsScoreboardShown();
 	if (!bShowCrosshair)
 	{
 		StopTimer(SpreadTimer);
@@ -1676,242 +1664,12 @@ void UWDScoreboardWidget::AddRow(const FText& Level, const FText& Name, const FT
 	RowBox->AddChildToVerticalBox(Row);
 }
 
-// --- Downed ---
-
-void UWDDownedWidget::BuildDefaultLayout(UCanvasPanel& Root)
-{
-	using namespace WDUIStyle;
-
-	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
-	AddToCanvas(Root, Column, FVector2D(0.5f, 0.62f), FVector2D(0.5f, 0.f), FVector2D::ZeroVector);
-
-	const auto AddCentered = [Column](UWidget* Widget, float Top)
-	{
-		if (UVerticalBoxSlot* WidgetSlot = Column->AddChildToVerticalBox(Widget))
-		{
-			WidgetSlot->SetHorizontalAlignment(HAlign_Center);
-			WidgetSlot->SetPadding(FMargin(0.f, Top, 0.f, 0.f));
-		}
-	};
-	TitleText = MakeText(28, LowHealth);
-	TitleText->SetText(LOCTEXT("Downed", "DOWNED"));
-	AddCentered(TitleText, 0.f);
-	LineText = MakeText(16, Text);
-	AddCentered(LineText, 4.f);
-	ProgressBar = MakeBar(Friendly);
-	ProgressPanel = WDHUD::MakeSizeBox(*WidgetTree, ProgressBar, 260.f, 8.f);
-	AddCentered(ProgressPanel, 8.f);
-	HintText = MakeText(14, DimText);
-	AddCentered(HintText, 6.f);
-
-	for (UWidget* Part : TArray<UWidget*>{ TitleText, LineText, ProgressPanel, HintText })
-	{
-		Part->SetVisibility(ESlateVisibility::Collapsed);
-	}
-}
-
-void UWDDownedWidget::NativeConstruct()
-{
-	Super::NativeConstruct();
-
-	if (UWDDownedRegistry* Registry = GetWorld()->GetSubsystem<UWDDownedRegistry>())
-	{
-		Registry->OnDownedCharactersChanged.AddUObject(this, &ThisClass::HandleDownedCharactersChanged);
-	}
-	UpdateTimer();
-}
-
-void UWDDownedWidget::NativeDestruct()
-{
-	if (UWDDownedRegistry* Registry = GetWorld() ? GetWorld()->GetSubsystem<UWDDownedRegistry>() : nullptr)
-	{
-		Registry->OnDownedCharactersChanged.RemoveAll(this);
-	}
-	StopTimer(UpdateTimerHandle);
-	Super::NativeDestruct();
-}
-
-void UWDDownedWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter)
-{
-	if (OldCharacter)
-	{
-		OldCharacter->OnDownedStateChanged.RemoveAll(this);
-		OldCharacter->OnReviveTargetChanged.RemoveAll(this);
-		OldCharacter->OnDied.RemoveAll(this);
-	}
-	if (NewCharacter)
-	{
-		NewCharacter->OnDownedStateChanged.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
-		NewCharacter->OnReviveTargetChanged.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
-		NewCharacter->OnDied.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
-	}
-	UpdateTimer();
-}
-
-void UWDDownedWidget::OnScoreboardShownChanged()
-{
-	Refresh();
-}
-
-void UWDDownedWidget::HandleCharacterStateChanged(AWDCharacter* ChangedCharacter)
-{
-	UpdateTimer();
-}
-
-void UWDDownedWidget::HandleDownedCharactersChanged()
-{
-	UpdateTimer();
-}
-
-void UWDDownedWidget::UpdateTimer()
-{
-	const AWDCharacter* Character = GetCharacter();
-	bool bActive = false;
-	if (Character && !Character->IsDead())
-	{
-		bActive = Character->IsDowned() || Character->GetReviveTarget();
-		// A downed teammate may come into reach
-		const UWDDownedRegistry* Registry = GetWorld() ? GetWorld()->GetSubsystem<UWDDownedRegistry>() : nullptr;
-		if (!bActive && Registry)
-		{
-			const FGenericTeamId Team = Character->GetGenericTeamId();
-			for (const TWeakObjectPtr<AWDCharacter>& Entry : Registry->GetDownedCharacters())
-			{
-				const AWDCharacter* Downed = Entry.Get();
-				if (Downed && Downed != Character && Downed->GetGenericTeamId() == Team)
-				{
-					bActive = true;
-					break;
-				}
-			}
-		}
-	}
-
-	if (bActive)
-	{
-		StartTimer(UpdateTimerHandle, this, &ThisClass::Refresh, UpdateInterval);
-	}
-	else
-	{
-		StopTimer(UpdateTimerHandle);
-	}
-	Refresh();
-}
-
-void UWDDownedWidget::Refresh()
-{
-	const AWDCharacter* Character = GetCharacter();
-	const double ServerTime = WDHUD::GetServerTime(GetWorld());
-
-	FText Title;
-	FText Line;
-	FLinearColor LineColor = WDUIStyle::Text;
-	FText Hint;
-	float Progress = -1.f;
-
-	if (Character && !Character->IsDead())
-	{
-		if (Character->IsDowned())
-		{
-			const FWDDownedState& State = Character->GetDownedState();
-			Title = LOCTEXT("Downed", "DOWNED");
-			if (State.ReviveTime > 0.0)
-			{
-				// The bleed-out is paused while a teammate works
-				const float Duration = Character->GetReviveDuration();
-				const float Remaining = FMath::Max(0.f, static_cast<float>(State.ReviveTime - ServerTime));
-				Line = LOCTEXT("BeingRevived", "Being revived");
-				LineColor = WDUIStyle::Friendly;
-				Progress = Duration > 0.f ? 1.f - Remaining / Duration : 1.f;
-			}
-			else
-			{
-				const int32 SecondsLeft = FMath::Max(0, FMath::CeilToInt(static_cast<float>(State.BleedOutTime - ServerTime)));
-				Line = FText::Format(LOCTEXT("BleedingOut", "Bleeding out in {0}"), FText::AsNumber(SecondsLeft));
-				Hint = FText::Format(LOCTEXT("GiveUpHint", "Wait for a teammate, or press {0} to give up"), GetInteractKeyName());
-			}
-		}
-		else if (const AWDCharacter* Target = Character->GetReviveTarget())
-		{
-			const float Duration = Target->GetReviveDuration();
-			const double ReviveTime = Target->GetDownedState().ReviveTime;
-			const float Remaining = ReviveTime > 0.0 ? FMath::Max(0.f, static_cast<float>(ReviveTime - ServerTime)) : Duration;
-			Line = LOCTEXT("Reviving", "Reviving");
-			LineColor = WDUIStyle::Friendly;
-			Progress = Duration > 0.f ? 1.f - Remaining / Duration : 1.f;
-		}
-		else if (!IsScoreboardShown() && Character->FindRevivableTeammate())
-		{
-			Line = FText::Format(LOCTEXT("RevivePrompt", "Hold {0} to revive"), GetInteractKeyName());
-		}
-	}
-
-	SetVisible(TitleText, !Title.IsEmpty());
-	SetVisible(LineText, !Line.IsEmpty());
-	SetVisible(HintText, !Hint.IsEmpty());
-	SetVisible(ProgressPanel, Progress >= 0.f);
-	SetTextIfChanged(LineText, Line);
-	if (LineText)
-	{
-		LineText->SetColorAndOpacity(FSlateColor(LineColor));
-	}
-	SetTextIfChanged(HintText, Hint);
-	if (ProgressBar && Progress >= 0.f)
-	{
-		ProgressBar->SetPercent(FMath::Clamp(Progress, 0.f, 1.f));
-	}
-}
-
-void UWDDownedWidget::BindController(AWDPlayerController& Controller)
-{
-	// Looked up again on next use
-	Controller.OnKeyBindingsChanged.AddWeakLambda(this, [this]() { InteractKeyName = FText::GetEmpty(); });
-}
-
-void UWDDownedWidget::UnbindController(AWDPlayerController& Controller)
-{
-	Controller.OnKeyBindingsChanged.RemoveAll(this);
-}
-
-FText UWDDownedWidget::GetInteractKeyName()
-{
-	if (!InteractKeyName.IsEmpty())
-	{
-		return InteractKeyName;
-	}
-
-	// From the player's mappings, so a rebound key shows; the mappings are only there once input is set up
-	const AWDPlayerController* Controller = GetWDController();
-	const UWDPlayerInputConfig* Config = Controller ? Controller->GetInputConfig() : nullptr;
-	const FText Fallback = LOCTEXT("DefaultInteractKey", "F");
-	const FText KeyName = WDInput::GetMappedKeyName(Controller, Config ? Config->InteractAction.Get() : nullptr, Fallback);
-	if (!KeyName.EqualTo(Fallback))
-	{
-		InteractKeyName = KeyName;
-	}
-	return KeyName;
-}
-
 // --- World markers ---
 
 void UWDWorldMarkersWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-
-	if (UWDDownedRegistry* Registry = GetWorld()->GetSubsystem<UWDDownedRegistry>())
-	{
-		Registry->OnDownedCharactersChanged.AddUObject(this, &ThisClass::HandleDownedCharactersChanged);
-	}
 	UpdateVisibility();
-}
-
-void UWDWorldMarkersWidget::NativeDestruct()
-{
-	if (UWDDownedRegistry* Registry = GetWorld() ? GetWorld()->GetSubsystem<UWDDownedRegistry>() : nullptr)
-	{
-		Registry->OnDownedCharactersChanged.RemoveAll(this);
-	}
-	Super::NativeDestruct();
 }
 
 void UWDWorldMarkersWidget::BindController(AWDPlayerController& Controller)
@@ -1961,11 +1719,6 @@ void UWDWorldMarkersWidget::HandleOccupantsChanged(AWDControlZone* Zone)
 	}
 }
 
-void UWDWorldMarkersWidget::HandleDownedCharactersChanged()
-{
-	UpdateVisibility();
-}
-
 void UWDWorldMarkersWidget::BindZone(AWDControlZone* NewZone)
 {
 	if (AWDControlZone* OldZone = BoundZone.Get())
@@ -1985,11 +1738,9 @@ void UWDWorldMarkersWidget::BindZone(AWDControlZone* NewZone)
 
 void UWDWorldMarkersWidget::UpdateVisibility()
 {
-	const UWDDownedRegistry* Registry = GetWorld() ? GetWorld()->GetSubsystem<UWDDownedRegistry>() : nullptr;
-	const bool bAnyDowned = Registry && !Registry->GetDownedCharacters().IsEmpty();
 	const UWDPingComponent* Pings = WDHUD::GetPings(GetOwningPlayer());
 	const bool bAnyPing = Pings && !Pings->GetPings().IsEmpty();
-	SetVisibility(BoundZone.IsValid() || bAnyDowned || bAnyPing ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	SetVisibility(BoundZone.IsValid() || bAnyPing ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -2041,40 +1792,6 @@ int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 			const FSlateFontInfo StatusFont = FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 12);
 			const float StatusHeight = static_cast<float>(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(ZoneStatus, StatusFont).Y);
 			WDUIStyle::DrawCenteredText(OutDrawElements, LayerId + 1, AllottedGeometry, ZoneStatus, 12, Center - FVector2f(0.f, Half + 4.f + StatusHeight), ZoneColor);
-		}
-	}
-
-	// A cross, the usual medic sign, over each downed teammate in view
-	const UWDDownedRegistry* Registry = GetWorld() ? GetWorld()->GetSubsystem<UWDDownedRegistry>() : nullptr;
-	const int32 LocalTeam = GetLocalTeam();
-	if (Registry && LocalTeam != INDEX_NONE)
-	{
-		for (const TWeakObjectPtr<AWDCharacter>& Entry : Registry->GetDownedCharacters())
-		{
-			const AWDCharacter* Teammate = Entry.Get();
-			const AWDPlayerState* TeammateState = Teammate ? Teammate->GetWDPlayerState() : nullptr;
-			if (!TeammateState || TeammateState == GetWDPlayerState() || TeammateState->GetTeamIndex() != LocalTeam
-				|| !Teammate->IsDowned() || Teammate->IsDead())
-			{
-				continue;
-			}
-
-			const FVector MarkerLocation = Teammate->GetActorLocation() + FVector(0.f, 0.f, DownedMarkerHeight);
-			const float Distance = FVector::Dist(ViewLocation, MarkerLocation);
-			FVector2D Projected;
-			if (Distance > DownedMarkerMaxDistance || FVector::DotProduct(MarkerLocation - ViewLocation, ViewDirection) <= 0.f
-				|| !UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Controller, MarkerLocation, Projected, false))
-			{
-				continue;
-			}
-
-			const FVector2f Center(Projected);
-			const FLinearColor Color = Teammate->GetDownedState().ReviveTime > 0.0 ? WDUIStyle::Friendly : WDUIStyle::LowHealth;
-			constexpr float Half = 8.f;
-			WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(Half, 0.f), Center + FVector2f(Half, 0.f), Color, 3.f);
-			WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(0.f, Half), Center + FVector2f(0.f, Half), Color, 3.f);
-			WDUIStyle::DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, WDUIStyle::FormatDistance(FMath::RoundToInt(Distance / 100.f)), 11,
-				Center + FVector2f(0.f, Half + 2.f), WDUIStyle::Text);
 		}
 	}
 
@@ -2297,13 +2014,8 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			{
 				continue;
 			}
-			FLinearColor Color = Friendly;
-			if (OtherCharacter && OtherCharacter->IsDowned())
-			{
-				Color = LowHealth;
-			}
 			const FVector2f Point = ToMinimap(OtherPawn->GetActorLocation());
-			DrawBox(OutDrawElements, LayerId, AllottedGeometry, Point - FVector2f(3.f), FVector2f(6.f), Color);
+			DrawBox(OutDrawElements, LayerId, AllottedGeometry, Point - FVector2f(3.f), FVector2f(6.f), Friendly);
 		}
 	}
 

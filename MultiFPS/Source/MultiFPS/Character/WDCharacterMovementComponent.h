@@ -36,10 +36,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Movement|Sprint", meta = (ClampMin = "0", ClampMax = "90", Units = "deg"))
 	float MaxSprintAngle = 50.f;
 
-	/** Crawling speed while downed. */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Movement|Downed", meta = (ClampMin = "0", Units = "cm/s"))
-	float MaxDownedSpeed = 70.f;
-
 protected:
 	bool HasStamina() const;
 

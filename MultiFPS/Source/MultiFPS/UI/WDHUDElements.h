@@ -468,61 +468,9 @@ private:
 };
 
 /**
- * While the local player is downed: the bleed-out countdown or the revive progress. Otherwise the progress of a
- * revive they are giving, or a prompt when a downed teammate is in reach. A timer runs while any of these can
- * show: while downed or reviving, and while downed teammates exist.
- */
-UCLASS(meta = (DisableNativeTick))
-class MULTIFPS_API UWDDownedWidget : public UWDHUDElementWidget
-{
-	GENERATED_BODY()
-
-protected:
-	virtual void NativeConstruct() override;
-	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
-	virtual void BindController(AWDPlayerController& Controller) override;
-	virtual void UnbindController(AWDPlayerController& Controller) override;
-	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
-	virtual void OnScoreboardShownChanged() override;
-	virtual void NativeDestruct() override;
-
-	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.01", Units = "s"))
-	float UpdateInterval = 0.1f;
-
-	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> TitleText;
-
-	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> LineText;
-
-	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UWidget> ProgressPanel;
-
-	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UProgressBar> ProgressBar;
-
-	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> HintText;
-
-private:
-	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
-	void HandleDownedCharactersChanged();
-
-	/** Starts or stops the timer for what can show, then refreshes. */
-	void UpdateTimer();
-	void Refresh();
-	/** The interact key's name from the player's mappings, e.g. "F". */
-	FText GetInteractKeyName();
-
-	FText InteractKeyName;
-	FTimerHandle UpdateTimerHandle;
-};
-
-/**
- * Markers placed over the world: the active zone (its name, who holds it, distance and the holder's colour), a cross
- * over each downed teammate in view, and the team's pings. The zone and pings stay on screen when out of view, at the
- * screen edge toward them (behind the player too) with an arrow pointing the way. Drawn in paint, as they follow the
- * view every frame; hidden while there is nothing to mark.
+ * Markers placed over the world: the active zone (its name, who holds it, distance and the holder's colour) and the
+ * team's pings. Both stay on screen when out of view, at the screen edge toward them (behind the player too) with an
+ * arrow pointing the way. Drawn in paint, as they follow the view every frame; hidden while there is nothing to mark.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDWorldMarkersWidget : public UWDHUDElementWidget
@@ -535,7 +483,6 @@ protected:
 	virtual void UnbindController(AWDPlayerController& Controller) override;
 	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
 	virtual void OnLocalTeamChanged() override;
-	virtual void NativeDestruct() override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
 
@@ -543,21 +490,13 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (Units = "cm"))
 	float ZoneMarkerHeight = 750.f;
 
-	/** Downed teammates farther than this get no marker. */
-	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "cm"))
-	float DownedMarkerMaxDistance = 5000.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (Units = "cm"))
-	float DownedMarkerHeight = 60.f;
-
 private:
 	void HandleZoneChanged(AWDGameState* ChangedGameState);
 	void HandleOccupantsChanged(AWDControlZone* Zone);
-	void HandleDownedCharactersChanged();
 	void HandlePingsChanged();
 
 	void BindZone(AWDControlZone* NewZone);
-	/** Shown while there is a zone, a downed character or a ping to mark. */
+	/** Shown while there is a zone or a ping to mark. */
 	void UpdateVisibility();
 
 	/**

@@ -73,9 +73,6 @@ public:
 	 */
 	bool RequestDeploy(AController* Controller);
 
-	/** Called by a downed character once Reviver has brought it back up. */
-	void CharacterRevived(AWDCharacter* Revived, AWDCharacter* Reviver);
-
 	/** Pays Player the reward for Reason, capped at MaxMoney, counts it with its experience for the match, and tells them. */
 	void RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason);
 
@@ -247,9 +244,6 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 KillReward = 200;
 
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
-	int32 ReviveReward = 100;
-
 	/** Paid every ScoreInterval to each living player of the holding team inside the active zone. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 ZoneHoldReward = 5;
@@ -258,9 +252,6 @@ protected:
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
 	int32 KillExperience = 100;
-
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
-	int32 ReviveExperience = 50;
 
 	/** Every ScoreInterval, like ZoneHoldReward. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))

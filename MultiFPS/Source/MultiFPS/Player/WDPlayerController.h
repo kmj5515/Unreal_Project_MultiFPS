@@ -35,7 +35,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChangeResult, EWDTeamChangeResult 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnNotice, const FText& /*Message*/);
 
 /**
- * Handles input that works whatever the player is controlling: reviving teammates (F), the scoreboard (Tab), the shop
+ * Handles input that works whatever the player is controlling: the scoreboard (Tab), the shop
  * key (B), the loadout screen (L), the map (M), pings (middle mouse), the chat box (Enter), the debug stats (F3) and
  * the number keys 1-6, which pick a weapon slot.
  *
@@ -228,8 +228,6 @@ protected:
 	/** Loads the input config on first use; null when none is set up. */
 	UWDPlayerInputConfig* LoadInputConfig();
 
-	void Input_Interact();
-	void Input_StopInteract();
 	void Input_SlotKey(int32 Slot);
 	void Input_ShowScoreboard();
 	void Input_HideScoreboard();
@@ -247,14 +245,6 @@ protected:
 	/** Local: hands the server this machine's profile and the loadout it saved last, once the PlayerState is there. */
 	void SendSavedLoadout();
 	bool bSentSavedLoadout = false;
-
-	/** Gives up while downed, or starts reviving the closest downed teammate. */
-	UFUNCTION(Server, Reliable)
-	void ServerInteract();
-
-	/** Interact released; ends a revive in progress. */
-	UFUNCTION(Server, Reliable)
-	void ServerStopInteract();
 
 	UPROPERTY(VisibleAnywhere, Category = "Ping")
 	TObjectPtr<UWDPingComponent> PingComponent;

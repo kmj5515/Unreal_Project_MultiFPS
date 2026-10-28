@@ -238,13 +238,8 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			{
 				continue;
 			}
-			FLinearColor Color = Friendly;
-			if (Character && Character->IsDowned())
-			{
-				Color = LowHealth;
-			}
 			const FVector2f Center = ToMap(Pawn->GetActorLocation());
-			DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(3.f), FVector2f(6.f), Color);
+			DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(3.f), FVector2f(6.f), Friendly);
 		}
 	}
 

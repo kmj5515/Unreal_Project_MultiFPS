@@ -545,7 +545,7 @@ void AWDGameMode::ScoreZone()
 			continue;
 		}
 		const AWDCharacter* Character = Cast<AWDCharacter>(Pawn);
-		if ((Character && !Character->IsUp()) || !Zone->IsInside(Pawn->GetActorLocation()))
+		if ((Character && Character->IsDead()) || !Zone->IsInside(Pawn->GetActorLocation()))
 		{
 			continue;
 		}
@@ -953,16 +953,6 @@ const AWDPlayerState* AWDGameMode::FindNearestEnemy(const FVector& Location, int
 	return Nearest;
 }
 
-void AWDGameMode::CharacterRevived(AWDCharacter* Revived, AWDCharacter* Reviver)
-{
-	AWDPlayerState* ReviverState = Reviver ? Reviver->GetPlayerState<AWDPlayerState>() : nullptr;
-	const AWDPlayerState* RevivedState = Revived ? Revived->GetPlayerState<AWDPlayerState>() : nullptr;
-	if (ReviverState && RevivedState && ReviverState != RevivedState)
-	{
-		RewardPlayer(ReviverState, EWDRewardReason::Revive);
-	}
-}
-
 void AWDGameMode::RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason)
 {
 	if (!Player)
@@ -994,8 +984,6 @@ int32 AWDGameMode::GetReward(EWDRewardReason Reason) const
 	{
 	case EWDRewardReason::Kill:
 		return KillReward;
-	case EWDRewardReason::Revive:
-		return ReviveReward;
 	case EWDRewardReason::ZoneHold:
 		return ZoneHoldReward;
 	}
@@ -1010,10 +998,6 @@ FWDMatchProgress AWDGameMode::GetRewardProgress(EWDRewardReason Reason) const
 	case EWDRewardReason::Kill:
 		// Kills are counted on the player state
 		Progress.Experience = KillExperience;
-		break;
-	case EWDRewardReason::Revive:
-		Progress.Experience = ReviveExperience;
-		Progress.Revives = 1;
 		break;
 	case EWDRewardReason::ZoneHold:
 		Progress.Experience = ZoneHoldExperience;

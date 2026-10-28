@@ -107,7 +107,7 @@ void UWDEquipmentComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void UWDEquipmentComponent::EquipSlot(int32 Slot)
 {
 	const AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
-	if (Character && !Character->IsUp())
+	if (Character && Character->IsDead())
 	{
 		return;
 	}

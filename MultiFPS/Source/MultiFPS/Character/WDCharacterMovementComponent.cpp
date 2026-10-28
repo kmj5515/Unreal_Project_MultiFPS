@@ -4,7 +4,6 @@
 #include "AbilitySystem/WDAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
-#include "Character/WDCharacter.h"
 #include "GameFramework/Character.h"
 
 namespace
@@ -107,11 +106,6 @@ bool UWDCharacterMovementComponent::IsSprinting() const
 
 float UWDCharacterMovementComponent::GetMaxSpeed() const
 {
-	const AWDCharacter* WDCharacter = Cast<AWDCharacter>(CharacterOwner);
-	if (WDCharacter && WDCharacter->IsDowned() && IsMovingOnGround())
-	{
-		return MaxDownedSpeed;
-	}
 	if (IsSprinting())
 	{
 		return MaxSprintSpeed;

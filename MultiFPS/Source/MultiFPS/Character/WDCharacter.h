@@ -39,24 +39,6 @@ struct FWDDeathState
 	FVector_NetQuantizeNormal FallDirection = FVector::ZeroVector;
 };
 
-/** Replicated so every machine shows the character downed, and how long until it bleeds out or is back up. */
-USTRUCT()
-struct FWDDownedState
-{
-	GENERATED_BODY()
-
-	UPROPERTY()
-	bool bIsDowned = false;
-
-	/** Server world time the character bleeds out. Not counting down while a revive has the bleed-out paused. */
-	UPROPERTY()
-	double BleedOutTime = 0.0;
-
-	/** Server world time a revive in progress completes, 0 when nobody is reviving. */
-	UPROPERTY()
-	double ReviveTime = 0.0;
-};
-
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnCharacterStateChanged, AWDCharacter* /*Character*/);
 
 /**
@@ -117,16 +99,10 @@ public:
 	USceneComponent* GetFirstPersonRig() const { return FirstPersonRig; }
 	UWDFirstPersonAnimComponent* GetFirstPersonAnim() const { return FirstPersonAnim; }
 
-	/** Went down, got back up, or a revive started or broke off (GetDownedState changed). Fires on every machine. */
-	FWDOnCharacterStateChanged OnDownedStateChanged;
-
 	/** The character died. Fires on every machine. */
 	FWDOnCharacterStateChanged OnDied;
 
-	/** GetReviveTarget changed. Fires on the server and the owning client. */
-	FWDOnCharacterStateChanged OnReviveTargetChanged;
-
-	/** Alive, and on foot or in a seat that allows firing its own weapons. */
+	/** Alive. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool CanUseWeapons() const;
 
@@ -143,36 +119,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Health")
 	bool IsDead() const { return DeathState.bIsDead; }
 
-	/** Out of health but not dead yet: crawling, unarmed, bleeding out until a teammate revives it. */
-	UFUNCTION(BlueprintPure, Category = "Health")
-	bool IsDowned() const { return DownedState.bIsDowned; }
-
-	/** Neither downed nor dead. */
-	UFUNCTION(BlueprintPure, Category = "Health")
-	bool IsUp() const { return !IsDead() && !IsDowned(); }
-
-	const FWDDownedState& GetDownedState() const { return DownedState; }
-
-	/** Seconds a full revive takes. */
-	float GetReviveDuration() const { return ReviveDuration; }
-	float GetReviveRange() const { return ReviveRange; }
-
-	/** The downed teammate this character is reviving. Known on the server and the owning client. */
-	AWDCharacter* GetReviveTarget() const { return ReviveTarget; }
-
-	/** Closest downed teammate within ReviveRange that nobody else is reviving. Works on clients too, for the prompt. */
-	AWDCharacter* FindRevivableTeammate() const;
-
-	/** Server: starts reviving Target. False when this character cannot revive Target now. */
-	bool StartReviving(AWDCharacter* Target);
-
-	/** Server: breaks off the revive in progress, if any. */
-	void StopReviving();
-
-	/** Server: a downed character gives up and dies, credited to whoever downed it. */
-	void GiveUp();
-
-	/** Aim input is held and nothing (sprinting, the seat, death) prevents aiming. */
+	/** Aim input is held and nothing (sprinting, death) prevents aiming. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool IsAiming() const;
 
@@ -226,35 +173,6 @@ protected:
 
 	/** Server: kills the character for good and tells the game mode. */
 	void Die(AActor* DamageInstigator, AActor* DamageCauser);
-
-	/** Server: health ran out on foot. Drops the character and starts the bleed-out. */
-	void EnterDowned(AActor* DamageInstigator, AActor* DamageCauser);
-
-	/** Server: a revive finished; back up with ReviveHealth. */
-	void CompleteRevive();
-
-	/** Server: the bleed-out ran out. */
-	void BleedOut();
-
-	/** Server: the reviver let go, strayed or went down; the bleed-out carries on. Clears both sides of the revive. */
-	void CancelRevive();
-
-	UFUNCTION()
-	void OnRep_DownedState(const FWDDownedState& OldState);
-
-	/** Server: replaces DownedState and applies it as a client would on replication. */
-	void SetDownedState(const FWDDownedState& NewState);
-
-	UFUNCTION()
-	void OnRep_ReviveTarget();
-
-	/** Server: the one place ReviveTarget changes. */
-	void SetReviveTarget(AWDCharacter* NewTarget);
-
-	/** Crawls with the weapon put away while downed, stands back up otherwise. Runs on every machine. */
-	void ApplyDownedState(bool bWasDowned);
-	/** Lists or unlists this character in the world's UWDDownedRegistry: listed while downed and alive. */
-	void UpdateDownedRegistration(bool bInPlay = true);
 
 	/** Owning client sets these and tells the server, which passes them on to everyone else. */
 	void SetAiming(bool bNewAiming);
@@ -344,10 +262,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	float DeathImpulse = 300.f;
 
-	/** Seconds a downed character lasts before bleeding out. 0 skips the downed state and kills outright. */
-	UPROPERTY(EditDefaultsOnly, Category = "Health|Downed", meta = (ClampMin = "0", Units = "s"))
-	float BleedOutDuration = 30.f;
-
 	/** Landing faster than this hurts: FallDamagePerSpeed per cm/s above it. The default starts at a fall of about 6 m. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health|Fall", meta = (ClampMin = "0", Units = "cm/s"))
 	float FallDamageMinSpeed = 1100.f;
@@ -355,18 +269,6 @@ protected:
 	/** The default kills from full health at about 19 m. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health|Fall", meta = (ClampMin = "0"))
 	float FallDamagePerSpeed = 0.12f;
-
-	/** Seconds a teammate holds interact next to a downed character to revive it. */
-	UPROPERTY(EditDefaultsOnly, Category = "Health|Downed", meta = (ClampMin = "0", Units = "s"))
-	float ReviveDuration = 5.f;
-
-	/** Health a revived character comes back with. */
-	UPROPERTY(EditDefaultsOnly, Category = "Health|Downed", meta = (ClampMin = "1"))
-	float ReviveHealth = 30.f;
-
-	/** How close a teammate has to be to start a revive, and to stay while it runs. */
-	UPROPERTY(EditDefaultsOnly, Category = "Health|Downed", meta = (ClampMin = "0", Units = "cm"))
-	float ReviveRange = 200.f;
 
 	/** Bullet and melee damage scale by the body part hit. A bone not listed takes its nearest listed parent's. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
@@ -398,13 +300,6 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_DeathState)
 	FWDDeathState DeathState;
 
-	UPROPERTY(ReplicatedUsing = OnRep_DownedState)
-	FWDDownedState DownedState;
-
-	/** Owner only, for the revive progress on its HUD. */
-	UPROPERTY(ReplicatedUsing = OnRep_ReviveTarget)
-	TObjectPtr<AWDCharacter> ReviveTarget;
-
 	UPROPERTY(Replicated)
 	bool bWantsToAim = false;
 
@@ -413,16 +308,6 @@ protected:
 	int8 LeanInput = 0;
 
 private:
-	/** Server: who downed this character, credited if it bleeds out or gives up. */
-	TWeakObjectPtr<AActor> DownedInstigator;
-	TWeakObjectPtr<AActor> DownedCauser;
-	/** Server: the teammate reviving this character. */
-	TWeakObjectPtr<AWDCharacter> Reviver;
-	FTimerHandle BleedOutTimer;
-	FTimerHandle ReviveTimer;
-	/** Server: bleed-out seconds left while a revive has it paused. */
-	float PausedBleedOutRemaining = 0.f;
-
 	TWeakObjectPtr<UWDAttributeSet> BoundHealthSet;
 	TWeakObjectPtr<UAbilitySystemComponent> StaminaAbilitySystem;
 	FDelegateHandle StaminaChangedHandle;

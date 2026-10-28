@@ -20,7 +20,7 @@
   - [x] 항공기 · 차량 · 차량 상점 (한 번에) — `Aircraft/` · `Vehicle/` · 좌석 · 패드 · 런오버 · 차량 HUD · 차량 상점, `ChaosVehicles` 모듈 · 플러그인, 차량 BP · 에셋 · `DA_VehicleCatalog`, 차량 입력(DA · IMC · IA), 차량 핑 · 수송 보상 · 차량 파괴 보상 · 전적. 봇 탑승 · 운전 로직. 상점 키(`ShopAction`)는 구매 메뉴용으로 남김
   - [x] 분대 — `Squad/`, 분대 RPC · 메뉴 · Squad 채팅 채널 · 분대원 옆 스폰, 분대장 추종 봇, 입력 `IA_Squad`(P)
   - [ ] 거점 · 전진 스폰 · 리스폰 — `WDControlZone`, `FindForward/Squad/ZoneSpawn`, `WDMapWidget` 스폰 선택, 점수 · 이동 타이머
-  - [ ] 기절 · 부활 — `WDDownedRegistry`, `UWDDownedWidget`, 봇 부활
+  - [x] 기절 · 부활 — `WDDownedRegistry` · `UWDDownedWidget` · 기절 표시(월드 마커 · 미니맵 · 지도), 봇 부활, 부활 보상 · 경험치 · 전적. 체력 0이면 바로 사망. 상호작용 입력(`InteractAction`, F)은 스파이크 설치 · 해체용으로 남기고 바인딩만 뺌
   - [ ] 로켓 · 유탄발사기 · `Launcher` 슬롯, 레벨 해금(`UnlockLevel`)
   - [ ] 3팀 → 2팀 고정(`NumTeams`), 팀 밸런싱 · 팀 변경 정리
 
@@ -57,7 +57,7 @@
 - [ ] 요원 선택 화면 — 매치 시작 전, 팀 내 중복 금지, 제한 시간
 
 ## 4. 봇
-- [ ] 봇 정리 — 거점 · 분대 · 차량 · 부활 로직 제거, 시야 · 조준 · 소음 조사는 유지
+- [ ] 봇 정리 — 거점 로직 제거(분대 · 차량 · 부활은 0단계에서 제거됨), 시야 · 조준 · 소음 조사는 유지
 - [ ] 라운드 행동 — 구매, 공격: 스파이크 들고 구역으로 이동 · 설치, 수비: 구역 지키기 · 해체
 - [ ] 스킬 사용(간단한 것부터)
 

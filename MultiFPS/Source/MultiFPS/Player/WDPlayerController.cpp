@@ -198,8 +198,6 @@ void AWDPlayerController::SetupInputComponent()
 		return;
 	}
 
-	EnhancedInput->BindAction(Config->InteractAction, ETriggerEvent::Started, this, &ThisClass::Input_Interact);
-	EnhancedInput->BindAction(Config->InteractAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopInteract);
 	EnhancedInput->BindAction(Config->ScoreboardAction, ETriggerEvent::Started, this, &ThisClass::Input_ShowScoreboard);
 	EnhancedInput->BindAction(Config->ScoreboardAction, ETriggerEvent::Completed, this, &ThisClass::Input_HideScoreboard);
 	EnhancedInput->BindAction(Config->ShopAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleShop);
@@ -365,17 +363,6 @@ UWDPlayerInputConfig* AWDPlayerController::LoadInputConfig()
 	return LoadedInputConfig;
 }
 
-void AWDPlayerController::Input_Interact()
-{
-	ServerInteract();
-}
-
-void AWDPlayerController::Input_StopInteract()
-{
-	// Sent even before the revive has replicated back, so a quick tap cannot leave one running
-	ServerStopInteract();
-}
-
 void AWDPlayerController::Input_ShowScoreboard()
 {
 	OnScoreboardRequested.Broadcast(true);
@@ -459,34 +446,6 @@ void AWDPlayerController::Input_SlotKey(int32 Slot)
 	if (AWDCharacter* OnFootCharacter = Cast<AWDCharacter>(GetPawn()))
 	{
 		OnFootCharacter->GetEquipment()->EquipSlot(Slot);
-	}
-}
-
-void AWDPlayerController::ServerInteract_Implementation()
-{
-	AWDCharacter* OnFootCharacter = OwnedCharacter.Get();
-	if (!OnFootCharacter || OnFootCharacter->IsDead())
-	{
-		return;
-	}
-
-	if (OnFootCharacter->IsDowned())
-	{
-		OnFootCharacter->GiveUp();
-		return;
-	}
-
-	if (GetPawn() == OnFootCharacter)
-	{
-		OnFootCharacter->StartReviving(OnFootCharacter->FindRevivableTeammate());
-	}
-}
-
-void AWDPlayerController::ServerStopInteract_Implementation()
-{
-	if (AWDCharacter* OnFootCharacter = OwnedCharacter.Get())
-	{
-		OnFootCharacter->StopReviving();
 	}
 }
 

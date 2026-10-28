@@ -28,9 +28,6 @@ class UAISenseConfig_Sight;
  *   it; a noise does too when within InvestigateDistance.
  * - Movement: with a target it holds and shoots. Otherwise it follows an alert as above
  *   if a player leads, or heads to a random point in the active zone.
- * - Revives: with no enemy within ReviveAbortDistance it walks to the nearest downed teammate within
- *   ReviveSearchRadius that nobody is reviving and holds the revive like a player, breaking off when an enemy
- *   comes that close or it is hurt. Enemies farther off do not stop it.
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDBotController : public AAIController
@@ -114,14 +111,6 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement")
 	FVector2D WanderPause = FVector2D(2.f, 6.f);
 
-	/** How far it goes to revive a downed teammate. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Revive")
-	float ReviveSearchRadius = 3000.f;
-
-	/** An enemy it sees this close comes before a revive, and stops one in progress. Farther ones are ignored until the teammate is up. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Revive")
-	float ReviveAbortDistance = 1500.f;
-
 	/**
 	 * Navmesh is built only around navigation invokers: the pawn a bot controls and the active
 	 * zone. A path to somewhere farther ends at the edge of what is built and goes on as the bot moves (repaths).
@@ -164,11 +153,6 @@ private:
 	/** Remembers where an enemy it cannot see was hurting it from, or a noise came from. */
 	void Alert(const FVector& Location, bool bFromDamage);
 
-	/** Walks to a downed teammate and revives them. False when there is nobody to revive or an enemy comes first. */
-	bool UpdateRevive();
-	/** The closest downed teammate within ReviveSearchRadius that nobody is reviving. */
-	AWDCharacter* FindTeammateToRevive() const;
-
 	bool IsEnemy(const AWDCharacter* Other) const;
 	/** The soldier behind a stimulus: the character itself, a vehicle's driver or a projectile's thrower. */
 	static AWDCharacter* GetSoldierBehind(AActor* Actor);
@@ -207,11 +191,6 @@ private:
 	double NextWanderTime = 0.0;
 
 	TWeakObjectPtr<AWDCharacter> OwnedCharacter;
-
-	/** The downed teammate it walks to. */
-	TWeakObjectPtr<AWDCharacter> ReviveGoal;
-	/** Earliest time to look for someone to revive again, after a teammate could not be reached. */
-	double NextReviveSearchTime = 0.0;
 
 	FTimerHandle ThinkTimer;
 	FDelegateHandle DiedHandle;

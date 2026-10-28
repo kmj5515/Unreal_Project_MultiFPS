@@ -23,7 +23,6 @@ UWDPlayerHUDWidget::UWDPlayerHUDWidget(const FObjectInitializer& ObjectInitializ
 		UWDDamageIndicatorWidget::StaticClass(),
 		UWDVitalsWidget::StaticClass(),
 		UWDWeaponInfoWidget::StaticClass(),
-		UWDDownedWidget::StaticClass(),
 		UWDSpectateWidget::StaticClass(),
 		UWDCrosshairWidget::StaticClass(),
 		UWDKillfeedWidget::StaticClass(),
