@@ -121,6 +121,9 @@ public:
 	/** The round's bomb is out in this character's hands. */
 	bool IsHoldingBomb() const;
 
+	/** The ground where something this character drops lands: a little ahead (bInFront), short of walls, or at the feet. */
+	FVector FindDropSpot(bool bInFront) const;
+
 	/** Where shots go: the first-person camera's forward for players, the control rotation for bots, which have no view. */
 	FVector GetAimDirection() const;
 

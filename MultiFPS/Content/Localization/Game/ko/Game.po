@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-10-28 11:48\n"
-"PO-Revision-Date: 2026-10-28 11:48\n"
+"POT-Creation-Date: 2026-10-28 12:13\n"
+"PO-Revision-Date: 2026-10-28 12:13\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -152,6 +152,20 @@ msgstr "일반"
 msgctxt ",161452664BC92F9ED1FFB390E9254D90"
 msgid "Debug stats"
 msgstr "디버그 통계"
+
+#. Key:	17176A7341A392D63C2C1AB01842D152
+#. SourceLocation:	/Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayCategory
+#: /Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayCategory
+msgctxt ",17176A7341A392D63C2C1AB01842D152"
+msgid "Combat"
+msgstr "전투"
+
+#. Key:	FDB3DA3E4EB76A030344E2B0811FB3FD
+#. SourceLocation:	/Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayName
+#: /Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayName
+msgctxt ",FDB3DA3E4EB76A030344E2B0811FB3FD"
+msgid "Drop"
+msgstr "버리기"
 
 #. Key:	26DFB3B74FE564A815D215B5F5E5F39D
 #. SourceLocation:	/Game/Input/Actions/IA_Fire.IA_Fire:PlayerMappableKeySettings_0.DisplayCategory
@@ -307,19 +321,40 @@ msgctxt ",59A193A24BE7BE12B468E3B5B5C185D8"
 msgid "Slot 3"
 msgstr "슬롯 3"
 
-#. Key:	17176A7341A392D63C2C1AB01842D152
-#. SourceLocation:	/Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayCategory
-#: /Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayCategory
-msgctxt ",17176A7341A392D63C2C1AB01842D152"
-msgid "Combat"
-msgstr "전투"
-
 #. Key:	EF70922E434692D4EF5C5DA7A35DDE03
-#. SourceLocation:	/Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayName
-#: /Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayName
+#. SourceLocation:	/Game/Input/Actions/IA_Slot4.IA_Slot4:PlayerMappableKeySettings_0.DisplayName
+#: /Game/Input/Actions/IA_Slot4.IA_Slot4:PlayerMappableKeySettings_0.DisplayName
 msgctxt ",EF70922E434692D4EF5C5DA7A35DDE03"
 msgid "Slot 4"
 msgstr "슬롯 4"
+
+#. Key:	3EBC2B24452E5EF837B3C69025672646
+#. SourceLocation:	/Game/Input/Actions/IA_Slot5.IA_Slot5:PlayerMappableKeySettings_0.DisplayName
+#: /Game/Input/Actions/IA_Slot5.IA_Slot5:PlayerMappableKeySettings_0.DisplayName
+msgctxt ",3EBC2B24452E5EF837B3C69025672646"
+msgid "Ability C"
+msgstr "능력 C"
+
+#. Key:	A9816999479C9858142F50B0D55B05B1
+#. SourceLocation:	/Game/Input/Actions/IA_Slot6.IA_Slot6:PlayerMappableKeySettings_0.DisplayName
+#: /Game/Input/Actions/IA_Slot6.IA_Slot6:PlayerMappableKeySettings_0.DisplayName
+msgctxt ",A9816999479C9858142F50B0D55B05B1"
+msgid "Ability Q"
+msgstr "능력 Q"
+
+#. Key:	BFF7E90842CE342C7B1D728F42EE82F3
+#. SourceLocation:	/Game/Input/Actions/IA_Slot7.IA_Slot7:PlayerMappableKeySettings_0.DisplayName
+#: /Game/Input/Actions/IA_Slot7.IA_Slot7:PlayerMappableKeySettings_0.DisplayName
+msgctxt ",BFF7E90842CE342C7B1D728F42EE82F3"
+msgid "Signature E"
+msgstr "고유 능력 E"
+
+#. Key:	6433A1A64DB78ABC4E6C699C6A1E34D1
+#. SourceLocation:	/Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayName
+#: /Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayName
+msgctxt ",6433A1A64DB78ABC4E6C699C6A1E34D1"
+msgid "Ultimate X"
+msgstr "궁극기 X"
 
 #. Key:	9F0014154BE48E88F9C4C2BD29084DEE
 #. SourceLocation:	/Game/Input/Actions/IA_Walk.IA_Walk:PlayerMappableKeySettings_0.DisplayCategory
@@ -511,106 +546,106 @@ msgid "Unknown"
 msgstr "알 수 없음"
 
 #. Key:	BuyClosed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(340)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(340)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(363)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(363)
 msgctxt "WDPlayerController,BuyClosed"
 msgid "Buying is only open in the buy phase"
 msgstr "구매는 구매 시간에만 할 수 있습니다"
 
 #. Key:	BuyDead
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(341)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(341)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(364)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(364)
 msgctxt "WDPlayerController,BuyDead"
 msgid "You can only buy while alive"
 msgstr "살아 있을 때만 구매할 수 있습니다"
 
 #. Key:	BuyNotForSale
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(342)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(342)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(365)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(365)
 msgctxt "WDPlayerController,BuyNotForSale"
 msgid "Not for sale"
 msgstr "판매하지 않는 물품입니다"
 
 #. Key:	BuyOwned
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(343)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(343)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(366)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(366)
 msgctxt "WDPlayerController,BuyOwned"
 msgid "You already have it"
 msgstr "이미 가지고 있습니다"
 
 #. Key:	BuyNoMoney
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(344)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(344)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(367)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(367)
 msgctxt "WDPlayerController,BuyNoMoney"
 msgid "Not enough money"
 msgstr "돈이 부족합니다"
 
 #. Key:	BuyNothingToSell
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(345)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(345)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(368)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(368)
 msgctxt "WDPlayerController,BuyNothingToSell"
 msgid "Only what you bought this buy phase can be sold back"
 msgstr "이번 구매 시간에 산 것만 되팔 수 있습니다"
 
 #. Key:	LevelUp
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(370)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(370)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(393)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(393)
 msgctxt "WDPlayerController,LevelUp"
 msgid "LEVEL {0}"
 msgstr "레벨 {0}"
 
 #. Key:	Changed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(560)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(560)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(588)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(588)
 msgctxt "WDTeamChange,Changed"
 msgid "You joined {0}."
 msgstr "{0} 팀으로 이동했습니다."
 
 #. Key:	Balanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(562)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(562)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(590)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(590)
 msgctxt "WDTeamChange,Balanced"
 msgid "You were moved to {0} to even the teams."
 msgstr "팀 인원을 맞추기 위해 {0} 팀으로 이동했습니다."
 
 #. Key:	SameTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(564)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(564)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(592)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(592)
 msgctxt "WDTeamChange,SameTeam"
 msgid "You are already on {0}."
 msgstr "이미 {0} 팀입니다."
 
 #. Key:	Unbalanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(566)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(566)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(594)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(594)
 msgctxt "WDTeamChange,Unbalanced"
 msgid "{0} has too many players already."
 msgstr "{0} 팀은 이미 인원이 많습니다."
 
 #. Key:	TeamFull
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(568)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(568)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(596)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(596)
 msgctxt "WDTeamChange,TeamFull"
 msgid "{0} is full."
 msgstr "{0} 팀이 가득 찼습니다."
 
 #. Key:	TooSoon
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(570)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(570)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(598)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(598)
 msgctxt "WDTeamChange,TooSoon"
 msgid "You changed team too recently. Try again shortly."
 msgstr "최근에 팀을 바꿨습니다. 잠시 후 다시 시도하세요."
 
 #. Key:	MatchOver
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(572)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(572)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(600)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(600)
 msgctxt "WDTeamChange,MatchOver"
 msgid "Teams cannot be changed after the match."
 msgstr "경기가 끝난 뒤에는 팀을 바꿀 수 없습니다."
 
 #. Key:	NoSuchTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(576)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(576)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(604)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(604)
 msgctxt "WDTeamChange,NoSuchTeam"
 msgid "There is no such team."
 msgstr "없는 팀입니다."

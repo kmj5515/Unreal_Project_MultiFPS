@@ -28,6 +28,7 @@
 #include "MultiFPS.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
+#include "Weapon/WDWeaponPickup.h"
 
 namespace WDPlayerInput
 {
@@ -187,6 +188,7 @@ void AWDPlayerController::SetupInputComponent()
 	EnhancedInput->BindAction(Config->ShopAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleShop);
 	EnhancedInput->BindAction(Config->InteractAction, ETriggerEvent::Started, this, &ThisClass::Input_StartUse);
 	EnhancedInput->BindAction(Config->InteractAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopUse);
+	EnhancedInput->BindAction(Config->DropAction, ETriggerEvent::Started, this, &ThisClass::Input_Drop);
 	EnhancedInput->BindAction(Config->MapAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleMap);
 	EnhancedInput->BindAction(Config->MenuAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleGameMenu);
 	EnhancedInput->BindAction(Config->PingAction, ETriggerEvent::Started, this, &ThisClass::Input_Ping);
@@ -283,6 +285,27 @@ void AWDPlayerController::ServerStartBombAction_Implementation(bool bPlant)
 		// Planting and defusing take both hands
 		Soldier->StopFiring();
 	}
+}
+
+void AWDPlayerController::ServerDropHeld_Implementation()
+{
+	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());
+	const AWDWeapon* Held = Soldier && !Soldier->IsDead() ? Soldier->GetEquipment()->GetCurrentWeapon() : nullptr;
+	if (!Held)
+	{
+		return;
+	}
+	if (Held->Slot == EWDWeaponSlot::Bomb)
+	{
+		const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+		if (AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr)
+		{
+			Bomb->DropFrom(*Soldier);
+		}
+		return;
+	}
+	Soldier->StopFiring();
+	AWDWeaponPickup::Drop(*Soldier, Held->Slot, true);
 }
 
 void AWDPlayerController::ServerStopBombAction_Implementation()
@@ -397,6 +420,11 @@ void AWDPlayerController::Input_ToggleShop()
 void AWDPlayerController::Input_StartUse()
 {
 	ServerStartBombAction(false);
+}
+
+void AWDPlayerController::Input_Drop()
+{
+	ServerDropHeld();
 }
 
 void AWDPlayerController::Input_StopUse()

@@ -23,6 +23,7 @@
 #include "Weapon/WDProjectile.h"
 #include "Weapon/WDLoadout.h"
 #include "Weapon/WDWeaponCatalog.h"
+#include "Weapon/WDWeaponPickup.h"
 #include "Weapon/WDWeapon.h"
 
 const TCHAR* AWDGameMode::RulesOption = TEXT("Rules");
@@ -602,6 +603,10 @@ void AWDGameMode::StartRound()
 		WDGameState->SetBomb(nullptr);
 		OldBomb->Destroy();
 	}
+	for (TActorIterator<AWDWeaponPickup> It(GetWorld()); It; ++It)
+	{
+		It->Destroy();
+	}
 
 	// The last round's bodies go, with any soldier that does not carry over
 	for (AController* Controller : Fighters)
@@ -1089,6 +1094,11 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		VictimState->SaveAbilityCharges(*Victim->GetEquipment());
 		VictimState->SetArmorPurchase(INDEX_NONE);
 		VictimState->SetArmor(0.f, 0.f);
+	}
+	// The best of the body's weapons is left for anyone to take
+	if (!AWDWeaponPickup::Drop(*Victim, EWDWeaponSlot::Primary, false))
+	{
+		AWDWeaponPickup::Drop(*Victim, EWDWeaponSlot::Secondary, false);
 	}
 
 	// No credit for suicide or a teamkill

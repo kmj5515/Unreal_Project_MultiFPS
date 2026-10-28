@@ -132,6 +132,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerStopBombAction();
 
+	/** Drops the weapon or bomb in this player's soldier's hands. */
+	UFUNCTION(Server, Reliable)
+	void ServerDropHeld();
+
 	/**
 	 * The name and experience of this player's profile (UWDProfileSubsystem), kept on their machine. Sent once on
 	 * joining; the server goes on from there. An empty name keeps the one the player has.
@@ -230,6 +234,7 @@ protected:
 	void Input_HideScoreboard();
 	void Input_ToggleShop();
 	void Input_StartUse();
+	void Input_Drop();
 	void Input_StopUse();
 	void Input_ToggleMap();
 	void Input_ToggleGameMenu();

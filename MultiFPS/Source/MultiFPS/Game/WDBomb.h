@@ -106,6 +106,8 @@ public:
 	bool StartAction(AWDCharacter& Character);
 	/** Character lets go: the plant or defuse they had under way stops. */
 	void StopAction(const AWDCharacter& Character);
+	/** Server: Character, who carries it, drops it in front of them. False when they do not carry it. */
+	bool DropFrom(AWDCharacter& Character);
 	/** Character died: stops what they were doing with it, and drops it if they carried it. */
 	void HandleCharacterDied(const AWDCharacter& Character);
 	/** The round is over: stops the plant or defuse under way and the fuse. */
@@ -127,6 +129,9 @@ private:
 	void Defuse(AWDCharacter& Defuser);
 	void Detonate();
 	void Drop(const FVector& Location);
+	/** Server: who dropped it last, who does not take it back by walking over it right away. */
+	TWeakObjectPtr<const AActor> LastDropper;
+	double DropTime = 0.0;
 	/** Stops following the carrier and takes the bomb out of their hands. */
 	void ReleaseCarrier();
 	/** The ground under Location, or Location itself over nothing. */

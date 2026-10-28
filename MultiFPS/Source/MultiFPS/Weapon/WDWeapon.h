@@ -83,6 +83,7 @@ public:
 	void AttachToCharacter(AWDCharacter* Character);
 	void SetEquipped(bool bEquipped);
 	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; }
+	USkeletalMeshComponent* GetThirdPersonMesh() const { return ThirdPersonMesh; }
 
 	/** True once the fire interval has passed and a round is loaded. The server allows shots to arrive bunched by network jitter. */
 	bool CanFire(double Now, bool bServerCheck) const;
@@ -95,6 +96,8 @@ public:
 	void Reload();
 	/** Server: sets the rounds in the magazine, up to MagazineSize. Ability charges are counted this way. */
 	void SetAmmo(int32 NewAmmo);
+	/** Server: sets the rounds in reserve, as a weapon picked up from the ground keeps its own. */
+	void SetReserveAmmo(int32 NewReserveAmmo);
 
 	/** Muzzle flash, sound, weapon animation and casing on this machine. Nothing on a dedicated server. */
 	void PlayFireEffects();

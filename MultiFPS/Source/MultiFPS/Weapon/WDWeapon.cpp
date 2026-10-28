@@ -143,6 +143,12 @@ void AWDWeapon::SetAmmo(int32 NewAmmo)
 	OnAmmoChanged.Broadcast(this);
 }
 
+void AWDWeapon::SetReserveAmmo(int32 NewReserveAmmo)
+{
+	ReserveAmmo = FMath::Max(NewReserveAmmo, 0);
+	OnAmmoChanged.Broadcast(this);
+}
+
 void AWDWeapon::Reload()
 {
 	const int32 Loaded = FMath::Min(MagazineSize - Ammo, ReserveAmmo);

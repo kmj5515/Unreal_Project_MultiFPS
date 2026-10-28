@@ -367,6 +367,27 @@ void AWDCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdj
 	AbsorbCrouchStep(ScaledHalfHeightAdjust);
 }
 
+FVector AWDCharacter::FindDropSpot(bool bInFront) const
+{
+	constexpr float DropDistance = 120.f;
+	constexpr float WallGap = 30.f;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDDropSpot), false, this);
+	FVector Spot = GetActorLocation();
+	if (bInFront)
+	{
+		const FVector Ahead = FVector(GetActorForwardVector().X, GetActorForwardVector().Y, 0.f).GetSafeNormal() * DropDistance;
+		FHitResult Wall;
+		Spot = GetWorld()->LineTraceSingleByChannel(Wall, Spot, Spot + Ahead, ECC_Visibility, Params)
+			? Wall.Location - Ahead.GetSafeNormal() * WallGap : Spot + Ahead;
+	}
+	FHitResult Ground;
+	if (GetWorld()->LineTraceSingleByChannel(Ground, Spot, Spot - FVector(0.f, 0.f, 10000.f), ECC_Visibility, Params))
+	{
+		return Ground.ImpactPoint;
+	}
+	return Spot;
+}
+
 void AWDCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);

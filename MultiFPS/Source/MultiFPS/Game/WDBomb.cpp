@@ -153,6 +153,16 @@ void AWDBomb::HandleCharacterDied(const AWDCharacter& Character)
 	}
 }
 
+bool AWDBomb::DropFrom(AWDCharacter& Character)
+{
+	if (State != EWDBombState::Carried || Carrier != &Character || ActionCharacter == &Character)
+	{
+		return false;
+	}
+	Drop(Character.FindDropSpot(true) + FVector(0.f, 0.f, 50.f));
+	return true;
+}
+
 void AWDBomb::Freeze()
 {
 	CancelAction();
@@ -292,6 +302,8 @@ void AWDBomb::MulticastDetonated_Implementation(FVector_NetQuantize Origin)
 void AWDBomb::Drop(const FVector& Location)
 {
 	const AActor* Dropper = Carrier;
+	LastDropper = Dropper;
+	DropTime = GetWorld()->GetTimeSeconds();
 	ReleaseCarrier();
 	State = EWDBombState::Dropped;
 	SetActorLocationAndRotation(FindGround(Location, Dropper), FRotator::ZeroRotator);
@@ -350,7 +362,9 @@ void AWDBomb::OnPickupOverlap(UPrimitiveComponent* OverlappedComponent, AActor* 
 	int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
 	AWDCharacter* Character = Cast<AWDCharacter>(OtherActor);
-	if (HasAuthority() && State == EWDBombState::Dropped && Character && CanAct(*Character, true))
+	constexpr double DropperGrace = 1.5;
+	const bool bJustDropped = Character == LastDropper.Get() && GetWorld()->GetTimeSeconds() - DropTime < DropperGrace;
+	if (HasAuthority() && State == EWDBombState::Dropped && Character && !bJustDropped && CanAct(*Character, true))
 	{
 		GiveTo(*Character);
 	}
