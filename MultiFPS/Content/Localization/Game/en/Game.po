@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-10-28 11:18\n"
-"PO-Revision-Date: 2026-10-28 11:18\n"
+"POT-Creation-Date: 2026-10-28 11:48\n"
+"PO-Revision-Date: 2026-10-28 11:48\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -483,22 +483,22 @@ msgid "Could not connect: {0}"
 msgstr "Could not connect: {0}"
 
 #. Key:	Alpha
-#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(127)
-#: Source/MultiFPS/Game/WDGameState.cpp(127)
+#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(132)
+#: Source/MultiFPS/Game/WDGameState.cpp(132)
 msgctxt "WDTeam,Alpha"
 msgid "Alpha"
 msgstr "Alpha"
 
 #. Key:	Bravo
-#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(127)
-#: Source/MultiFPS/Game/WDGameState.cpp(127)
+#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(132)
+#: Source/MultiFPS/Game/WDGameState.cpp(132)
 msgctxt "WDTeam,Bravo"
 msgid "Bravo"
 msgstr "Bravo"
 
 #. Key:	Numbered
-#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(132)
-#: Source/MultiFPS/Game/WDGameState.cpp(132)
+#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(137)
+#: Source/MultiFPS/Game/WDGameState.cpp(137)
 msgctxt "WDTeam,Numbered"
 msgid "Team {0}"
 msgstr "Team {0}"
@@ -587,23 +587,30 @@ msgctxt "WDTeamChange,Unbalanced"
 msgid "{0} has too many players already."
 msgstr "{0} has too many players already."
 
-#. Key:	TooSoon
+#. Key:	TeamFull
 #. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(568)
 #: Source/MultiFPS/Player/WDPlayerController.cpp(568)
+msgctxt "WDTeamChange,TeamFull"
+msgid "{0} is full."
+msgstr "{0} is full."
+
+#. Key:	TooSoon
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(570)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(570)
 msgctxt "WDTeamChange,TooSoon"
 msgid "You changed team too recently. Try again shortly."
 msgstr "You changed team too recently. Try again shortly."
 
 #. Key:	MatchOver
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(570)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(570)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(572)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(572)
 msgctxt "WDTeamChange,MatchOver"
 msgid "Teams cannot be changed after the match."
 msgstr "Teams cannot be changed after the match."
 
 #. Key:	NoSuchTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(574)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(574)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(576)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(576)
 msgctxt "WDTeamChange,NoSuchTeam"
 msgid "There is no such team."
 msgstr "There is no such team."
@@ -791,330 +798,330 @@ msgid "Ping {0} ms"
 msgstr "Ping {0} ms"
 
 #. Key:	OvertimeRound
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1430)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1430)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1539)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1539)
 msgctxt "WDHUD,OvertimeRound"
 msgid "ROUND {0}  OVERTIME"
 msgstr "ROUND {0}  OVERTIME"
 
 #. Key:	RoundNumber
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1431)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1431)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1540)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1540)
 msgctxt "WDHUD,RoundNumber"
 msgid "ROUND {0}"
 msgstr "ROUND {0}"
 
 #. Key:	SideAttack
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1434)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1434)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1543)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1543)
 msgctxt "WDHUD,SideAttack"
 msgid "ATTACK"
 msgstr "ATTACK"
 
 #. Key:	SideDefense
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1434)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1434)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1543)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1543)
 msgctxt "WDHUD,SideDefense"
 msgid "DEFENSE"
 msgstr "DEFENSE"
 
 #. Key:	BuyPhase
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1438)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1438)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1547)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1547)
 msgctxt "WDHUD,BuyPhase"
 msgid "BUY PHASE"
 msgstr "BUY PHASE"
 
 #. Key:	BombPlantedTag
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1442)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1442)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1551)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1551)
 msgctxt "WDHUD,BombPlantedTag"
 msgid "BOMB PLANTED"
 msgstr "BOMB PLANTED"
 
 #. Key:	MatchStartsIn
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1554)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1554)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1663)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1663)
 msgctxt "WDHUD,MatchStartsIn"
 msgid "MATCH STARTS IN {0}"
 msgstr "MATCH STARTS IN {0}"
 
 #. Key:	WaitingForPlayers
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1555)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1555)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1664)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1664)
 msgctxt "WDHUD,WaitingForPlayers"
 msgid "WAITING FOR PLAYERS"
 msgstr "WAITING FOR PLAYERS"
 
 #. Key:	YourTeam
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1558)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1558)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1667)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1667)
 msgctxt "WDHUD,YourTeam"
 msgid "You are on {0}"
 msgstr "You are on {0}"
 
 #. Key:	BuyBanner
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1564)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1564)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1673)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1673)
 msgctxt "WDHUD,BuyBanner"
 msgid "BUY PHASE"
 msgstr "BUY PHASE"
 
 #. Key:	YouAttack
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1568)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1568)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1677)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1677)
 msgctxt "WDHUD,YouAttack"
 msgid "You attack"
 msgstr "You attack"
 
 #. Key:	YouDefend
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1568)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1568)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1677)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1677)
 msgctxt "WDHUD,YouDefend"
 msgid "You defend"
 msgstr "You defend"
 
 #. Key:	RoundStartsIn
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1572)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1572)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1681)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1681)
 msgctxt "WDHUD,RoundStartsIn"
 msgid "Round {0} starts in {1}"
 msgstr "Round {0} starts in {1}"
 
 #. Key:	RoundTo
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1579)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1579)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1688)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1688)
 msgctxt "WDHUD,RoundTo"
 msgid "ROUND TO {0}"
 msgstr "ROUND TO {0}"
 
 #. Key:	RoundLost
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1580)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1580)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1689)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1689)
 msgctxt "WDHUD,RoundLost"
 msgid "ROUND LOST"
 msgstr "ROUND LOST"
 
 #. Key:	RoundWon
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1580)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1580)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1689)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1689)
 msgctxt "WDHUD,RoundWon"
 msgid "ROUND WON"
 msgstr "ROUND WON"
 
 #. Key:	EnemiesEliminated
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1585)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1585)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1694)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1694)
 msgctxt "WDHUD,EnemiesEliminated"
 msgid "Enemy team eliminated"
 msgstr "Enemy team eliminated"
 
 #. Key:	TeamEliminated
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1585)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1585)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1694)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1694)
 msgctxt "WDHUD,TeamEliminated"
 msgid "Your team was eliminated"
 msgstr "Your team was eliminated"
 
 #. Key:	TimeUp
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1588)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1588)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1697)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1697)
 msgctxt "WDHUD,TimeUp"
 msgid "Time ran out: the defenders hold"
 msgstr "Time ran out: the defenders hold"
 
 #. Key:	BombDetonated
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1591)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1591)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1700)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1700)
 msgctxt "WDHUD,BombDetonated"
 msgid "The bomb went off"
 msgstr "The bomb went off"
 
 #. Key:	BombDefused
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1594)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1594)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1703)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1703)
 msgctxt "WDHUD,BombDefused"
 msgid "The bomb was defused"
 msgstr "The bomb was defused"
 
 #. Key:	Draw
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1605)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1605)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1714)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1714)
 msgctxt "WDHUD,Draw"
 msgid "DRAW"
 msgstr "DRAW"
 
 #. Key:	Defeat
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1610)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1610)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1719)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1719)
 msgctxt "WDHUD,Defeat"
 msgid "DEFEAT"
 msgstr "DEFEAT"
 
 #. Key:	Victory
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1610)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1610)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1719)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1719)
 msgctxt "WDHUD,Victory"
 msgid "VICTORY"
 msgstr "VICTORY"
 
 #. Key:	TeamWins
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1612)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1612)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1721)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1721)
 msgctxt "WDHUD,TeamWins"
 msgid "{0} wins"
 msgstr "{0} wins"
 
 #. Key:	NextMatchIn
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1616)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1616)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1725)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1725)
 msgctxt "WDHUD,NextMatchIn"
 msgid "Next match in {0}"
 msgstr "Next match in {0}"
 
 #. Key:	MatchExperience
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1622)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1622)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1731)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1731)
 msgctxt "WDHUD,MatchExperience"
 msgid "+{0} XP this match   LEVEL {1}"
 msgstr "+{0} XP this match   LEVEL {1}"
 
 #. Key:	DeathsHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1783)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1783)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1892)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1892)
 msgctxt "WDHUD,DeathsHeader"
 msgid "D"
 msgstr "D"
 
 #. Key:	KillsHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1783)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1783)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1892)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1892)
 msgctxt "WDHUD,KillsHeader"
 msgid "K"
 msgstr "K"
 
 #. Key:	LevelHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1783)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1783)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1892)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1892)
 msgctxt "WDHUD,LevelHeader"
 msgid "LV"
 msgstr "LV"
 
 #. Key:	PlayerHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1783)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1783)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1892)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1892)
 msgctxt "WDHUD,PlayerHeader"
 msgid "PLAYER"
 msgstr "PLAYER"
 
 #. Key:	TeamRow
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1803)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1803)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1912)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(1912)
 msgctxt "WDHUD,TeamRow"
 msgid "{0}  {1}"
 msgstr "{0}  {1}"
 
 #. Key:	PingLine
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(1972)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(1972)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2081)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2081)
 msgctxt "WDHUD,PingLine"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
 #. Key:	Spectating
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2249)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2249)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2358)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2358)
 msgctxt "WDHUD,Spectating"
 msgid "WATCHING"
 msgstr "WATCHING"
 
 #. Key:	SpectateNextRound
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2364)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2364)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2473)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2473)
 msgctxt "WDHUD,SpectateNextRound"
 msgid "Next round in {0}"
 msgstr "Next round in {0}"
 
 #. Key:	SpectateOut
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2369)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2369)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2478)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2478)
 msgctxt "WDHUD,SpectateOut"
 msgid "Out until the next round"
 msgstr "Out until the next round"
 
 #. Key:	DefaultFireKey
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2381)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2381)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2490)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2490)
 msgctxt "WDHUD,DefaultFireKey"
 msgid "Left Mouse Button"
 msgstr "Left Mouse Button"
 
 #. Key:	DefaultAimKey
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2382)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2382)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2491)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2491)
 msgctxt "WDHUD,DefaultAimKey"
 msgid "Right Mouse Button"
 msgstr "Right Mouse Button"
 
 #. Key:	DefaultMapKey
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2383)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2383)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2492)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2492)
 msgctxt "WDHUD,DefaultMapKey"
 msgid "M"
 msgstr "M"
 
 #. Key:	SpectateHint
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2384)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2384)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2493)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2493)
 msgctxt "WDHUD,SpectateHint"
 msgid "[{0}] / [{1}]  Switch teammate      [{2}]  Map"
 msgstr "[{0}] / [{1}]  Switch teammate      [{2}]  Map"
 
 #. Key:	BombDefusing
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2493)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2493)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2602)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2602)
 msgctxt "WDHUD,BombDefusing"
 msgid "DEFUSING"
 msgstr "DEFUSING"
 
 #. Key:	BombPlanting
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2493)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2493)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2602)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2602)
 msgctxt "WDHUD,BombPlanting"
 msgid "PLANTING"
 msgstr "PLANTING"
 
 #. Key:	DefaultUseKey
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2530)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2530)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2639)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2639)
 msgctxt "WDHUD,DefaultUseKey"
 msgid "F"
 msgstr "F"
 
 #. Key:	BombCarriedHint
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2546)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2546)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2655)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2655)
 msgctxt "WDHUD,BombCarriedHint"
 msgid "You carry the bomb: take it out with [{0}] and hold [{1}] inside a bomb site to plant it"
 msgstr "You carry the bomb: take it out with [{0}] and hold [{1}] inside a bomb site to plant it"
 
 #. Key:	BombDroppedHint
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2549)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2549)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2658)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2658)
 msgctxt "WDHUD,BombDroppedHint"
 msgid "The bomb was dropped: walk over it to pick it up"
 msgstr "The bomb was dropped: walk over it to pick it up"
 
 #. Key:	BombPlantedAttackHint
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2551)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2551)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2660)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2660)
 msgctxt "WDHUD,BombPlantedAttackHint"
 msgid "Bomb planted at {0}: hold the site until it goes off"
 msgstr "Bomb planted at {0}: hold the site until it goes off"
 
 #. Key:	BombPlantedDefendHint
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2552)
-#: Source/MultiFPS/UI/WDHUDElements.cpp(2552)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDElements.cpp(2661)
+#: Source/MultiFPS/UI/WDHUDElements.cpp(2661)
 msgctxt "WDHUD,BombPlantedDefendHint"
 msgid "Bomb planted at {0}: hold [{1}] next to it to defuse"
 msgstr "Bomb planted at {0}: hold [{1}] next to it to defuse"

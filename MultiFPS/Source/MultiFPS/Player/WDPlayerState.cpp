@@ -41,6 +41,21 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME_CONDITION(AWDPlayerState, Money, COND_OwnerOnly);
 	DOREPLIFETIME(AWDPlayerState, Agent);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, PurchasedArmorIndex, COND_OwnerOnly);
+	DOREPLIFETIME(AWDPlayerState, bAlive);
+}
+
+void AWDPlayerState::SetAlive(bool bNewAlive)
+{
+	if (bAlive != bNewAlive)
+	{
+		bAlive = bNewAlive;
+		OnRep_Alive();
+	}
+}
+
+void AWDPlayerState::OnRep_Alive()
+{
+	OnAliveChanged.Broadcast(this);
 }
 
 void AWDPlayerState::SetArmor(float Amount, float MaxAmount)

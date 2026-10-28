@@ -47,9 +47,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Maps")
 	TArray<FWDMatchMap> MatchMaps;
 
-	/** Players a hosted game takes, the host included. */
+	/** Players a hosted game takes, the host included: two teams of AWDGameMode::MaxTeamSize. */
 	UPROPERTY(Config, EditAnywhere, Category = "Lobby", meta = (ClampMin = "1"))
-	int32 MaxPlayers = 24;
+	int32 MaxPlayers = 10;
 
 	/** Port a hosted game listens on and joining connects to when none is given. */
 	UPROPERTY(Config, EditAnywhere, Category = "Lobby", meta = (ClampMin = "1", ClampMax = "65535"))

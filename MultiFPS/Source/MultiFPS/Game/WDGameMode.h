@@ -81,7 +81,8 @@ struct FWDRoundRules
  * Everyone spawns with DefaultLoadout and buys the rest from the weapon catalog in the buy phase (BuyWeapon); what
  * was bought that buy phase can be sold back. Players start each half with the rules' StartingMoney (OvertimeMoney
  * every round of overtime) and are paid for kills and at the end of every round, more after each loss in a row, up to MaxMoney.
- * While anyone plays, bots fill every team up to BotFillTeamSize and give their places up to players who join.
+ * Teams take MaxTeamSize players each (5 against 5), and the game no more than both teams together. While anyone
+ * plays, bots fill every team up to BotFillTeamSize and give their places up to players who join.
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDGameMode : public AGameMode
@@ -241,7 +242,11 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Rules")
 	FName DefaultRules = TEXT("Test");
 
-	/** Bots top every team up to this many members; 0 for no bots. */
+	/** The most players a team takes, bots included. The game takes as many players as all teams together. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "1"))
+	int32 MaxTeamSize = 5;
+
+	/** Bots top every team up to this many members, at most MaxTeamSize; 0 for no bots. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bots", meta = (ClampMin = "0"))
 	int32 BotFillTeamSize = 5;
 

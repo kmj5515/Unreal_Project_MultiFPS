@@ -25,6 +25,8 @@ enum class EWDTeamChangeResult : uint8
 	NoSuchTeam,
 	/** The new team would have too many players more than the smallest one. */
 	Unbalanced,
+	/** The new team has MaxTeamSize players already. */
+	TeamFull,
 	/** Changed team too recently. */
 	TooSoon,
 	MatchOver,
@@ -130,6 +132,8 @@ public:
 	TArray<int32> GetTeamPlayerCounts() const;
 	/** A team may have this many players more than the smallest team after a change. */
 	int32 GetMaxTeamImbalance() const { return MaxTeamImbalance; }
+	/** The most players a team takes, bots included: they give their places up to players. */
+	int32 GetMaxTeamSize() const { return MaxTeamSize; }
 	/**
 	 * Whether Player may move to Team now: Changed when they may. Every machine can tell, as it only looks at the
 	 * teams; the server also holds players to a cooldown between changes.
@@ -153,6 +157,7 @@ public:
 	void SetWeaponCatalog(UWDWeaponCatalog* Catalog);
 	void SetBomb(AWDBomb* NewBomb);
 	void SetMaxTeamImbalance(int32 Imbalance) { MaxTeamImbalance = Imbalance; }
+	void SetMaxTeamSize(int32 Size) { MaxTeamSize = Size; }
 
 	/** The local player's team, or INDEX_NONE without a local player or before its team arrives. */
 	int32 GetLocalTeam() const;
@@ -212,4 +217,8 @@ private:
 	/** The game mode's, so clients can tell which team changes it allows. */
 	UPROPERTY(Replicated)
 	int32 MaxTeamImbalance = 1;
+
+	/** The game mode's, so clients can tell a full team. */
+	UPROPERTY(Replicated)
+	int32 MaxTeamSize = 5;
 };

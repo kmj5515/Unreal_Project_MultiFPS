@@ -564,6 +564,8 @@ FText AWDPlayerController::DescribeTeamChange(EWDTeamChangeResult Result, int32 
 		return FText::Format(NSLOCTEXT("WDTeamChange", "SameTeam", "You are already on {0}."), TeamName);
 	case EWDTeamChangeResult::Unbalanced:
 		return FText::Format(NSLOCTEXT("WDTeamChange", "Unbalanced", "{0} has too many players already."), TeamName);
+	case EWDTeamChangeResult::TeamFull:
+		return FText::Format(NSLOCTEXT("WDTeamChange", "TeamFull", "{0} is full."), TeamName);
 	case EWDTeamChangeResult::TooSoon:
 		return NSLOCTEXT("WDTeamChange", "TooSoon", "You changed team too recently. Try again shortly.");
 	case EWDTeamChangeResult::MatchOver:

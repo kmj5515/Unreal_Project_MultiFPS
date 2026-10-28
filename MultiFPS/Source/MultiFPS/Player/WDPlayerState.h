@@ -76,6 +76,14 @@ public:
 	/** The armor bought this buy phase changed. Fires on the server and the owning client. */
 	FWDOnPlayerInfoChanged OnArmorPurchaseChanged;
 
+	/** Whether the player has a living soldier. Known to everyone, unlike the soldier, who may be out of reach. */
+	bool IsAlive() const { return bAlive; }
+	/** Server: the player's soldier spawned (true) or died (false). */
+	void SetAlive(bool bNewAlive);
+
+	/** IsAlive changed. Fires on every machine. */
+	FWDOnPlayerInfoChanged OnAliveChanged;
+
 	/** The name, kills or deaths changed. Fires on every machine. */
 	FWDOnPlayerInfoChanged OnInfoChanged;
 
@@ -191,6 +199,12 @@ protected:
 
 	UFUNCTION()
 	void OnRep_PurchasedArmorIndex();
+
+	UFUNCTION()
+	void OnRep_Alive();
+
+	UPROPERTY(ReplicatedUsing = OnRep_Alive)
+	bool bAlive = false;
 
 	UPROPERTY(ReplicatedUsing = OnRep_PurchasedArmorIndex)
 	int32 PurchasedArmorIndex = INDEX_NONE;

@@ -11,6 +11,7 @@
 #include "Game/WDLobbyGameMode.h"
 #include "Game/WDMapSettings.h"
 #include "Kismet/GameplayStatics.h"
+#include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "TimerManager.h"
@@ -70,6 +71,10 @@ void AWDGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 	}
 	Character->GetEquipment()->GiveLoadout(Loadout);
 	GiveAbilities(*Character);
+	if (AWDPlayerState* WDPlayerState = Character->GetPlayerState<AWDPlayerState>())
+	{
+		WDPlayerState->SetAlive(true);
+	}
 }
 
 void AWDGameMode::GiveAbilities(AWDCharacter& Character)
@@ -123,6 +128,12 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 
 	bFromLobby = UGameplayStatics::HasOption(Options, AWDLobbyGameMode::FromLobbyOption);
 
+	// Whatever the URL asks for, no more than the teams take
+	if (GameSession)
+	{
+		GameSession->MaxPlayers = FMath::Min(GameSession->MaxPlayers, MaxTeamSize * NumTeams);
+	}
+
 	const FString RulesName = UGameplayStatics::ParseOption(Options, RulesOption);
 	const FName PresetName = RulesName.IsEmpty() ? DefaultRules : FName(*RulesName);
 	if (const FWDRoundRules* Preset = RulesPresets.Find(PresetName))
@@ -146,6 +157,7 @@ void AWDGameMode::InitGameState()
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
 		WDGameState->SetMaxTeamImbalance(MaxTeamImbalance);
+		WDGameState->SetMaxTeamSize(MaxTeamSize);
 	}
 }
 
@@ -1072,6 +1084,7 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	if (VictimState)
 	{
 		VictimState->AddDeath();
+		VictimState->SetAlive(false);
 		// Ability charges are kept for the next soldier; armor is lost with the body
 		VictimState->SaveAbilityCharges(*Victim->GetEquipment());
 		VictimState->SetArmorPurchase(INDEX_NONE);
@@ -1278,7 +1291,7 @@ void AWDGameMode::UpdateBots(const AController* Leaving)
 	// Bots keep players company; with nobody playing they would only hold the match open
 	for (int32 Team = 0; Team < NumTeams; ++Team)
 	{
-		const int32 Wanted = bAnyPlayer ? FMath::Max(0, BotFillTeamSize - PlayerCounts[Team]) : 0;
+		const int32 Wanted = bAnyPlayer ? FMath::Max(0, FMath::Min(BotFillTeamSize, MaxTeamSize) - PlayerCounts[Team]) : 0;
 		TArray<AWDBotController*>& Current = TeamBots[Team];
 		while (Current.Num() > Wanted)
 		{

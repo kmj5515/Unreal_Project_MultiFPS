@@ -1295,6 +1295,7 @@ void UWDMatchStatusWidget::BuildDefaultLayout(UCanvasPanel& Root)
 void UWDMatchStatusWidget::NativeDestruct()
 {
 	StopTimer(ClockTimer);
+	UnbindPlayers();
 	Super::NativeDestruct();
 }
 
@@ -1304,14 +1305,17 @@ void UWDMatchStatusWidget::OnGameStateChanged(AWDGameState* OldGameState, AWDGam
 	{
 		OldGameState->OnScoresChanged.RemoveAll(this);
 		OldGameState->OnPhaseChanged.RemoveAll(this);
+		OldGameState->OnPlayersChanged.RemoveAll(this);
 	}
 	if (NewGameState)
 	{
 		NewGameState->OnScoresChanged.AddUObject(this, &ThisClass::HandleScoresChanged);
 		NewGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandlePhaseChanged);
+		NewGameState->OnPlayersChanged.AddUObject(this, &ThisClass::HandlePlayersChanged);
 	}
 
 	SetVisibility(NewGameState ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	BindPlayers();
 	RebuildTeams();
 	RefreshRound();
 	RefreshClock();
@@ -1337,6 +1341,54 @@ void UWDMatchStatusWidget::HandlePhaseChanged(AWDGameState* ChangedGameState)
 {
 	RefreshRound();
 	RefreshClock();
+}
+
+void UWDMatchStatusWidget::HandlePlayersChanged(AWDGameState* ChangedGameState)
+{
+	BindPlayers();
+	RefreshAlive();
+}
+
+void UWDMatchStatusWidget::HandleAliveChanged(AWDPlayerState* ChangedPlayerState)
+{
+	RefreshAlive();
+}
+
+void UWDMatchStatusWidget::HandleTeamChanged(AWDPlayerState* ChangedPlayerState, FGenericTeamId NewTeamId)
+{
+	RefreshAlive();
+}
+
+void UWDMatchStatusWidget::BindPlayers()
+{
+	UnbindPlayers();
+	const AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState)
+	{
+		return;
+	}
+	for (APlayerState* Player : WDGameState->PlayerArray)
+	{
+		if (AWDPlayerState* WDPlayer = Cast<AWDPlayerState>(Player))
+		{
+			WDPlayer->OnAliveChanged.AddUObject(this, &ThisClass::HandleAliveChanged);
+			WDPlayer->OnTeamChanged.AddUniqueDynamic(this, &ThisClass::HandleTeamChanged);
+			BoundPlayers.Add(WDPlayer);
+		}
+	}
+}
+
+void UWDMatchStatusWidget::UnbindPlayers()
+{
+	for (const TWeakObjectPtr<AWDPlayerState>& Bound : BoundPlayers)
+	{
+		if (AWDPlayerState* WDPlayer = Bound.Get())
+		{
+			WDPlayer->OnAliveChanged.RemoveAll(this);
+			WDPlayer->OnTeamChanged.RemoveDynamic(this, &ThisClass::HandleTeamChanged);
+		}
+	}
+	BoundPlayers.Reset();
 }
 
 void UWDMatchStatusWidget::RebuildTeams()
@@ -1379,15 +1431,72 @@ void UWDMatchStatusWidget::RebuildTeams()
 		{
 			BarSlot->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
 		}
+		UHorizontalBox* AliveBox = WidgetTree->ConstructWidget<UHorizontalBox>();
+		if (UVerticalBoxSlot* AliveSlot = Column->AddChildToVerticalBox(AliveBox))
+		{
+			AliveSlot->SetPadding(FMargin(0.f, 5.f, 0.f, 0.f));
+		}
 		Frame->SetContent(WDHUD::MakeSizeBox(*WidgetTree, Column, 134.f, 0.f));
 
 		if (UHorizontalBoxSlot* PanelSlot = TeamBox->AddChildToHorizontalBox(Frame))
 		{
 			PanelSlot->SetPadding(FMargin(TeamCells.IsEmpty() ? 0.f : 6.f, 0.f, 0.f, 0.f));
 		}
-		TeamCells.Add({ Team, Frame, Name, Score, Bar });
+		FTeamCells& Cells = TeamCells.AddDefaulted_GetRef();
+		Cells.Team = Team;
+		Cells.Panel = Frame;
+		Cells.Name = Name;
+		Cells.Score = Score;
+		Cells.Bar = Bar;
+		Cells.AliveBox = AliveBox;
 	}
 	RefreshScores();
+	RefreshAlive();
+}
+
+void UWDMatchStatusWidget::RefreshAlive()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState)
+	{
+		return;
+	}
+
+	using namespace WDUIStyle;
+	const int32 LocalTeam = GetLocalTeam();
+	for (FTeamCells& Cells : TeamCells)
+	{
+		int32 Members = 0;
+		int32 Alive = 0;
+		for (const APlayerState* Player : WDGameState->PlayerArray)
+		{
+			const AWDPlayerState* WDPlayer = Cast<AWDPlayerState>(Player);
+			if (WDPlayer && !WDPlayer->IsOnlyASpectator() && WDPlayer->GetTeamIndex() == Cells.Team)
+			{
+				++Members;
+				Alive += WDPlayer->IsAlive() ? 1 : 0;
+			}
+		}
+		UHorizontalBox* AliveBox = Cells.AliveBox.Get();
+		if (!AliveBox || (Members == Cells.ShownMembers && Alive == Cells.ShownAlive))
+		{
+			continue;
+		}
+		Cells.ShownMembers = Members;
+		Cells.ShownAlive = Alive;
+
+		// The living first, in the team's colour; the fallen after them, dimmed
+		AliveBox->ClearChildren();
+		const FLinearColor Color = GetTeamColor(Cells.Team, LocalTeam);
+		for (int32 Index = 0; Index < Members; ++Index)
+		{
+			UBorder* Mark = MakePanel(*WidgetTree, Index < Alive ? Color : FLinearColor(1.f, 1.f, 1.f, 0.12f), 0.f);
+			if (UHorizontalBoxSlot* MarkSlot = AliveBox->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Mark, 10.f, 14.f)))
+			{
+				MarkSlot->SetPadding(FMargin(Index == 0 ? 0.f : 4.f, 0.f, 0.f, 0.f));
+			}
+		}
+	}
 }
 
 void UWDMatchStatusWidget::RefreshScores()

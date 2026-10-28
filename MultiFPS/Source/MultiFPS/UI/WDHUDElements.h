@@ -370,7 +370,10 @@ private:
 	FTimerHandle UpdateTimer;
 };
 
-/** Time left in the round phase, rounds won with progress to the win, and the round with the local side. Top centre. */
+/**
+ * Time left in the round phase, rounds won with progress to the win and players alive per team, and the round with the
+ * local side. Top centre.
+ */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMatchStatusWidget : public UWDHUDElementWidget
 {
@@ -408,18 +411,32 @@ private:
 		TWeakObjectPtr<UTextBlock> Name;
 		TWeakObjectPtr<UTextBlock> Score;
 		TWeakObjectPtr<UProgressBar> Bar;
+		/** A mark per player, those alive first. */
+		TWeakObjectPtr<UHorizontalBox> AliveBox;
+		int32 ShownMembers = INDEX_NONE;
+		int32 ShownAlive = INDEX_NONE;
 	};
 
 	void HandleScoresChanged(AWDGameState* ChangedGameState);
 	void HandlePhaseChanged(AWDGameState* ChangedGameState);
+	void HandlePlayersChanged(AWDGameState* ChangedGameState);
+	void HandleAliveChanged(AWDPlayerState* ChangedPlayerState);
+	UFUNCTION()
+	void HandleTeamChanged(AWDPlayerState* ChangedPlayerState, FGenericTeamId NewTeamId);
+
+	/** Follows whether each player is alive and on which team. */
+	void BindPlayers();
+	void UnbindPlayers();
 
 	void RebuildTeams();
 	void RefreshScores();
 	void RefreshRound();
+	void RefreshAlive();
 	/** The countdown, on ClockTimer while the match runs. */
 	void RefreshClock();
 
 	TArray<FTeamCells> TeamCells;
+	TArray<TWeakObjectPtr<AWDPlayerState>> BoundPlayers;
 	FTimerHandle ClockTimer;
 };
 

@@ -24,6 +24,7 @@ void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDGameState, WeaponCatalog);
 	DOREPLIFETIME(AWDGameState, Bomb);
 	DOREPLIFETIME(AWDGameState, MaxTeamImbalance);
+	DOREPLIFETIME(AWDGameState, MaxTeamSize);
 }
 
 void AWDGameState::HandleMatchHasEnded()
@@ -118,6 +119,10 @@ EWDTeamChangeResult AWDGameState::CheckTeamChange(const AWDPlayerState* Player, 
 		--Counts[OldTeam];
 	}
 	++Counts[Team];
+	if (Counts[Team] > MaxTeamSize)
+	{
+		return EWDTeamChangeResult::TeamFull;
+	}
 	return Counts[Team] - FMath::Min(Counts) > MaxTeamImbalance ? EWDTeamChangeResult::Unbalanced : EWDTeamChangeResult::Changed;
 }
 
