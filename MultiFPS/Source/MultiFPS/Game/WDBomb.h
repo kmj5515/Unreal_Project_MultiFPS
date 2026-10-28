@@ -9,7 +9,9 @@
 class AWDBombSite;
 class AWDCharacter;
 class AWDWeapon;
+class UAudioComponent;
 class UParticleSystem;
+class UPointLightComponent;
 class USoundBase;
 class USphereComponent;
 class UStaticMeshComponent;
@@ -49,6 +51,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "0", Units = "s"))
 	float DefuseTime = 7.f;
 
+	/** A defuse cut off past this fraction is kept: the next one, by anyone, starts there. 0 keeps nothing. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "0", ClampMax = "1"))
+	float DefuseCheckpoint = 0.5f;
+
 	/** From the plant to the blast. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "1", Units = "s"))
 	float FuseTime = 45.f;
@@ -79,8 +85,23 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion")
 	TObjectPtr<UParticleSystem> DetonationEffect;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion", meta = (ClampMin = "0"))
+	float DetonationEffectScale = 3.f;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion")
 	TObjectPtr<USoundBase> DetonationSound;
+
+	/** Seconds between beeps right after the plant and with DefuseTime left; they speed up in between. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Warning", meta = (ClampMin = "0.05", Units = "s"))
+	FVector2D BeepInterval = FVector2D(1.f, 0.35f);
+
+	/** Seconds between beeps once too little time is left to defuse it. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Warning", meta = (ClampMin = "0.05", Units = "s"))
+	float LastBeepInterval = 0.15f;
+
+	/** How long the light stays lit on each beep. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Warning", meta = (ClampMin = "0", Units = "s"))
+	float BlinkTime = 0.06f;
 
 	EWDBombState GetState() const { return State; }
 	/** While Carried. */
@@ -117,8 +138,8 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	/** ActionCharacter starts the plant or defuse that takes Duration. */
-	void BeginAction(AWDCharacter& Character, float Duration);
+	/** ActionCharacter starts the plant or defuse that takes Duration, StartFraction of it already done. */
+	void BeginAction(AWDCharacter& Character, float Duration, float StartFraction = 0.f);
 	bool CanPlant(const AWDCharacter& Character) const;
 	bool CanDefuse(const AWDCharacter& Character) const;
 	/** Alive, on the ground, in the round's combat, and attacking when bAttacker, defending otherwise. */
@@ -153,6 +174,20 @@ private:
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDetonated(FVector_NetQuantize Origin);
 
+	/** Every machine but a dedicated server: beeps and blinks while Planted, more often as the blast nears. */
+	void UpdateWarning();
+	void Beep();
+	void EndBlink();
+
+	UPROPERTY(VisibleAnywhere, Category = "Bomb")
+	TObjectPtr<UAudioComponent> BeepAudio;
+
+	UPROPERTY(VisibleAnywhere, Category = "Bomb")
+	TObjectPtr<UPointLightComponent> BlinkLight;
+
+	FTimerHandle BeepTimer;
+	FTimerHandle BlinkTimer;
+
 	/** Takes the bomb for an attacker who touches it while Dropped. */
 	UPROPERTY(VisibleAnywhere, Category = "Bomb")
 	TObjectPtr<USphereComponent> PickupArea;
@@ -184,6 +219,9 @@ private:
 
 	/** Whose blast it is: the planter's ability system applies the damage. */
 	TWeakObjectPtr<AWDCharacter> Planter;
+
+	/** Server: a defuse got past DefuseCheckpoint before it was cut off. */
+	bool bDefuseCheckpointReached = false;
 
 	FTimerHandle ActionTimer;
 	FTimerHandle FuseTimer;

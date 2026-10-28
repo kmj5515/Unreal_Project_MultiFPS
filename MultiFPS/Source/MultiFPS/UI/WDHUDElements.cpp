@@ -2236,6 +2236,37 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		}
 	}
 
+	// The bomb: attackers follow it wherever it is, and everyone knows where it is planted
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	if (Bomb)
+	{
+		const bool bAttacker = WDGameState->IsAttacking(LocalTeam);
+		const AWDCharacter* Carrier = Bomb->GetCarrier();
+		const FVector BombLocation = Carrier ? Carrier->GetActorLocation() : Bomb->GetActorLocation();
+		const FVector2f Point = ClampInside(ToMinimap(BombLocation), 7.f);
+		switch (Bomb->GetState())
+		{
+		case EWDBombState::Carried:
+			// A ring round the carrier's mark; the local player is the arrow in the middle
+			if (bAttacker && (!Carrier || Carrier->GetPlayerState() != LocalState))
+			{
+				DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Point, 6.f, BombMark, 2.f, 12);
+			}
+			break;
+		case EWDBombState::Dropped:
+			if (bAttacker)
+			{
+				DrawBox(OutDrawElements, LayerId, AllottedGeometry, Point - FVector2f(4.f), FVector2f(8.f), BombMark);
+			}
+			break;
+		case EWDBombState::Planted:
+			DrawDiamond(OutDrawElements, LayerId, AllottedGeometry, Point, 7.f, BombMark);
+			break;
+		default:
+			break;
+		}
+	}
+
 	// The team's pings, kept at the edge when out of range
 	if (const UWDPingComponent* Pings = WDHUD::GetPings(Controller))
 	{

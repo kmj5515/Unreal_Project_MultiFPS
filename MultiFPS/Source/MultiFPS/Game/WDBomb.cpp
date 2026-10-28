@@ -2,6 +2,8 @@
 
 #include "Game/WDBomb.h"
 #include "Character/WDCharacter.h"
+#include "Components/AudioComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -12,6 +14,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
+#include "Particles/ParticleSystem.h"
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -48,6 +51,41 @@ AWDBomb::AWDBomb()
 	if (Cylinder.Succeeded())
 	{
 		Mesh->SetStaticMesh(Cylinder.Object);
+	}
+
+	BlinkLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("BlinkLight"));
+	BlinkLight->SetupAttachment(Mesh);
+	BlinkLight->SetRelativeLocation(FVector(0.f, 0.f, 60.f));
+	BlinkLight->SetLightColor(FLinearColor(1.f, 0.05f, 0.02f));
+	BlinkLight->SetIntensity(8000.f);
+	BlinkLight->SetAttenuationRadius(350.f);
+	BlinkLight->SetCastShadows(false);
+	BlinkLight->SetVisibility(false);
+
+	// Heard across a site and the ways into it, fading with distance
+	BeepAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("BeepAudio"));
+	BeepAudio->SetupAttachment(PickupArea);
+	BeepAudio->bAutoActivate = false;
+	BeepAudio->bOverrideAttenuation = true;
+	BeepAudio->AttenuationOverrides.bAttenuate = true;
+	BeepAudio->AttenuationOverrides.bSpatialize = true;
+	BeepAudio->AttenuationOverrides.AttenuationShapeExtents = FVector(1500.f, 0.f, 0.f);
+	BeepAudio->AttenuationOverrides.FalloffDistance = 4500.f;
+	static ConstructorHelpers::FObjectFinder<USoundBase> BeepSound(TEXT("/Game/Audio/Bomb/S_BombBeep.S_BombBeep"));
+	if (BeepSound.Succeeded())
+	{
+		BeepAudio->SetSound(BeepSound.Object);
+	}
+
+	static ConstructorHelpers::FObjectFinder<UParticleSystem> Blast(TEXT("/Game/MilitaryWeapSilver/FX/P_RocketLauncher_Explosion_01.P_RocketLauncher_Explosion_01"));
+	if (Blast.Succeeded())
+	{
+		DetonationEffect = Blast.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<USoundBase> BlastSound(TEXT("/Game/MilitaryWeapSilver/Sound/RocketLauncher/Cues/RocketLauncher_Explosion_Cue.RocketLauncher_Explosion_Cue"));
+	if (BlastSound.Succeeded())
+	{
+		DetonationSound = BlastSound.Object;
 	}
 
 	DisplayName = LOCTEXT("Bomb", "Bomb");
@@ -118,7 +156,7 @@ bool AWDBomb::StartDefuse(AWDCharacter& Character)
 	{
 		return false;
 	}
-	BeginAction(Character, DefuseTime);
+	BeginAction(Character, DefuseTime, bDefuseCheckpointReached ? DefuseCheckpoint : 0.f);
 	return true;
 }
 
@@ -127,12 +165,15 @@ bool AWDBomb::StartAction(AWDCharacter& Character)
 	return StartPlant(Character) || StartDefuse(Character);
 }
 
-void AWDBomb::BeginAction(AWDCharacter& Character, float Duration)
+void AWDBomb::BeginAction(AWDCharacter& Character, float Duration, float StartFraction)
 {
+	// Started as if it had begun earlier, so the progress reads on from StartFraction
+	const double Now = GetServerTime();
+	const float Remaining = Duration * (1.f - StartFraction);
 	ActionCharacter = &Character;
-	ActionStartTime = GetServerTime();
-	ActionEndTime = ActionStartTime + Duration;
-	GetWorldTimerManager().SetTimer(ActionTimer, this, &ThisClass::CompleteAction, FMath::Max(Duration, KINDA_SMALL_NUMBER), false);
+	ActionStartTime = Now - Duration * StartFraction;
+	ActionEndTime = Now + Remaining;
+	GetWorldTimerManager().SetTimer(ActionTimer, this, &ThisClass::CompleteAction, FMath::Max(Remaining, KINDA_SMALL_NUMBER), false);
 	NotifyChanged();
 }
 
@@ -224,6 +265,10 @@ void AWDBomb::CancelAction()
 	GetWorldTimerManager().ClearTimer(ActionTimer);
 	if (ActionCharacter)
 	{
+		if (State == EWDBombState::Planted && DefuseCheckpoint > 0.f && GetActionProgress() >= DefuseCheckpoint)
+		{
+			bDefuseCheckpointReached = true;
+		}
 		ActionCharacter = nullptr;
 		NotifyChanged();
 	}
@@ -294,7 +339,7 @@ void AWDBomb::MulticastDetonated_Implementation(FVector_NetQuantize Origin)
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		WDExplosion::ShakeLocalViews(GetWorld(), Origin, Params);
-		UGameplayStatics::SpawnEmitterAtLocation(this, DetonationEffect, Origin);
+		UGameplayStatics::SpawnEmitterAtLocation(this, DetonationEffect, Origin, FRotator::ZeroRotator, FVector(DetonationEffectScale));
 		UGameplayStatics::PlaySoundAtLocation(this, DetonationSound, Origin);
 	}
 }
@@ -349,8 +394,48 @@ void AWDBomb::NotifyChanged()
 	OnRep_Changed();
 }
 
+void AWDBomb::UpdateWarning()
+{
+	const bool bWarn = State == EWDBombState::Planted && GetNetMode() != NM_DedicatedServer;
+	if (!bWarn)
+	{
+		GetWorldTimerManager().ClearTimer(BeepTimer);
+		EndBlink();
+	}
+	else if (!GetWorldTimerManager().IsTimerActive(BeepTimer))
+	{
+		Beep();
+	}
+}
+
+void AWDBomb::Beep()
+{
+	if (State != EWDBombState::Planted)
+	{
+		return;
+	}
+
+	BeepAudio->Play();
+	BlinkLight->SetVisibility(true);
+	GetWorldTimerManager().SetTimer(BlinkTimer, this, &ThisClass::EndBlink, FMath::Max(BlinkTime, KINDA_SMALL_NUMBER), false);
+
+	// Quicker as the fuse burns down, and quickest once a defuse could no longer finish in time
+	const float Remaining = static_cast<float>(DetonateTime - GetServerTime());
+	const float Interval = Remaining <= DefuseTime
+		? LastBeepInterval
+		: FMath::GetMappedRangeValueClamped(FVector2D(FuseTime, DefuseTime), BeepInterval, Remaining);
+	GetWorldTimerManager().SetTimer(BeepTimer, this, &ThisClass::Beep, FMath::Max(Interval, 0.05f), false);
+}
+
+void AWDBomb::EndBlink()
+{
+	BlinkLight->SetVisibility(false);
+}
+
 void AWDBomb::OnRep_Changed()
 {
+	UpdateWarning();
+
 	AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	if (WDGameState && WDGameState->GetBomb() == this)
 	{
