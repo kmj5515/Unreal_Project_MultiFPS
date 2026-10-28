@@ -16,6 +16,7 @@ class AWDGameState;
 class AWDPlayerState;
 struct FGameplayEffectContextHandle;
 class UGameplayAbility;
+class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UCameraComponent;
 class USpringArmComponent;
@@ -249,9 +250,16 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Third Person")
 	TObjectPtr<UAnimSequence> FallClip;
 
-	/** Drawn over the body of living enemies of the local player, so they stand out from teammates. */
+	/**
+	 * Drawn over the body of living enemies of the local player, so they stand out from teammates. Its Color
+	 * parameter takes the enemy colour from the settings unless that is the first one, the material's own.
+	 */
 	UPROPERTY(EditDefaultsOnly, Category = "Team")
 	TObjectPtr<UMaterialInterface> EnemyHighlightMaterial;
+
+	/** EnemyHighlightMaterial in another colour; made when first needed. */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> EnemyHighlightInstance;
 
 	/** Rate the eye moves to its new height after crouching or standing up. */
 	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "0"))

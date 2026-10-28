@@ -87,7 +87,7 @@
 ## 6. 매치 흐름 · UI
 - [x] 로비 5대5 — 팀 고정, 빈자리 봇. 로비에서 작은 팀으로 들어가고 SWITCH TEAM(상대 팀 자리 있을 때), 팀마다 "n/5 +m bots". 팀은 심리스 이동으로 매치에 넘어가고(`AWDLobbyPlayerState::CopyProperties`) 경기 뒤 로비로 돌아옴. 로비에서 시작한 매치는 팀 변경 거절(`Locked`) · 자동 균형 안 함, 빈자리는 봇. PIE 확인은 `net.AllowPIESeamlessTravel 1` 필요(로비→매치 확인, 매치→로비는 PIE 심리스 이동 중 엔진 크래시라 미확인)
 - [x] 점수판 — 처치 · 사망 · 도움 · 크레딧 · 궁극기 상태. 레벨 · 요원 · 이름 · 궁극기(포인트/비용, 다 차면 READY) · 크레딧(우리 팀만, 돈은 모두에게 복제) · K/D/A. 도움 = 피해자를 다친 적이 있는 다른 적(`AWDCharacter::GetAttackers`, 섬광은 아직 안 침)
-- [x] 적 · 아군 구분 — 적은 몸에 빨간 윤곽 광(`M_EnemyHighlight` 오버레이, 프레넬 · 반투명 · 벽에 가려짐, `AWDCharacter::EnemyHighlightMaterial`, 팀 · 사망 이벤트로만 갱신), 아군은 머리 위 파란 ◆ + 이름(월드 마커, 벽 너머도 보임). 나중에: 색약 옵션(적 색 선택)
+- [x] 적 · 아군 구분 — 적은 몸에 빨간 윤곽 광(`M_EnemyHighlight` 오버레이, 프레넬 · 반투명 · 벽에 가려짐, `AWDCharacter::EnemyHighlightMaterial`, 팀 · 사망 이벤트로만 갱신), 아군은 머리 위 파란 ◆ + 이름(월드 마커, 벽 너머도 보임). 색약 옵션: 설정 > 일반 "Enemy colour" 빨강 · 노랑 · 보라(`UWDGameUserSettings::EnemyColorIndex`). HUD의 적 색은 `WDUIStyle::GetEnemyColor()`, 몸 윤곽은 빨강이 아니면 `M_EnemyHighlight`의 Color 파라미터를 바꾼 동적 인스턴스. HUD 노랑은 확인, 몸 윤곽 색은 화면 확인 못 함
 - [x] 킬피드 · 핑 정리 — 폭탄 핑(차량 핑은 0단계에서 제거). 킬피드에 HEADSHOT(마지막 피해의 뼈가 `HeadBone` 아래, 로그에도 표시). 떨어지거나 설치된 폭탄 200 안에 핑 → BOMB 핑(주황, 폭탄을 따라감, 누가 주우면 사라짐 — 들고 있는 사람 위치 노출 방지). 폭탄 핑은 시점 조작이 안 돼 화면 확인 못 함
 - [x] 매치 결과 화면 — 라운드 기록, 개인 성적. 점수판 아래 라운드 칸(이긴 팀 색, K 섬멸 · T 시간 · B 폭발 · D 해체, `AWDGameState::GetRoundHistory`), 경기 뒤엔 내 성적 줄(처치 · 사망 · 도움 · 헤드샷 처치). 따로 화면을 만들진 않고 경기 뒤 배너 + 점수판을 씀
 - [ ] 항복 투표(선택)

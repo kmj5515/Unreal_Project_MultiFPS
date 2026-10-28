@@ -27,6 +27,7 @@
 #include "Input/WDInputConfig.h"
 #include "Input/WDInputHelpers.h"
 #include "Input/WDInputSettings.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "Net/UnrealNetwork.h"
@@ -164,6 +165,10 @@ void AWDCharacter::BeginPlay()
 		WDGameState->OnLocalTeamChanged.AddUObject(this, &ThisClass::HandleTeamsChanged);
 		WDGameState->OnPlayersChanged.AddUObject(this, &ThisClass::HandleTeamsChanged);
 	}
+	if (UWDGameUserSettings* Settings = GetNetMode() != NM_DedicatedServer ? UWDGameUserSettings::Get() : nullptr)
+	{
+		Settings->OnEnemyColorChanged.AddUObject(this, &ThisClass::UpdateTeamHighlight);
+	}
 	UpdateTeamHighlight();
 }
 
@@ -263,6 +268,10 @@ void AWDCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		WDGameState->OnLocalTeamChanged.RemoveAll(this);
 		WDGameState->OnPlayersChanged.RemoveAll(this);
 	}
+	if (UWDGameUserSettings* Settings = UWDGameUserSettings::Get())
+	{
+		Settings->OnEnemyColorChanged.RemoveAll(this);
+	}
 	UnbindHealthSet();
 	if (UWDLagCompensation* LagCompensation = GetWorld()->GetSubsystem<UWDLagCompensation>())
 	{
@@ -340,7 +349,18 @@ void AWDCharacter::UpdateTeamHighlight()
 	const int32 LocalTeam = WDGameState ? WDGameState->GetLocalTeam() : INDEX_NONE;
 	const int32 Team = WDPlayerState ? WDPlayerState->GetTeamIndex() : INDEX_NONE;
 	const bool bEnemy = !IsDead() && LocalTeam != INDEX_NONE && Team != INDEX_NONE && Team != LocalTeam;
-	GetMesh()->SetOverlayMaterial(bEnemy ? EnemyHighlightMaterial.Get() : nullptr);
+	UMaterialInterface* Highlight = EnemyHighlightMaterial;
+	const UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
+	if (bEnemy && Highlight && Settings && Settings->GetEnemyColorIndex() != 0)
+	{
+		if (!EnemyHighlightInstance)
+		{
+			EnemyHighlightInstance = UMaterialInstanceDynamic::Create(EnemyHighlightMaterial, this);
+		}
+		EnemyHighlightInstance->SetVectorParameterValue(TEXT("Color"), Settings->GetEnemyColor());
+		Highlight = EnemyHighlightInstance;
+	}
+	GetMesh()->SetOverlayMaterial(bEnemy ? Highlight : nullptr);
 }
 
 void AWDCharacter::HandleTeamsChanged(AWDGameState* GameState)

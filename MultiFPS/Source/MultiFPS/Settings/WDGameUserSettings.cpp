@@ -46,6 +46,33 @@ void UWDGameUserSettings::SetToDefaults()
 	MasterVolume = 1.f;
 	CategoryVolumes.Reset();
 	RenderScale = 0.f;
+	EnemyColorIndex = 0;
+}
+
+namespace WDEnemyColors
+{
+	// Red, then two that stay apart from the teammates' blue for the common kinds of colour blindness
+	const FLinearColor Colors[] = { FLinearColor(1.f, 0.4f, 0.3f), FLinearColor(1.f, 0.9f, 0.1f), FLinearColor(0.9f, 0.3f, 1.f) };
+}
+
+void UWDGameUserSettings::SetEnemyColorIndex(int32 Index)
+{
+	Index = FMath::Clamp(Index, 0, static_cast<int32>(UE_ARRAY_COUNT(WDEnemyColors::Colors)) - 1);
+	if (Index != EnemyColorIndex)
+	{
+		EnemyColorIndex = Index;
+		OnEnemyColorChanged.Broadcast();
+	}
+}
+
+FLinearColor UWDGameUserSettings::GetEnemyColor() const
+{
+	return WDEnemyColors::Colors[FMath::Clamp(EnemyColorIndex, 0, static_cast<int32>(UE_ARRAY_COUNT(WDEnemyColors::Colors)) - 1)];
+}
+
+TArray<FText> UWDGameUserSettings::GetEnemyColorNames()
+{
+	return { NSLOCTEXT("WDSettings", "EnemyRed", "Red"), NSLOCTEXT("WDSettings", "EnemyYellow", "Yellow"), NSLOCTEXT("WDSettings", "EnemyPurple", "Purple") };
 }
 
 void UWDGameUserSettings::ApplyNonResolutionSettings()

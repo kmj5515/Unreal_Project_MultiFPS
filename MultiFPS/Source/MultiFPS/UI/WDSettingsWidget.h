@@ -296,6 +296,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UWDSettingChoiceWidget> LanguageChoice;
 	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> EnemyColorChoice;
+	UPROPERTY(Transient)
 	TObjectPtr<UWDSettingSliderWidget> LookSlider;
 	UPROPERTY(Transient)
 	TObjectPtr<UWDSettingSliderWidget> AimSlider;

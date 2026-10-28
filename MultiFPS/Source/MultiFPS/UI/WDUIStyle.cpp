@@ -6,6 +6,7 @@
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
+#include "Settings/WDGameUserSettings.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/ProgressBar.h"
@@ -85,16 +86,22 @@ namespace WDUIStyle
 		return NewPanel;
 	}
 
+	FLinearColor GetEnemyColor()
+	{
+		const UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
+		return Settings ? Settings->GetEnemyColor() : FLinearColor(1.f, 0.4f, 0.3f);
+	}
+
 	FLinearColor GetTeamColor(int32 Team, int32 LocalTeam)
 	{
-		return Team != INDEX_NONE && Team == LocalTeam ? Friendly : Enemy;
+		return Team != INDEX_NONE && Team == LocalTeam ? Friendly : GetEnemyColor();
 	}
 
 	FLinearColor GetPingColor(const FWDPing& Ping, const AWDPlayerState* LocalPlayer)
 	{
 		if (Ping.Kind == EWDPingKind::Enemy)
 		{
-			return Enemy;
+			return GetEnemyColor();
 		}
 		if (Ping.Kind == EWDPingKind::Bomb)
 		{
@@ -152,7 +159,7 @@ namespace WDUIStyle
 			OutColor = Friendly;
 			break;
 		default:
-			OutColor = Message.SenderTeam == LocalTeam ? Text : Enemy;
+			OutColor = Message.SenderTeam == LocalTeam ? Text : GetEnemyColor();
 			break;
 		}
 		return FText::Format(NSLOCTEXT("WDChat", "Line", "[{0}] {1}: {2}"), GetChatChannelName(Message.Channel),

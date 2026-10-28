@@ -43,7 +43,6 @@ namespace WDUIStyle
 	inline const FLinearColor LowAmmo(1.f, 0.35f, 0.25f);
 	inline const FLinearColor Friendly(0.4f, 0.75f, 1.f);
 	inline const FLinearColor OwnMark(0.5f, 1.f, 0.6f);
-	inline const FLinearColor Enemy(1.f, 0.4f, 0.3f);
 	inline const FLinearColor Damage(0.85f, 0.1f, 0.05f);
 	/** The bomb, its carrier and where it lies. */
 	inline const FLinearColor BombMark(1.f, 0.55f, 0.1f);
@@ -78,10 +77,13 @@ namespace WDUIStyle
 	/** A dark box with Padding around its content. */
 	UBorder* MakePanel(UWidgetTree& Tree, const FLinearColor& Color = HUDPanel, float Padding = 10.f);
 
-	/** Friendly for the local team, Enemy otherwise. */
+	/** Enemies' colour, as the player picked it in the settings (UWDGameUserSettings::GetEnemyColor). */
+	FLinearColor GetEnemyColor();
+
+	/** Friendly for the local team, GetEnemyColor otherwise. */
 	FLinearColor GetTeamColor(int32 Team, int32 LocalTeam);
 
-	/** Enemy for an enemy ping; the local player's own in OwnMark, teammates' Friendly. */
+	/** GetEnemyColor for an enemy ping; the local player's own in OwnMark, teammates' Friendly. */
 	FLinearColor GetPingColor(const FWDPing& Ping, const AWDPlayerState* LocalPlayer);
 
 	/** What a ping marks, e.g. "ENEMY"; empty for a spot. */

@@ -80,6 +80,18 @@ public:
 	bool IsDebugStatsShown() const { return bShowDebugStats; }
 	void SetDebugStatsShown(bool bShown) { bShowDebugStats = bShown; }
 
+	/**
+	 * The colour enemies are marked in, on their bodies and on the HUD, for colour-blind players: an index into
+	 * GetEnemyColorNames. 0 is red.
+	 */
+	int32 GetEnemyColorIndex() const { return EnemyColorIndex; }
+	void SetEnemyColorIndex(int32 Index);
+	FLinearColor GetEnemyColor() const;
+	static TArray<FText> GetEnemyColorNames();
+
+	/** The enemy colour changed. */
+	FSimpleMulticastDelegate OnEnemyColorChanged;
+
 	/** What the main menu's join box starts with. */
 	const FString& GetLastJoinAddress() const { return LastJoinAddress; }
 	void SetLastJoinAddress(const FString& Address) { LastJoinAddress = Address; }
@@ -136,6 +148,9 @@ private:
 
 	UPROPERTY(Config)
 	bool bShowDebugStats = false;
+
+	UPROPERTY(Config)
+	int32 EnemyColorIndex = 0;
 
 	UPROPERTY(Config)
 	float RenderScale = 0.f;

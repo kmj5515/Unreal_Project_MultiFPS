@@ -2398,7 +2398,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			const FGenericTeamId RevealedTeam = Revealed->GetGenericTeamId();
 			if (RevealedTeam != FGenericTeamId::NoTeam && RevealedTeam.GetId() != LocalTeam && Revealed->IsRevealed())
 			{
-				DrawDiamond(OutDrawElements, LayerId, AllottedGeometry, ClampInside(ToMinimap(Revealed->GetActorLocation()), 6.f), 4.f, Enemy);
+				DrawDiamond(OutDrawElements, LayerId, AllottedGeometry, ClampInside(ToMinimap(Revealed->GetActorLocation()), 6.f), 4.f, GetEnemyColor());
 			}
 		}
 	}

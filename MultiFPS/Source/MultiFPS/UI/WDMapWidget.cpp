@@ -164,8 +164,8 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	if (EnemySpawnCount > 0)
 	{
 		const FVector2f Center = ToMap(EnemySpawnSum / EnemySpawnCount);
-		DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(7.f), FVector2f(14.f), Enemy);
-		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, LOCTEXT("EnemySpawn", "ENEMY SPAWN"), 12, Center + FVector2f(0.f, 9.f), Enemy);
+		DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(7.f), FVector2f(14.f), GetEnemyColor());
+		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, LOCTEXT("EnemySpawn", "ENEMY SPAWN"), 12, Center + FVector2f(0.f, 9.f), GetEnemyColor());
 	}
 	++LayerId;
 
@@ -309,7 +309,7 @@ void UWDMapWidget::BuildDefaultLayout()
 	AddLegend(LOCTEXT("LegendYou", "▲  You"), OwnMarker);
 	AddLegend(LOCTEXT("LegendTeam", "■  Team"), Friendly);
 	AddLegend(LOCTEXT("LegendSpawn", "○  Your spawn"), Friendly);
-	AddLegend(LOCTEXT("LegendEnemySpawn", "■  Enemy spawn"), Enemy);
+	AddLegend(LOCTEXT("LegendEnemySpawn", "■  Enemy spawn"), GetEnemyColor());
 }
 
 const UInputAction* UWDMapWidget::GetToggleAction(const UWDPlayerInputConfig& Config) const

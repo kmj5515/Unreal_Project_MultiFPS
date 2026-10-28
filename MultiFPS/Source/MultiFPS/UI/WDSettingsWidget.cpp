@@ -549,6 +549,17 @@ void UWDSettingsWidget::BuildRows()
 	{
 		LanguageChoice->OnChanged.BindUObject(this, &ThisClass::HandleLanguageChanged);
 	}
+	EnemyColorChoice = AddChoice(GeneralList, LOCTEXT("EnemyColor", "Enemy colour"), UWDGameUserSettings::GetEnemyColorNames());
+	if (EnemyColorChoice)
+	{
+		EnemyColorChoice->OnChanged.BindWeakLambda(this, [](int32 Index)
+		{
+			if (UWDGameUserSettings* Settings = UWDGameUserSettings::Get())
+			{
+				Settings->SetEnemyColorIndex(Index);
+			}
+		});
+	}
 
 	// Controls: look, then the keys
 	AddHeader(ControlsList, LOCTEXT("LookHeader", "Look"));
@@ -758,6 +769,10 @@ void UWDSettingsWidget::RefreshRows()
 		if (InvertChoice)
 		{
 			InvertChoice->SetSelected(Settings->IsLookInverted() ? 1 : 0);
+		}
+		if (EnemyColorChoice)
+		{
+			EnemyColorChoice->SetSelected(Settings->GetEnemyColorIndex());
 		}
 		if (FieldOfViewSlider)
 		{
