@@ -4,6 +4,8 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/WDPlayerController.h"
+#include "Game/WDGameState.h"
+#include "UI/WDAgentSelectWidget.h"
 #include "UI/WDGameLayout.h"
 #include "UI/WDChatWidget.h"
 #include "UI/WDBuyMenuWidget.h"
@@ -24,6 +26,7 @@ AWDHUD::AWDHUD()
 	MapClass = UWDMapWidget::StaticClass();
 	GameMenuClass = UWDGameMenuWidget::StaticClass();
 	ChatClass = UWDChatWidget::StaticClass();
+	AgentSelectClass = UWDAgentSelectWidget::StaticClass();
 }
 
 void AWDHUD::OpenChat()
@@ -55,6 +58,37 @@ void AWDHUD::BeginPlay()
 		WDController->OnGameMenuRequested.AddUObject(this, &AWDHUD::ToggleGameMenu);
 		WDController->OnChatRequested.AddUObject(this, &AWDHUD::OpenChat);
 	}
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GameStateSetEvent.AddUObject(this, &AWDHUD::HandleGameStateSet);
+		HandleGameStateSet(World->GetGameState());
+	}
+}
+
+void AWDHUD::HandleGameStateSet(AGameStateBase* GameState)
+{
+	AWDGameState* WDGameState = Cast<AWDGameState>(GameState);
+	if (!WDGameState || WDGameState == BoundGameState.Get())
+	{
+		return;
+	}
+	if (AWDGameState* OldGameState = BoundGameState.Get())
+	{
+		OldGameState->OnPhaseChanged.RemoveAll(this);
+	}
+	BoundGameState = WDGameState;
+	WDGameState->OnPhaseChanged.AddUObject(this, &AWDHUD::HandlePhaseChanged);
+	HandlePhaseChanged(WDGameState);
+}
+
+void AWDHUD::HandlePhaseChanged(AWDGameState* GameState)
+{
+	const UWDGameLayout* Layout = GetGameLayout();
+	if (GameState && GameState->IsAgentSelectPhase() && Layout && AgentSelectClass && !Layout->FindWidget(AgentSelectClass))
+	{
+		PushMenu(AgentSelectClass);
+	}
 }
 
 void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -65,6 +99,14 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		WDController->OnMapRequested.RemoveAll(this);
 		WDController->OnGameMenuRequested.RemoveAll(this);
 		WDController->OnChatRequested.RemoveAll(this);
+	}
+	if (UWorld* World = GetWorld())
+	{
+		World->GameStateSetEvent.RemoveAll(this);
+	}
+	if (AWDGameState* OldGameState = BoundGameState.Get())
+	{
+		OldGameState->OnPhaseChanged.RemoveAll(this);
 	}
 	if (PlayerHUD)
 	{

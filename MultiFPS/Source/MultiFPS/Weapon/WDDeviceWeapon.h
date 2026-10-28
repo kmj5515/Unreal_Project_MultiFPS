@@ -37,7 +37,7 @@ public:
 	float UseRecoveryTime = 0.3f;
 
 protected:
-	/** Where the server's aim from User's eye meets the world within Range, or Range along it. */
+	/** Just off where the server's aim from User's eye meets the world within Range, or Range along it. */
 	FVector TraceAim(const AWDCharacter& User, float Range) const;
 
 	/** The device in hand. A stand-in shape, carried by the weapon's skeletal meshes, which are left empty. */

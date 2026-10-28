@@ -127,7 +127,7 @@ public:
 	/** The ultimate points changed. Fires on every machine. */
 	FWDOnPlayerInfoChanged OnUltimatePointsChanged;
 
-	/** The agent this player plays; null until the game mode picks one. */
+	/** The agent this player plays; null until they choose one or the game mode picks one. Known to everyone. */
 	const UWDAgentDefinition* GetAgent() const { return Agent; }
 	/** Server. */
 	void SetAgent(const UWDAgentDefinition* NewAgent);
@@ -201,7 +201,10 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_UltimatePoints)
 	int32 UltimatePoints = 0;
 
-	UPROPERTY(Replicated)
+	UFUNCTION()
+	void OnRep_Agent();
+
+	UPROPERTY(ReplicatedUsing = OnRep_Agent)
 	TObjectPtr<const UWDAgentDefinition> Agent;
 
 	UFUNCTION()

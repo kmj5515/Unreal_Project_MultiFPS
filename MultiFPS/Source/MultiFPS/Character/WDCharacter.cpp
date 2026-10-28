@@ -91,7 +91,8 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	FirstPersonAnim = CreateDefaultSubobject<UWDFirstPersonAnimComponent>(TEXT("FirstPersonAnim"));
 	Footsteps = CreateDefaultSubobject<UWDFootstepComponent>(TEXT("Footsteps"));
 
-	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_Reload::StaticClass() };
+	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_UseDevice::StaticClass(),
+		UWDGameplayAbility_Reload::StaticClass() };
 
 	// Bodies of the character's physics asset. Arms count as body; legs take a little less.
 	BoneDamageMultipliers = {

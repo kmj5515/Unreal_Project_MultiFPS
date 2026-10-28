@@ -13,6 +13,7 @@ class AWDCharacter;
 class APlayerStart;
 class AWDPlayerState;
 class AWDWeapon;
+class UWDAgentDefinition;
 class UWDChatComponent;
 class UWDPingComponent;
 class UWDPlayerInputConfig;
@@ -116,6 +117,10 @@ public:
 	/** Sells back the armor bought this buy phase (AWDGameMode::SellArmor). */
 	UFUNCTION(Server, Reliable)
 	void ServerSellArmor();
+
+	/** Picks Agent for this player in the agent select phase, if the team leaves it free (AWDGameMode::ChooseAgent). */
+	UFUNCTION(Server, Reliable)
+	void ServerChooseAgent(const UWDAgentDefinition* Agent);
 
 	/** A purchase or sale did not go through, and why. */
 	UFUNCTION(Client, Reliable)

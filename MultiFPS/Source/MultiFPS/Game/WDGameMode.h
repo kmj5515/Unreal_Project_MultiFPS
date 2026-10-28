@@ -46,6 +46,10 @@ struct FWDRoundRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
 	bool bOvertime = true;
 
+	/** Time to pick agents before the first round; 0 skips it and the game mode picks for everyone. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0", Units = "s"))
+	float AgentSelectTime = 30.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0", Units = "s"))
 	float BuyTime = 30.f;
 
@@ -168,6 +172,12 @@ public:
 
 	const FWDRoundRules& GetRules() const { return Rules; }
 
+	/** Player picks Agent in the agent select phase, if the game state allows it (AWDGameState::CanChooseAgent). */
+	bool ChooseAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent);
+
+	/** Makes Agent the one Player plays at any time, its abilities on the living soldier at once, without charges. */
+	void ChangeAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent);
+
 protected:
 	virtual bool ReadyToStartMatch_Implementation() override;
 	virtual void HandleMatchIsWaitingToStart() override;
@@ -184,6 +194,14 @@ protected:
 	 * health and their weapons, and spawns everyone else. On a side swap everyone starts afresh.
 	 */
 	void StartRound();
+	/** Before the first round: everyone picks an agent for AgentSelectTime, then the first round starts. */
+	void StartAgentSelect();
+	void EndAgentSelect();
+	/** Server: a random agent for every player on a team who has none, as CanChooseAgent allows. */
+	void AssignAgents();
+	/** A random agent Player may choose; DefaultAgent without a roster. */
+	const UWDAgentDefinition* PickAgentFor(const AWDPlayerState& Player) const;
+
 	/** The buy phase is over. */
 	void BeginCombat();
 	void HandleRoundTimeUp();
@@ -236,6 +254,7 @@ protected:
 
 	/** Hands the weapon catalog to the game state. */
 	void LoadWeaponCatalog();
+	void LoadAgents();
 
 	/** Two sides, attack and defense. */
 	static constexpr int32 NumTeams = 2;
@@ -270,9 +289,13 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDLoadout> DefaultLoadout;
 
-	/** The agent players get until they can choose one. */
+	/** The agent players get when there are no Agents to pick from. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDAgentDefinition> DefaultAgent;
+
+	/** The agents players pick from, handed to the game state. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
+	TArray<TSoftObjectPtr<UWDAgentDefinition>> Agents;
 
 	/** Ultimate points for a kill, for dying, and for planting or defusing the bomb. */
 	UPROPERTY(EditDefaultsOnly, Category = "Agents", meta = (ClampMin = "0"))

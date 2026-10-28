@@ -333,6 +333,16 @@ void AWDPlayerController::ServerSellWeapon_Implementation(uint8 Slot)
 	}
 }
 
+void AWDPlayerController::ServerChooseAgent_Implementation(const UWDAgentDefinition* Agent)
+{
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	if (GameMode && WDPlayerState)
+	{
+		GameMode->ChooseAgent(*WDPlayerState, Agent);
+	}
+}
+
 void AWDPlayerController::ServerBuyArmor_Implementation(uint8 Index)
 {
 	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();

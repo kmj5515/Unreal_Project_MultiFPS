@@ -11,6 +11,7 @@
 #include "UI/WDMapImage.h"
 #include "WDHUDElements.generated.h"
 
+class AWDPlayerController;
 class AWDWeapon;
 class UAbilitySystemComponent;
 class UBorder;
@@ -18,6 +19,13 @@ class UCanvasPanelSlot;
 class UHorizontalBox;
 class UVerticalBox;
 struct FOnAttributeChangeData;
+enum class EWDWeaponSlot : uint8;
+
+namespace WDHUD
+{
+	/** The key of Slot as the player has it bound; the default layout's key otherwise. */
+	FText GetSlotKeyName(const AWDPlayerController* Controller, EWDWeaponSlot Slot);
+}
 
 /** Health and armor bars, the balance and the rewards that just came in. Bottom left. */
 UCLASS(meta = (DisableNativeTick))

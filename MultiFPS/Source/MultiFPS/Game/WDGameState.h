@@ -9,6 +9,7 @@
 class AWDBomb;
 class AWDGameState;
 class AWDPlayerState;
+class UWDAgentDefinition;
 class UWDWeaponCatalog;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnGameStateChanged, AWDGameState* /*GameState*/);
@@ -38,6 +39,8 @@ enum class EWDRoundPhase : uint8
 {
 	/** No round yet: before the match starts. */
 	None,
+	/** Before the first round: everyone picks an agent (AWDGameMode::ChooseAgent). Nobody has a soldier. */
+	AgentSelect,
 	/** Everyone is held at their side's spawn and can buy. */
 	Buy,
 	Combat,
@@ -124,6 +127,15 @@ public:
 	bool IsAttacking(int32 Team) const { return Team != INDEX_NONE && Team == Round.AttackingTeam; }
 	/** In the buy phase everyone stays in their spawn area and holds fire. */
 	bool IsBuyPhase() const { return IsMatchInProgress() && Round.Phase == EWDRoundPhase::Buy; }
+	bool IsAgentSelectPhase() const { return IsMatchInProgress() && Round.Phase == EWDRoundPhase::AgentSelect; }
+
+	/** The agents to pick from; empty until they arrive. */
+	TConstArrayView<TObjectPtr<const UWDAgentDefinition>> GetAgents() const { return Agents; }
+	/**
+	 * Whether Player may play Agent: one of GetAgents that no teammate plays, or, once teammates play them all, as
+	 * few play as any other. Every machine can tell, from the players' agents.
+	 */
+	bool CanChooseAgent(const AWDPlayerState* Player, const UWDAgentDefinition* Agent) const;
 
 	/**
 	 * Where Team may walk in the buy phase: around its side's spawns (PlayerStarts tagged with its start tag),
@@ -161,6 +173,7 @@ public:
 	void SetPhaseEndTime(double Time);
 	void SetWinningTeam(int32 Team);
 	void SetWeaponCatalog(UWDWeaponCatalog* Catalog);
+	void SetAgents(TArray<TObjectPtr<const UWDAgentDefinition>> InAgents);
 	void SetBomb(AWDBomb* NewBomb);
 	void SetMaxTeamImbalance(int32 Imbalance) { MaxTeamImbalance = Imbalance; }
 	void SetMaxTeamSize(int32 Size) { MaxTeamSize = Size; }
@@ -171,6 +184,8 @@ public:
 	void NotifyLocalTeamChanged();
 	/** Called when any player's team arrives or changes. */
 	void NotifyPlayerTeamChanged();
+	/** Called when any player's agent arrives or changes. */
+	void NotifyPlayerAgentChanged();
 
 	/** Every event fires on every machine, the server included. */
 
@@ -182,6 +197,8 @@ public:
 	FWDOnGameStateChanged OnPlayersChanged;
 	/** The weapon catalog arrived. */
 	FWDOnGameStateChanged OnWeaponCatalogChanged;
+	/** The agents to pick from arrived, or a player's agent arrived or changed. */
+	FWDOnGameStateChanged OnAgentsChanged;
 	/** The round's bomb arrived, or changed hands or state. */
 	FWDOnGameStateChanged OnBombChanged;
 	/** The local player's team changed, or became known. Fires only where a local player plays. */
@@ -196,6 +213,8 @@ private:
 	void OnRep_WeaponCatalog();
 	UFUNCTION()
 	void OnRep_Bomb();
+	UFUNCTION()
+	void OnRep_Agents();
 
 	UPROPERTY(ReplicatedUsing = OnRep_Scores)
 	TArray<int32> TeamScores;
@@ -216,6 +235,9 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_WeaponCatalog)
 	TObjectPtr<UWDWeaponCatalog> WeaponCatalog;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Agents)
+	TArray<TObjectPtr<const UWDAgentDefinition>> Agents;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Bomb)
 	TObjectPtr<AWDBomb> Bomb;

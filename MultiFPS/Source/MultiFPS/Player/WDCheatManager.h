@@ -45,7 +45,7 @@ public:
 	/**
 	 * Turns the local player to the nearest enemy in sight and fires one shot of the held weapon, as the fire input
 	 * does. Only input, so it works on a client too, for testing hits without a mouse. With TargetName, only enemies
-	 * whose name contains it.
+	 * whose name contains it. With none in sight it fires where the player looks, as for using an ability.
 	 */
 	UFUNCTION(Exec)
 	void WDShoot(const FString& TargetName = TEXT(""));
@@ -60,6 +60,13 @@ public:
 	/** Fills every ability of the local player's soldier to the most charges it carries. Server only. */
 	UFUNCTION(Exec)
 	void WDFillAbilities();
+
+	/**
+	 * Makes the local player play the agent whose name or asset name contains Name, e.g. Volt or Entry, at once and
+	 * with every ability full, whatever the phase and the team's picks. Server only.
+	 */
+	UFUNCTION(Exec)
+	void WDAgent(const FString& Name);
 
 	/** Hands the round's bomb to the local player, wherever it is. Server only. */
 	UFUNCTION(Exec)

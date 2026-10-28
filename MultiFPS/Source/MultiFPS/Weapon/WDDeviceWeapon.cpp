@@ -63,5 +63,6 @@ FVector AWDDeviceWeapon::TraceAim(const AWDCharacter& User, float Range) const
 
 	FHitResult Hit;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDDeviceAim), false, &User);
-	return GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Params) ? Hit.Location : End;
+	// Off the surface, so what is placed there does not start inside it
+	return GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Params) ? Hit.Location + Hit.ImpactNormal * 30.f : End;
 }

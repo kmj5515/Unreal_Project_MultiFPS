@@ -24,6 +24,7 @@ void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDGameState, PhaseEndTime);
 	DOREPLIFETIME(AWDGameState, WinningTeam);
 	DOREPLIFETIME(AWDGameState, WeaponCatalog);
+	DOREPLIFETIME(AWDGameState, Agents);
 	DOREPLIFETIME(AWDGameState, Bomb);
 	DOREPLIFETIME(AWDGameState, MaxTeamImbalance);
 	DOREPLIFETIME(AWDGameState, MaxTeamSize);
@@ -81,6 +82,36 @@ void AWDGameState::NotifyLocalTeamChanged()
 void AWDGameState::NotifyPlayerTeamChanged()
 {
 	OnPlayersChanged.Broadcast(this);
+}
+
+void AWDGameState::NotifyPlayerAgentChanged()
+{
+	OnAgentsChanged.Broadcast(this);
+}
+
+bool AWDGameState::CanChooseAgent(const AWDPlayerState* Player, const UWDAgentDefinition* Agent) const
+{
+	if (!Player || !Agent || !Agents.Contains(Agent))
+	{
+		return false;
+	}
+
+	// How many of the player's teammates play each agent
+	TArray<int32> Picks;
+	Picks.Init(0, Agents.Num());
+	for (const APlayerState* Other : PlayerArray)
+	{
+		const AWDPlayerState* Teammate = Cast<AWDPlayerState>(Other);
+		if (Teammate && Teammate != Player && Teammate->GetTeamIndex() == Player->GetTeamIndex())
+		{
+			const int32 Index = Agents.IndexOfByKey(Teammate->GetAgent());
+			if (Index != INDEX_NONE)
+			{
+				++Picks[Index];
+			}
+		}
+	}
+	return Picks[Agents.IndexOfByKey(Agent)] <= FMath::Min(Picks);
 }
 
 TArray<int32> AWDGameState::GetTeamPlayerCounts() const
@@ -178,6 +209,17 @@ void AWDGameState::SetWeaponCatalog(UWDWeaponCatalog* Catalog)
 {
 	WeaponCatalog = Catalog;
 	OnRep_WeaponCatalog();
+}
+
+void AWDGameState::SetAgents(TArray<TObjectPtr<const UWDAgentDefinition>> InAgents)
+{
+	Agents = MoveTemp(InAgents);
+	OnRep_Agents();
+}
+
+void AWDGameState::OnRep_Agents()
+{
+	OnAgentsChanged.Broadcast(this);
 }
 
 void AWDGameState::ResetScores(int32 NumTeams, int32 InScoreToWin)

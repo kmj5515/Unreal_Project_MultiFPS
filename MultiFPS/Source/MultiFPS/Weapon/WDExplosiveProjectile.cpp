@@ -2,10 +2,12 @@
 
 #include "Weapon/WDExplosiveProjectile.h"
 #include "Engine/World.h"
+#include "MultiFPS.h"
 
 void AWDExplosiveProjectile::Detonate()
 {
 	const FVector Origin = GetActorLocation();
+	UE_LOGF(LogMultiFPS, Verbose, "%ls goes off at %ls", *GetName(), *Origin.ToCompactString());
 	WDExplosion::ApplyDamage(GetWorld(), Origin, GetExplosionParams(), GetSourceAbilitySystem(), this, GetSourceTeam(), GetInstigator());
 	MulticastDetonated(Origin);
 	Retire();

@@ -6,7 +6,9 @@
 #include "UI/WDLayoutHUD.h"
 #include "WDHUD.generated.h"
 
+class AGameStateBase;
 class AWDCharacter;
+class AWDGameState;
 class UCommonActivatableWidget;
 class UWDPlayerHUDWidget;
 
@@ -54,7 +56,17 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UCommonActivatableWidget> ChatClass;
 
+	/** Opened on the menu layer for the agent select phase; it closes itself. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
+	TSubclassOf<UCommonActivatableWidget> AgentSelectClass;
+
 private:
+	/** Follows the game state's phase, from when it arrives. */
+	void HandleGameStateSet(AGameStateBase* GameState);
+	void HandlePhaseChanged(AWDGameState* GameState);
+
 	UPROPERTY(Transient)
 	TObjectPtr<UWDPlayerHUDWidget> PlayerHUD;
+
+	TWeakObjectPtr<AWDGameState> BoundGameState;
 };

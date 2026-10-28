@@ -534,7 +534,6 @@ void UWDWeaponInfoWidget::Refresh()
 
 namespace WDHUD
 {
-	/** The key of Slot as the player has it bound; the default layout's key otherwise. */
 	FText GetSlotKeyName(const AWDPlayerController* Controller, EWDWeaponSlot Slot)
 	{
 		static const TCHAR* const DefaultKeys[] = { TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4"), TEXT("C"), TEXT("Q"), TEXT("E"), TEXT("X") };

@@ -13,6 +13,7 @@
 #include "TimerManager.h"
 #include "Weapon/WDProjectile.h"
 #include "Weapon/WDShieldWall.h"
+#include "MultiFPS.h"
 
 namespace WDAgentDevices
 {
@@ -225,6 +226,7 @@ void AWDBarrageDevice::DropShells(FVector Target)
 	{
 		return;
 	}
+	UE_LOGF(LogMultiFPS, Verbose, "%ls: %d shells over %ls", *GetName(), Shells, *Target.ToCompactString());
 
 	for (int32 Index = 0; Index < Shells; ++Index)
 	{

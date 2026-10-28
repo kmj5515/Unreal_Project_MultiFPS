@@ -4,6 +4,7 @@
 #include "AbilitySystem/WDDamageEffect.h"
 #include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "EngineUtils.h"
 #include "Game/WDBomb.h"
@@ -63,6 +64,29 @@ void UWDCheatManager::WDFillAbilities()
 		}
 	}
 	UE_LOGF(LogMultiFPS, Log, "Cheat: abilities filled");
+}
+
+void UWDCheatManager::WDAgent(const FString& Name)
+{
+	AWDPlayerController* Controller = Cast<AWDPlayerController>(GetOuterAPlayerController());
+	AWDPlayerState* WDPlayerState = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	if (!HasServerAuthority() || !WDPlayerState || !GameMode || !WDGameState || Name.IsEmpty())
+	{
+		return;
+	}
+	for (const UWDAgentDefinition* Agent : WDGameState->GetAgents())
+	{
+		if (Agent && (Agent->DisplayName.ToString().Contains(Name) || Agent->GetName().Contains(Name)))
+		{
+			GameMode->ChangeAgent(*WDPlayerState, Agent);
+			WDFillAbilities();
+			UE_LOGF(LogMultiFPS, Log, "Cheat: now playing %ls", *Agent->GetName());
+			return;
+		}
+	}
+	UE_LOGF(LogMultiFPS, Log, "Cheat: no agent named like %ls", *Name);
 }
 
 void UWDCheatManager::WDGiveBomb()
@@ -254,15 +278,16 @@ void UWDCheatManager::WDShoot(const FString& TargetName)
 			Target = Other;
 		}
 	}
-	if (!Target)
+	if (Target)
 	{
-		UE_LOGF(LogMultiFPS, Log, "Cheat: no enemy in sight to shoot");
-		return;
+		const FVector Eye = Character->GetFirstPersonCamera()->GetComponentLocation();
+		Controller->SetControlRotation((Target->GetActorLocation() - Eye).Rotation());
+		UE_LOGF(LogMultiFPS, Log, "Cheat: shooting at %ls, %.0f m away", *Target->GetName(), BestDistance / 100.f);
 	}
-
-	const FVector Eye = Character->GetFirstPersonCamera()->GetComponentLocation();
-	Controller->SetControlRotation((Target->GetActorLocation() - Eye).Rotation());
-	UE_LOGF(LogMultiFPS, Log, "Cheat: shooting at %ls, %.0f m away", *Target->GetName(), BestDistance / 100.f);
+	else
+	{
+		UE_LOGF(LogMultiFPS, Log, "Cheat: no enemy in sight; firing straight ahead");
+	}
 
 	// Once the camera has turned, since shots leave along the view
 	TWeakObjectPtr<AWDCharacter> WeakCharacter = Character;

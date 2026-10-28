@@ -103,6 +103,15 @@ void AWDPlayerState::SetAgent(const UWDAgentDefinition* NewAgent)
 	{
 		Agent = NewAgent;
 		SavedAbilityCharges.Reset();
+		OnRep_Agent();
+	}
+}
+
+void AWDPlayerState::OnRep_Agent()
+{
+	if (AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>())
+	{
+		WDGameState->NotifyPlayerAgentChanged();
 	}
 }
 
