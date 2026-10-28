@@ -298,7 +298,7 @@ EWDTeamChangeResult AWDGameMode::RequestTeamChange(AController* Controller, int3
 		return EWDTeamChangeResult::NoSuchTeam;
 	}
 
-	EWDTeamChangeResult Result = WDGameState->CheckTeamChange(WDPlayerState, Team);
+	EWDTeamChangeResult Result = bFromLobby ? EWDTeamChangeResult::Locked : WDGameState->CheckTeamChange(WDPlayerState, Team);
 	const double Now = GetWorld()->GetTimeSeconds();
 	if (Result == EWDTeamChangeResult::Changed && WDPlayerState->GetTeamChangeTime() >= 0.0 && Now - WDPlayerState->GetTeamChangeTime() < TeamChangeCooldown)
 	{
@@ -362,7 +362,8 @@ void AWDGameMode::MoveToTeam(AController& Controller, int32 Team, bool bBalancin
 void AWDGameMode::BalanceTeams(const AController* Preferred)
 {
 	const AWDGameState* WDGameState = GetWDGameState();
-	if (!WDGameState || HasMatchEnded())
+	// The lobby's teams stay as they are; bots even them
+	if (!WDGameState || HasMatchEnded() || bFromLobby)
 	{
 		return;
 	}

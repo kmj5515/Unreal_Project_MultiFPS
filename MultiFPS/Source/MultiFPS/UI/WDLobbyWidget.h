@@ -15,8 +15,9 @@ class UTextBlock;
 class UWDSettingChoiceWidget;
 
 /**
- * The lobby screen: the players and whether they are ready, the map (the leader picks it), and the buttons to get
- * ready, start the match (leader, once everyone is ready), open the settings and leave for the main menu.
+ * The lobby screen: the two teams' players and whether they are ready, the map (the leader picks it), and the buttons
+ * to switch team, get ready, start the match (leader, once everyone is ready), open the settings and leave for the
+ * main menu. Bots take a team's empty places in the match.
  * Follows AWDLobbyGameState::OnLobbyChanged; nothing is polled. Stays open; Escape does not close it.
  *
  * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
@@ -54,6 +55,9 @@ protected:
 	TObjectPtr<UTextBlock> StatusText;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
+	TObjectPtr<UButton> TeamButton;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> ReadyButton;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
@@ -75,6 +79,8 @@ private:
 	void Refresh();
 
 	void HandleMapChanged(int32 Index);
+	UFUNCTION()
+	void HandleTeamClicked();
 	UFUNCTION()
 	void HandleReadyClicked();
 	UFUNCTION()

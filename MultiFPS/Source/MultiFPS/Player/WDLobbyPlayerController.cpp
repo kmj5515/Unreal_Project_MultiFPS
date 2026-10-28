@@ -53,6 +53,14 @@ void AWDLobbyPlayerController::ServerSetReady_Implementation(bool bReady)
 	}
 }
 
+void AWDLobbyPlayerController::ServerSwitchTeam_Implementation()
+{
+	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())
+	{
+		GameMode->SwitchTeam(this);
+	}
+}
+
 void AWDLobbyPlayerController::ServerSelectMap_Implementation(int32 Index)
 {
 	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())

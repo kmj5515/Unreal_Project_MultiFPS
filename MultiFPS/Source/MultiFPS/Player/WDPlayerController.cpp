@@ -608,6 +608,8 @@ FText AWDPlayerController::DescribeTeamChange(EWDTeamChangeResult Result, int32 
 		return NSLOCTEXT("WDTeamChange", "TooSoon", "You changed team too recently. Try again shortly.");
 	case EWDTeamChangeResult::MatchOver:
 		return NSLOCTEXT("WDTeamChange", "MatchOver", "Teams cannot be changed after the match.");
+	case EWDTeamChangeResult::Locked:
+		return NSLOCTEXT("WDTeamChange", "Locked", "Teams were picked in the lobby and stay for the whole match.");
 	case EWDTeamChangeResult::NoSuchTeam:
 		break;
 	}

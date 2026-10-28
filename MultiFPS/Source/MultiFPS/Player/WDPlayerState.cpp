@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "Net/UnrealNetwork.h"
+#include "Player/WDLobbyPlayerState.h"
 #include "Player/WDPlayerController.h"
 #include "Progression/WDProfileSubsystem.h"
 #include "Weapon/WDEquipmentComponent.h"
@@ -139,11 +140,15 @@ void AWDPlayerState::CopyProperties(APlayerState* PlayerState)
 {
 	Super::CopyProperties(PlayerState);
 
-	// Keep the team across seamless travel
+	// Keep the team across seamless travel, back to the lobby too
 	if (AWDPlayerState* NewPlayerState = Cast<AWDPlayerState>(PlayerState))
 	{
 		NewPlayerState->SetGenericTeamId(TeamId);
 		NewPlayerState->SetProfileExperience(GetTotalExperience());
+	}
+	else if (AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState))
+	{
+		LobbyPlayer->SetTeam(GetTeamIndex());
 	}
 }
 

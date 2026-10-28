@@ -31,6 +31,8 @@ enum class EWDTeamChangeResult : uint8
 	/** Changed team too recently. */
 	TooSoon,
 	MatchOver,
+	/** The match keeps the teams picked in the lobby. */
+	Locked,
 };
 
 /** Where a round is. The match's own states (waiting, in progress, over) are AGameState's MatchState. */

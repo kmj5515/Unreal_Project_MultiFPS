@@ -30,6 +30,11 @@ void AWDLobbyGameMode::GenericPlayerInitialization(AController* Controller)
 	if (AWDLobbyPlayerState* LobbyPlayer = Controller ? Controller->GetPlayerState<AWDLobbyPlayerState>() : nullptr)
 	{
 		LobbyPlayer->SetReady(false);
+		// Newcomers join the smaller team; those back from a match keep theirs
+		if (LobbyPlayer->GetTeam() == INDEX_NONE)
+		{
+			LobbyPlayer->SetTeam(CountTeam(1, LobbyPlayer) < CountTeam(0, LobbyPlayer) ? 1 : 0);
+		}
 	}
 	UpdateLeader();
 }
@@ -48,6 +53,34 @@ void AWDLobbyGameMode::SetPlayerReady(AController* Player, bool bReady)
 	{
 		LobbyPlayer->SetReady(bReady);
 	}
+}
+
+void AWDLobbyGameMode::SwitchTeam(AController* Player)
+{
+	AWDLobbyGameState* LobbyState = GetLobbyState();
+	AWDLobbyPlayerState* LobbyPlayer = Player && LobbyState && !LobbyState->IsStarting() ? Player->GetPlayerState<AWDLobbyPlayerState>() : nullptr;
+	if (!LobbyPlayer)
+	{
+		return;
+	}
+	const int32 OtherTeam = LobbyPlayer->GetTeam() == 0 ? 1 : 0;
+	if (CountTeam(OtherTeam) < MaxTeamSize)
+	{
+		LobbyPlayer->SetTeam(OtherTeam);
+		UE_LOGF(LogMultiFPS, Log, "%ls switches to team %d in the lobby", *LobbyPlayer->GetPlayerName(), OtherTeam);
+	}
+}
+
+int32 AWDLobbyGameMode::CountTeam(int32 Team, const APlayerState* Except) const
+{
+	int32 Count = 0;
+	const AWDLobbyGameState* LobbyState = GetLobbyState();
+	for (const APlayerState* PlayerState : LobbyState ? LobbyState->PlayerArray : TArray<TObjectPtr<APlayerState>>())
+	{
+		const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
+		Count += LobbyPlayer && LobbyPlayer != Except && LobbyPlayer->GetTeam() == Team ? 1 : 0;
+	}
+	return Count;
 }
 
 void AWDLobbyGameMode::SelectMap(AController* Player, int32 Index)

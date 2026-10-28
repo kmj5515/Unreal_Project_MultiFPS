@@ -12,6 +12,8 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/World.h"
+#include "Game/WDGameState.h"
+#include "Game/WDLobbyGameMode.h"
 #include "Game/WDLobbyGameState.h"
 #include "Game/WDMapSettings.h"
 #include "Kismet/GameplayStatics.h"
@@ -27,8 +29,8 @@ namespace WDLobbyStyle
 {
 	using namespace WDUIStyle;
 
-	constexpr float PanelWidth = 520.f;
-	constexpr float ListHeight = 320.f;
+	constexpr float PanelWidth = 640.f;
+	constexpr float ListHeight = 420.f;
 	constexpr float StateWidth = 120.f;
 	constexpr float ButtonGap = 4.f;
 	constexpr float ButtonHeight = 36.f;
@@ -65,6 +67,10 @@ void UWDLobbyWidget::NativeOnInitialized()
 			MapChoice->OnChanged.BindUObject(this, &ThisClass::HandleMapChanged);
 			MapRow->AddChild(MapChoice);
 		}
+	}
+	if (TeamButton)
+	{
+		TeamButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTeamClicked);
 	}
 	if (ReadyButton)
 	{
@@ -133,12 +139,13 @@ void UWDLobbyWidget::BuildDefaultLayout()
 	}
 
 	UHorizontalBox* Footer = WidgetTree->ConstructWidget<UHorizontalBox>();
+	TeamButton = MakeButton(*WidgetTree, LOCTEXT("SwitchTeam", "SWITCH TEAM"), 13);
 	ReadyButton = MakeButton(*WidgetTree, FText::GetEmpty(), 13);
 	ReadyText = Cast<UTextBlock>(ReadyButton->GetContent());
 	StartButton = MakeButton(*WidgetTree, LOCTEXT("Start", "START MATCH"), 13);
 	SettingsButton = MakeButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 13);
 	LeaveButton = MakeButton(*WidgetTree, LOCTEXT("Leave", "LEAVE"), 13);
-	for (UButton* FooterButton : { ReadyButton.Get(), StartButton.Get(), SettingsButton.Get(), LeaveButton.Get() })
+	for (UButton* FooterButton : { TeamButton.Get(), ReadyButton.Get(), StartButton.Get(), SettingsButton.Get(), LeaveButton.Get() })
 	{
 		USizeBox* Height = WidgetTree->ConstructWidget<USizeBox>();
 		Height->SetHeightOverride(ButtonHeight);
@@ -219,17 +226,47 @@ void UWDLobbyWidget::Refresh()
 		MapChoice->SetIsEnabled(bLeader && !bStarting);
 	}
 
-	// A text per player, rebuilt as players come, go and get ready
+	// Each team, then a text per player on it, rebuilt as players come, go, switch and get ready
+	const int32 MyTeam = MyLobbyState ? MyLobbyState->GetTeam() : INDEX_NONE;
+	int32 OtherTeamCount = 0;
 	if (PlayerList)
 	{
 		PlayerList->ClearChildren();
+	}
+	for (int32 Team = 0; Team < AWDLobbyGameMode::NumTeams; ++Team)
+	{
+		TArray<const AWDLobbyPlayerState*> Members;
 		for (const APlayerState* PlayerState : Lobby ? Lobby->PlayerArray : TArray<TObjectPtr<APlayerState>>())
 		{
 			const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
-			if (!LobbyPlayer || LobbyPlayer->IsOnlyASpectator())
+			if (LobbyPlayer && !LobbyPlayer->IsOnlyASpectator() && LobbyPlayer->GetTeam() == Team)
 			{
-				continue;
+				Members.Add(LobbyPlayer);
 			}
+		}
+		if (Team != MyTeam)
+		{
+			OtherTeamCount = Members.Num();
+		}
+		if (!PlayerList)
+		{
+			continue;
+		}
+
+		const int32 Bots = AWDLobbyGameMode::MaxTeamSize - Members.Num();
+		UTextBlock* TeamText = MakeText(*WidgetTree, 15, GetTeamColor(Team, MyTeam));
+		TeamText->SetText(Bots > 0
+			? FText::Format(LOCTEXT("TeamHeaderBots", "{0}  {1}/{2}   +{3} bots"), AWDGameState::GetTeamName(Team), FText::AsNumber(Members.Num()),
+				FText::AsNumber(AWDLobbyGameMode::MaxTeamSize), FText::AsNumber(Bots))
+			: FText::Format(LOCTEXT("TeamHeader", "{0}  {1}/{2}"), AWDGameState::GetTeamName(Team), FText::AsNumber(Members.Num()),
+				FText::AsNumber(AWDLobbyGameMode::MaxTeamSize)));
+		if (UVerticalBoxSlot* TeamSlot = Cast<UVerticalBoxSlot>(PlayerList->AddChild(TeamText)))
+		{
+			TeamSlot->SetPadding(FMargin(0.f, Team > 0 ? RowSpacing * 2.f : 0.f, 0.f, RowSpacing * 0.5f));
+		}
+
+		for (const AWDLobbyPlayerState* LobbyPlayer : Members)
+		{
 			UHorizontalBox* PlayerRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 			UTextBlock* NameText = MakeText(*WidgetTree, 14, LobbyPlayer == Me ? Money : Text);
 			NameText->SetText(LobbyPlayer == Lobby->GetLeader()
@@ -249,6 +286,10 @@ void UWDLobbyWidget::Refresh()
 				RowSlot->SetPadding(FMargin(0.f, RowSpacing * 0.5f));
 			}
 		}
+	}
+	if (TeamButton)
+	{
+		TeamButton->SetIsEnabled(Lobby && !bStarting && MyTeam != INDEX_NONE && OtherTeamCount < AWDLobbyGameMode::MaxTeamSize);
 	}
 
 	if (StatusText)
@@ -273,10 +314,18 @@ void UWDLobbyWidget::Refresh()
 		StatusText->SetText(Status);
 	}
 
-	// The leader starts instead of getting ready
+	// The leader starts instead of getting ready. The default layout wraps each button in a size box, which goes too
+	const auto SetShown = [](UWidget* FooterButton, bool bShown)
+	{
+		FooterButton->SetVisibility(bShown ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		if (USizeBox* Holder = Cast<USizeBox>(FooterButton->GetParent()))
+		{
+			Holder->SetVisibility(bShown ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+		}
+	};
 	if (ReadyButton)
 	{
-		ReadyButton->SetVisibility(bLeader ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+		SetShown(ReadyButton, !bLeader);
 		ReadyButton->SetIsEnabled(Lobby && !bStarting);
 	}
 	if (ReadyText)
@@ -285,7 +334,7 @@ void UWDLobbyWidget::Refresh()
 	}
 	if (StartButton)
 	{
-		StartButton->SetVisibility(bLeader ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		SetShown(StartButton, bLeader);
 		StartButton->SetIsEnabled(bLeader && !bStarting && Lobby->AreAllReady());
 	}
 }
@@ -295,6 +344,14 @@ void UWDLobbyWidget::HandleMapChanged(int32 Index)
 	if (AWDLobbyPlayerController* Controller = GetOwningPlayer<AWDLobbyPlayerController>())
 	{
 		Controller->ServerSelectMap(Index);
+	}
+}
+
+void UWDLobbyWidget::HandleTeamClicked()
+{
+	if (AWDLobbyPlayerController* Controller = GetOwningPlayer<AWDLobbyPlayerController>())
+	{
+		Controller->ServerSwitchTeam();
 	}
 }
 

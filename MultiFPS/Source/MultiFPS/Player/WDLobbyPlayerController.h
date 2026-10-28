@@ -16,6 +16,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerSetReady(bool bReady);
 
+	/** To the other team, if it has room. */
+	UFUNCTION(Server, Reliable)
+	void ServerSwitchTeam();
+
 	/** Leader only. */
 	UFUNCTION(Server, Reliable)
 	void ServerSelectMap(int32 Index);
