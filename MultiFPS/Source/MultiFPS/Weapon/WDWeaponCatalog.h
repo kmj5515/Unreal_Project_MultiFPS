@@ -21,10 +21,6 @@ struct FWDWeaponShopItem
 	/** Paid every time the player spawns with it; 0 for free weapons. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0"))
 	int32 Price = 0;
-
-	/** The player level that makes it available in the loadout; 1 for everyone. */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "1"))
-	int32 UnlockLevel = 1;
 };
 
 /**
@@ -45,9 +41,6 @@ public:
 	 * only with a loadout this accepts.
 	 */
 	int32 GetLoadoutPrice(TConstArrayView<TSubclassOf<AWDWeapon>> Weapons) const;
-
-	/** Whether a player of Level has unlocked every weapon of Weapons; false for one not in the catalog. */
-	bool AreUnlocked(TConstArrayView<TSubclassOf<AWDWeapon>> Weapons, int32 Level) const;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop")
 	TArray<FWDWeaponShopItem> Items;

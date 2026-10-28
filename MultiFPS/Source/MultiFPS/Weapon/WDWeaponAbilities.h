@@ -77,7 +77,7 @@ private:
 };
 
 /**
- * Launches one round of the held AWDProjectileWeapon: a thrown grenade or a rocket. The owning client spends it at
+ * Launches one round of the held AWDProjectileWeapon: a thrown grenade. The owning client spends it at
  * once; the server spends it too and spawns the projectile, which replicates to everyone. Spending the last round
  * switches back to the previous weapon.
  */

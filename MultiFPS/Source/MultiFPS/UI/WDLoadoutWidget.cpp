@@ -40,7 +40,6 @@ namespace WDLoadoutStyle
 		case EWDWeaponSlot::Secondary: return LOCTEXT("Secondary", "SECONDARY");
 		case EWDWeaponSlot::Melee: return LOCTEXT("Melee", "MELEE");
 		case EWDWeaponSlot::Throwable: return LOCTEXT("Throwable", "THROWABLE");
-		case EWDWeaponSlot::Launcher: return LOCTEXT("Launcher", "LAUNCHER");
 		default: return FText::GetEmpty();
 		}
 	}
@@ -268,7 +267,6 @@ void UWDLoadoutWidget::Bind()
 	{
 		WDPlayerState->OnMoneyChanged.AddUObject(this, &ThisClass::HandleMoneyChanged);
 		WDPlayerState->OnLoadoutSelectionChanged.AddUObject(this, &ThisClass::HandleSelectionChanged);
-		WDPlayerState->OnInfoChanged.AddUObject(this, &ThisClass::HandleInfoChanged);
 	}
 }
 
@@ -288,7 +286,6 @@ void UWDLoadoutWidget::Unbind()
 	{
 		WDPlayerState->OnMoneyChanged.RemoveAll(this);
 		WDPlayerState->OnLoadoutSelectionChanged.RemoveAll(this);
-		WDPlayerState->OnInfoChanged.RemoveAll(this);
 	}
 }
 
@@ -307,11 +304,6 @@ void UWDLoadoutWidget::HandleMoneyChanged(AWDPlayerState* InPlayerState)
 void UWDLoadoutWidget::HandleSelectionChanged(AWDPlayerState* InPlayerState)
 {
 	ReadSelection();
-	Refresh();
-}
-
-void UWDLoadoutWidget::HandleInfoChanged(AWDPlayerState* InPlayerState)
-{
 	Refresh();
 }
 
@@ -371,7 +363,7 @@ void UWDLoadoutWidget::RebuildButtons()
 				{
 					const TSubclassOf<AWDWeapon> WeaponClass = Item.WeaponClass;
 					WeaponButton->OnClicked.BindUObject(this, &ThisClass::Pick, WeaponClass);
-					WeaponButtons.Add({ WeaponButton, WeaponClass, Item.Price, Item.UnlockLevel });
+					WeaponButtons.Add({ WeaponButton, WeaponClass, Item.Price });
 				}
 			}
 
@@ -464,16 +456,13 @@ void UWDLoadoutWidget::Refresh()
 		MoneyText->SetText(FText::Format(LOCTEXT("Balance", "${0}"), FText::AsNumber(Balance)));
 	}
 
-	const int32 Level = GetPlayerLevel();
 	for (const FWeaponButton& Entry : WeaponButtons)
 	{
 		if (UWDLoadoutButtonWidget* Widget = Entry.Widget.Get())
 		{
-			const bool bLocked = Entry.UnlockLevel > Level;
 			Widget->SetSelected(Picked.Contains(Entry.WeaponClass));
-			Widget->SetLabel(GetDefault<AWDWeapon>(Entry.WeaponClass)->DisplayName,
-				bLocked ? FText::Format(LOCTEXT("LockedLevel", "LV {0}"), FText::AsNumber(Entry.UnlockLevel)) : FormatPrice(Entry.Price));
-			Widget->SetDetailColor(bLocked ? Bad : Money);
+			Widget->SetLabel(GetDefault<AWDWeapon>(Entry.WeaponClass)->DisplayName, FormatPrice(Entry.Price));
+			Widget->SetDetailColor(Money);
 		}
 	}
 
@@ -511,14 +500,6 @@ void UWDLoadoutWidget::Pick(TSubclassOf<AWDWeapon> WeaponClass)
 {
 	if (!WeaponClass || Picked.Num() != static_cast<int32>(EWDWeaponSlot::MAX))
 	{
-		return;
-	}
-	const UWDWeaponCatalog* Catalog = ListedCatalog.Get();
-	const FWDWeaponShopItem* Item = Catalog ? Catalog->FindItem(WeaponClass) : nullptr;
-	if (Item && Item->UnlockLevel > GetPlayerLevel())
-	{
-		ShowMessage(FText::Format(LOCTEXT("Locked", "{0} unlocks at level {1}."), GetDefault<AWDWeapon>(WeaponClass)->DisplayName, FText::AsNumber(Item->UnlockLevel)),
-			WDLoadoutStyle::Bad);
 		return;
 	}
 	Picked[static_cast<int32>(GetDefault<AWDWeapon>(WeaponClass)->Slot)] = WeaponClass;
@@ -565,11 +546,6 @@ void UWDLoadoutWidget::LoadPreset(int32 PresetIndex)
 		ShowMessage(FText::Format(LOCTEXT("EmptyPreset", "Preset {0} is empty or no longer for sale."), FText::AsNumber(PresetIndex + 1)), WDLoadoutStyle::Bad);
 		return;
 	}
-	if (!Catalog->AreUnlocked(Weapons, GetPlayerLevel()))
-	{
-		ShowMessage(FText::Format(LOCTEXT("LockedPreset", "Preset {0} has weapons you have not unlocked yet."), FText::AsNumber(PresetIndex + 1)), WDLoadoutStyle::Bad);
-		return;
-	}
 
 	Picked.Init(nullptr, static_cast<int32>(EWDWeaponSlot::MAX));
 	for (const TSubclassOf<AWDWeapon>& WeaponClass : Weapons)
@@ -592,12 +568,6 @@ TArray<TSubclassOf<AWDWeapon>> UWDLoadoutWidget::GetPickedWeapons() const
 		}
 	}
 	return Weapons;
-}
-
-int32 UWDLoadoutWidget::GetPlayerLevel() const
-{
-	const AWDPlayerState* WDPlayerState = PlayerState.Get();
-	return WDPlayerState ? WDPlayerState->GetPlayerLevel() : 1;
 }
 
 FText UWDLoadoutWidget::DescribePreset(int32 PresetIndex) const

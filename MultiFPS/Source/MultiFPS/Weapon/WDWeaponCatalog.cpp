@@ -37,19 +37,6 @@ int32 UWDWeaponCatalog::GetLoadoutPrice(TConstArrayView<TSubclassOf<AWDWeapon>> 
 	return Price;
 }
 
-bool UWDWeaponCatalog::AreUnlocked(TConstArrayView<TSubclassOf<AWDWeapon>> Weapons, int32 Level) const
-{
-	for (const TSubclassOf<AWDWeapon>& WeaponClass : Weapons)
-	{
-		const FWDWeaponShopItem* Item = FindItem(WeaponClass);
-		if (!Item || Item->UnlockLevel > Level)
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
 UWDLoadoutSaveGame* UWDLoadoutSaveGame::Load()
 {
 	UWDLoadoutSaveGame* SaveGame = Cast<UWDLoadoutSaveGame>(UGameplayStatics::LoadGameFromSlot(WDLoadoutSave::SlotName, WDLoadoutSave::UserIndex));

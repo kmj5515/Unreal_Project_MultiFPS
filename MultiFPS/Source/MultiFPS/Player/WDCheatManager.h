@@ -55,7 +55,7 @@ public:
 	void WDShoot(const FString& TargetName = TEXT(""));
 
 	/**
-	 * Gives the local player the catalog weapon whose class name contains Name, e.g. RocketLauncher, in place of
+	 * Gives the local player the catalog weapon whose class name contains Name, e.g. Shotgun, in place of
 	 * what its slot holds, and holds it. Server only.
 	 */
 	UFUNCTION(Exec)

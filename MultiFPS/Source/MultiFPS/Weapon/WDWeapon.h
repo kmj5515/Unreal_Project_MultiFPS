@@ -27,7 +27,7 @@ enum class EWDFireMode : uint8
 	SemiAutomatic,
 };
 
-/** The fixed slot a weapon is carried in. Number keys 1 to 5 select them in this order. */
+/** The fixed slot a weapon is carried in. Number keys 1 to 4 select them in this order. */
 UENUM(BlueprintType)
 enum class EWDWeaponSlot : uint8
 {
@@ -35,8 +35,6 @@ enum class EWDWeaponSlot : uint8
 	Secondary,
 	Melee,
 	Throwable,
-	/** Rocket and grenade launchers. */
-	Launcher,
 	MAX UMETA(Hidden),
 };
 

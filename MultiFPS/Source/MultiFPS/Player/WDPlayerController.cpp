@@ -283,8 +283,7 @@ void AWDPlayerController::ServerSetLoadout_Implementation(const TArray<TSubclass
 	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
 	AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	if (!WDPlayerState || (!Weapons.IsEmpty() && (!Catalog || Catalog->GetLoadoutPrice(Weapons) == INDEX_NONE
-		|| !Catalog->AreUnlocked(Weapons, WDPlayerState->GetPlayerLevel()))))
+	if (!WDPlayerState || (!Weapons.IsEmpty() && (!Catalog || Catalog->GetLoadoutPrice(Weapons) == INDEX_NONE)))
 	{
 		return;
 	}
@@ -310,20 +309,7 @@ void AWDPlayerController::ServerSetProfile_Implementation(const FString& Name, i
 
 void AWDPlayerController::NotifyLevelUp(int32 OldLevel, int32 NewLevel)
 {
-	TArray<FText> Lines;
-	Lines.Add(FText::Format(NSLOCTEXT("WDPlayerController", "LevelUp", "LEVEL {0}"), FText::AsNumber(NewLevel)));
-
-	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
-	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
-	for (int32 Index = 0; Catalog && Index < Catalog->Items.Num(); ++Index)
-	{
-		const FWDWeaponShopItem& Item = Catalog->Items[Index];
-		if (Item.WeaponClass && Item.UnlockLevel > OldLevel && Item.UnlockLevel <= NewLevel)
-		{
-			Lines.Add(FText::Format(NSLOCTEXT("WDPlayerController", "WeaponUnlocked", "Unlocked: {0}"), GetDefault<AWDWeapon>(Item.WeaponClass)->DisplayName));
-		}
-	}
-	ShowNotice(FText::Join(FText::AsCultureInvariant(TEXT("\n")), Lines));
+	ShowNotice(FText::Format(NSLOCTEXT("WDPlayerController", "LevelUp", "LEVEL {0}"), FText::AsNumber(NewLevel)));
 }
 
 void AWDPlayerController::ServerSelectSpawn_Implementation(APlayerStart* Start)

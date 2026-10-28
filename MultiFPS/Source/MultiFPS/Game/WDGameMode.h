@@ -248,7 +248,7 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 ZoneHoldReward = 5;
 
-	// Experience, earned for the same things as money and kept in the player's profile; levels unlock weapons
+	// Experience, earned for the same things as money and kept in the player's profile
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
 	int32 KillExperience = 100;

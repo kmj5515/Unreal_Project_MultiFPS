@@ -37,7 +37,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnNotice, const FText& /*Message*/);
 /**
  * Handles input that works whatever the player is controlling: the scoreboard (Tab), the shop
  * key (B), the loadout screen (L), the map (M), pings (middle mouse), the chat box (Enter), the debug stats (F3) and
- * the number keys 1-6, which pick a weapon slot.
+ * the number keys 1-4, which pick a weapon slot.
  *
  * While dead the player deploys when they choose to, once the respawn delay is over (RequestDeploy), and can watch
  * living teammates in the meantime (CycleSpectate). The server picks whom to watch, moves on when
@@ -154,7 +154,7 @@ public:
 	/** Local: shows Message on the HUD for a few seconds. */
 	void ShowNotice(const FText& Message) { OnNotice.Broadcast(Message); }
 
-	/** Local: the profile went from OldLevel to NewLevel; tells the player, with the weapons it unlocked. */
+	/** Local: the profile went from OldLevel to NewLevel; tells the player. */
 	void NotifyLevelUp(int32 OldLevel, int32 NewLevel);
 
 	UFUNCTION(Server, Reliable)

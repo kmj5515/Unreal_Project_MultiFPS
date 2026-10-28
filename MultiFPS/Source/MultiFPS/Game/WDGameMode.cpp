@@ -56,7 +56,7 @@ void AWDGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 		const TArray<TSubclassOf<AWDWeapon>>& Selection = WDPlayerState->GetLoadoutSelection();
 		const int32 Price = Catalog->GetLoadoutPrice(Selection);
 		// A pick the catalog no longer allows, as after a change to it, gets the default loadout unannounced
-		if (Price != INDEX_NONE && Catalog->AreUnlocked(Selection, WDPlayerState->GetPlayerLevel()))
+		if (Price != INDEX_NONE)
 		{
 			if (WDPlayerState->TrySpendMoney(Price))
 			{

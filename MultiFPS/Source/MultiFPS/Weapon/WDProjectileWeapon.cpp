@@ -6,7 +6,7 @@
 
 AWDProjectileWeapon::AWDProjectileWeapon()
 {
-	Slot = EWDWeaponSlot::Launcher;
+	Slot = EWDWeaponSlot::Throwable;
 	FireAbility = UWDGameplayAbility_LaunchProjectile::StaticClass();
 	FireMode = EWDFireMode::SemiAutomatic;
 	// Rounds fly as actors, not through the bullet simulation

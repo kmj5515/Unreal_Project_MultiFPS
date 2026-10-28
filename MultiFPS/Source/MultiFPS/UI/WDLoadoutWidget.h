@@ -62,8 +62,7 @@ private:
  * The loadout screen: a weapon per slot from the game state's weapon catalog, what the pick costs at the next spawn
  * against the balance, and presets kept on this machine. Each change goes to the server straight away and is
  * remembered as the loadout to send on the next join. The pick is paid at every spawn and lost on death; a player
- * who cannot pay spawns with the free default loadout. Weapons above the player's level are shown with the level
- * that unlocks them and cannot be picked.
+ * who cannot pay spawns with the free default loadout.
  *
  * Opened with the loadout key, and by AWDHUD when the local player dies. Nothing here ticks: the screen follows the
  * catalog, the balance and the server's copy of the pick through their events while open.
@@ -115,7 +114,6 @@ private:
 		TWeakObjectPtr<UWDLoadoutButtonWidget> Widget;
 		TSubclassOf<AWDWeapon> WeaponClass;
 		int32 Price = 0;
-		int32 UnlockLevel = 1;
 	};
 
 	void BuildDefaultLayout();
@@ -126,12 +124,10 @@ private:
 	void HandleCatalogChanged(AWDGameState* InGameState);
 	void HandleMoneyChanged(AWDPlayerState* InPlayerState);
 	void HandleSelectionChanged(AWDPlayerState* InPlayerState);
-	/** The level may have changed. */
-	void HandleInfoChanged(AWDPlayerState* InPlayerState);
 
 	/** A row of weapon buttons per slot when the catalog differs from the one listed, and the preset buttons. */
 	void RebuildButtons();
-	/** Highlights the pick, marks what is locked and prices the pick against the balance. */
+	/** Highlights the pick and prices it against the balance. */
 	void Refresh();
 
 	/** Takes the server's copy of the pick, filling empty slots with the catalog's free weapons. */
@@ -143,7 +139,6 @@ private:
 	void LoadPreset(int32 PresetIndex);
 
 	TArray<TSubclassOf<AWDWeapon>> GetPickedWeapons() const;
-	int32 GetPlayerLevel() const;
 	FText DescribePreset(int32 PresetIndex) const;
 	void ShowMessage(const FText& Message, const FLinearColor& Color);
 	UWDLoadoutButtonWidget* MakeButton(UPanelWidget& Parent, const FText& Label, const FText& Detail, float Width);

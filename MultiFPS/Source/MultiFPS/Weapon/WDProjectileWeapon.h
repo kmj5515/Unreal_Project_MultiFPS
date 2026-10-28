@@ -9,7 +9,7 @@
 class AWDProjectile;
 
 /**
- * A weapon whose rounds are projectiles the server spawns, such as rocket and grenade launchers, fired by
+ * A weapon whose rounds are projectiles the server spawns, such as thrown grenades, fired by
  * UWDGameplayAbility_LaunchProjectile. Rounds leave from in front of the eye along the aim, scattered by the
  * weapon's spread. The Blueprint subclass (Content/Blueprints/Weapons) sets the projectile.
  */
