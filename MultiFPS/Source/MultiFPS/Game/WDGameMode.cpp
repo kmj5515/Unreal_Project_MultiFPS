@@ -423,9 +423,10 @@ void AWDGameMode::HandleMatchHasStarted()
 		WDGameState->ResetScores(NumTeams, Rules.RoundsToWin);
 	}
 
-	// Spawns nobody, as there is no round yet (PlayerCanRestart); the first round does
+	// Spawns nobody, as there is no round yet (PlayerCanRestart); the first round does. The game state learns the
+	// match is in progress only after this returns, and buying checks it, so the round starts on the next tick.
 	Super::HandleMatchHasStarted();
-	StartRound();
+	GetWorldTimerManager().SetTimerForNextTick(this, &ThisClass::StartRound);
 }
 
 void AWDGameMode::HandleMatchHasEnded()
