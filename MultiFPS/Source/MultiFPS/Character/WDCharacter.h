@@ -207,7 +207,9 @@ protected:
 	void Input_StopJumping();
 	void Input_StartSprint();
 	void Input_StopSprint();
-	void Input_ToggleCrouch();
+	/** Crouches while the key is held. */
+	void Input_StartCrouch();
+	void Input_StopCrouch();
 	void Input_StartFire();
 	void Input_StopFire();
 	void Input_Reload();

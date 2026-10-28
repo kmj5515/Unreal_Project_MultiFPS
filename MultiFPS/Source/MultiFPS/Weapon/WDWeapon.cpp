@@ -5,6 +5,7 @@
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Particles/ParticleSystemComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDShellCasing.h"
@@ -165,9 +166,12 @@ void AWDWeapon::PlayFireEffects()
 
 	const bool bHasMuzzle = Mesh->DoesSocketExist(MuzzleSocket);
 	const FName AttachSocket = bHasMuzzle ? MuzzleSocket : NAME_None;
-	if (MuzzleFlash)
+	if (UParticleSystemComponent* Flash = MuzzleFlash ? UGameplayStatics::SpawnEmitterAttached(MuzzleFlash, Mesh, AttachSocket) : nullptr)
 	{
-		UGameplayStatics::SpawnEmitterAttached(MuzzleFlash, Mesh, AttachSocket);
+		for (const FName& Emitter : HiddenMuzzleEmitters)
+		{
+			Flash->SetEmitterEnable(Emitter, false);
+		}
 	}
 	if (FireSound)
 	{

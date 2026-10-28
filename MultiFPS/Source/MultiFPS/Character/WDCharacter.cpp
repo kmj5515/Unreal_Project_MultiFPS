@@ -253,7 +253,8 @@ void AWDCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInput->BindAction(Config->JumpAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopJumping);
 	EnhancedInput->BindAction(Config->SprintAction, ETriggerEvent::Started, this, &ThisClass::Input_StartSprint);
 	EnhancedInput->BindAction(Config->SprintAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopSprint);
-	EnhancedInput->BindAction(Config->CrouchAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleCrouch);
+	EnhancedInput->BindAction(Config->CrouchAction, ETriggerEvent::Started, this, &ThisClass::Input_StartCrouch);
+	EnhancedInput->BindAction(Config->CrouchAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopCrouch);
 	EnhancedInput->BindAction(Config->FireAction, ETriggerEvent::Started, this, &ThisClass::Input_StartFire);
 	EnhancedInput->BindAction(Config->FireAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopFire);
 	EnhancedInput->BindAction(Config->ReloadAction, ETriggerEvent::Started, this, &ThisClass::Input_Reload);
@@ -822,21 +823,17 @@ void AWDCharacter::Input_StopSprint()
 	GetWDMovement()->SetWantsToSprint(false);
 }
 
-void AWDCharacter::Input_ToggleCrouch()
+void AWDCharacter::Input_StartCrouch()
 {
-	if (IsDead())
-	{
-		return;
-	}
-
-	if (bIsCrouched)
-	{
-		UnCrouch();
-	}
-	else
+	if (!IsDead())
 	{
 		Crouch();
 	}
+}
+
+void AWDCharacter::Input_StopCrouch()
+{
+	UnCrouch();
 }
 
 void AWDCharacter::StartFiring()
