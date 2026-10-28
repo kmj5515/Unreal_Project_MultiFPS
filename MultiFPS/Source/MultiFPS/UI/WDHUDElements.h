@@ -574,7 +574,7 @@ protected:
 
 	/** World distance from the middle of the minimap to its edge. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1000", Units = "cm"))
-	float MinimapRange = 30000.f;
+	float MinimapRange = 4000.f;
 
 private:
 	UPROPERTY(Transient)
