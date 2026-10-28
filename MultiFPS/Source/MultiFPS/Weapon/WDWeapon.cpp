@@ -114,6 +114,19 @@ float AWDWeapon::GetDamageAtRange(float Distance) const
 	return Damage * FMath::Lerp(1.f, MinRangeDamageScale, Falloff);
 }
 
+float AWDWeapon::GetPenetrationDamageScale(float Thickness) const
+{
+	if (Thickness <= 0.f)
+	{
+		return 1.f;
+	}
+	if (Thickness > PenetrationDepth)
+	{
+		return 0.f;
+	}
+	return FMath::Lerp(1.f, PenetratedDamageScale, Thickness / PenetrationDepth);
+}
+
 bool AWDWeapon::CanFire(double Now, bool bServerCheck) const
 {
 	if (bUsesAmmo && Ammo <= 0)

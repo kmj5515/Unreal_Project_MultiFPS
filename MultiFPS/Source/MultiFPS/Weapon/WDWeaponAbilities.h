@@ -34,8 +34,9 @@ protected:
  * paces the shots.
  *
  * Bullets are hitscan: the owning client traces each one the moment it fires (a line, or a short swept sphere
- * for melee) and sends the hits as target data; the server takes one per bullet and checks each for range, line
- * of sight and lag compensation. UWDShotEffects shows the shot. Damage is UWDGameplayEffect_Damage.
+ * for melee), on through walls as far as the weapon's PenetrationDepth, and sends the hits as target data; the
+ * server takes one per bullet, checks each for range and lag compensation, and measures the walls on the way itself
+ * for what damage they leave. UWDShotEffects shows the shot. Damage is UWDGameplayEffect_Damage.
  */
 UCLASS()
 class MULTIFPS_API UWDGameplayAbility_FireWeapon : public UWDWeaponAbility
@@ -58,18 +59,22 @@ public:
 
 protected:
 	/**
-	 * Owning client: aims every bullet of the shot from the camera and traces it now, as a line or a swept
-	 * sphere. Misses go too, so other machines can show them.
+	 * Owning client: aims every bullet of the shot from the camera and traces it now (WDWeaponHits::TraceBullet).
+	 * Misses go too, so other machines can show them.
 	 */
 	void TraceShot();
 
 	/** Called with the local shot on the owning client and with the received copy on the server. */
 	void OnTargetDataReady(const FGameplayAbilityTargetDataHandle& Data, FGameplayTag ApplicationTag);
 
-	/** Server: damages each hit, up to one per bullet, that passes the range, line-of-sight and lag compensation checks. */
+	/** Server: damages each hit, up to one per bullet, that passes the range, wall and lag compensation checks. */
 	void ApplyHits(const FGameplayAbilityTargetDataHandle& Data);
 
-	bool IsHitPlausible(const FHitResult& Hit) const;
+	/**
+	 * Server: what is left of a hit's damage after the walls between the shooter and it, as the server has them;
+	 * 0 when it is out of range or behind more wall than the weapon goes through.
+	 */
+	float GetHitDamageScale(const FHitResult& Hit) const;
 
 private:
 	FDelegateHandle TargetDataDelegateHandle;

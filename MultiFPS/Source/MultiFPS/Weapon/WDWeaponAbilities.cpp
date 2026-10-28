@@ -146,27 +146,13 @@ void UWDGameplayAbility_FireWeapon::TraceShot()
 	const float SpreadRadians = FMath::DegreesToRadians(Weapon->GetCurrentSpreadAngle());
 
 	FGameplayAbilityTargetDataHandle TargetData;
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDWeaponTrace), true, Character);
-	Params.bReturnPhysicalMaterial = true;
 	for (int32 Bullet = 0; Bullet < Weapon->BulletsPerShot; ++Bullet)
 	{
-		const FVector End = Start + FMath::VRandCone(Aim, SpreadRadians) * Weapon->MaxRange;
-
-		FHitResult Hit;
-		const bool bHit = Weapon->TraceRadius > 0.f
-			? GetWorld()->SweepSingleByChannel(Hit, Start, End, FQuat::Identity, WD_TRACE_CHANNEL_WEAPON, FCollisionShape::MakeSphere(Weapon->TraceRadius), Params)
-			: GetWorld()->LineTraceSingleByChannel(Hit, Start, End, WD_TRACE_CHANNEL_WEAPON, Params);
-		if (!bHit)
-		{
-			// Misses go along too, so other machines can trace them again
-			Hit = FHitResult(nullptr, nullptr, End, Aim);
-			Hit.TraceStart = Start;
-			Hit.TraceEnd = End;
-		}
+		const FHitResult Hit = WDWeaponHits::TraceBullet(*GetWorld(), Character, *Weapon, Start, FMath::VRandCone(Aim, SpreadRadians));
 
 		if (WDWeaponAbilities::bDrawDebug)
 		{
-			DrawDebugLine(GetWorld(), Start, Hit.bBlockingHit ? Hit.ImpactPoint : End, FColor::Yellow, false, 2.f);
+			DrawDebugLine(GetWorld(), Start, Hit.bBlockingHit ? Hit.ImpactPoint : Hit.TraceEnd, FColor::Yellow, false, 2.f);
 			if (Hit.bBlockingHit)
 			{
 				DrawDebugPoint(GetWorld(), Hit.ImpactPoint, 8.f, Hit.GetActor() && Hit.GetActor()->IsA<APawn>() ? FColor::Red : FColor::White, false, 2.f);
@@ -249,14 +235,15 @@ void UWDGameplayAbility_FireWeapon::ApplyHits(const FGameplayAbilityTargetDataHa
 	{
 		const FGameplayAbilityTargetData* TargetData = Data.Get(Index);
 		const FHitResult* Hit = TargetData ? TargetData->GetHitResult() : nullptr;
-		if (Hit && Hit->GetActor() && IsHitPlausible(*Hit) && WDWeaponHits::IsTargetWhereShooterSawIt(Character, *Hit))
+		const float DamageScale = Hit && Hit->GetActor() ? GetHitDamageScale(*Hit) : 0.f;
+		if (DamageScale > 0.f && WDWeaponHits::IsTargetWhereShooterSawIt(Character, *Hit))
 		{
-			WDWeaponHits::ApplyHit(Character, Weapon, *Hit);
+			WDWeaponHits::ApplyHit(Character, Weapon, *Hit, DamageScale);
 		}
 	}
 }
 
-bool UWDGameplayAbility_FireWeapon::IsHitPlausible(const FHitResult& Hit) const
+float UWDGameplayAbility_FireWeapon::GetHitDamageScale(const FHitResult& Hit) const
 {
 	const AWDCharacter* Character = GetCharacter(CurrentActorInfo);
 	const AWDWeapon* Weapon = GetWeapon();
@@ -264,14 +251,16 @@ bool UWDGameplayAbility_FireWeapon::IsHitPlausible(const FHitResult& Hit) const
 
 	if (FVector::Dist(Eye, Hit.ImpactPoint) > Weapon->MaxRange + WDWeaponAbilities::RangeTolerance)
 	{
-		return false;
+		return 0.f;
 	}
 
-	// Not behind level geometry from where the server has the shooter
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDWeaponHitCheck), true, Character);
-	Params.AddIgnoredActor(Hit.GetActor());
-	const FCollisionObjectQueryParams WorldOnly(FCollisionObjectQueryParams::InitType::AllStaticObjects);
-	return !GetWorld()->LineTraceTestByObjectType(Eye, Hit.ImpactPoint, WorldOnly, Params);
+	// Through no more level geometry, from where the server has the shooter, than the weapon goes through
+	float Thickness = 0.f;
+	if (!WDWeaponHits::MeasureWalls(*GetWorld(), Character, Hit.GetActor(), Eye, Hit.ImpactPoint, Weapon->PenetrationDepth, Thickness))
+	{
+		return 0.f;
+	}
+	return Weapon->GetPenetrationDamageScale(Thickness);
 }
 
 UWDGameplayAbility_LaunchProjectile::UWDGameplayAbility_LaunchProjectile()

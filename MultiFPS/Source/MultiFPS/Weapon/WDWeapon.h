@@ -234,6 +234,20 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
 	float TraceRadius = 0.f;
 
+	/**
+	 * How much wall a bullet goes through, all walls on its way together (WDWeaponHits::MeasureWalls). 0 stops at the
+	 * first wall.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Penetration", meta = (ClampMin = "0", Units = "cm"))
+	float PenetrationDepth = 0.f;
+
+	/** Damage scale after going through PenetrationDepth of wall; less wall takes off proportionally less. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Penetration", meta = (ClampMin = "0", ClampMax = "1"))
+	float PenetratedDamageScale = 0.5f;
+
+	/** Damage scale after going through Thickness of wall; 0 when that is more than PenetrationDepth. */
+	float GetPenetrationDamageScale(float Thickness) const;
+
 	/** How fast a TracerMesh streak flies from the muzzle to where the bullet hit. Only a look; bullets hit at once. 0 shows none. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Effects", meta = (ClampMin = "0", Units = "cm/s"))
 	float TracerSpeed = 90000.f;
