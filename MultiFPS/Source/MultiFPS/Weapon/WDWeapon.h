@@ -1,0 +1,339 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Weapon/WDBallistics.h"
+#include "WDWeapon.generated.h"
+
+class AWDCharacter;
+class UAnimSequence;
+class UGameplayAbility;
+class UParticleSystem;
+class USkeletalMeshComponent;
+class USoundBase;
+class UStaticMesh;
+
+/** Trace channel for bullets. Defined as "Weapon" in DefaultEngine.ini, blocking by default. */
+#define WD_TRACE_CHANNEL_WEAPON ECC_GameTraceChannel1
+
+UENUM(BlueprintType)
+enum class EWDFireMode : uint8
+{
+	/** Fires while the trigger is held. */
+	Automatic,
+	/** One shot per trigger press. */
+	SemiAutomatic,
+};
+
+/** The fixed slot a weapon is carried in. Number keys 1 to 5 select them in this order. */
+UENUM(BlueprintType)
+enum class EWDWeaponSlot : uint8
+{
+	Primary,
+	Secondary,
+	Melee,
+	Throwable,
+	/** Rocket and grenade launchers. */
+	Launcher,
+	MAX UMETA(Hidden),
+};
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnAmmoChanged, AWDWeapon*);
+DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnReloadStarted, AWDWeapon*);
+
+/**
+ * A weapon owned by a character, carried in one fixed slot. The server owns ammo; the owning client also counts
+ * its own shots so the magazine reads correctly before the server's value arrives.
+ *
+ * The fire input activates FireAbility, which reads the stats here: a shot by default
+ * (UWDGameplayAbility_FireWeapon: bullets flying at MuzzleVelocity through UWDBallistics, or hitscan for melee
+ * with a short swept trace), or a projectile (UWDGameplayAbility_LaunchProjectile: grenades, launchers). Reloading is
+ * UWDGameplayAbility_Reload.
+ * Each weapon is a Blueprint subclass (Content/Blueprints/Weapons) that sets its stats, meshes, sounds and effects.
+ */
+UCLASS(Abstract)
+class MULTIFPS_API AWDWeapon : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AWDWeapon();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void BeginPlay() override;
+
+	/** Places the meshes on Character's first-person rig and body. Runs on every machine. */
+	void AttachToCharacter(AWDCharacter* Character);
+	void SetEquipped(bool bEquipped);
+	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; }
+
+	/** True once the fire interval has passed and a round is loaded. The server allows shots to arrive bunched by network jitter. */
+	bool CanFire(double Now, bool bServerCheck) const;
+	/** Starts the fire interval and spends a round. */
+	void RecordShot(double Now);
+	bool CanReload() const { return bUsesAmmo && Ammo < MagazineSize && ReserveAmmo > 0; }
+	/** False once a weapon that uses ammo has none left anywhere; such a weapon cannot be selected. */
+	bool HasAnyAmmo() const { return !bUsesAmmo || Ammo > 0 || ReserveAmmo > 0; }
+	/** Moves rounds from the reserve into the magazine. */
+	void Reload();
+
+	/** Muzzle flash, sound, weapon animation and casing on this machine. Nothing on a dedicated server. */
+	void PlayFireEffects();
+	void PlayReloadEffects();
+
+	/** Where a bullet struck: impact particles and sound on this machine. Nothing on a dedicated server. */
+	void PlayImpactEffects(const FHitResult& Hit) const;
+
+	/**
+	 * Plays a shot on every machine except the shooter's, which already played it: the fire effects, and the
+	 * bullets flown again for tracers and impacts. Shot has no bullets for a throw.
+	 */
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastFired(const FWDShot& Shot);
+
+	/** Bullets hit at once, without flight or fall: melee, or a MuzzleVelocity of 0. */
+	bool IsHitscan() const { return MuzzleVelocity <= 0.f; }
+
+	/** Where shots leave the mesh this machine sees, for tracers. */
+	FVector GetMuzzleLocation() const;
+
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastReloaded();
+
+	float GetFireInterval() const { return 60.f / RoundsPerMinute; }
+	int32 GetAmmo() const { return Ammo; }
+	int32 GetReserveAmmo() const { return ReserveAmmo; }
+
+	/** Half-angle bullets scatter in right now: grows with sustained fire, tightens as the holder aims. */
+	float GetCurrentSpreadAngle() const;
+	/** Extra spread from recent shots at time Now, recovering since the last one. */
+	float GetSpreadBloom(double Now) const;
+	/** World time of the last shot on this machine, -1 before the first. */
+	double GetLastFireTime() const { return LastFireTime; }
+	/** World times the fire and reload effects last played on this machine, -1 before the first. Bodies animate from these. */
+	double GetLastFireEffectTime() const { return LastFireEffectTime; }
+	double GetLastReloadEffectTime() const { return LastReloadEffectTime; }
+
+	FWDOnAmmoChanged OnAmmoChanged;
+
+	/** A reload began; it takes ReloadTime. Fires wherever the reload effects play. */
+	FWDOnReloadStarted OnReloadStarted;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	FText DisplayName;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	EWDWeaponSlot Slot = EWDWeaponSlot::Primary;
+
+	/** Activated by the fire input while this weapon is held. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	TSubclassOf<UGameplayAbility> FireAbility;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	EWDFireMode FireMode = EWDFireMode::Automatic;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
+	float RoundsPerMinute = 600.f;
+
+	/** Damage per bullet. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
+	float Damage = 25.f;
+
+	/** Bullets per shot; more than one for shotguns. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
+	int32 BulletsPerShot = 1;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
+	float MaxRange = 20000.f;
+
+	/** Half-angle of the cone bullets scatter in. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "deg"))
+	float SpreadAngle = 1.5f;
+
+	/** Spread added by each shot, recovering at SpreadRecoveryRate once firing stops. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "deg"))
+	float SpreadPerShot = 0.f;
+
+	/** Most spread sustained fire can add on top of SpreadAngle. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "deg"))
+	float MaxSpreadBloom = 0.f;
+
+	/** Degrees per second the added spread shrinks by. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
+	float SpreadRecoveryRate = 4.f;
+
+	/** Radius of the sphere each bullet sweeps, 0 for a line. Melee weapons sweep a sphere a short way. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
+	float TraceRadius = 0.f;
+
+	/** Speed bullets leave the muzzle; they fall with the world's gravity on the way. 0 hits at once (melee). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm/s"))
+	float MuzzleVelocity = 90000.f;
+
+	/** How far bots hear a shot. 0 makes no noise. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
+	float NoiseRange = 10000.f;
+
+	/** Melee weapons never run out and do not reload. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Ammo")
+	bool bUsesAmmo = true;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Ammo", meta = (ClampMin = "1"))
+	int32 MagazineSize = 30;
+
+	/** Spare rounds carried on spawn. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Ammo", meta = (ClampMin = "0"))
+	int32 StartingReserveAmmo = 90;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Ammo", meta = (ClampMin = "0", Units = "s"))
+	float ReloadTime = 2.f;
+
+	/** Melee and thrown weapons are not aimed down a sight. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim")
+	bool bCanAim = true;
+
+	/** Where the line of sight crosses the weapon, relative to the first-person rig. Aiming brings this onto the view axis. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (Units = "cm"))
+	FVector SightLocation = FVector(20.f, 12.f, -10.f);
+
+	/** Time to bring the sight up to the eye. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "0.01", Units = "s"))
+	float AimTime = 0.2f;
+
+	/** Field of view while fully aimed. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "5", ClampMax = "170", Units = "deg"))
+	float AimFOV = 75.f;
+
+	/** SpreadAngle is scaled by this while fully aimed. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "0", ClampMax = "1"))
+	float AimSpreadMultiplier = 0.3f;
+
+	/** Where other players see the grip, relative to the feet: forward, right, up. The weapon pitches with the view. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (Units = "cm"))
+	FVector ThirdPersonHoldLocation = FVector(25.f, 20.f, 115.f);
+
+	/** The left hand takes LeftHandGripLocation; otherwise it hangs free. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person")
+	bool bTwoHandedHold = false;
+
+	/** Where the left hand grips, in weapon mesh space. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (EditCondition = "bTwoHandedHold", Units = "cm"))
+	FVector LeftHandGripLocation = FVector::ZeroVector;
+
+	/** The torso turns this far right so the left hand reaches along a long weapon. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (Units = "deg"))
+	float ThirdPersonTorsoYaw = 0.f;
+
+	/**
+	 * First-person kick per shot, as speeds given to the weapon's recoil springs. Visual only.
+	 * Negative values thrust forward and swing down, for melee swings and throws.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil")
+	float RecoilKickBack = 80.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil")
+	float RecoilPitch = 120.f;
+
+	/** Largest random sideways kick. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0"))
+	float RecoilYaw = 30.f;
+
+	/** How far each shot raises the aim. The view settles back once firing stops, less whatever the player pulled down. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0", Units = "deg"))
+	float RecoilAimPitch = 0.f;
+
+	/** Largest random sideways turn of the aim per shot. It does not settle back. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0", Units = "deg"))
+	float RecoilAimYaw = 0.f;
+
+	/** Played on the weapon mesh. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<UAnimSequence> FireAnimation;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<UAnimSequence> ReloadAnimation;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<USoundBase> FireSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<USoundBase> ReloadSound;
+
+	/** Played when the weapon is drawn. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<USoundBase> EquipSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<USoundBase> ImpactSurfaceSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<USoundBase> ImpactPawnSound;
+
+	/** Attached to MuzzleSocket. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<UParticleSystem> MuzzleFlash;
+
+	/** Rides each bullet from the muzzle, lying along its X axis. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<UStaticMesh> TracerMesh;
+
+	/** Spawned where a bullet strikes a surface, its Z axis out of the surface. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<UParticleSystem> ImpactEffect;
+
+	/** Spawned where a bullet strikes a character, its Z axis out of the body. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<UParticleSystem> ImpactPawnEffect;
+
+	/** Socket on the weapon mesh where shots leave. The mesh's origin is used when it has none. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	FName MuzzleSocket = TEXT("MuzzleFlash");
+
+	/** Thrown out of ShellEjectSocket on each shot, lying along its Z axis. None for weapons without casings. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<UStaticMesh> ShellMesh;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	FName ShellEjectSocket = TEXT("AmmoEject");
+
+	/** Direction casings leave in, in the weapon mesh's space: X along the barrel, Y to the right, Z up. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	FVector ShellEjectDirection = FVector(-0.3f, 1.f, 0.6f);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects", meta = (ClampMin = "0", Units = "cm/s"))
+	float ShellEjectSpeed = 300.f;
+
+	/** A player on this machine holds it and sees it in first person; the multicast effects skip this machine. */
+	bool IsHeldByLocalPlayer() const;
+
+protected:
+	UFUNCTION()
+	void OnRep_Ammo();
+
+	/** The mesh this machine sees: first person for the local player, third person for everyone else. */
+	USkeletalMeshComponent* GetVisibleMesh() const;
+	void EjectShell(USkeletalMeshComponent* Mesh) const;
+
+	/** Seen by the owner, on the first-person rig. The grip sits at the component's origin. */
+	UPROPERTY(VisibleAnywhere, Category = "Mesh")
+	TObjectPtr<USkeletalMeshComponent> FirstPersonMesh;
+
+	/** Seen by everyone else, on the body. */
+	UPROPERTY(VisibleAnywhere, Category = "Mesh")
+	TObjectPtr<USkeletalMeshComponent> ThirdPersonMesh;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Ammo)
+	int32 Ammo = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Ammo)
+	int32 ReserveAmmo = 0;
+
+private:
+	double LastFireTime = -1.0;
+	/** Bloom just after the last shot; GetSpreadBloom recovers it from there. */
+	float SpreadBloomAtLastShot = 0.f;
+	double LastFireEffectTime = -1.0;
+	double LastReloadEffectTime = -1.0;
+};

@@ -1,0 +1,705 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Game/WDEconomyTypes.h"
+#include "Comms/WDChatTypes.h"
+#include "Game/WDKillfeedEntry.h"
+#include "GenericTeamAgentInterface.h"
+#include "UI/WDHUDElementWidget.h"
+#include "UI/WDMapImage.h"
+#include "WDHUDElements.generated.h"
+
+class AWDControlZone;
+class AWDWeapon;
+class UAbilitySystemComponent;
+class UBorder;
+class UCanvasPanelSlot;
+class UHorizontalBox;
+class UVerticalBox;
+struct FOnAttributeChangeData;
+
+/** Health and stamina bars, the balance and the rewards that just came in. Bottom left. */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDVitalsWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
+
+	/** Seconds a reward stays above the balance; another of the same kind meanwhile adds to it. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float RewardLifetime = 2.5f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> HealthText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> HealthBar;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> StaminaBar;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> MoneyText;
+
+	/** Gets one line per recent reward, newest last. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UVerticalBox> RewardBox;
+
+private:
+	struct FReward
+	{
+		EWDRewardReason Reason = EWDRewardReason::Kill;
+		int32 Amount = 0;
+		int32 Experience = 0;
+		double Time = 0.0;
+		TWeakObjectPtr<UTextBlock> Text;
+		/** A line of its own, such as the loadout's charge, instead of a reward. */
+		bool bNotice = false;
+	};
+
+	void HandleAttributeChanged(const FOnAttributeChangeData& Data);
+	void HandleMoneyChanged(AWDPlayerState* ChangedPlayerState);
+	void HandleRewardReceived(EWDRewardReason Reason, int32 Amount, int32 Experience);
+	/** Shows the loadout's price, or that the free weapons were given instead, with the rewards. */
+	void HandleLoadoutCharged(int32 Price, bool bFellBack);
+	/** Adds a line with the rewards that fades the same way. */
+	UTextBlock* AddLine(const FLinearColor& Color);
+	/** Fades and removes rewards on RewardTimer. */
+	void UpdateRewards();
+
+	void RefreshVitals();
+	void RefreshMoney();
+	static FText DescribeReward(const FReward& Reward);
+
+	TArray<FReward> Rewards;
+	TWeakObjectPtr<UAbilitySystemComponent> BoundAbilitySystem;
+	TArray<FDelegateHandle> AttributeHandles;
+	FTimerHandle RewardTimer;
+	int32 ShownHealth = INDEX_NONE;
+	int32 ShownMoney = INDEX_NONE;
+};
+
+/** Weapon name, magazine, reserve and reload state while the local player holds a weapon on foot. Bottom right. */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDWeaponInfoWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> WeaponPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> WeaponNameText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> AmmoText;
+
+	/** " / reserve", and "RELOADING" while a reload runs. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ReserveText;
+
+private:
+	void BindWeapon(AWDWeapon* NewWeapon);
+	void HandleWeaponChanged(AWDWeapon* NewWeapon, AWDWeapon* OldWeapon);
+	void HandleAmmoChanged(AWDWeapon* Weapon);
+	void HandleReloadStarted(AWDWeapon* Weapon);
+	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
+	void HandleReloadFinished();
+
+	void Refresh();
+
+	TWeakObjectPtr<AWDWeapon> BoundWeapon;
+	FTimerHandle ReloadTimer;
+	bool bReloading = false;
+};
+
+/**
+ * Crosshair that opens with the weapon's spread and fades as the sight comes up, a dot for weapons without spread,
+ * and hit markers. Drawn in paint. The spread and aim are read on a timer only while they change: after a shot
+ * until the bloom has recovered, and while the aim moves.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDCrosshairWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual void OnScoreboardShownChanged() override;
+	virtual void NativeDestruct() override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float HitMarkerLifetime = 0.25f;
+
+	/** How often the spread is read while it changes. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.005", Units = "s"))
+	float SpreadUpdateInterval = 1.f / 60.f;
+
+private:
+	void BindWeapon(AWDWeapon* NewWeapon);
+	void HandleWeaponChanged(AWDWeapon* NewWeapon, AWDWeapon* OldWeapon);
+	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
+	void HandleSpreadMayChange();
+	void HandleShotFired(AWDWeapon* Weapon);
+	void HandleHitConfirmed(bool bKilled);
+
+	/** Reads the spread, view angle and aim; stops the timer once neither the bloom nor the aim moves. */
+	void UpdateSpread();
+
+	TWeakObjectPtr<AWDWeapon> BoundWeapon;
+	FDelegateHandle AimMovingHandle;
+	FTimerHandle SpreadTimer;
+
+	bool bShowCrosshair = false;
+	bool bDot = false;
+	float SpreadAngle = 0.f;
+	float HalfFOV = 45.f;
+	float Opacity = 1.f;
+
+	double LastHitTime = -1.0;
+	bool bLastHitKilled = false;
+};
+
+/** Arcs around the crosshair pointing where damage came from, turning with the view. Drawn in paint. */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDDamageIndicatorWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeOnInitialized() override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void NativeDestruct() override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float IndicatorLifetime = 1.5f;
+
+private:
+	struct FIndicator
+	{
+		FVector SourceLocation = FVector::ZeroVector;
+		double Time = 0.0;
+	};
+
+	void HandleDamageTaken(const FVector& SourceLocation, float Damage);
+	/** Drops expired indicators and hides the widget once none are left. */
+	void PruneIndicators();
+
+	TArray<FIndicator> Indicators;
+	FTimerHandle PruneTimer;
+};
+
+/** Recent kills, newest last, fading out after a while. Top right. */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDKillfeedWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float EntryLifetime = 6.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1"))
+	int32 MaxEntries = 5;
+
+	/** Gets one row per entry. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UVerticalBox> EntryBox;
+
+private:
+	struct FEntry
+	{
+		TWeakObjectPtr<UWidget> Row;
+		double Time = 0.0;
+	};
+
+	void HandleKillfeedEntry(const FWDKillfeedEntry& Entry);
+	/** Fades the last second of each row and removes expired ones. */
+	void UpdateEntries();
+	UWidget* MakeRow(const FWDKillfeedEntry& Entry);
+
+	TArray<FEntry> Entries;
+	FTimerHandle FadeTimer;
+};
+
+/**
+ * The latest chat messages at the left edge, newest last, each fading out after a while. Hidden while the chat box
+ * (UWDChatWidget) is open, as it shows the messages itself in the same place.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDChatLogWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float LineLifetime = 10.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1"))
+	int32 MaxLines = 6;
+
+	/** Gets one line per message. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UVerticalBox> LineBox;
+
+private:
+	struct FLine
+	{
+		TWeakObjectPtr<UWidget> Row;
+		double Time = 0.0;
+	};
+
+	void HandleChatReceived(const FWDChatMessage& Message);
+	void HandleInputOpenChanged(bool bOpen);
+	/** Fades the last second of each line and removes expired ones. */
+	void UpdateLines();
+
+	TArray<FLine> Lines;
+	FTimerHandle FadeTimer;
+};
+
+/**
+ * Frame rate, frame time, game, render and GPU times and the ping, beside the minimap, while the player has it on
+ * (the debug stats key, F3; remembered in UWDGameUserSettings). Read on a timer only while shown.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDDebugStatsWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void NativeDestruct() override;
+
+	/** Also the span the frame rate is averaged over. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.05", Units = "s"))
+	float UpdateInterval = 0.25f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> StatsPanel;
+
+	/** Frame rate and frame time. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> FrameText;
+
+	/** Game, render and GPU times. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ThreadText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> NetText;
+
+private:
+	/** Shows or hides the overlay as the settings say, and runs the timer only while shown. */
+	void HandleDebugStatsToggled();
+	void Refresh();
+
+	uint64 LastFrameCounter = 0;
+	double LastRefreshTime = 0.0;
+	FTimerHandle UpdateTimer;
+};
+
+/** Time left, team scores with progress to the win, and who holds the active zone. Top centre. */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDMatchStatusWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
+	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
+	virtual void OnLocalTeamChanged() override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> TimePanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TimeText;
+
+	/** Gets one box per team, the local team first. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UHorizontalBox> TeamBox;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> ZonePanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ZoneStatusText;
+
+	/** When the zone moves. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ZoneMoveText;
+
+private:
+	struct FTeamCells
+	{
+		int32 Team = INDEX_NONE;
+		TWeakObjectPtr<UBorder> Panel;
+		TWeakObjectPtr<UTextBlock> Name;
+		TWeakObjectPtr<UTextBlock> Score;
+		TWeakObjectPtr<UProgressBar> Bar;
+	};
+
+	void HandleScoresChanged(AWDGameState* ChangedGameState);
+	void HandleZoneChanged(AWDGameState* ChangedGameState);
+	void HandlePhaseChanged(AWDGameState* ChangedGameState);
+	void HandleOccupantsChanged(AWDControlZone* Zone);
+
+	void BindZone(AWDControlZone* NewZone);
+	/** The countdowns, on ClockTimer while the match runs. */
+	void UpdateClock();
+	void RebuildTeams();
+	void RefreshScores();
+	void RefreshZone();
+	void RefreshClock();
+
+	TArray<FTeamCells> TeamCells;
+	TWeakObjectPtr<AWDControlZone> BoundZone;
+	FDelegateHandle OccupantsHandle;
+	FTimerHandle ClockTimer;
+};
+
+/** The warmup countdown and the result after the match. Upper centre. */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDMatchBannerWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
+	virtual void OnLocalTeamChanged() override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> BannerPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TitleText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> SubtitleText;
+
+	/** After the match: the experience it earned the local player and their level. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ExperienceText;
+
+private:
+	void HandlePhaseChanged(AWDGameState* ChangedGameState);
+	/** Shows the banner for the phase, and counts down on a timer while it is up. */
+	void Refresh();
+
+	FTimerHandle CountdownTimer;
+};
+
+/** Teams and their players' levels, kills and deaths, best first, the local player marked. Up while held and after the match. */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDScoreboardWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
+	virtual void OnScoreboardShownChanged() override;
+	virtual void OnLocalTeamChanged() override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0"))
+	float BoardWidth = 560.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> BoardPanel;
+
+	/** Gets the header, then a row per team followed by its players. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UVerticalBox> RowBox;
+
+private:
+	/** Listens to the game state and every player while shown, and to nothing while hidden. */
+	void UpdateBindings();
+	void BindPlayers();
+	void UnbindPlayers();
+
+	void HandleGameStateChanged(AWDGameState* ChangedGameState);
+	void HandlePlayerInfoChanged(AWDPlayerState* ChangedPlayerState);
+	UFUNCTION()
+	void HandleTeamChanged(AWDPlayerState* ChangedPlayerState, FGenericTeamId NewTeamId);
+
+	void Rebuild();
+	void AddRow(const FText& Level, const FText& Name, const FText& Kills, const FText& Deaths, const FLinearColor& Color, const FLinearColor& Background);
+
+	TArray<TWeakObjectPtr<AWDPlayerState>> BoundPlayers;
+	TWeakObjectPtr<AWDGameState> BoundGameState;
+	TWeakObjectPtr<UCanvasPanelSlot> BoardSlot;
+};
+
+/**
+ * While the local player is downed: the bleed-out countdown or the revive progress. Otherwise the progress of a
+ * revive they are giving, or a prompt when a downed teammate is in reach. A timer runs while any of these can
+ * show: while downed or reviving, and while downed teammates exist.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDDownedWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeConstruct() override;
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual void OnScoreboardShownChanged() override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.01", Units = "s"))
+	float UpdateInterval = 0.1f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TitleText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> LineText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> ProgressPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> ProgressBar;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> HintText;
+
+private:
+	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
+	void HandleDownedCharactersChanged();
+
+	/** Starts or stops the timer for what can show, then refreshes. */
+	void UpdateTimer();
+	void Refresh();
+	/** The interact key's name from the player's mappings, e.g. "F". */
+	FText GetInteractKeyName();
+
+	FText InteractKeyName;
+	FTimerHandle UpdateTimerHandle;
+};
+
+/**
+ * Markers placed over the world: the active zone (its name, who holds it, distance and the holder's colour), a cross
+ * over each downed teammate in view, and the team's pings. The zone and pings stay on screen when out of view, at the
+ * screen edge toward them (behind the player too) with an arrow pointing the way. Drawn in paint, as they follow the
+ * view every frame; hidden while there is nothing to mark.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDWorldMarkersWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeConstruct() override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
+	virtual void OnLocalTeamChanged() override;
+	virtual void NativeDestruct() override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	/** Height of the zone marker above the zone. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (Units = "cm"))
+	float ZoneMarkerHeight = 750.f;
+
+	/** Downed teammates farther than this get no marker. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "cm"))
+	float DownedMarkerMaxDistance = 5000.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (Units = "cm"))
+	float DownedMarkerHeight = 60.f;
+
+private:
+	void HandleZoneChanged(AWDGameState* ChangedGameState);
+	void HandleOccupantsChanged(AWDControlZone* Zone);
+	void HandleDownedCharactersChanged();
+	void HandlePingsChanged();
+
+	void BindZone(AWDControlZone* NewZone);
+	/** Shown while there is a zone, a downed character or a ping to mark. */
+	void UpdateVisibility();
+
+	/**
+	 * Where on screen a marker for Location goes: where it projects when in view, otherwise on the screen edge toward
+	 * it, Inset in from the edge. Returns whether it went to the edge, with OutDirection the way to it on screen.
+	 */
+	static bool PlaceMarker(const APlayerController& Controller, const FVector& ViewLocation, const FRotator& ViewRotation, const FVector& Location,
+		const FVector2f& Size, float Inset, FVector2f& OutCenter, FVector2f& OutDirection);
+	/** An arrow just outside a marker of Radius at Center, pointing along Direction. */
+	static void DrawEdgeArrow(FSlateWindowElementList& OutDrawElements, int32 LayerId, const FGeometry& Geometry, const FVector2f& Center, float Radius,
+		const FVector2f& Direction, const FLinearColor& Color);
+
+	TWeakObjectPtr<AWDControlZone> BoundZone;
+	FDelegateHandle OccupantsHandle;
+	FLinearColor ZoneColor = FLinearColor::White;
+	/** Who holds the zone, e.g. "HOLDING" or "CONTESTED", kept with ZoneColor. */
+	FText ZoneStatus;
+};
+
+/**
+ * A square minimap in the top left corner: the level's map image around the local player, turned so their view
+ * points up, with the control zones (the active one kept at the edge when out of range), the local team's players,
+ * the team's pings (kept at the edge) and north. Drawn in paint, as it follows the view every frame; empty while there is no living pawn.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDMinimapWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeConstruct() override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "50"))
+	float MinimapSize = 220.f;
+
+	/** World distance from the middle of the minimap to its edge. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1000", Units = "cm"))
+	float MinimapRange = 30000.f;
+
+private:
+	UPROPERTY(Transient)
+	FWDMapImage Image;
+
+	/** Level actors, so gathered once. */
+	TArray<TWeakObjectPtr<AWDControlZone>> Zones;
+};
+
+/**
+ * A compass strip at the bottom centre: the directions and bearings around the local player's view, their heading,
+ * the active zone's direction in its holder colour, and the directions of the team's pings. Drawn in paint; empty while there is no living pawn.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDCompassWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "100"))
+	float CompassWidth = 480.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "10"))
+	float CompassHeight = 34.f;
+
+	/** How much of the horizon the strip spans. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "30", ClampMax = "360", Units = "deg"))
+	float CompassSpan = 180.f;
+};
+
+/**
+ * While the local player is dead: whom they watch, when they can deploy, and the keys to switch teammates, deploy
+ * and open the map. The deploy countdown runs on a timer while it counts; the rest follows the controller's deploy
+ * state and the PlayerState's spawn info.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDSpectateWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual void OnScoreboardShownChanged() override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.05", Units = "s"))
+	float CountdownInterval = 0.25f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TitleText;
+
+	/** The watched teammate's name. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> NameText;
+
+	/** The deploy countdown, or that the player can deploy. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> StatusText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> HintText;
+
+private:
+	void HandleCharacterDied(AWDCharacter* DeadCharacter);
+	void HandleSpawnInfoChanged(AWDPlayerState* ChangedPlayerState);
+	void HandleDeployStateChanged();
+
+	void Refresh();
+	/** The keys from the player's mappings, so rebound keys show. */
+	FText MakeHint() const;
+
+	FTimerHandle CountdownTimer;
+};
+
+/** Short messages for the player (AWDPlayerController::ShowNotice), the latest one for NoticeDuration. Upper centre. */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDNoticeWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.5", Units = "s"))
+	float NoticeDuration = 5.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> NoticeText;
+
+private:
+	void HandleNotice(const FText& Message);
+	void HideNotice();
+
+	FTimerHandle HideTimer;
+};
