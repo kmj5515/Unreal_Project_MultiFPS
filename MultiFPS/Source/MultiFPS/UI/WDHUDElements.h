@@ -486,7 +486,10 @@ private:
 	FTimerHandle CountdownTimer;
 };
 
-/** Teams and their players' levels, kills and deaths, best first, the local player marked. Up while held and after the match. */
+/**
+ * Teams and their players, best first, the local player marked: level, agent, ultimate points, credits (teammates'
+ * only), kills, deaths and assists. Up while held and after the match.
+ */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDScoreboardWidget : public UWDHUDElementWidget
 {
@@ -500,7 +503,7 @@ protected:
 	virtual void NativeDestruct() override;
 
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0"))
-	float BoardWidth = 560.f;
+	float BoardWidth = 780.f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> BoardPanel;
@@ -520,8 +523,21 @@ private:
 	UFUNCTION()
 	void HandleTeamChanged(AWDPlayerState* ChangedPlayerState, FGenericTeamId NewTeamId);
 
+	/** The columns of a row. */
+	struct FScoreRow
+	{
+		FText Level;
+		FText Agent;
+		FText Name;
+		FText Ultimate;
+		FText Credits;
+		FText Kills;
+		FText Deaths;
+		FText Assists;
+	};
+
 	void Rebuild();
-	void AddRow(const FText& Level, const FText& Name, const FText& Kills, const FText& Deaths, const FLinearColor& Color, const FLinearColor& Background);
+	void AddRow(const FScoreRow& Columns, const FLinearColor& Color, const FLinearColor& Background);
 
 	TArray<TWeakObjectPtr<AWDPlayerState>> BoundPlayers;
 	TWeakObjectPtr<AWDGameState> BoundGameState;

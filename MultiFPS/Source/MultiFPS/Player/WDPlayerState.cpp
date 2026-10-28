@@ -36,9 +36,10 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AWDPlayerState, UltimatePoints);
 	DOREPLIFETIME(AWDPlayerState, Kills);
 	DOREPLIFETIME(AWDPlayerState, Deaths);
+	DOREPLIFETIME(AWDPlayerState, Assists);
 	DOREPLIFETIME(AWDPlayerState, PlayerLevel);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, MatchProgress, COND_OwnerOnly);
-	DOREPLIFETIME_CONDITION(AWDPlayerState, Money, COND_OwnerOnly);
+	DOREPLIFETIME(AWDPlayerState, Money);
 	DOREPLIFETIME(AWDPlayerState, Agent);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, PurchasedArmorIndex, COND_OwnerOnly);
 	DOREPLIFETIME(AWDPlayerState, bAlive);
@@ -204,6 +205,12 @@ void AWDPlayerState::AddKill()
 void AWDPlayerState::AddDeath()
 {
 	++Deaths;
+	OnRep_Stats();
+}
+
+void AWDPlayerState::AddAssist()
+{
+	++Assists;
 	OnRep_Stats();
 }
 

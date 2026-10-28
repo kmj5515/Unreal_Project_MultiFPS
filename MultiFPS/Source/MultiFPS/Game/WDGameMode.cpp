@@ -1265,6 +1265,16 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		RewardPlayer(KillerState, EWDRewardReason::Kill);
 		AddUltimatePoints(KillerState, UltimatePointsPerKill);
 	}
+	// An assist for every other enemy who hurt the victim
+	for (const TWeakObjectPtr<AWDPlayerState>& Attacker : Victim->GetAttackers())
+	{
+		AWDPlayerState* AttackerState = Attacker.Get();
+		if (AttackerState && AttackerState != KillerState && AttackerState != VictimState
+			&& (!VictimState || AttackerState->GetGenericTeamId() != VictimState->GetGenericTeamId()))
+		{
+			AttackerState->AddAssist();
+		}
+	}
 	AddUltimatePoints(VictimState, UltimatePointsPerDeath);
 
 	UE_LOGF(LogMultiFPS, Log, "%ls killed by %ls",

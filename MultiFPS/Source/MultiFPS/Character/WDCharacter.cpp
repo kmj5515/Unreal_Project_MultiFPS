@@ -534,6 +534,11 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		AttackerController->ClientConfirmedHit(HealthSet && HealthSet->GetHealth() <= 0.f);
 	}
 
+	if (HasAuthority() && AttackerState && AttackerState != VictimState)
+	{
+		Attackers.AddUnique(Cast<AWDPlayerState>(DamageInstigator));
+	}
+
 	// Tells a bot who hurt it. Reported for the pawn its controller possesses, the vehicle while it drives
 	APawn* AttackerPawn = AttackerState ? AttackerState->GetPawn() : nullptr;
 	if (HasAuthority() && AttackerPawn && AttackerState != VictimState)

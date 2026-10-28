@@ -1854,6 +1854,7 @@ void UWDScoreboardWidget::UpdateBindings()
 			OldGameState->OnPlayersChanged.RemoveAll(this);
 			OldGameState->OnScoresChanged.RemoveAll(this);
 			OldGameState->OnPhaseChanged.RemoveAll(this);
+			OldGameState->OnAgentsChanged.RemoveAll(this);
 		}
 		BoundGameState = Wanted;
 		if (Wanted)
@@ -1861,6 +1862,7 @@ void UWDScoreboardWidget::UpdateBindings()
 			Wanted->OnPlayersChanged.AddUObject(this, &ThisClass::HandleGameStateChanged);
 			Wanted->OnScoresChanged.AddUObject(this, &ThisClass::HandleGameStateChanged);
 			Wanted->OnPhaseChanged.AddUObject(this, &ThisClass::HandleGameStateChanged);
+			Wanted->OnAgentsChanged.AddUObject(this, &ThisClass::HandleGameStateChanged);
 		}
 	}
 
@@ -1889,6 +1891,8 @@ void UWDScoreboardWidget::BindPlayers()
 		if (AWDPlayerState* WDPlayer = Cast<AWDPlayerState>(Player))
 		{
 			WDPlayer->OnInfoChanged.AddUObject(this, &ThisClass::HandlePlayerInfoChanged);
+			WDPlayer->OnMoneyChanged.AddUObject(this, &ThisClass::HandlePlayerInfoChanged);
+			WDPlayer->OnUltimatePointsChanged.AddUObject(this, &ThisClass::HandlePlayerInfoChanged);
 			WDPlayer->OnTeamChanged.AddUniqueDynamic(this, &ThisClass::HandleTeamChanged);
 			BoundPlayers.Add(WDPlayer);
 		}
@@ -1902,6 +1906,8 @@ void UWDScoreboardWidget::UnbindPlayers()
 		if (AWDPlayerState* WDPlayer = Player.Get())
 		{
 			WDPlayer->OnInfoChanged.RemoveAll(this);
+			WDPlayer->OnMoneyChanged.RemoveAll(this);
+			WDPlayer->OnUltimatePointsChanged.RemoveAll(this);
 			WDPlayer->OnTeamChanged.RemoveDynamic(this, &ThisClass::HandleTeamChanged);
 		}
 	}
@@ -1943,7 +1949,8 @@ void UWDScoreboardWidget::Rebuild()
 	const int32 LocalTeam = GetLocalTeam();
 	const APlayerState* LocalState = GetWDPlayerState();
 	const FLinearColor None(0.f, 0.f, 0.f, 0.f);
-	AddRow(LOCTEXT("LevelHeader", "LV"), LOCTEXT("PlayerHeader", "PLAYER"), LOCTEXT("KillsHeader", "K"), LOCTEXT("DeathsHeader", "D"), WDUIStyle::DimText, None);
+	AddRow({ LOCTEXT("LevelHeader", "LV"), LOCTEXT("AgentHeader", "AGENT"), LOCTEXT("PlayerHeader", "PLAYER"), LOCTEXT("UltimateHeader", "ULT"),
+		LOCTEXT("CreditsHeader", "CREDITS"), LOCTEXT("KillsHeader", "K"), LOCTEXT("DeathsHeader", "D"), LOCTEXT("AssistsHeader", "A") }, WDUIStyle::DimText, None);
 
 	for (const int32 Team : WDHUD::GetTeamDisplayOrder(*WDGameState, LocalTeam))
 	{
@@ -1963,39 +1970,63 @@ void UWDScoreboardWidget::Rebuild()
 		});
 
 		const FLinearColor Color = WDUIStyle::GetTeamColor(Team, LocalTeam);
-		AddRow(FText::GetEmpty(), FText::Format(LOCTEXT("TeamRow", "{0}  {1}"), WDHUD::GetTeamName(Team), FText::AsNumber(WDGameState->GetTeamScore(Team))),
-			FText::GetEmpty(), FText::GetEmpty(), Color, FLinearColor(Color.R, Color.G, Color.B, 0.2f));
+		FScoreRow TeamRow;
+		TeamRow.Name = FText::Format(LOCTEXT("TeamRow", "{0}  {1}"), WDHUD::GetTeamName(Team), FText::AsNumber(WDGameState->GetTeamScore(Team)));
+		AddRow(TeamRow, Color, FLinearColor(Color.R, Color.G, Color.B, 0.2f));
 		for (const AWDPlayerState* Player : Roster)
 		{
-			AddRow(FText::AsNumber(Player->GetPlayerLevel()), FText::FromString(Player->GetPlayerName()), FText::AsNumber(Player->GetKills()), FText::AsNumber(Player->GetDeaths()),
-				WDUIStyle::Text, Player == LocalState ? FLinearColor(1.f, 1.f, 1.f, 0.12f) : None);
+			FScoreRow PlayerRow;
+			PlayerRow.Level = FText::AsNumber(Player->GetPlayerLevel());
+			PlayerRow.Name = FText::FromString(Player->GetPlayerName());
+			if (const UWDAgentDefinition* Agent = Player->GetAgent())
+			{
+				PlayerRow.Agent = Agent->DisplayName;
+				if (const int32 UltimateCost = Agent->GetUltimateCost(); UltimateCost > 0)
+				{
+					PlayerRow.Ultimate = Player->GetUltimatePoints() >= UltimateCost ? LOCTEXT("UltimateReady", "READY")
+						: FText::Format(LOCTEXT("ScoreUltimatePoints", "{0}/{1}"), FText::AsNumber(Player->GetUltimatePoints()), FText::AsNumber(UltimateCost));
+				}
+			}
+			// What the other team can spend stays hidden
+			if (Team == LocalTeam)
+			{
+				PlayerRow.Credits = FText::AsNumber(Player->GetMoney());
+			}
+			PlayerRow.Kills = FText::AsNumber(Player->GetKills());
+			PlayerRow.Deaths = FText::AsNumber(Player->GetDeaths());
+			PlayerRow.Assists = FText::AsNumber(Player->GetAssists());
+			AddRow(PlayerRow, WDUIStyle::Text, Player == LocalState ? FLinearColor(1.f, 1.f, 1.f, 0.12f) : None);
 		}
 	}
 }
 
-void UWDScoreboardWidget::AddRow(const FText& Level, const FText& Name, const FText& Kills, const FText& Deaths, const FLinearColor& Color, const FLinearColor& Background)
+void UWDScoreboardWidget::AddRow(const FScoreRow& Columns, const FLinearColor& Color, const FLinearColor& Background)
 {
 	UBorder* Row = WDUIStyle::MakePanel(*WidgetTree, Background, 0.f);
 	Row->SetPadding(FMargin(6.f, 4.f));
 	UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>();
 	Row->SetContent(Line);
 
-	UTextBlock* LevelText = MakeText(14, WDUIStyle::DimText);
-	LevelText->SetText(Level);
-	WDUIStyle::AddColumn(*WidgetTree, Line, LevelText, 40.f);
+	const auto AddFixed = [this, Line](const FText& Value, int32 FontSize, const FLinearColor& ColumnColor, float Width)
+	{
+		UTextBlock* ColumnText = MakeText(FontSize, ColumnColor);
+		ColumnText->SetText(Value);
+		WDUIStyle::AddColumn(*WidgetTree, Line, ColumnText, Width);
+	};
+	AddFixed(Columns.Level, 14, WDUIStyle::DimText, 40.f);
+	AddFixed(Columns.Agent, 14, WDUIStyle::DimText, 110.f);
 
 	UTextBlock* NameText = MakeText(16, Color);
-	NameText->SetText(Name);
+	NameText->SetText(Columns.Name);
 	if (UHorizontalBoxSlot* NameSlot = Line->AddChildToHorizontalBox(NameText))
 	{
 		NameSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 	}
-	UTextBlock* KillsText = MakeText(16, Color);
-	KillsText->SetText(Kills);
-	WDUIStyle::AddColumn(*WidgetTree, Line, KillsText, 70.f);
-	UTextBlock* DeathsText = MakeText(16, Color);
-	DeathsText->SetText(Deaths);
-	WDUIStyle::AddColumn(*WidgetTree, Line, DeathsText, 50.f);
+	AddFixed(Columns.Ultimate, 14, Color, 70.f);
+	AddFixed(Columns.Credits, 14, Color, 90.f);
+	AddFixed(Columns.Kills, 16, Color, 55.f);
+	AddFixed(Columns.Deaths, 16, Color, 55.f);
+	AddFixed(Columns.Assists, 16, Color, 55.f);
 
 	RowBox->AddChildToVerticalBox(Row);
 }

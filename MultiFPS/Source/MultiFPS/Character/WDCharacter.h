@@ -13,6 +13,7 @@
 class UAbilitySystemComponent;
 class UAnimSequence;
 class AWDGameState;
+class AWDPlayerState;
 class UGameplayAbility;
 class UMaterialInterface;
 class UCameraComponent;
@@ -134,6 +135,9 @@ public:
 	void Reveal(float Duration);
 	/** Whether a scan shows the soldier to its enemies now. */
 	bool IsRevealed() const;
+
+	/** Server: the players who have hurt this soldier, other than its own, for assists. */
+	const TArray<TWeakObjectPtr<AWDPlayerState>>& GetAttackers() const { return Attackers; }
 
 	/** Aim input is held and nothing (death, the bomb) prevents aiming. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
@@ -300,6 +304,9 @@ protected:
 
 	UPROPERTY(Replicated)
 	bool bWantsToAim = false;
+
+	/** Server: the players who have hurt this soldier, other than its own. */
+	TArray<TWeakObjectPtr<AWDPlayerState>> Attackers;
 
 	/** Server world time (AGameStateBase::GetServerWorldTimeSeconds) a scan shows the soldier until. */
 	UPROPERTY(Replicated)

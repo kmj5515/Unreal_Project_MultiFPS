@@ -77,18 +77,23 @@ public:
 	/** IsAlive changed. Fires on every machine. */
 	FWDOnPlayerInfoChanged OnAliveChanged;
 
-	/** The name, kills or deaths changed. Fires on every machine. */
+	/** The name, kills, deaths or assists changed. Fires on every machine. */
 	FWDOnPlayerInfoChanged OnInfoChanged;
 
 	/** Server: match stats. Not carried over by seamless travel. */
 	void AddKill();
 	void AddDeath();
+	void AddAssist();
 
 	UFUNCTION(BlueprintPure, Category = "Stats")
 	int32 GetKills() const { return Kills; }
 
 	UFUNCTION(BlueprintPure, Category = "Stats")
 	int32 GetDeaths() const { return Deaths; }
+
+	/** Kills of someone else's that the player had hurt the victim for. */
+	UFUNCTION(BlueprintPure, Category = "Stats")
+	int32 GetAssists() const { return Assists; }
 
 	/** Server: the experience the owning player's profile had on joining (UWDProfileSubsystem). */
 	void SetProfileExperience(int32 Experience);
@@ -112,11 +117,11 @@ public:
 	/** Server: takes Cost from the balance if the player can afford it. */
 	bool TrySpendMoney(int32 Cost);
 
-	/** Only known to the server and the owning player. */
+	/** Known to everyone, for the scoreboard, which shows only teammates'. */
 	UFUNCTION(BlueprintPure, Category = "Economy")
 	int32 GetMoney() const { return Money; }
 
-	/** The balance changed. Fires on the server and the owning client. */
+	/** The balance changed. Fires on every machine. */
 	FWDOnPlayerInfoChanged OnMoneyChanged;
 
 	/** Points toward the agent's ultimate (FWDAgentAbility::UltimateCost), from kills, deaths and the bomb. Everyone sees them. */
@@ -164,6 +169,9 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Stats)
 	int32 Deaths = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Stats)
+	int32 Assists = 0;
 
 	UFUNCTION()
 	void OnRep_PlayerLevel();
