@@ -20,6 +20,7 @@ void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 
 	DOREPLIFETIME(AWDGameState, TeamScores);
 	DOREPLIFETIME(AWDGameState, ScoreToWin);
+	DOREPLIFETIME(AWDGameState, RoundHistory);
 	DOREPLIFETIME(AWDGameState, Round);
 	DOREPLIFETIME(AWDGameState, PhaseEndTime);
 	DOREPLIFETIME(AWDGameState, WinningTeam);
@@ -226,9 +227,16 @@ void AWDGameState::ResetScores(int32 NumTeams, int32 InScoreToWin)
 {
 	TeamScores.Init(0, NumTeams);
 	ScoreToWin = InScoreToWin;
+	RoundHistory.Reset();
 	OnRep_Scores();
 	Round = FWDRoundInfo();
 	SetWinningTeam(INDEX_NONE);
+}
+
+void AWDGameState::AddRoundRecord(const FWDRoundRecord& Record)
+{
+	RoundHistory.Add(Record);
+	OnRep_Scores();
 }
 
 void AWDGameState::AddTeamScore(int32 Team, int32 Points)

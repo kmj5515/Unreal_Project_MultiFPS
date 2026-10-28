@@ -37,6 +37,7 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AWDPlayerState, Kills);
 	DOREPLIFETIME(AWDPlayerState, Deaths);
 	DOREPLIFETIME(AWDPlayerState, Assists);
+	DOREPLIFETIME(AWDPlayerState, HeadshotKills);
 	DOREPLIFETIME(AWDPlayerState, PlayerLevel);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, MatchProgress, COND_OwnerOnly);
 	DOREPLIFETIME(AWDPlayerState, Money);
@@ -196,9 +197,10 @@ void AWDPlayerState::OnRep_PlayerName()
 	OnInfoChanged.Broadcast(this);
 }
 
-void AWDPlayerState::AddKill()
+void AWDPlayerState::AddKill(bool bHeadshot)
 {
 	++Kills;
+	HeadshotKills += bHeadshot ? 1 : 0;
 	OnRep_Stats();
 }
 

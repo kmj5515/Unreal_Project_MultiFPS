@@ -2002,6 +2002,73 @@ void UWDScoreboardWidget::Rebuild()
 			AddRow(PlayerRow, WDUIStyle::Text, Player == LocalState ? FLinearColor(1.f, 1.f, 1.f, 0.12f) : None);
 		}
 	}
+
+	AddRoundHistory(*WDGameState, LocalTeam);
+
+	// After the match: how the local player did
+	const AWDPlayerState* LocalWDState = GetWDPlayerState();
+	if (LocalWDState && WDGameState->GetMatchState() == MatchState::WaitingPostMatch)
+	{
+		UTextBlock* Summary = MakeText(15, WDUIStyle::Text);
+		Summary->SetText(FText::Format(LOCTEXT("MatchSummary", "YOUR MATCH   {0} kills   {1} deaths   {2} assists   {3} headshot kills"),
+			FText::AsNumber(LocalWDState->GetKills()), FText::AsNumber(LocalWDState->GetDeaths()), FText::AsNumber(LocalWDState->GetAssists()),
+			FText::AsNumber(LocalWDState->GetHeadshotKills())));
+		if (UVerticalBoxSlot* SummarySlot = RowBox->AddChildToVerticalBox(Summary))
+		{
+			SummarySlot->SetPadding(FMargin(6.f, 10.f, 6.f, 0.f));
+		}
+	}
+}
+
+void UWDScoreboardWidget::AddRoundHistory(const AWDGameState& WDGameState, int32 LocalTeam)
+{
+	const TArray<FWDRoundRecord>& History = WDGameState.GetRoundHistory();
+	if (History.IsEmpty())
+	{
+		return;
+	}
+
+	UHorizontalBox* Strip = WidgetTree->ConstructWidget<UHorizontalBox>();
+	if (UVerticalBoxSlot* StripSlot = RowBox->AddChildToVerticalBox(Strip))
+	{
+		StripSlot->SetPadding(FMargin(6.f, 10.f, 6.f, 0.f));
+	}
+	UTextBlock* Label = MakeText(13, WDUIStyle::DimText);
+	Label->SetText(LOCTEXT("RoundsLabel", "ROUNDS"));
+	WDUIStyle::AddColumn(*WidgetTree, Strip, Label, 100.f);
+
+	for (const FWDRoundRecord& Record : History)
+	{
+		FText Mark;
+		switch (Record.Reason)
+		{
+		case EWDRoundEndReason::Eliminated:
+			Mark = LOCTEXT("RoundMarkEliminated", "K");
+			break;
+		case EWDRoundEndReason::TimeUp:
+			Mark = LOCTEXT("RoundMarkTimeUp", "T");
+			break;
+		case EWDRoundEndReason::Detonated:
+			Mark = LOCTEXT("RoundMarkDetonated", "B");
+			break;
+		case EWDRoundEndReason::Defused:
+			Mark = LOCTEXT("RoundMarkDefused", "D");
+			break;
+		default:
+			break;
+		}
+		const FLinearColor Color = WDUIStyle::GetTeamColor(Record.Winner, LocalTeam);
+		UBorder* Cell = WDUIStyle::MakePanel(*WidgetTree, FLinearColor(Color.R, Color.G, Color.B, 0.6f), 0.f);
+		UTextBlock* MarkText = MakeText(12, WDUIStyle::Text);
+		MarkText->SetText(Mark);
+		Cell->SetContent(MarkText);
+		Cell->SetHorizontalAlignment(HAlign_Center);
+		Cell->SetVerticalAlignment(VAlign_Center);
+		if (UHorizontalBoxSlot* CellSlot = Strip->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Cell, 24.f, 24.f)))
+		{
+			CellSlot->SetPadding(FMargin(0.f, 0.f, 3.f, 0.f));
+		}
+	}
 }
 
 void UWDScoreboardWidget::AddRow(const FScoreRow& Columns, const FLinearColor& Color, const FLinearColor& Background)

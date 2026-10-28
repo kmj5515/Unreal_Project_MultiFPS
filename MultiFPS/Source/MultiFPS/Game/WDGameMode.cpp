@@ -920,6 +920,7 @@ void AWDGameMode::EndRound(int32 Winner, EWDRoundEndReason Reason)
 	{
 		Bomb->Freeze();
 	}
+	WDGameState->AddRoundRecord({ Winner, Reason });
 	WDGameState->AddTeamScore(Winner, 1);
 	PayRoundIncome(Winner);
 	// Both one round short: the match goes on until a team leads by two
@@ -1256,12 +1257,13 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		AWDWeaponPickup::Drop(*Victim, EWDWeaponSlot::Secondary, false);
 	}
 
+	const bool bHeadshot = !bBomb && Victim->WasLastHitHeadshot();
 	// No credit for suicide or a teamkill
 	const bool bCountsAsKill = KillerState && KillerState != VictimState
 		&& (!VictimState || KillerState->GetGenericTeamId() != VictimState->GetGenericTeamId());
 	if (bCountsAsKill)
 	{
-		KillerState->AddKill();
+		KillerState->AddKill(bHeadshot);
 		RewardPlayer(KillerState, EWDRewardReason::Kill);
 		AddUltimatePoints(KillerState, UltimatePointsPerKill);
 	}
@@ -1277,7 +1279,6 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	}
 	AddUltimatePoints(VictimState, UltimatePointsPerDeath);
 
-	const bool bHeadshot = !bBomb && Victim->WasLastHitHeadshot();
 	UE_LOGF(LogMultiFPS, Log, "%ls killed by %ls%ls",
 		VictimState ? *VictimState->GetPlayerName() : *Victim->GetName(),
 		KillerState ? *KillerState->GetPlayerName() : TEXT("nothing"), bHeadshot ? TEXT(" (headshot)") : TEXT(""));

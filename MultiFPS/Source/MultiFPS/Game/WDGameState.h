@@ -96,6 +96,19 @@ struct FWDRoundInfo
 	EWDRoundEndReason EndReason = EWDRoundEndReason::None;
 };
 
+/** How a past round went, for the round history. */
+USTRUCT(BlueprintType)
+struct FWDRoundRecord
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Round")
+	int32 Winner = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Round")
+	EWDRoundEndReason Reason = EWDRoundEndReason::None;
+};
+
 /** Match state every player sees: rounds won, the current round and when the current phase ends. */
 UCLASS()
 class MULTIFPS_API AWDGameState : public AGameState
@@ -124,6 +137,8 @@ public:
 	int32 GetWinningTeam() const { return WinningTeam; }
 
 	const FWDRoundInfo& GetRound() const { return Round; }
+	/** The rounds played so far, first first. */
+	const TArray<FWDRoundRecord>& GetRoundHistory() const { return RoundHistory; }
 	bool IsAttacking(int32 Team) const { return Team != INDEX_NONE && Team == Round.AttackingTeam; }
 	/** In the buy phase everyone stays in their spawn area and holds fire. */
 	bool IsBuyPhase() const { return IsMatchInProgress() && Round.Phase == EWDRoundPhase::Buy; }
@@ -167,6 +182,7 @@ public:
 	// Server
 	void ResetScores(int32 NumTeams, int32 InScoreToWin);
 	void AddTeamScore(int32 Team, int32 Points);
+	void AddRoundRecord(const FWDRoundRecord& Record);
 	void SetScoreToWin(int32 InScoreToWin);
 	/** Sets the round and when its phase ends. */
 	void SetRound(const FWDRoundInfo& NewRound, double InPhaseEndTime);
@@ -221,6 +237,9 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Scores)
 	int32 ScoreToWin = 100;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Scores)
+	TArray<FWDRoundRecord> RoundHistory;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Phase)
 	FWDRoundInfo Round;

@@ -488,7 +488,8 @@ private:
 
 /**
  * Teams and their players, best first, the local player marked: level, agent, ultimate points, credits (teammates'
- * only), kills, deaths and assists. Up while held and after the match.
+ * only), kills, deaths and assists; below them the rounds so far, and after the match the local player's summary.
+ * Up while held and after the match.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDScoreboardWidget : public UWDHUDElementWidget
@@ -538,6 +539,8 @@ private:
 
 	void Rebuild();
 	void AddRow(const FScoreRow& Columns, const FLinearColor& Color, const FLinearColor& Background);
+	/** A square per round played, in the winner's colour, marked with how it was won. */
+	void AddRoundHistory(const AWDGameState& WDGameState, int32 LocalTeam);
 
 	TArray<TWeakObjectPtr<AWDPlayerState>> BoundPlayers;
 	TWeakObjectPtr<AWDGameState> BoundGameState;

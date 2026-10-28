@@ -81,7 +81,7 @@ public:
 	FWDOnPlayerInfoChanged OnInfoChanged;
 
 	/** Server: match stats. Not carried over by seamless travel. */
-	void AddKill();
+	void AddKill(bool bHeadshot = false);
 	void AddDeath();
 	void AddAssist();
 
@@ -94,6 +94,10 @@ public:
 	/** Kills of someone else's that the player had hurt the victim for. */
 	UFUNCTION(BlueprintPure, Category = "Stats")
 	int32 GetAssists() const { return Assists; }
+
+	/** Kills whose last hit was a headshot. */
+	UFUNCTION(BlueprintPure, Category = "Stats")
+	int32 GetHeadshotKills() const { return HeadshotKills; }
 
 	/** Server: the experience the owning player's profile had on joining (UWDProfileSubsystem). */
 	void SetProfileExperience(int32 Experience);
@@ -172,6 +176,9 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Stats)
 	int32 Assists = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Stats)
+	int32 HeadshotKills = 0;
 
 	UFUNCTION()
 	void OnRep_PlayerLevel();
