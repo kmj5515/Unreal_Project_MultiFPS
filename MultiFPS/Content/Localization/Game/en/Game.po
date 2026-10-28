@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-10-28 02:53\n"
-"PO-Revision-Date: 2026-10-28 02:53\n"
+"POT-Creation-Date: 2026-10-28 03:03\n"
+"PO-Revision-Date: 2026-10-28 03:03\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -27,13 +27,6 @@ msgctxt "WDWeapon,Grenade"
 msgid "Frag Grenade"
 msgstr "Frag Grenade"
 
-#. Key:	GrenadeLauncher
-#. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_GrenadeLauncher.Default__BP_Weapon_GrenadeLauncher_C.DisplayName
-#: /Game/Blueprints/Weapons/BP_Weapon_GrenadeLauncher.Default__BP_Weapon_GrenadeLauncher_C.DisplayName
-msgctxt "WDWeapon,GrenadeLauncher"
-msgid "Grenade Launcher"
-msgstr "Grenade Launcher"
-
 #. Key:	Knife
 #. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_Knife.Default__BP_Weapon_Knife_C.DisplayName
 #: /Game/Blueprints/Weapons/BP_Weapon_Knife.Default__BP_Weapon_Knife_C.DisplayName
@@ -54,13 +47,6 @@ msgstr "Pistol"
 msgctxt "WDWeapon,Rifle"
 msgid "Assault Rifle"
 msgstr "Assault Rifle"
-
-#. Key:	RocketLauncher
-#. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_RocketLauncher.Default__BP_Weapon_RocketLauncher_C.DisplayName
-#: /Game/Blueprints/Weapons/BP_Weapon_RocketLauncher.Default__BP_Weapon_RocketLauncher_C.DisplayName
-msgctxt "WDWeapon,RocketLauncher"
-msgid "Rocket Launcher"
-msgstr "Rocket Launcher"
 
 #. Key:	Shotgun
 #. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_Shotgun.Default__BP_Weapon_Shotgun_C.DisplayName
@@ -328,34 +314,6 @@ msgctxt ",EF70922E434692D4EF5C5DA7A35DDE03"
 msgid "Slot 4"
 msgstr "Slot 4"
 
-#. Key:	73D84C664298BEEE6A17A19F5D62EA99
-#. SourceLocation:	/Game/Input/Actions/IA_Slot5.IA_Slot5:PlayerMappableKeySettings_0.DisplayCategory
-#: /Game/Input/Actions/IA_Slot5.IA_Slot5:PlayerMappableKeySettings_0.DisplayCategory
-msgctxt ",73D84C664298BEEE6A17A19F5D62EA99"
-msgid "Combat"
-msgstr "Combat"
-
-#. Key:	74CB01444A2D6989EADC3AB8CEE7E9C1
-#. SourceLocation:	/Game/Input/Actions/IA_Slot5.IA_Slot5:PlayerMappableKeySettings_0.DisplayName
-#: /Game/Input/Actions/IA_Slot5.IA_Slot5:PlayerMappableKeySettings_0.DisplayName
-msgctxt ",74CB01444A2D6989EADC3AB8CEE7E9C1"
-msgid "Slot 5"
-msgstr "Slot 5"
-
-#. Key:	3D6F929246DF9A3D00E8E099EBC36936
-#. SourceLocation:	/Game/Input/Actions/IA_Slot6.IA_Slot6:PlayerMappableKeySettings_0.DisplayCategory
-#: /Game/Input/Actions/IA_Slot6.IA_Slot6:PlayerMappableKeySettings_0.DisplayCategory
-msgctxt ",3D6F929246DF9A3D00E8E099EBC36936"
-msgid "Combat"
-msgstr "Combat"
-
-#. Key:	B4436F9D4D02E534681EA1A6F20937D0
-#. SourceLocation:	/Game/Input/Actions/IA_Slot6.IA_Slot6:PlayerMappableKeySettings_0.DisplayName
-#: /Game/Input/Actions/IA_Slot6.IA_Slot6:PlayerMappableKeySettings_0.DisplayName
-msgctxt ",B4436F9D4D02E534681EA1A6F20937D0"
-msgid "Slot 6"
-msgstr "Slot 6"
-
 #. Key:	9F0014154BE48E88F9C4C2BD29084DEE
 #. SourceLocation:	/Game/Input/Actions/IA_Sprint.IA_Sprint:PlayerMappableKeySettings_0.DisplayCategory
 #: /Game/Input/Actions/IA_Sprint.IA_Sprint:PlayerMappableKeySettings_0.DisplayCategory
@@ -503,13 +461,6 @@ msgctxt "WDTeam,Bravo"
 msgid "Bravo"
 msgstr "Bravo"
 
-#. Key:	Charlie
-#. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(126)
-#: Source/MultiFPS/Game/WDGameState.cpp(126)
-msgctxt "WDTeam,Charlie"
-msgid "Charlie"
-msgstr "Charlie"
-
 #. Key:	Numbered
 #. SourceLocation:	Source/MultiFPS/Game/WDGameState.cpp(131)
 #: Source/MultiFPS/Game/WDGameState.cpp(131)
@@ -525,64 +476,57 @@ msgid "Unknown"
 msgstr "Unknown"
 
 #. Key:	LevelUp
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(314)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(314)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(312)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(312)
 msgctxt "WDPlayerController,LevelUp"
 msgid "LEVEL {0}"
 msgstr "LEVEL {0}"
 
-#. Key:	WeaponUnlocked
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(323)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(323)
-msgctxt "WDPlayerController,WeaponUnlocked"
-msgid "Unlocked: {0}"
-msgstr "Unlocked: {0}"
-
 #. Key:	Changed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(529)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(529)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(515)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(515)
 msgctxt "WDTeamChange,Changed"
 msgid "You joined {0}."
 msgstr "You joined {0}."
 
 #. Key:	Balanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(531)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(531)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(517)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(517)
 msgctxt "WDTeamChange,Balanced"
 msgid "You were moved to {0} to even the teams."
 msgstr "You were moved to {0} to even the teams."
 
 #. Key:	SameTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(533)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(533)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(519)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(519)
 msgctxt "WDTeamChange,SameTeam"
 msgid "You are already on {0}."
 msgstr "You are already on {0}."
 
 #. Key:	Unbalanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(535)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(535)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(521)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(521)
 msgctxt "WDTeamChange,Unbalanced"
 msgid "{0} has too many players already."
 msgstr "{0} has too many players already."
 
 #. Key:	TooSoon
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(537)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(537)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(523)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(523)
 msgctxt "WDTeamChange,TooSoon"
 msgid "You changed team too recently. Try again shortly."
 msgstr "You changed team too recently. Try again shortly."
 
 #. Key:	MatchOver
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(539)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(539)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(525)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(525)
 msgctxt "WDTeamChange,MatchOver"
 msgid "Teams cannot be changed after the match."
 msgstr "Teams cannot be changed after the match."
 
 #. Key:	NoSuchTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(543)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(543)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(529)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(529)
 msgctxt "WDTeamChange,NoSuchTeam"
 msgid "There is no such team."
 msgstr "There is no such team."
@@ -938,15 +882,15 @@ msgid "[{0}]"
 msgstr "[{0}]"
 
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(173)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(173)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(172)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(172)
 msgctxt "WDLoadout,Title"
 msgid "LOADOUT"
 msgstr "LOADOUT"
 
 #. Key:	Rules
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(187)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(187)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(186)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(186)
 msgctxt "WDLoadout,Rules"
 msgid "Paid at every spawn and lost on death. Without the money you spawn with the free weapons."
 msgstr "Paid at every spawn and lost on death. Without the money you spawn with the free weapons."
@@ -959,8 +903,8 @@ msgid "PRIMARY"
 msgstr "PRIMARY"
 
 #. Key:	SaveTo
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(398)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(398)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(390)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(390)
 msgctxt "WDLoadout,SaveTo"
 msgid "Save to {0}"
 msgstr "Save to {0}"
@@ -980,11 +924,18 @@ msgid "MELEE"
 msgstr "MELEE"
 
 #. Key:	LoadRow
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(419)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(419)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(411)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(411)
 msgctxt "WDLoadout,LoadRow"
 msgid "LOAD"
 msgstr "LOAD"
+
+#. Key:	SaveRow
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(412)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(412)
+msgctxt "WDLoadout,SaveRow"
+msgid "SAVE"
+msgstr "SAVE"
 
 #. Key:	Throwable
 #. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(42)
@@ -993,114 +944,79 @@ msgctxt "WDLoadout,Throwable"
 msgid "THROWABLE"
 msgstr "THROWABLE"
 
-#. Key:	SaveRow
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(420)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(420)
-msgctxt "WDLoadout,SaveRow"
-msgid "SAVE"
-msgstr "SAVE"
-
-#. Key:	Launcher
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(43)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(43)
-msgctxt "WDLoadout,Launcher"
-msgid "LAUNCHER"
-msgstr "LAUNCHER"
-
 #. Key:	Balance
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(464)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(464)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(456)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(456)
 msgctxt "WDLoadout,Balance"
 msgid "${0}"
 msgstr "${0}"
 
-#. Key:	LockedLevel
+#. Key:	NoCatalog
 #. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(475)
 #: Source/MultiFPS/UI/WDLoadoutWidget.cpp(475)
-msgctxt "WDLoadout,LockedLevel"
-msgid "LV {0}"
-msgstr "LV {0}"
-
-#. Key:	NoCatalog
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(486)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(486)
 msgctxt "WDLoadout,NoCatalog"
 msgid "No weapons for sale; you spawn with the default loadout."
 msgstr "No weapons for sale; you spawn with the default loadout."
 
 #. Key:	TotalShort
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(491)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(491)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(480)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(480)
 msgctxt "WDLoadout,TotalShort"
 msgid "Next spawn: {0}  (short of money: you would spawn with the free weapons)"
 msgstr "Next spawn: {0}  (short of money: you would spawn with the free weapons)"
 
 #. Key:	Total
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(496)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(496)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(485)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(485)
 msgctxt "WDLoadout,Total"
 msgid "Next spawn: {0}"
 msgstr "Next spawn: {0}"
 
 #. Key:	Free
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(50)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(50)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(49)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(49)
 msgctxt "WDLoadout,Free"
 msgid "FREE"
 msgstr "FREE"
 
 #. Key:	Price
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(50)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(50)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(49)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(49)
 msgctxt "WDLoadout,Price"
 msgid "${0}"
 msgstr "${0}"
 
-#. Key:	Locked
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(520)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(520)
-msgctxt "WDLoadout,Locked"
-msgid "{0} unlocks at level {1}."
-msgstr "{0} unlocks at level {1}."
-
 #. Key:	Saved
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(551)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(551)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(532)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(532)
 msgctxt "WDLoadout,Saved"
 msgid "Saved to preset {0}."
 msgstr "Saved to preset {0}."
 
 #. Key:	EmptyPreset
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(565)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(565)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(546)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(546)
 msgctxt "WDLoadout,EmptyPreset"
 msgid "Preset {0} is empty or no longer for sale."
 msgstr "Preset {0} is empty or no longer for sale."
 
-#. Key:	LockedPreset
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(570)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(570)
-msgctxt "WDLoadout,LockedPreset"
-msgid "Preset {0} has weapons you have not unlocked yet."
-msgstr "Preset {0} has weapons you have not unlocked yet."
-
 #. Key:	Loaded
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(580)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(580)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(556)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(556)
 msgctxt "WDLoadout,Loaded"
 msgid "Loaded preset {0}."
 msgstr "Loaded preset {0}."
 
 #. Key:	PresetLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(617)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(617)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(587)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(587)
 msgctxt "WDLoadout,PresetLabel"
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
 #. Key:	PresetEmpty
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(620)
-#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(620)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadoutWidget.cpp(590)
+#: Source/MultiFPS/UI/WDLoadoutWidget.cpp(590)
 msgctxt "WDLoadout,PresetEmpty"
 msgid "{0}: empty"
 msgstr "{0}: empty"

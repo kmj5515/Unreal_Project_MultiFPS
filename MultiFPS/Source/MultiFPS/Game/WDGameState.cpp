@@ -123,7 +123,7 @@ EWDTeamChangeResult AWDGameState::CheckTeamChange(const AWDPlayerState* Player, 
 FText AWDGameState::GetTeamName(int32 Team)
 {
 	// Static FTexts follow a culture change, as they look their string up when shown
-	static const FText Names[] = { NSLOCTEXT("WDTeam", "Alpha", "Alpha"), NSLOCTEXT("WDTeam", "Bravo", "Bravo"), NSLOCTEXT("WDTeam", "Charlie", "Charlie") };
+	static const FText Names[] = { NSLOCTEXT("WDTeam", "Alpha", "Alpha"), NSLOCTEXT("WDTeam", "Bravo", "Bravo") };
 	if (Team >= 0 && Team < UE_ARRAY_COUNT(Names))
 	{
 		return Names[Team];

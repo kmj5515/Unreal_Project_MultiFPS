@@ -21,13 +21,13 @@ class UWDLoadout;
 class UWDWeaponCatalog;
 
 /**
- * Server-only control zone rules. Assigns each joining player to the smallest of NumTeams teams, spawns them
+ * Server-only control zone rules. Assigns each joining player to the smaller of the two teams, spawns them
  * at their team's base, and respawns dead players when they deploy once RespawnDelay is over (bots by themselves). After a warmup one of the level's
  * control zones becomes active; every ScoreInterval the team with the most living players in it scores a point,
  * and the zone moves to another one every ZoneMoveInterval. The first team to ScoreToWin wins, or the highest
  * score when TimeLimit runs out. PostMatchDuration later everyone goes back to the lobby when the match was started
  * from one (AWDLobbyGameMode), otherwise the level restarts.
- * Players start with StartingMoney and are paid for kills, revives and holding the zone, up to MaxMoney.
+ * Players start with StartingMoney and are paid for kills and holding the zone, up to MaxMoney.
  * While anyone plays, bots fill every team up to BotFillTeamSize and give their places up to players who join.
  */
 UCLASS(Config = Game)
@@ -151,12 +151,12 @@ protected:
 	/** Hands the weapon catalog to the game state. */
 	void LoadWeaponCatalog();
 
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "1", ClampMax = "254"))
-	int32 NumTeams = 3;
+	/** Two sides, as in a round of attack and defense. */
+	static constexpr int32 NumTeams = 2;
 
 	/** Bots top every team up to this many members; 0 for no bots. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bots", meta = (ClampMin = "0"))
-	int32 BotFillTeamSize = 4;
+	int32 BotFillTeamSize = 5;
 
 	/** A team may have this many players more than the smallest; bots do not count. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "1"))
