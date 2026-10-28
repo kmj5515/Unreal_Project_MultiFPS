@@ -2,7 +2,9 @@
 
 #include "Character/WDCharacterMovementComponent.h"
 #include "Character/WDCharacter.h"
+#include "Game/WDGameState.h"
 #include "GameFramework/Character.h"
+#include "Player/WDPlayerState.h"
 
 namespace
 {
@@ -129,5 +131,40 @@ bool UWDCharacterMovementComponent::IsHeldInPlace() const
 {
 	const AWDCharacter* Character = Cast<AWDCharacter>(CharacterOwner);
 	return Character && Character->IsHeldInPlace();
+}
+
+void UWDCharacterMovementComponent::OnMovementUpdated(float DeltaSeconds, const FVector& OldLocation, const FVector& OldVelocity)
+{
+	Super::OnMovementUpdated(DeltaSeconds, OldLocation, OldVelocity);
+	KeepInSpawnArea();
+}
+
+void UWDCharacterMovementComponent::KeepInSpawnArea()
+{
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	const AWDPlayerState* WDPlayerState = CharacterOwner ? CharacterOwner->GetPlayerState<AWDPlayerState>() : nullptr;
+	FBox Area;
+	if (!UpdatedComponent || !WDGameState || !WDPlayerState || !WDGameState->IsBuyPhase() || !WDGameState->GetSpawnArea(WDPlayerState->GetTeamIndex(), Area))
+	{
+		return;
+	}
+
+	// Back to the nearest point inside on the ground plane, as if it had met a wall
+	const FVector Location = UpdatedComponent->GetComponentLocation();
+	const FVector Inside(FMath::Clamp(Location.X, Area.Min.X, Area.Max.X), FMath::Clamp(Location.Y, Area.Min.Y, Area.Max.Y), Location.Z);
+	if (Inside.Equals(Location))
+	{
+		return;
+	}
+	FHitResult Hit;
+	SafeMoveUpdatedComponent(Inside - Location, UpdatedComponent->GetComponentQuat(), true, Hit);
+	if (Inside.X != Location.X)
+	{
+		Velocity.X = 0.f;
+	}
+	if (Inside.Y != Location.Y)
+	{
+		Velocity.Y = 0.f;
+	}
 }
 

@@ -339,8 +339,9 @@ void AWDBotController::UpdateWeapon()
 
 void AWDBotController::UpdateMovement()
 {
-	// Holds still to shoot
-	if (Target.IsValid())
+	// Holds still to shoot, and in the buy phase, when the spawn area keeps everyone in anyway
+	const AWDGameState* GameState = GetWDGameState();
+	if (Target.IsValid() || (GameState && GameState->IsBuyPhase()))
 	{
 		if (bMoving)
 		{

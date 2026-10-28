@@ -2,7 +2,9 @@
 
 #include "Game/WDGameState.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Game/WDBomb.h"
+#include "GameFramework/PlayerStart.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/UnrealNetwork.h"
@@ -140,6 +142,36 @@ FText AWDGameState::GetTeamName(int32 Team)
 float AWDGameState::GetPhaseTimeRemaining() const
 {
 	return PhaseEndTime < 0.0 ? -1.f : FMath::Max(0.f, static_cast<float>(PhaseEndTime - GetServerWorldTimeSeconds()));
+}
+
+bool AWDGameState::GetSpawnArea(int32 Team, FBox& OutArea) const
+{
+	if (Team == INDEX_NONE)
+	{
+		return false;
+	}
+
+	const bool bAttack = IsAttacking(Team);
+	FBox& Area = SpawnAreas[bAttack ? 0 : 1];
+	if (!Area.IsValid)
+	{
+		// Spawns are part of the level, so every machine finds the same ones
+		const FName Tag = bAttack ? AttackStartTag : DefenseStartTag;
+		for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
+		{
+			if (It->PlayerStartTag == Tag)
+			{
+				Area += It->GetActorLocation();
+			}
+		}
+		if (!Area.IsValid)
+		{
+			return false;
+		}
+		Area = Area.ExpandBy(FVector(SpawnAreaMargin, SpawnAreaMargin, 0.f));
+	}
+	OutArea = Area;
+	return true;
 }
 
 void AWDGameState::SetWeaponCatalog(UWDWeaponCatalog* Catalog)

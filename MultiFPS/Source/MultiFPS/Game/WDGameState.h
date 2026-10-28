@@ -122,8 +122,14 @@ public:
 
 	const FWDRoundInfo& GetRound() const { return Round; }
 	bool IsAttacking(int32 Team) const { return Team != INDEX_NONE && Team == Round.AttackingTeam; }
-	/** In the buy phase everyone stands still at their spawn and holds fire. */
+	/** In the buy phase everyone stays in their spawn area and holds fire. */
 	bool IsBuyPhase() const { return IsMatchInProgress() && Round.Phase == EWDRoundPhase::Buy; }
+
+	/**
+	 * Where Team may walk in the buy phase: around its side's spawns (PlayerStarts tagged with its start tag),
+	 * SpawnAreaMargin out on the ground plane. False when the level has none for it.
+	 */
+	bool GetSpawnArea(int32 Team, FBox& OutArea) const;
 
 	/** Seconds left in the warmup, the round phase or the post-match, or a negative value when there is no limit. */
 	float GetPhaseTimeRemaining() const;
@@ -221,4 +227,11 @@ private:
 	/** The game mode's, so clients can tell a full team. */
 	UPROPERTY(Replicated)
 	int32 MaxTeamSize = 5;
+
+	/** How far past its outermost spawns a side's spawn area reaches. */
+	UPROPERTY(EditDefaultsOnly, Category = "Round", meta = (ClampMin = "0", Units = "cm"))
+	float SpawnAreaMargin = 600.f;
+
+	/** Each side's spawn area, found once: the attack side's, then the defence side's. Invalid while not found. */
+	mutable FBox SpawnAreas[2] = { FBox(ForceInit), FBox(ForceInit) };
 };

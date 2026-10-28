@@ -320,14 +320,15 @@ void AWDCharacter::HandleTeamsChanged(AWDGameState* GameState)
 
 bool AWDCharacter::CanUseWeapons() const
 {
-	return !IsDead() && !IsHeldInPlace();
+	const AWDGameState* WDGameState = GetWorld() ? GetWorld()->GetGameState<AWDGameState>() : nullptr;
+	return !IsDead() && !IsHeldInPlace() && !(WDGameState && WDGameState->IsBuyPhase());
 }
 
 bool AWDCharacter::IsHeldInPlace() const
 {
 	const AWDGameState* WDGameState = GetWorld() ? GetWorld()->GetGameState<AWDGameState>() : nullptr;
 	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
-	return WDGameState && (WDGameState->IsBuyPhase() || (Bomb && Bomb->GetActionCharacter() == this));
+	return Bomb && Bomb->GetActionCharacter() == this;
 }
 
 bool AWDCharacter::IsAiming() const
