@@ -16,7 +16,7 @@
 - [x] WarDogs 복사 — 코드 모듈 `WarDogs` → `MultiFPS`(클래스 접두사 `WD` 유지, 에셋은 `+PackageRedirects`로 연결). 가져온 에셋: 캐릭터(QuantumCharacter) · 무기(MilitaryWeapSilver) · 이펙트 · UI · 입력 · 데이터 · 사운드 클래스 · 메뉴 · 로비 · 전환 맵. 빼고 온 것: L_Nuclear와 그 에셋(NuclearApoc · MilitaryTrench · 지형 · HLOD), 파괴 오브젝트(메시가 NuclearApoc), L_VehicleTest, 안 쓰던 PhotoR_Backgrounds. MCP 포트 8001(WarDogs와 동시 실행용)
 - [x] 에셋 연결 확인 — 에셋 986개 참조 검사: 깨진 것은 WarDogs 때부터 없던 스포츠카 텍스처 2개뿐(차량과 함께 정리). 메인 메뉴 PIE 정상. 커밋 ~200MB 단위 7개
 - [ ] 쓰지 않는 기능 걷어내기 (독립적인 것부터, 단계마다 빌드로 남은 참조 확인)
-  - [ ] 파괴 오브젝트 `World/WDDestructible`
+  - [x] 파괴 오브젝트 `World/WDDestructible` — 치트 `WDShoot destructible` · 차량 들이받기 피해도 같이 제거
   - [ ] 항공기 `Aircraft/` + 전용 입력
   - [ ] 차량 · 차량 상점 — `Vehicle/`, 좌석, 패드, 런오버, `WDVehicleShop*`, 차량 HUD, `ChaosVehicles` 모듈, 차량 BP · 에셋 · `DA_VehicleCatalog`
   - [ ] 분대 — `Squad/`, 분대 RPC · 메뉴 · Squad 채팅 채널, 분대장 추종 봇

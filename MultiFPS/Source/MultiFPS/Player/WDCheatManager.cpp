@@ -17,7 +17,6 @@
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponCatalog.h"
-#include "World/WDDestructible.h"
 #include "MultiFPS.h"
 
 void UWDCheatManager::WDGiveWeapon(const FString& Name)
@@ -222,9 +221,6 @@ void UWDCheatManager::WDShoot(const FString& TargetKind)
 	}
 
 	const bool bAtVehicle = TargetKind.Equals(TEXT("vehicle"), ESearchCase::IgnoreCase);
-	// Any other word picks destructibles by name
-	const bool bAtDestructible = !bAtVehicle && !TargetKind.IsEmpty();
-	const FString DestructibleName = TargetKind.Equals(TEXT("destructible"), ESearchCase::IgnoreCase) ? FString() : TargetKind;
 	const FGenericTeamId Team = Character->GetGenericTeamId();
 	AActor* Target = nullptr;
 	float BestDistance = TNumericLimits<float>::Max();
@@ -244,16 +240,6 @@ void UWDCheatManager::WDShoot(const FString& TargetKind)
 			Consider(*It);
 		}
 	}
-	else if (bAtDestructible)
-	{
-		for (TActorIterator<AWDDestructible> It(GetWorld()); It; ++It)
-		{
-			if (!It->IsDestroyed() && (DestructibleName.IsEmpty() || It->GetName().Contains(DestructibleName)))
-			{
-				Consider(*It);
-			}
-		}
-	}
 	else
 	{
 		for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
@@ -267,14 +253,12 @@ void UWDCheatManager::WDShoot(const FString& TargetKind)
 	}
 	if (!Target)
 	{
-		UE_LOGF(LogMultiFPS, Log, "Cheat: no %ls in sight to shoot", bAtVehicle ? TEXT("vehicle") : bAtDestructible ? TEXT("destructible") : TEXT("enemy"));
+		UE_LOGF(LogMultiFPS, Log, "Cheat: no %ls in sight to shoot", bAtVehicle ? TEXT("vehicle") : TEXT("enemy"));
 		return;
 	}
 
 	const FVector Eye = Character->GetFirstPersonCamera()->GetComponentLocation();
-	const AWDDestructible* TargetDestructible = Cast<AWDDestructible>(Target);
-	const FVector AimPoint = TargetDestructible ? TargetDestructible->GetAimPoint() : Target->GetActorLocation();
-	Controller->SetControlRotation((AimPoint - Eye).Rotation());
+	Controller->SetControlRotation((Target->GetActorLocation() - Eye).Rotation());
 	UE_LOGF(LogMultiFPS, Log, "Cheat: shooting at %ls, %.0f m away", *Target->GetName(), BestDistance / 100.f);
 
 	// Once the camera has turned, since shots leave along the view

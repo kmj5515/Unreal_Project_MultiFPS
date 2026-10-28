@@ -53,8 +53,7 @@ public:
 	/**
 	 * Turns the local player to the nearest enemy in sight and fires one shot of the held weapon, as the fire input
 	 * does. Only input, so it works on a client too, for testing hits without a mouse. "vehicle" aims at the nearest
-	 * vehicle in sight instead, of any team, and "destructible" at the nearest unbroken destructible; any other word at the
-	 * nearest unbroken destructible whose name contains it, e.g. GreatWall.
+	 * vehicle in sight instead, of any team.
 	 */
 	UFUNCTION(Exec)
 	void WDShoot(const FString& TargetKind = TEXT(""));

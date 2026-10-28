@@ -16,7 +16,6 @@
 #include "Sound/SoundBase.h"
 #include "Vehicle/WDVehicleSeatComponent.h"
 #include "Weapon/WDExplosion.h"
-#include "World/WDDestructible.h"
 #include "MultiFPS.h"
 
 namespace WDVehicleHealth
@@ -274,22 +273,6 @@ void UWDVehicleHealthComponent::OnOwnerHit(UPrimitiveComponent* HitComponent, AA
 
 	const float SpeedChange = NormalImpulse.Size() / FMath::Max(HitComponent->GetMass(), 1.f);
 	AActor* Owner = GetOwner();
-
-	// Crates, fences and walls give way instead of hurting the vehicle
-	if (AWDDestructible* Destructible = Cast<AWDDestructible>(OtherActor))
-	{
-		if (!Destructible->IsDestroyed() && SpeedChange > 0.f)
-		{
-			LastImpactDamageTime = Now;
-			FGameplayEffectContextHandle Context = MakeEffectContext();
-			Context.AddInstigator(Owner, Owner);
-			Context.AddHitResult(Hit);
-			FGameplayEffectSpecHandle Spec = MakeOutgoingSpec(UWDGameplayEffect_Damage::StaticClass(), 1.f, Context);
-			Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, -SpeedChange * RamDamagePerSpeed);
-			ApplyGameplayEffectSpecToTarget(*Spec.Data, Destructible->GetAbilitySystemComponent());
-		}
-		return;
-	}
 
 	const float Damage = (SpeedChange - ImpactDamageMinSpeed) * ImpactDamagePerSpeed;
 	if (Damage <= 0.f)

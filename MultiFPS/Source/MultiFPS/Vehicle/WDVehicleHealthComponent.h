@@ -78,10 +78,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Health|Impact", meta = (ClampMin = "0"))
 	float ImpactDamagePerSpeed = 0.25f;
 
-	/** Damage to a destructible (AWDDestructible) driven into, per cm/s of speed change. The vehicle takes none. */
-	UPROPERTY(EditDefaultsOnly, Category = "Health|Impact", meta = (ClampMin = "0"))
-	float RamDamagePerSpeed = 0.3f;
-
 	/** Damage at the centre of the wreck explosion. Spares the destroyer's team; a wreck nobody caused spares nobody. */
 	UPROPERTY(EditDefaultsOnly, Category = "Wreck", meta = (ClampMin = "0"))
 	float ExplosionDamage = 120.f;
