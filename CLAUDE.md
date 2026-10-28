@@ -11,7 +11,7 @@ UE 5.8 C++ 멀티플레이 5대5 라운드제 전술 FPS(발로란트식: 구매
 
 ## 빌드
 - 에디터 켜진 상태 컴파일 확인 (Live Coding 때문에 에디터 타깃 불가):
-  `"/c/Program Files/Epic Games/UE_5.8/Engine/Build/BatchFiles/Build.bat" MultiFPS Win64 Development -Project="C:/Users/minjunekim/Documents/Unreal Projects/Unreal_Project_MultiFPS/MultiFPS/MultiFPS.uproject" -WaitMutex 2>&1 | grep -E "error|warning C|Result:"`
+  `"/c/Program Files/Epic Games/UE_5.8/Engine/Build/BatchFiles/Build.bat" MultiFPS Win64 Development -Project="C:/UnrealProject/Unreal_Project_MultiFPS/MultiFPS/MultiFPS.uproject" -WaitMutex 2>&1 | grep -E "error|warning C|Result:"`
 - 에디터 꺼진 상태 전체 빌드: 위 명령에서 `MultiFPS` 대신 `MultiFPSEditor`.
 - 빌드 출력은 항상 grep으로 걸러서 볼 것.
 
