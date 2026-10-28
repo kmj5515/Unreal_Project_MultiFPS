@@ -21,7 +21,6 @@
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "Rendering/DrawElements.h"
-#include "Squad/WDSquadComponent.h"
 #include "TimerManager.h"
 #include "UI/WDHUD.h"
 #include "UI/WDUIStyle.h"
@@ -70,28 +69,6 @@ void UWDMapViewWidget::GatherWorld()
 		Zones.Add(*It);
 	}
 	Image.Init(World);
-}
-
-TArray<AWDPlayerState*> UWDMapViewWidget::GetSpawnableSquadmates() const
-{
-	TArray<AWDPlayerState*> Result;
-	const AWDPlayerState* LocalState = GetOwningPlayerState<AWDPlayerState>();
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	const FWDSquad* LocalSquad = Squads && LocalState ? Squads->FindSquadOf(LocalState) : nullptr;
-	if (!LocalSquad)
-	{
-		return Result;
-	}
-	for (AWDPlayerState* Member : LocalSquad->Members)
-	{
-		// In a vehicle the pawn is the vehicle, so only characters count
-		const AWDCharacter* Character = Member ? Cast<AWDCharacter>(Member->GetPawn()) : nullptr;
-		if (Member != LocalState && Character && Character->IsUp())
-		{
-			Result.Add(Member);
-		}
-	}
-	return Result;
 }
 
 AWDControlZone* UWDMapViewWidget::GetSpawnableZone() const
@@ -245,12 +222,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 	++LayerId;
 
-	// The local team's players; squadmates stand out, the downed show red. While picking a spawn, squadmates who
-	// can be spawned on are ringed and named, the picked one in white.
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	const FWDSquad* LocalSquad = Squads && LocalState ? Squads->FindSquadOf(LocalState) : nullptr;
-	const TArray<AWDPlayerState*> Spawnable = bCanPickSpawn ? GetSpawnableSquadmates() : TArray<AWDPlayerState*>();
-	const AWDPlayerState* SelectedSquadmate = LocalState ? LocalState->GetSelectedSquadmate() : nullptr;
+	// The local team's players; the downed show red
 	if (WDGameState && LocalTeam != INDEX_NONE)
 	{
 		for (const APlayerState* Other : WDGameState->PlayerArray)
@@ -266,19 +238,13 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			{
 				continue;
 			}
-			FLinearColor Color = LocalSquad && LocalSquad->HasMember(OtherState) ? SquadMark : Friendly;
+			FLinearColor Color = Friendly;
 			if (Character && Character->IsDowned())
 			{
 				Color = LowHealth;
 			}
 			const FVector2f Center = ToMap(Pawn->GetActorLocation());
 			DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(3.f), FVector2f(6.f), Color);
-			if (Spawnable.Contains(OtherState))
-			{
-				const bool bPicked = OtherState == SelectedSquadmate;
-				DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Center, bPicked ? 11.f : 8.f, bPicked ? Picked : SquadMark, 2.f, 16);
-				DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, FText::AsCultureInvariant(OtherState->GetPlayerName()), 11, Center + FVector2f(0.f, 12.f), bPicked ? Picked : SquadMark);
-			}
 		}
 	}
 
@@ -291,7 +257,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			FVector PingLocation;
 			if (Shown.Ping.GetShownLocation(PingLocation))
 			{
-				DrawDiamond(OutDrawElements, LayerId, AllottedGeometry, ToMap(PingLocation), 7.f, GetPingColor(Shown.Ping, LocalState, this));
+				DrawDiamond(OutDrawElements, LayerId, AllottedGeometry, ToMap(PingLocation), 7.f, GetPingColor(Shown.Ping, LocalState));
 			}
 		}
 	}
@@ -339,7 +305,6 @@ FReply UWDMapViewWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, co
 	const int32 LocalTeam = GetLocalTeam();
 
 	APlayerStart* BestStart = nullptr;
-	AWDPlayerState* BestSquadmate = nullptr;
 	float BestDistance = PickRadius;
 	for (const TWeakObjectPtr<APlayerStart>& Entry : Starts)
 	{
@@ -355,19 +320,9 @@ FReply UWDMapViewWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, co
 			BestDistance = Distance;
 		}
 	}
-	for (AWDPlayerState* Squadmate : GetSpawnableSquadmates())
-	{
-		const float Distance = FVector2f::Distance(Click, WorldToMap(Squadmate->GetPawn()->GetActorLocation(), Origin, Size));
-		if (Distance <= BestDistance)
-		{
-			BestStart = nullptr;
-			BestSquadmate = Squadmate;
-			BestDistance = Distance;
-		}
-	}
-	// The zone is big on the map: anywhere inside it counts, unless a point or squadmate there is closer
+	// The zone is big on the map: anywhere inside it counts, unless a point there is closer
 	AWDControlZone* BestZone = nullptr;
-	if (AWDControlZone* SpawnableZone = GetSpawnableZone(); SpawnableZone && !BestStart && !BestSquadmate)
+	if (AWDControlZone* SpawnableZone = GetSpawnableZone(); SpawnableZone && !BestStart)
 	{
 		const float ZoneRadius = FMath::Max(SpawnableZone->Radius * Size / static_cast<float>(Image.Extent), PickRadius);
 		if (FVector2f::Distance(Click, WorldToMap(SpawnableZone->GetActorLocation(), Origin, Size)) <= ZoneRadius)
@@ -375,9 +330,9 @@ FReply UWDMapViewWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, co
 			BestZone = SpawnableZone;
 		}
 	}
-	if (BestStart || BestSquadmate || BestZone)
+	if (BestStart || BestZone)
 	{
-		OnSpawnPicked.ExecuteIfBound(BestStart, BestSquadmate, BestZone);
+		OnSpawnPicked.ExecuteIfBound(BestStart, BestZone);
 	}
 	return FReply::Handled();
 }
@@ -508,7 +463,6 @@ void UWDMapWidget::BuildDefaultLayout()
 		Legend->AddChildToVerticalBox(Line);
 	};
 	AddLegend(LOCTEXT("LegendYou", "▲  You"), Picked);
-	AddLegend(LOCTEXT("LegendSquad", "■  Squad (ringed: can spawn on)"), SquadMark);
 	AddLegend(LOCTEXT("LegendTeam", "■  Team"), Friendly);
 	AddLegend(LOCTEXT("LegendSpawn", "○  Your spawn points"), Friendly);
 	AddLegend(LOCTEXT("LegendEnemyBase", "■  Enemy base"), Enemy);
@@ -594,15 +548,11 @@ void UWDMapWidget::HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
 	Refresh();
 }
 
-void UWDMapWidget::HandleSpawnPicked(APlayerStart* Start, AWDPlayerState* Squadmate, AWDControlZone* Zone)
+void UWDMapWidget::HandleSpawnPicked(APlayerStart* Start, AWDControlZone* Zone)
 {
 	if (AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>())
 	{
-		if (Squadmate)
-		{
-			Controller->ServerSelectSquadSpawn(Squadmate);
-		}
-		else if (Zone)
+		if (Zone)
 		{
 			Controller->ServerSelectZoneSpawn();
 		}
@@ -641,7 +591,7 @@ void UWDMapWidget::HandleSpectateClicked()
 
 void UWDMapWidget::HandleRandomSpawnClicked()
 {
-	HandleSpawnPicked(nullptr, nullptr, nullptr);
+	HandleSpawnPicked(nullptr, nullptr);
 }
 
 void UWDMapWidget::HandleLoadoutClicked()
@@ -708,21 +658,15 @@ void UWDMapWidget::Refresh()
 	}
 	if (SpawnText)
 	{
-		const AWDPlayerState* Squadmate = WDPlayerState ? WDPlayerState->GetSelectedSquadmate() : nullptr;
-		if (Squadmate)
-		{
-			SpawnText->SetText(FText::Format(LOCTEXT("SpawnSquadmate", "Spawning on {0}. If they are down, in a vehicle or near enemies by then, you spawn at your base."),
-				FText::FromString(Squadmate->GetPlayerName())));
-		}
-		else if (WDPlayerState && WDPlayerState->IsZoneSpawnSelected())
+		if (WDPlayerState && WDPlayerState->IsZoneSpawnSelected())
 		{
 			SpawnText->SetText(LOCTEXT("SpawnZone", "Spawning around the active zone. If your team no longer holds it alone or enemies surround it by then, you spawn at your base."));
 		}
 		else
 		{
 			SpawnText->SetText(WDPlayerState && WDPlayerState->GetSelectedSpawn()
-				? LOCTEXT("SpawnPicked", "Spawning at the point you picked. Click another spawn point, a ringed squadmate or a ringed zone to change it.")
-				: LOCTEXT("SpawnRandom", "Spawning at a random point of your base. Click one of your spawn points, a ringed squadmate or a ringed zone on the map to pick it."));
+				? LOCTEXT("SpawnPicked", "Spawning at the point you picked. Click another spawn point or a ringed zone to change it.")
+				: LOCTEXT("SpawnRandom", "Spawning at a random point of your base. Click one of your spawn points or a ringed zone on the map to pick it."));
 		}
 	}
 

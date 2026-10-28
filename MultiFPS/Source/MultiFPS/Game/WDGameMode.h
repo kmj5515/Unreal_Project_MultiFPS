@@ -108,15 +108,8 @@ protected:
 	/** Leaves the dead pawn as a corpse and spawns a fresh one with full health. */
 	void RespawnPlayer(AController* Controller);
 
-	/** Where Controller's player spawns away from their base, as they picked: beside a squadmate or around the active zone. False for the base. */
+	/** Where Controller's player spawns away from their base, as they picked: around the active zone. False for the base. */
 	bool FindForwardSpawn(AController& Controller, FTransform& OutTransform);
-
-	/**
-	 * Where Controller's player can spawn beside the squadmate they picked: a clear spot next to them, in their line
-	 * of sight. False when there is no squadmate picked, or they cannot be spawned on: no longer in the squad, down
-	 * or dead, in a vehicle, or with a living enemy within SquadSpawnEnemyRadius.
-	 */
-	bool FindSquadSpawn(AController& Controller, FTransform& OutTransform);
 
 	/**
 	 * Where Controller's player can spawn around the active zone, having picked it: a clear spot ZoneSpawnDistance
@@ -141,7 +134,7 @@ protected:
 	/**
 	 * While a team has more than MaxTeamImbalance players more than another, moves players from the largest team to
 	 * the smallest: only ones without a soldier up, so nobody is taken out of a fight; the rest move as they die.
-	 * Among them, Preferred first, then players who lead no squad, then the latest to join.
+	 * Among them, Preferred first, then the latest to join.
 	 */
 	void BalanceTeams(const AController* Preferred = nullptr);
 
@@ -229,14 +222,6 @@ protected:
 	/** A team start counts as taken while a living pawn stands this close to it. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "0", Units = "cm"))
 	float SpawnClearRadius = 150.f;
-
-	/** No spawning on a squadmate with a living enemy this close to them. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "0", Units = "cm"))
-	float SquadSpawnEnemyRadius = 3000.f;
-
-	/** How far from the squadmate a squad spawn puts the player. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "50", Units = "cm"))
-	float SquadSpawnDistance = 150.f;
 
 	/** How far outside the active zone's edge a zone spawn puts the player, so they walk in rather than appear inside. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Zone", meta = (ClampMin = "0", Units = "cm"))

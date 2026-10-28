@@ -15,14 +15,14 @@ class AWDPlayerState;
 class UButton;
 class UTextBlock;
 
-/** A team spawn point, a squadmate or the active zone was clicked; the others are null. */
-DECLARE_DELEGATE_ThreeParams(FWDOnSpawnPicked, APlayerStart* /*Start*/, AWDPlayerState* /*Squadmate*/, AWDControlZone* /*Zone*/);
+/** A team spawn point or the active zone was clicked; the other is null. */
+DECLARE_DELEGATE_TwoParams(FWDOnSpawnPicked, APlayerStart* /*Start*/, AWDControlZone* /*Zone*/);
 
 /**
  * The map itself, drawn in paint: the level's top-down image (AWDMapInfo) or a plain field sized to the spawns and
  * zones, a 1 km grid, the control zones, the local team's base and spawn points (the picked one marked), other
  * teams' bases, and the local team's players. While SetCanPickSpawn is on, clicking near one of the team's spawn
- * points, near a squadmate who can be spawned on, or on the active zone while the team holds it, picks it.
+ * points, or on the active zone while the team holds it, picks it.
  *
  * +X is up and +Y is right, as in the map image.
  */
@@ -42,16 +42,13 @@ protected:
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
-	/** Clicks this close to a spawn point or squadmate, in widget units, pick it; the zone takes clicks inside its circle too. */
+	/** Clicks this close to a spawn point, in widget units, pick it; the zone takes clicks inside its circle too. */
 	UPROPERTY(EditDefaultsOnly, Category = "Map", meta = (ClampMin = "1"))
 	float PickRadius = 18.f;
 
 private:
 	/** Finds the map image, the spawns and the zones; they are level actors, so once is enough. */
 	void GatherWorld();
-
-	/** The local player's squadmates the map offers to spawn on: on foot, alive and not down. */
-	TArray<AWDPlayerState*> GetSpawnableSquadmates() const;
 
 	/** The active zone while the map offers to spawn around it, as the local team holds it; else null. */
 	AWDControlZone* GetSpawnableZone() const;
@@ -73,7 +70,7 @@ private:
 
 /**
  * The map screen: the map, and while the local player is dead the deploy panel beside it: when they can respawn,
- * where (a team spawn point or a squadmate, clicked on the map), the deploy button, which respawns them as soon as
+ * where (a team spawn point or the active zone, clicked on the map), the deploy button, which respawns them as soon as
  * the respawn delay allows, and buttons to watch teammates meanwhile (closing the map), for a random spawn and for
  * the loadout. Opened with the map key, and by AWDHUD when the local player dies; a death-opened one closes on respawn.
  *
@@ -141,7 +138,7 @@ private:
 	void HandleSpawnInfoChanged(AWDPlayerState* InPlayerState);
 	UFUNCTION()
 	void HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn);
-	void HandleSpawnPicked(APlayerStart* Start, AWDPlayerState* Squadmate, AWDControlZone* Zone);
+	void HandleSpawnPicked(APlayerStart* Start, AWDControlZone* Zone);
 	void HandleDeployStateChanged();
 	UFUNCTION()
 	void HandleDeployClicked();

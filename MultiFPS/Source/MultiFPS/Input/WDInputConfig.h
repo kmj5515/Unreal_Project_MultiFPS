@@ -82,10 +82,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> ShopAction;
 
-	/** Opens and closes the squad menu. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
-	TObjectPtr<UInputAction> SquadAction;
-
 	/** Opens and closes the loadout screen. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> LoadoutAction;

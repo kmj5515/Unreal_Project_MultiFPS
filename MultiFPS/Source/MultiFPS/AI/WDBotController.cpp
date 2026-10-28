@@ -18,7 +18,6 @@
 #include "Perception/AISenseConfig_Hearing.h"
 #include "Perception/AISenseConfig_Sight.h"
 #include "Player/WDPlayerState.h"
-#include "Squad/WDSquadComponent.h"
 #include "TimerManager.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
@@ -375,25 +374,6 @@ void AWDBotController::UpdateMovement()
 		return;
 	}
 
-	if (const APawn* Leader = GetLeaderToFollow())
-	{
-		const FVector LeaderLocation = Leader->GetActorLocation();
-		const bool bGoalNearLeader = bMoving && FVector::Dist(MoveGoal, LeaderLocation) <= FollowDistance;
-		if (FVector::Dist(GetPawn()->GetActorLocation(), LeaderLocation) <= FollowDistance)
-		{
-			if (bMoving && !bGoalNearLeader)
-			{
-				StopMovement();
-				bMoving = false;
-			}
-		}
-		else if (!bGoalNearLeader)
-		{
-			MoveNear(LeaderLocation, FollowRadius);
-		}
-		return;
-	}
-
 	const AWDGameState* GameState = GetWDGameState();
 	const AWDControlZone* Zone = GameState ? GameState->GetActiveZone() : nullptr;
 	if (Zone && !bMoving && GetWorld()->GetTimeSeconds() >= NextWanderTime)
@@ -419,8 +399,7 @@ bool AWDBotController::UpdateInvestigation()
 	}
 
 	// Turns toward a noise farther off, or any alert while a player leads it, and carries on
-	const bool bGoLook = !GetLeaderToFollow()
-		&& (bAlertFromDamage || FVector::Dist(GetBotCharacter()->GetActorLocation(), AlertLocation) <= InvestigateDistance);
+	const bool bGoLook = (bAlertFromDamage || FVector::Dist(GetBotCharacter()->GetActorLocation(), AlertLocation) <= InvestigateDistance);
 	if (!bGoLook)
 	{
 		return false;
@@ -554,28 +533,6 @@ AWDCharacter* AWDBotController::FindTeammateToRevive() const
 	return Best;
 }
 
-AWDCharacter* AWDBotController::GetSquadLeaderCharacter() const
-{
-	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	const FWDSquad* Squad = Squads && WDPlayerState ? Squads->FindSquadOf(WDPlayerState) : nullptr;
-	const AWDPlayerState* Leader = Squad ? Squad->GetLeader() : nullptr;
-	if (!Leader || Leader == WDPlayerState)
-	{
-		return nullptr;
-	}
-
-	AWDCharacter* LeaderCharacter = Cast<AWDCharacter>(Leader->GetPawn());
-	return LeaderCharacter && !LeaderCharacter->IsDead() ? LeaderCharacter : nullptr;
-}
-
-AWDCharacter* AWDBotController::GetLeaderToFollow() const
-{
-	AWDCharacter* Leader = GetSquadLeaderCharacter();
-	const AWDPlayerState* LeaderState = Leader ? Leader->GetWDPlayerState() : nullptr;
-	return LeaderState && !LeaderState->IsABot() ? Leader : nullptr;
-}
-
 bool AWDBotController::IsEnemy(const AWDCharacter* Other) const
 {
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
@@ -694,8 +651,8 @@ void AWDBotController::HandlePhaseChanged(AWDGameState* GameState)
 
 void AWDBotController::HandleZoneChanged(AWDGameState* GameState)
 {
-	// Heads for the new zone now unless it follows its leader
-	if (!GetLeaderToFollow() && bMoving)
+	// Heads for the new zone now
+	if (bMoving)
 	{
 		StopMovement();
 		bMoving = false;

@@ -23,7 +23,6 @@
 #include "Player/WDPlayerState.h"
 #include "Progression/WDProfileSubsystem.h"
 #include "Settings/WDGameUserSettings.h"
-#include "Squad/WDSquadComponent.h"
 #include "TimerManager.h"
 #include "UI/WDLanguage.h"
 #include "MultiFPS.h"
@@ -112,10 +111,7 @@ AWDPlayerState* AWDPlayerController::FindSpectateTarget(const AWDPlayerState* Fr
 		return nullptr;
 	}
 
-	// Living teammates, squadmates first and then by name, so the order holds from one call to the next
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	const FWDSquad* OwnSquad = Squads ? Squads->FindSquadOf(Self) : nullptr;
-	const auto IsSquadmate = [OwnSquad](const AWDPlayerState* Other) { return OwnSquad && OwnSquad->Members.Contains(Other); };
+	// Living teammates by name, so the order holds from one call to the next
 	TArray<AWDPlayerState*> Candidates;
 	for (APlayerState* Other : GameState->PlayerArray)
 	{
@@ -132,11 +128,9 @@ AWDPlayerState* AWDPlayerController::FindSpectateTarget(const AWDPlayerState* Fr
 	{
 		return nullptr;
 	}
-	Candidates.Sort([&IsSquadmate](const AWDPlayerState& A, const AWDPlayerState& B)
+	Candidates.Sort([](const AWDPlayerState& A, const AWDPlayerState& B)
 	{
-		const bool bSquadA = IsSquadmate(&A);
-		const bool bSquadB = IsSquadmate(&B);
-		return bSquadA != bSquadB ? bSquadA : A.GetPlayerName() < B.GetPlayerName();
+		return A.GetPlayerName() < B.GetPlayerName();
 	});
 
 	// A From that is no longer in the list starts again from the top
@@ -209,7 +203,6 @@ void AWDPlayerController::SetupInputComponent()
 	EnhancedInput->BindAction(Config->ScoreboardAction, ETriggerEvent::Started, this, &ThisClass::Input_ShowScoreboard);
 	EnhancedInput->BindAction(Config->ScoreboardAction, ETriggerEvent::Completed, this, &ThisClass::Input_HideScoreboard);
 	EnhancedInput->BindAction(Config->ShopAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleShop);
-	EnhancedInput->BindAction(Config->SquadAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleSquadMenu);
 	EnhancedInput->BindAction(Config->LoadoutAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleLoadout);
 	EnhancedInput->BindAction(Config->MapAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleMap);
 	EnhancedInput->BindAction(Config->MenuAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleGameMenu);
@@ -346,17 +339,6 @@ void AWDPlayerController::ServerSelectSpawn_Implementation(APlayerStart* Start)
 	WDPlayerState->SetSelectedSpawn(Start);
 }
 
-void AWDPlayerController::ServerSelectSquadSpawn_Implementation(AWDPlayerState* Squadmate)
-{
-	AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	if (!WDPlayerState || !Squads || Squadmate == WDPlayerState || !Squads->AreSquadmates(WDPlayerState, Squadmate))
-	{
-		return;
-	}
-	WDPlayerState->SetSelectedSquadmate(Squadmate);
-}
-
 void AWDPlayerController::ServerSelectZoneSpawn_Implementation()
 {
 	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
@@ -469,16 +451,6 @@ void AWDPlayerController::ChatAll(const FString& Text)
 void AWDPlayerController::ChatTeam(const FString& Text)
 {
 	ChatComponent->Send(EWDChatChannel::Team, Text);
-}
-
-void AWDPlayerController::ChatSquad(const FString& Text)
-{
-	ChatComponent->Send(EWDChatChannel::Squad, Text);
-}
-
-void AWDPlayerController::Input_ToggleSquadMenu()
-{
-	OnSquadMenuRequested.Broadcast();
 }
 
 void AWDPlayerController::Input_SlotKey(int32 Slot)
@@ -612,57 +584,3 @@ FText AWDPlayerController::DescribeTeamChange(EWDTeamChangeResult Result, int32 
 	return NSLOCTEXT("WDTeamChange", "NoSuchTeam", "There is no such team.");
 }
 
-void AWDPlayerController::JoinSquad(int32 Number)
-{
-	// Squads are named in order on every machine, so the number the player sees picks the id
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	const TArray<const FWDSquad*> TeamSquads = Squads && WDPlayerState ? Squads->GetTeamSquads(WDPlayerState->GetTeamIndex()) : TArray<const FWDSquad*>();
-	if (!TeamSquads.IsValidIndex(Number - 1))
-	{
-		OnSquadResult.Broadcast(EWDSquadResult::NotFound);
-		return;
-	}
-	ServerJoinSquad(TeamSquads[Number - 1]->Id);
-}
-
-void AWDPlayerController::ServerCreateSquad_Implementation()
-{
-	UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	ClientSquadResult(Squads ? Squads->CreateSquad(GetPlayerState<AWDPlayerState>()) : EWDSquadResult::NotFound);
-}
-
-void AWDPlayerController::ServerJoinSquad_Implementation(int32 SquadId)
-{
-	UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	ClientSquadResult(Squads ? Squads->JoinSquad(GetPlayerState<AWDPlayerState>(), SquadId) : EWDSquadResult::NotFound);
-}
-
-void AWDPlayerController::ServerLeaveSquad_Implementation()
-{
-	UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	ClientSquadResult(Squads ? Squads->LeaveSquad(GetPlayerState<AWDPlayerState>()) : EWDSquadResult::NotFound);
-}
-
-void AWDPlayerController::ServerKickSquadMember_Implementation(AWDPlayerState* Member)
-{
-	UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	ClientSquadResult(Squads ? Squads->KickMember(GetPlayerState<AWDPlayerState>(), Member) : EWDSquadResult::NotFound);
-}
-
-void AWDPlayerController::ServerPromoteSquadMember_Implementation(AWDPlayerState* Member)
-{
-	UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	ClientSquadResult(Squads ? Squads->PromoteMember(GetPlayerState<AWDPlayerState>(), Member) : EWDSquadResult::NotFound);
-}
-
-void AWDPlayerController::ServerSetSquadLocked_Implementation(bool bLocked)
-{
-	UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	ClientSquadResult(Squads ? Squads->SetSquadLocked(GetPlayerState<AWDPlayerState>(), bLocked) : EWDSquadResult::NotFound);
-}
-
-void AWDPlayerController::ClientSquadResult_Implementation(EWDSquadResult Result)
-{
-	OnSquadResult.Broadcast(Result);
-}

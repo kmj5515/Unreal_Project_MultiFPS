@@ -4,7 +4,6 @@
 #include "Engine/World.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
-#include "Squad/WDSquadComponent.h"
 #include "MultiFPS.h"
 
 #define LOCTEXT_NAMESPACE "WDChat"
@@ -21,8 +20,6 @@ namespace WDChat
 		{
 		case EWDChatChannel::Team:
 			return TEXT("Team");
-		case EWDChatChannel::Squad:
-			return TEXT("Squad");
 		default:
 			return TEXT("All");
 		}
@@ -64,14 +61,7 @@ void UWDChatComponent::ServerSend_Implementation(EWDChatChannel Channel, const F
 		return;
 	}
 
-	// A squad message from someone in no squad goes to their team; a team message from someone in no team to nobody else
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	const FWDSquad* Squad = Squads ? Squads->FindSquadOf(Sender) : nullptr;
-	if (Channel == EWDChatChannel::Squad && !Squad)
-	{
-		Channel = EWDChatChannel::Team;
-	}
-
+	// A team message from someone in no team goes to nobody else
 	FWDChatMessage Message;
 	Message.Sender = Sender;
 	Message.SenderName = Sender->GetPlayerName();
@@ -90,7 +80,6 @@ void UWDChatComponent::ServerSend_Implementation(EWDChatChannel Channel, const F
 		}
 		const bool bReaches = Channel == EWDChatChannel::All
 			|| (Channel == EWDChatChannel::Team && Message.SenderTeam != INDEX_NONE && ListenerState->GetTeamIndex() == Message.SenderTeam)
-			|| (Channel == EWDChatChannel::Squad && Squad->HasMember(ListenerState))
 			|| ListenerState == Sender;
 		if (bReaches)
 		{

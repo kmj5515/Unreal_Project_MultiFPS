@@ -39,7 +39,6 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME_CONDITION(AWDPlayerState, Money, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, LoadoutSelection, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, SelectedSpawn, COND_OwnerOnly);
-	DOREPLIFETIME_CONDITION(AWDPlayerState, SelectedSquadmate, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, bZoneSpawnSelected, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, RespawnTime, COND_OwnerOnly);
 }
@@ -219,15 +218,6 @@ void AWDPlayerState::OnRep_LoadoutSelection()
 void AWDPlayerState::SetSelectedSpawn(APlayerStart* Start)
 {
 	SelectedSpawn = Start;
-	SelectedSquadmate = nullptr;
-	bZoneSpawnSelected = false;
-	OnRep_SpawnInfo();
-}
-
-void AWDPlayerState::SetSelectedSquadmate(AWDPlayerState* Squadmate)
-{
-	SelectedSquadmate = Squadmate;
-	SelectedSpawn = nullptr;
 	bZoneSpawnSelected = false;
 	OnRep_SpawnInfo();
 }
@@ -236,7 +226,6 @@ void AWDPlayerState::SetZoneSpawnSelected()
 {
 	bZoneSpawnSelected = true;
 	SelectedSpawn = nullptr;
-	SelectedSquadmate = nullptr;
 	OnRep_SpawnInfo();
 }
 

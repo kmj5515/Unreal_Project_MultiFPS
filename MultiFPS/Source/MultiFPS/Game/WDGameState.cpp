@@ -8,13 +8,7 @@
 #include "GameFramework/PlayerStart.h"
 #include "Net/UnrealNetwork.h"
 #include "Player/WDPlayerState.h"
-#include "Squad/WDSquadComponent.h"
 #include "Weapon/WDWeaponCatalog.h"
-
-AWDGameState::AWDGameState()
-{
-	SquadComponent = CreateDefaultSubobject<UWDSquadComponent>(TEXT("Squads"));
-}
 
 void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -58,20 +52,12 @@ void AWDGameState::OnRep_MatchState()
 void AWDGameState::AddPlayerState(APlayerState* PlayerState)
 {
 	Super::AddPlayerState(PlayerState);
-	if (HasAuthority())
-	{
-		SquadComponent->AddPlayer(Cast<AWDPlayerState>(PlayerState));
-	}
 	OnPlayersChanged.Broadcast(this);
 }
 
 void AWDGameState::RemovePlayerState(APlayerState* PlayerState)
 {
 	Super::RemovePlayerState(PlayerState);
-	if (HasAuthority())
-	{
-		SquadComponent->RemovePlayer(Cast<AWDPlayerState>(PlayerState));
-	}
 	OnPlayersChanged.Broadcast(this);
 }
 

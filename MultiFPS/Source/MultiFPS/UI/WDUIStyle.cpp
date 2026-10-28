@@ -17,7 +17,6 @@
 #include "Game/WDGameState.h"
 #include "Player/WDPlayerState.h"
 #include "Rendering/DrawElements.h"
-#include "Squad/WDSquadComponent.h"
 #include "Styling/CoreStyle.h"
 
 namespace WDUIStyle
@@ -92,20 +91,14 @@ namespace WDUIStyle
 		return Team != INDEX_NONE && Team == LocalTeam ? Friendly : Enemy;
 	}
 
-	FLinearColor GetPingColor(const FWDPing& Ping, const AWDPlayerState* LocalPlayer, const UObject* WorldContextObject)
+	FLinearColor GetPingColor(const FWDPing& Ping, const AWDPlayerState* LocalPlayer)
 	{
 		if (Ping.Kind == EWDPingKind::Enemy)
 		{
 			return Enemy;
 		}
 		const AWDPlayerState* Pinger = Ping.Pinger.Get();
-		if (Pinger && Pinger == LocalPlayer)
-		{
-			return SquadMark;
-		}
-		const UWDSquadComponent* Squads = UWDSquadComponent::Get(WorldContextObject);
-		const FWDSquad* LocalSquad = Squads && LocalPlayer ? Squads->FindSquadOf(LocalPlayer) : nullptr;
-		return LocalSquad && LocalSquad->HasMember(Pinger) ? SquadMark : Friendly;
+		return Pinger && Pinger == LocalPlayer ? OwnMark : Friendly;
 	}
 
 	FText DescribePing(EWDPingKind Kind)
@@ -141,8 +134,6 @@ namespace WDUIStyle
 		{
 		case EWDChatChannel::Team:
 			return NSLOCTEXT("WDChat", "ChannelTeam", "TEAM");
-		case EWDChatChannel::Squad:
-			return NSLOCTEXT("WDChat", "ChannelSquad", "SQUAD");
 		default:
 			return NSLOCTEXT("WDChat", "ChannelAll", "ALL");
 		}
@@ -154,9 +145,6 @@ namespace WDUIStyle
 		{
 		case EWDChatChannel::Team:
 			OutColor = Friendly;
-			break;
-		case EWDChatChannel::Squad:
-			OutColor = SquadMark;
 			break;
 		default:
 			OutColor = Message.SenderTeam == LocalTeam ? Text : Enemy;

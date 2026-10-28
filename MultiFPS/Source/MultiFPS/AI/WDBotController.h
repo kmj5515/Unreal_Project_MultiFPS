@@ -14,7 +14,7 @@ class UAISenseConfig_Hearing;
 class UAISenseConfig_Sight;
 
 /**
- * A server-side squadmate that plays as a soldier: it has a PlayerState, a team and a squad like a player, and the
+ * A server-side teammate that plays as a soldier: it has a PlayerState and a team like a player, and the
  * game mode spawns it, scores it and respawns it the same way.
  *
  * It thinks on a ThinkInterval timer while it has a living character and the match is on, and stops otherwise:
@@ -26,7 +26,7 @@ class UAISenseConfig_Sight;
  * - Alerts: an enemy that hurts it, or gunfire and blasts it hears, it cannot see turn it toward where they came
  *   from for AlertMemory, so its sight can pick the enemy up. Getting hurt sends it there unless a player leads
  *   it; a noise does too when within InvestigateDistance.
- * - Movement: with a target it holds and shoots. Otherwise it follows an alert as above, follows its squad leader
+ * - Movement: with a target it holds and shoots. Otherwise it follows an alert as above
  *   if a player leads, or heads to a random point in the active zone.
  * - Revives: with no enemy within ReviveAbortDistance it walks to the nearest downed teammate within
  *   ReviveSearchRadius that nobody is reviving and holds the revive like a player, breaking off when an enemy
@@ -110,13 +110,6 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float BurstPause = 0.4f;
 
-	/** It stays put while its leader is this close, and goes to within FollowRadius of them otherwise. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement")
-	float FollowDistance = 1000.f;
-
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement")
-	float FollowRadius = 500.f;
-
 	/** How long it waits at a spot in the zone before moving to another. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement")
 	FVector2D WanderPause = FVector2D(2.f, 6.f);
@@ -175,12 +168,6 @@ private:
 	bool UpdateRevive();
 	/** The closest downed teammate within ReviveSearchRadius that nobody is reviving. */
 	AWDCharacter* FindTeammateToRevive() const;
-
-	/** Its squad leader's soldier when that is someone else and alive. */
-	AWDCharacter* GetSquadLeaderCharacter() const;
-
-	/** The squad leader's character, if a player leads its squad and is alive. */
-	AWDCharacter* GetLeaderToFollow() const;
 
 	bool IsEnemy(const AWDCharacter* Other) const;
 	/** The soldier behind a stimulus: the character itself, a vehicle's driver or a projectile's thrower. */

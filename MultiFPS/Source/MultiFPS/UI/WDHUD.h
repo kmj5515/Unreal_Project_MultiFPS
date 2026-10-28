@@ -29,8 +29,6 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Opens the squad menu, or closes it when open. */
-	void ToggleSquadMenu() { ToggleMenu(SquadMenuClass); }
 	/** Opens the loadout screen, or closes it when open. */
 	void ToggleLoadout() { ToggleMenu(LoadoutClass); }
 	/** Opens the map, or closes it when open. */
@@ -43,10 +41,6 @@ protected:
 	/** The HUD: vitals, weapon, crosshair, killfeed, match status and the rest. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UWDPlayerHUDWidget> PlayerHUDClass;
-
-	/** Opened on the menu layer by the squad key. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
-	TSubclassOf<UCommonActivatableWidget> SquadMenuClass;
 
 	/** Opened on the menu layer by the loadout key, and from the deploy screen. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")

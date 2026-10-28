@@ -7,7 +7,6 @@
 #include "Game/WDEconomyTypes.h"
 #include "Game/WDGameState.h"
 #include "Game/WDKillfeedEntry.h"
-#include "Squad/WDSquadTypes.h"
 #include "WDPlayerController.generated.h"
 
 class AWDCharacter;
@@ -23,7 +22,6 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnDamageTaken, const FVector& /*SourceLo
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnHitConfirmed, bool /*bKilled*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnScoreboardRequested, bool /*bVisible*/);
 DECLARE_MULTICAST_DELEGATE(FWDOnShopRequested);
-DECLARE_MULTICAST_DELEGATE(FWDOnSquadMenuRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnLoadoutRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnMapRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnGameMenuRequested);
@@ -31,18 +29,18 @@ DECLARE_MULTICAST_DELEGATE(FWDOnChatRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnDebugStatsToggled);
 DECLARE_MULTICAST_DELEGATE(FWDOnKeyBindingsChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnLoadoutCharged, int32 /*Price*/, bool /*bFellBack*/);
-DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnSquadResult, EWDSquadResult /*Result*/);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWDOnRewardReceived, EWDRewardReason /*Reason*/, int32 /*Amount*/, int32 /*Experience*/);
 DECLARE_MULTICAST_DELEGATE(FWDOnDeployStateChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChangeResult, EWDTeamChangeResult /*Result*/, int32 /*Team*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnNotice, const FText& /*Message*/);
 
 /**
- * Handles input that works whatever the player is controlling: entering and leaving vehicles and reviving teammates (F), the scoreboard (Tab),
- * the vehicle shop (B), the squad menu (P), the loadout screen (L), the map (M), pings (middle mouse), the chat box (Enter), the debug stats (F3) and the number keys 1-6, which pick a weapon slot on foot and a seat in a vehicle. Remembers the player's character while the player drives a vehicle pawn.
+ * Handles input that works whatever the player is controlling: reviving teammates (F), the scoreboard (Tab), the shop
+ * key (B), the loadout screen (L), the map (M), pings (middle mouse), the chat box (Enter), the debug stats (F3) and
+ * the number keys 1-6, which pick a weapon slot.
  *
  * While dead the player deploys when they choose to, once the respawn delay is over (RequestDeploy), and can watch
- * living teammates in the meantime, squadmates first (CycleSpectate). The server picks whom to watch, moves on when
+ * living teammates in the meantime (CycleSpectate). The server picks whom to watch, moves on when
  * that teammate dies or leaves, and stops on respawn; the watched pawn's location counts as this player's view for
  * replication, so the teammate and what is around them reach this player however far away they are.
  */
@@ -90,13 +88,11 @@ public:
 	/** Text chat (UWDChatComponent). */
 	UWDChatComponent* GetChatComponent() const { return ChatComponent; }
 
-	/** Console commands sending Text to everyone, the team or the squad. Quote text with spaces. */
+	/** Console commands sending Text to everyone or the team. Quote text with spaces. */
 	UFUNCTION(Exec)
 	void ChatAll(const FString& Text);
 	UFUNCTION(Exec)
 	void ChatTeam(const FString& Text);
-	UFUNCTION(Exec)
-	void ChatSquad(const FString& Text);
 
 	/** Console command doing what the debug stats key does. */
 	UFUNCTION(Exec)
@@ -132,10 +128,6 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerSelectSpawn(APlayerStart* Start);
 
-	/** The squadmate to respawn beside. Ignored unless they are in this player's squad. */
-	UFUNCTION(Server, Reliable)
-	void ServerSelectSquadSpawn(AWDPlayerState* Squadmate);
-
 	/** Respawn around the active zone while this player's team holds it. Ignored unless the team holds it now. */
 	UFUNCTION(Server, Reliable)
 	void ServerSelectZoneSpawn();
@@ -143,18 +135,6 @@ public:
 	/** This player spawned with their loadout for Price, or with the default one because they could not pay. */
 	UFUNCTION(Client, Reliable)
 	void ClientLoadoutCharged(int32 Price, bool bFellBack);
-
-	/** Console command making a squad led by this player. */
-	UFUNCTION(Exec)
-	void CreateSquad() { ServerCreateSquad(); }
-
-	/** Console command joining the Number-th squad of this player's team, from 1 in name order. */
-	UFUNCTION(Exec)
-	void JoinSquad(int32 Number);
-
-	/** Console command leaving this player's squad. */
-	UFUNCTION(Exec)
-	void LeaveSquad() { ServerLeaveSquad(); }
 
 	/** Console command moving this player to team Number, from 1 (Alpha). */
 	UFUNCTION(Exec)
@@ -176,24 +156,6 @@ public:
 
 	/** Local: the profile went from OldLevel to NewLevel; tells the player, with the weapons it unlocked. */
 	void NotifyLevelUp(int32 OldLevel, int32 NewLevel);
-
-	/** Squad requests, decided by the squad component on the server. The answer comes back through ClientSquadResult. */
-	UFUNCTION(Server, Reliable)
-	void ServerCreateSquad();
-	UFUNCTION(Server, Reliable)
-	void ServerJoinSquad(int32 SquadId);
-	UFUNCTION(Server, Reliable)
-	void ServerLeaveSquad();
-	UFUNCTION(Server, Reliable)
-	void ServerKickSquadMember(AWDPlayerState* Member);
-	UFUNCTION(Server, Reliable)
-	void ServerPromoteSquadMember(AWDPlayerState* Member);
-	UFUNCTION(Server, Reliable)
-	void ServerSetSquadLocked(bool bLocked);
-
-	/** How this player's last squad request went. */
-	UFUNCTION(Client, Reliable)
-	void ClientSquadResult(EWDSquadResult Result);
 
 	UFUNCTION(Server, Reliable)
 	void ServerCycleSpectate(int32 Direction);
@@ -234,9 +196,6 @@ public:
 	FWDOnScoreboardRequested OnScoreboardRequested;
 	/** The shop key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
 	FWDOnShopRequested OnShopRequested;
-	/** The squad key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
-	FWDOnSquadMenuRequested OnSquadMenuRequested;
-	FWDOnSquadResult OnSquadResult;
 	FWDOnRewardReceived OnRewardReceived;
 	/** The loadout key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
 	FWDOnLoadoutRequested OnLoadoutRequested;
@@ -288,7 +247,6 @@ protected:
 	/** Local: hands the server this machine's profile and the loadout it saved last, once the PlayerState is there. */
 	void SendSavedLoadout();
 	bool bSentSavedLoadout = false;
-	void Input_ToggleSquadMenu();
 
 	/** Gives up while downed, or starts reviving the closest downed teammate. */
 	UFUNCTION(Server, Reliable)
@@ -315,7 +273,7 @@ protected:
 private:
 	/** Server: dead, or not spawned yet. */
 	bool IsWaitingToDeploy() const;
-	/** Server: a living teammate to watch after From in Direction, squadmates first; null when there is none. Never Excluded. */
+	/** Server: a living teammate to watch after From in Direction; null when there is none. Never Excluded. */
 	AWDPlayerState* FindSpectateTarget(const AWDPlayerState* From, int32 Direction, const AWDPlayerState* Excluded = nullptr) const;
 	void SetSpectatedPlayer(AWDPlayerState* NewSpectatedPlayer);
 	void SetDeployRequested(bool bRequested);

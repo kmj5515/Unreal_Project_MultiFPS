@@ -11,7 +11,6 @@
 #include "UI/WDLoadoutWidget.h"
 #include "UI/WDMapWidget.h"
 #include "UI/WDPlayerHUDWidget.h"
-#include "UI/WDSquadMenuWidget.h"
 
 namespace WDHUDStyle
 {
@@ -22,7 +21,6 @@ namespace WDHUDStyle
 AWDHUD::AWDHUD()
 {
 	PlayerHUDClass = UWDPlayerHUDWidget::StaticClass();
-	SquadMenuClass = UWDSquadMenuWidget::StaticClass();
 	LoadoutClass = UWDLoadoutWidget::StaticClass();
 	MapClass = UWDMapWidget::StaticClass();
 	GameMenuClass = UWDGameMenuWidget::StaticClass();
@@ -58,7 +56,6 @@ void AWDHUD::BeginPlay()
 	}
 	if (AWDPlayerController* WDController = Cast<AWDPlayerController>(PlayerOwner))
 	{
-		WDController->OnSquadMenuRequested.AddUObject(this, &AWDHUD::ToggleSquadMenu);
 		WDController->OnLoadoutRequested.AddUObject(this, &AWDHUD::ToggleLoadout);
 		WDController->OnMapRequested.AddUObject(this, &AWDHUD::ToggleMap);
 		WDController->OnGameMenuRequested.AddUObject(this, &AWDHUD::ToggleGameMenu);
@@ -74,7 +71,6 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	if (AWDPlayerController* WDController = Cast<AWDPlayerController>(PlayerOwner))
 	{
-		WDController->OnSquadMenuRequested.RemoveAll(this);
 		WDController->OnLoadoutRequested.RemoveAll(this);
 		WDController->OnMapRequested.RemoveAll(this);
 		WDController->OnGameMenuRequested.RemoveAll(this);

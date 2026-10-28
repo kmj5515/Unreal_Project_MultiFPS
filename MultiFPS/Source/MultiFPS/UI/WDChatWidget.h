@@ -15,7 +15,7 @@ class UWDChatComponent;
 
 /**
  * The chat box, opened by the chat key (Enter) on AWDHUD's menu layer: the recent messages above a line to type in,
- * on the channel the player sent on last. Enter sends and closes, Tab cycles the channel (all, team, squad), Escape
+ * on the channel the player sent on last. Enter sends and closes, Tab cycles the channel (all, team), Escape
  * closes without sending. The HUD's chat log steps aside while it is open (UWDChatComponent::SetInputOpen).
  *
  * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own

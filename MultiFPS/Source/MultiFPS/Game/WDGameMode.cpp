@@ -15,7 +15,6 @@
 #include "TimerManager.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
-#include "Squad/WDSquadComponent.h"
 #include "UI/WDHUD.h"
 #include "MultiFPS.h"
 #include "Weapon/WDEquipmentComponent.h"
@@ -224,7 +223,7 @@ void AWDGameMode::MoveToTeam(AController& Controller, int32 Team, bool bBalancin
 	NotifySpectatorsOfLoss(WDPlayerState);
 
 	WDPlayerState->SetGenericTeamId(FGenericTeamId(static_cast<uint8>(Team)));
-	// The old team's spawn points and squadmates
+	// The old team's spawn points
 	WDPlayerState->SetSelectedSpawn(nullptr);
 
 	if (AWDPlayerController* PlayerController = Cast<AWDPlayerController>(&Controller))
@@ -248,8 +247,6 @@ void AWDGameMode::BalanceTeams(const AController* Preferred)
 	{
 		return;
 	}
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-
 	// One player a pass; every pass narrows the gap, so this ends
 	while (true)
 	{
@@ -281,9 +278,7 @@ void AWDGameMode::BalanceTeams(const AController* Preferred)
 			{
 				continue;
 			}
-			const FWDSquad* Squad = Squads ? Squads->FindSquadOf(CandidateState) : nullptr;
-			const bool bLeads = Squad && Squad->GetLeader() == CandidateState;
-			const int64 Rank = (Candidate == Preferred ? (int64(1) << 40) : 0) + (bLeads ? 0 : (int64(1) << 32)) + FMath::Max(CandidateState->GetStartTime(), 0);
+			const int64 Rank = (Candidate == Preferred ? (int64(1) << 40) : 0) + FMath::Max(CandidateState->GetStartTime(), 0);
 			if (Rank > ChosenRank)
 			{
 				Chosen = Candidate;
@@ -829,64 +824,11 @@ bool AWDGameMode::FindForwardSpawn(AController& Controller, FTransform& OutTrans
 	{
 		return false;
 	}
-	if (WDPlayerState->GetSelectedSquadmate() && FindSquadSpawn(Controller, OutTransform))
-	{
-		UE_LOGF(LogMultiFPS, Log, "%ls spawns beside a squadmate at %ls", *GetNameSafe(&Controller), *OutTransform.GetLocation().ToString());
-		return true;
-	}
 	if (WDPlayerState->IsZoneSpawnSelected() && FindZoneSpawn(Controller, OutTransform))
 	{
 		UE_LOGF(LogMultiFPS, Log, "%ls spawns by the zone at %ls", *GetNameSafe(&Controller), *OutTransform.GetLocation().ToString());
 		return true;
 	}
-	return false;
-}
-
-bool AWDGameMode::FindSquadSpawn(AController& Controller, FTransform& OutTransform)
-{
-	const AWDPlayerState* WDPlayerState = Controller.GetPlayerState<AWDPlayerState>();
-	const AWDPlayerState* Squadmate = WDPlayerState ? WDPlayerState->GetSelectedSquadmate() : nullptr;
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	if (!Squadmate || !Squads || !Squads->AreSquadmates(WDPlayerState, Squadmate))
-	{
-		return false;
-	}
-
-	// On foot and up; in a vehicle the pawn is the vehicle
-	const AWDCharacter* Character = Cast<AWDCharacter>(Squadmate->GetPawn());
-	if (!Character || !Character->IsUp())
-	{
-		UE_LOGF(LogMultiFPS, Log, "No squad spawn beside %ls: down, dead or in a vehicle", *Squadmate->GetPlayerName());
-		return false;
-	}
-	const FVector Location = Character->GetActorLocation();
-
-	// Not in the middle of a fight
-	float EnemyDistance = 0.f;
-	if (const AWDPlayerState* Enemy = FindNearestEnemy(Location, Squadmate->GetTeamIndex(), EnemyDistance); Enemy && EnemyDistance < SquadSpawnEnemyRadius)
-	{
-		UE_LOGF(LogMultiFPS, Log, "No squad spawn beside %ls: %ls is %.0f m away", *Squadmate->GetPlayerName(), *Enemy->GetPlayerName(), EnemyDistance / 100.0);
-		return false;
-	}
-
-	// A clear spot beside them that they can see: behind first, then the sides, then in front, on the ground there
-	// rather than on a ledge far below
-	const float StandHeight = Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	const FCollisionQueryParams SightParams(SCENE_QUERY_STAT(WDSquadSpawnSight), false, Character);
-	const FRotator Facing(0.f, Character->GetActorRotation().Yaw, 0.f);
-	for (const float Angle : { 180.f, 135.f, -135.f, 90.f, -90.f, 45.f, -45.f, 0.f })
-	{
-		const FVector Direction = (Facing + FRotator(0.f, Angle, 0.f)).Vector();
-		const FVector Beside = Location + Direction * SquadSpawnDistance;
-		FVector Spot;
-		if (!GetWorld()->LineTraceTestByChannel(Location, Beside, ECC_Pawn, SightParams)
-			&& FindStandingSpot(Controller, Beside, StandHeight, StandHeight * 2.f, Character, Spot))
-		{
-			OutTransform = FTransform(Facing, Spot);
-			return true;
-		}
-	}
-	UE_LOGF(LogMultiFPS, Log, "No squad spawn beside %ls: no clear spot", *Squadmate->GetPlayerName());
 	return false;
 }
 
@@ -1217,7 +1159,7 @@ void AWDGameMode::RemoveBot(AWDBotController* Bot)
 		Bot->UnPossess();
 		BotPawn->Destroy();
 	}
-	// Logs the bot out, which takes it out of its squad and the game state
+	// Logs the bot out, which takes it out of the game state
 	Bot->Destroy();
 }
 

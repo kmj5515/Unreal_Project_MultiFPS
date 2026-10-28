@@ -42,7 +42,7 @@ namespace WDUIStyle
 	inline const FLinearColor Stamina(0.95f, 0.75f, 0.25f);
 	inline const FLinearColor LowAmmo(1.f, 0.35f, 0.25f);
 	inline const FLinearColor Friendly(0.4f, 0.75f, 1.f);
-	inline const FLinearColor SquadMark(0.5f, 1.f, 0.6f);
+	inline const FLinearColor OwnMark(0.5f, 1.f, 0.6f);
 	inline const FLinearColor Enemy(1.f, 0.4f, 0.3f);
 	inline const FLinearColor Damage(0.85f, 0.1f, 0.05f);
 	inline const FLinearColor HUDPanel(0.f, 0.f, 0.f, 0.45f);
@@ -78,14 +78,14 @@ namespace WDUIStyle
 	/** Friendly for the local team, Enemy otherwise. */
 	FLinearColor GetTeamColor(int32 Team, int32 LocalTeam);
 
-	/** Enemy for an enemy ping; the local player's own and their squad's in SquadMark, other teammates' Friendly. */
-	FLinearColor GetPingColor(const FWDPing& Ping, const AWDPlayerState* LocalPlayer, const UObject* WorldContextObject);
+	/** Enemy for an enemy ping; the local player's own in OwnMark, teammates' Friendly. */
+	FLinearColor GetPingColor(const FWDPing& Ping, const AWDPlayerState* LocalPlayer);
 
 	/** What a ping marks, e.g. "ENEMY"; empty for a spot. */
 	FText DescribePing(EWDPingKind Kind);
 
 	/**
-	 * A chat line, "[TEAM] Name: text", and its colour: the squad's and the team's channels in their mark colours,
+	 * A chat line, "[TEAM] Name: text", and its colour: the team's channel in Friendly,
 	 * everyone's in plain text from the local team and in Enemy from the others.
 	 */
 	FText DescribeChatMessage(const FWDChatMessage& Message, int32 LocalTeam, FLinearColor& OutColor);
@@ -93,7 +93,7 @@ namespace WDUIStyle
 	/** A chat line on a faint backing, wrapped at ChatWidth. */
 	UWidget* MakeChatLine(UWidgetTree& Tree, const FWDChatMessage& Message, int32 LocalTeam);
 
-	/** "ALL", "TEAM" or "SQUAD". */
+	/** "ALL" or "TEAM". */
 	FText GetChatChannelName(EWDChatChannel Channel);
 
 	/** Who holds Zone from LocalTeam's point of view (HOLDING, HELD BY ..., CONTESTED, NEUTRAL) and its colour. */

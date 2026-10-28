@@ -40,7 +40,6 @@
 #include "RenderTimer.h"
 #include "DynamicRHI.h"
 #include "Settings/WDGameUserSettings.h"
-#include "Squad/WDSquadComponent.h"
 #include "Styling/CoreStyle.h"
 #include "UI/WDUIStyle.h"
 #include "Weapon/WDEquipmentComponent.h"
@@ -2096,7 +2095,7 @@ int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 			FVector2f EdgeDirection;
 			const bool bAtEdge = PlaceMarker(*Controller, ViewLocation, ViewRotation, MarkerLocation, Size, WDUIStyle::HUDMargin + Radius + 20.f, Center, EdgeDirection);
 			const float Opacity = WDHUD::GetPingOpacity(Shown, Now);
-			FLinearColor Color = WDUIStyle::GetPingColor(Shown.Ping, GetWDPlayerState(), this);
+			FLinearColor Color = WDUIStyle::GetPingColor(Shown.Ping, GetWDPlayerState());
 			Color.A *= Opacity;
 			WDUIStyle::DrawDiamond(OutDrawElements, LayerId, AllottedGeometry, Center, Radius, Color);
 			if (bAtEdge)
@@ -2281,10 +2280,8 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		}
 	}
 
-	// The local team's players; squadmates stand out, the downed show red
+	// The local team's players; the downed show red
 	const AWDPlayerState* LocalState = GetWDPlayerState();
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(this);
-	const FWDSquad* LocalSquad = Squads && LocalState ? Squads->FindSquadOf(LocalState) : nullptr;
 	if (WDGameState && LocalTeam != INDEX_NONE)
 	{
 		for (const APlayerState* Other : WDGameState->PlayerArray)
@@ -2300,7 +2297,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			{
 				continue;
 			}
-			FLinearColor Color = LocalSquad && LocalSquad->HasMember(OtherState) ? SquadMark : Friendly;
+			FLinearColor Color = Friendly;
 			if (OtherCharacter && OtherCharacter->IsDowned())
 			{
 				Color = LowHealth;
@@ -2319,7 +2316,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			FVector PingLocation;
 			if (Shown.Ping.GetShownLocation(PingLocation))
 			{
-				FLinearColor Color = GetPingColor(Shown.Ping, LocalState, this);
+				FLinearColor Color = GetPingColor(Shown.Ping, LocalState);
 				Color.A *= WDHUD::GetPingOpacity(Shown, Now);
 				DrawDiamond(OutDrawElements, LayerId, AllottedGeometry, ClampInside(ToMinimap(PingLocation), 6.f), 5.f, Color);
 			}
@@ -2421,7 +2418,7 @@ int32 UWDCompassWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			const float Bearing = FMath::RadiansToDegrees(FMath::Atan2(static_cast<float>(ToPing.Y), static_cast<float>(ToPing.X)));
 			const float Delta = FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading, Bearing), -HalfSpan, HalfSpan);
 			const float X = FMath::Clamp(MiddleX + Delta * PixelsPerDegree, Origin.X + 6.f, Origin.X + CompassWidth - 6.f);
-			FLinearColor Color = GetPingColor(Shown.Ping, GetWDPlayerState(), this);
+			FLinearColor Color = GetPingColor(Shown.Ping, GetWDPlayerState());
 			Color.A *= WDHUD::GetPingOpacity(Shown, Now);
 			DrawDiamond(OutDrawElements, LayerId, AllottedGeometry, FVector2f(X, Origin.Y + CompassHeight - 6.f), 4.f, Color);
 		}

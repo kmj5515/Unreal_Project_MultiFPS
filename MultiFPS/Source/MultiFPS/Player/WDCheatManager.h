@@ -38,10 +38,6 @@ public:
 	UFUNCTION(Exec)
 	void WDEndMatch(int32 Team = 0);
 
-	/** Picks the local player's first squadmate to spawn beside, as clicking them on the deploy map does. */
-	UFUNCTION(Exec)
-	void WDPickSquadSpawn();
-
 	/** Picks the active zone to spawn around, as clicking it on the deploy map does; only while the team holds it. */
 	UFUNCTION(Exec)
 	void WDPickZoneSpawn();

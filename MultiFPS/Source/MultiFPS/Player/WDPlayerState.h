@@ -108,16 +108,12 @@ public:
 	/** GetLoadoutSelection changed. Fires on the server and the owning client. */
 	FWDOnPlayerInfoChanged OnLoadoutSelectionChanged;
 
-	// Where to spawn next: one team spawn, one squadmate or the active zone, each pick clearing the others; none for
+	// Where to spawn next: one team spawn or the active zone, each pick clearing the other; none for
 	// any team spawn
 
 	/** Server: the team spawn to use at the next respawn, already checked against the team; null for any. */
 	void SetSelectedSpawn(APlayerStart* Start);
 	APlayerStart* GetSelectedSpawn() const { return SelectedSpawn; }
-
-	/** Server: the squadmate to spawn beside at the next respawn, already checked to be one. */
-	void SetSelectedSquadmate(AWDPlayerState* Squadmate);
-	AWDPlayerState* GetSelectedSquadmate() const { return SelectedSquadmate; }
 
 	/** Server: spawn around the active zone, whichever it is then, while the team holds it. */
 	void SetZoneSpawnSelected();
@@ -127,7 +123,7 @@ public:
 	void SetRespawnTime(double Time);
 	double GetRespawnTime() const { return RespawnTime; }
 
-	/** The selected spawn or squadmate or the respawn time changed. Fires on the server and the owning client. */
+	/** The selected spawn or the respawn time changed. Fires on the server and the owning client. */
 	FWDOnPlayerInfoChanged OnSpawnInfoChanged;
 
 	/** Server: world time of the player's last team change of their own, for the game mode's cooldown; negative before any. */
@@ -188,9 +184,6 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_SpawnInfo)
 	TObjectPtr<APlayerStart> SelectedSpawn;
-
-	UPROPERTY(ReplicatedUsing = OnRep_SpawnInfo)
-	TObjectPtr<AWDPlayerState> SelectedSquadmate;
 
 	UPROPERTY(ReplicatedUsing = OnRep_SpawnInfo)
 	bool bZoneSpawnSelected = false;

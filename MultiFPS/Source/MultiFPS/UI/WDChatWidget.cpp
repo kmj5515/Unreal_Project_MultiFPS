@@ -138,7 +138,7 @@ FReply UWDChatWidget::NativeOnPreviewKeyDown(const FGeometry& InGeometry, const 
 	// Ahead of the line, which would take Tab for focus and Escape for itself
 	if (InKeyEvent.GetKey() == EKeys::Tab)
 	{
-		Channel = static_cast<EWDChatChannel>((static_cast<uint8>(Channel) + 1) % (static_cast<uint8>(EWDChatChannel::Squad) + 1));
+		Channel = static_cast<EWDChatChannel>((static_cast<uint8>(Channel) + 1) % (static_cast<uint8>(EWDChatChannel::Team) + 1));
 		RefreshChannel();
 		return FReply::Handled();
 	}
@@ -202,8 +202,7 @@ void UWDChatWidget::RefreshChannel()
 	if (ChannelText)
 	{
 		ChannelText->SetText(FText::Format(LOCTEXT("Channel", "[{0}]"), WDUIStyle::GetChatChannelName(Channel)));
-		ChannelText->SetColorAndOpacity(FSlateColor(Channel == EWDChatChannel::Squad ? WDUIStyle::SquadMark
-			: Channel == EWDChatChannel::Team ? WDUIStyle::Friendly : WDUIStyle::Text));
+		ChannelText->SetColorAndOpacity(FSlateColor(Channel == EWDChatChannel::Team ? WDUIStyle::Friendly : WDUIStyle::Text));
 	}
 }
 

@@ -10,7 +10,6 @@ class AWDControlZone;
 class AWDGameState;
 class AWDPlayerState;
 class APlayerStart;
-class UWDSquadComponent;
 class UWDWeaponCatalog;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnGameStateChanged, AWDGameState* /*GameState*/);
@@ -39,7 +38,6 @@ class MULTIFPS_API AWDGameState : public AGameState
 	GENERATED_BODY()
 
 public:
-	AWDGameState();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void HandleMatchHasEnded() override;
@@ -59,9 +57,6 @@ public:
 	float GetPhaseTimeRemaining() const;
 	/** Seconds until the active zone moves, or a negative value when it stays. */
 	float GetZoneMoveTimeRemaining() const;
-
-	/** Every team's squads. */
-	UWDSquadComponent* GetSquadComponent() const { return SquadComponent; }
 
 	/** Whether Start is one of Team's spawns, by its PlayerStartTag. */
 	bool IsTeamStart(const APlayerStart* Start, int32 Team) const;
@@ -120,9 +115,6 @@ private:
 	void OnRep_Phase();
 	UFUNCTION()
 	void OnRep_WeaponCatalog();
-
-	UPROPERTY(VisibleAnywhere, Category = "Squad")
-	TObjectPtr<UWDSquadComponent> SquadComponent;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Scores)
 	TArray<int32> TeamScores;

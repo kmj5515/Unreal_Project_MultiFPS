@@ -15,8 +15,6 @@ enum class EWDChatChannel : uint8
 	All,
 	/** The sender's team. */
 	Team,
-	/** The sender's squad; the team when they are in none. */
-	Squad,
 };
 
 /** A chat message as the server sends it to each recipient. */

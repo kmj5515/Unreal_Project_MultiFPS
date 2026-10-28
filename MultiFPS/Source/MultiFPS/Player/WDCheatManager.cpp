@@ -11,7 +11,6 @@
 #include "GameFramework/PlayerController.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
-#include "Squad/WDSquadComponent.h"
 #include "TimerManager.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
@@ -164,27 +163,6 @@ void UWDCheatManager::WDEndMatch(int32 Team)
 	if (GameMode)
 	{
 		GameMode->FinishMatch(Team < 0 ? INDEX_NONE : Team);
-	}
-}
-
-void UWDCheatManager::WDPickSquadSpawn()
-{
-	AWDPlayerController* Controller = Cast<AWDPlayerController>(GetPlayerController());
-	const AWDPlayerState* WDPlayerState = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
-	const UWDSquadComponent* Squads = UWDSquadComponent::Get(Controller);
-	const FWDSquad* Squad = Squads && WDPlayerState ? Squads->FindSquadOf(WDPlayerState) : nullptr;
-	if (!HasServerAuthority() || !Squad)
-	{
-		return;
-	}
-	for (AWDPlayerState* Member : Squad->Members)
-	{
-		if (Member && Member != WDPlayerState)
-		{
-			Controller->ServerSelectSquadSpawn(Member);
-			UE_LOGF(LogMultiFPS, Log, "Cheat: spawning beside %ls", *Member->GetPlayerName());
-			return;
-		}
 	}
 }
 
