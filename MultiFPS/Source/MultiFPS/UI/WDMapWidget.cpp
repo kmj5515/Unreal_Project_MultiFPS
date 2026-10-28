@@ -32,6 +32,7 @@ namespace WDMapStyle
 	const FLinearColor Field(0.22f, 0.26f, 0.19f, 1.f);
 	const FLinearColor Grid(1.f, 1.f, 1.f, 0.12f);
 	const FLinearColor OwnMarker(1.f, 1.f, 1.f, 1.f);
+	const FLinearColor CalloutName(1.f, 1.f, 1.f, 0.6f);
 }
 
 // ---- Map view
@@ -118,6 +119,13 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	{
 		const float X = ToMap(FVector(Image.Center.X, Line, 0.0)).X;
 		DrawLine(OutDrawElements, LayerId, AllottedGeometry, FVector2f(X, Origin.Y), FVector2f(X, Origin.Y + Size), Grid, 1.f);
+	}
+
+	// The level's named areas
+	for (const FWDMapCallout& Callout : Image.Callouts)
+	{
+		const FVector2f Point = ToMap(FVector(Callout.Center, 0.0));
+		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, Callout.Name, 13, Point - FVector2f(0.f, 8.f), CalloutName);
 	}
 
 	const AWDGameState* WDGameState = GetWDGameState();

@@ -2366,6 +2366,12 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	{
 		DrawLine(OutDrawElements, LayerId, AllottedGeometry, Corners[Corner], Corners[(Corner + 1) % 4], Frame, 1.f);
 	}
+
+	// Where the player is
+	if (const FWDMapCallout* Callout = FWDMapCallout::Find(Image.Callouts, Here))
+	{
+		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, Callout->Name, 13, FVector2f(Center.X, Origin.Y + MinimapSize + 4.f), Text);
+	}
 	return LayerId + 1;
 }
 

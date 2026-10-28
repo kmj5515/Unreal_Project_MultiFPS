@@ -10,6 +10,7 @@
 void FWDMapImage::Init(const UWorld* World)
 {
 	Texture = nullptr;
+	Callouts.Reset();
 	if (!World)
 	{
 		return;
@@ -20,6 +21,7 @@ void FWDMapImage::Init(const UWorld* World)
 		Texture = Info->MapTexture.LoadSynchronous();
 		Center = FVector2D(Info->GetActorLocation());
 		Extent = Info->MapExtent;
+		Callouts = Info->Callouts;
 	}
 	else
 	{

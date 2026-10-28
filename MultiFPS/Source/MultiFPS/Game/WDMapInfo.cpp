@@ -16,6 +16,24 @@ AWDMapInfo::AWDMapInfo()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 }
 
+bool FWDMapCallout::Contains(const FVector& Location) const
+{
+	return FMath::Abs(Location.X - Center.X) <= Extent.X && FMath::Abs(Location.Y - Center.Y) <= Extent.Y;
+}
+
+const FWDMapCallout* FWDMapCallout::Find(TConstArrayView<FWDMapCallout> Callouts, const FVector& Location)
+{
+	const FWDMapCallout* Smallest = nullptr;
+	for (const FWDMapCallout& Callout : Callouts)
+	{
+		if (Callout.Contains(Location) && (!Smallest || Callout.Extent.X * Callout.Extent.Y < Smallest->Extent.X * Smallest->Extent.Y))
+		{
+			Smallest = &Callout;
+		}
+	}
+	return Smallest;
+}
+
 const AWDMapInfo* AWDMapInfo::Find(const UWorld* World)
 {
 	if (!World)

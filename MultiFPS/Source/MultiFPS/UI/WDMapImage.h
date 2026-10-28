@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Game/WDMapInfo.h"
 #include "Styling/SlateBrush.h"
 #include "WDMapImage.generated.h"
 
@@ -33,4 +34,7 @@ struct MULTIFPS_API FWDMapImage
 	/** World area the image shows: centre and side length. */
 	FVector2D Center = FVector2D::ZeroVector;
 	double Extent = 100000.0;
+
+	/** The level's named areas (AWDMapInfo::Callouts). */
+	TArray<FWDMapCallout> Callouts;
 };
