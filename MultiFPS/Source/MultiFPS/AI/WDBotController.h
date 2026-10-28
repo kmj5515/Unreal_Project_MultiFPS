@@ -21,14 +21,15 @@ class UAISenseConfig_Sight;
  * It thinks on a ThinkInterval timer while it has a living character and the match is on, and stops otherwise:
  * - Target: the nearest enemy it can see. Sight reports every pawn; the team check happens here
  *   against live PlayerState teams, as a pawn's team is set after it spawns.
- * - Weapon: after ReactionTime on a target it fires in bursts. Its aim leads the target and allows for the
- *   bullet's drop, and wanders in a cone that narrows from AimErrorAngle to SettledAimErrorAngle the longer it
- *   keeps the same target. It reloads when out of targets and switches weapon when the held one is empty.
+ * - Weapon: after ReactionTime on a target it fires in bursts. Its aim wanders in a cone that narrows from
+ *   AimErrorAngle to SettledAimErrorAngle the longer it keeps the same target. It reloads when out of targets and switches weapon when the held one is empty.
  * - Alerts: an enemy that hurts it, or gunfire and blasts it hears, it cannot see turn it toward where they came
  *   from for AlertMemory, so its sight can pick the enemy up. Getting hurt sends it there unless a player leads
  *   it; a noise does too when within InvestigateDistance.
- * - Movement: with a target it holds and shoots. Otherwise it follows an alert as above, or wanders around a random
- *   defender spawn: attackers push in, defenders hold. A stand-in until bots play the spike.
+ * - Movement: with a target it holds and shoots. Otherwise it plays the bomb (UpdateBombObjective), follows an alert
+ *   as above, or keeps to its post (GetPost): defenders spread over the bomb sites and hold theirs, attackers take the
+ *   round's site, where Entry and Recon agents go ahead and the rest stay with the bomb's carrier, and guard the bomb
+ *   once it is planted. It moves to another spot of its post after each WanderPause.
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDBotController : public AAIController
@@ -115,9 +116,17 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement")
 	FVector2D WanderPause = FVector2D(2.f, 6.f);
 
-	/** How far from a defender spawn it picks the next spot. */
+	/** How far from a defender spawn it picks the next spot, on a level without bomb sites. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
 	float WanderRadius = 1500.f;
+
+	/** How far around a bomb site its spots are, when holding the site or taking it. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
+	float SiteRadius = 700.f;
+
+	/** How close to the bomb's carrier an escort keeps, and to the planted bomb a guard. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
+	float EscortRadius = 600.f;
 
 	/**
 	 * Navmesh is built only around navigation invokers: the pawn a bot controls and the active
@@ -161,6 +170,16 @@ private:
 	 * to defuse it. False when the bomb gives this bot nothing to do.
 	 */
 	bool UpdateBombObjective();
+
+	/**
+	 * Where it should be when the bomb gives it nothing to do, as described on the class, and how far from there
+	 * it may roam. False on a level without bomb sites.
+	 */
+	bool GetPost(FVector& OutLocation, float& OutRadius) const;
+	/** The site the attackers take this round: the bomb's carrier's, or the one nearest the bomb. */
+	AWDBombSite* GetAttackSite() const;
+	/** The bomb sites in a fixed order, the same for every bot. */
+	TArray<AWDBombSite*> GetBombSites() const;
 	bool HasAlert() const;
 	bool IsUnderFire() const;
 	/** Remembers where an enemy it cannot see was hurting it from, or a noise came from. */

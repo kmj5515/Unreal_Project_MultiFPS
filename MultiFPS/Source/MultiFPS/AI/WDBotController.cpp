@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "AI/WDBotController.h"
+#include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Comms/WDPingSubsystem.h"
 #include "Engine/World.h"
@@ -356,6 +357,19 @@ void AWDBotController::UpdateMovement()
 		return;
 	}
 
+	FVector Post;
+	float PostRadius = 0.f;
+	if (GetPost(Post, PostRadius))
+	{
+		// Sets out again when the post moves away, as an escorted carrier does
+		const bool bHeadingThere = bMoving && FVector::Dist2D(MoveGoal, Post) <= PostRadius + 300.f;
+		if (!bHeadingThere && (bMoving || GetWorld()->GetTimeSeconds() >= NextWanderTime))
+		{
+			MoveNear(Post, PostRadius);
+		}
+		return;
+	}
+
 	if (bMoving || GetWorld()->GetTimeSeconds() < NextWanderTime)
 	{
 		return;
@@ -409,11 +423,7 @@ bool AWDBotController::UpdateBombObjective()
 		}
 		if (!ObjectiveSite.IsValid())
 		{
-			TArray<AWDBombSite*> Sites;
-			for (TActorIterator<AWDBombSite> It(GetWorld()); It; ++It)
-			{
-				Sites.Add(*It);
-			}
+			const TArray<AWDBombSite*> Sites = GetBombSites();
 			if (Sites.IsEmpty())
 			{
 				return false;
@@ -455,6 +465,95 @@ bool AWDBotController::UpdateBombObjective()
 	{
 		MoveNear(Goal, Radius);
 	}
+	return true;
+}
+
+TArray<AWDBombSite*> AWDBotController::GetBombSites() const
+{
+	TArray<AWDBombSite*> Sites;
+	for (TActorIterator<AWDBombSite> It(GetWorld()); It; ++It)
+	{
+		Sites.Add(*It);
+	}
+	Sites.Sort([](const AWDBombSite& A, const AWDBombSite& B) { return A.GetName() < B.GetName(); });
+	return Sites;
+}
+
+AWDBombSite* AWDBotController::GetAttackSite() const
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	const AWDCharacter* Carrier = Bomb ? Bomb->GetCarrier() : nullptr;
+	// A bot carrier has picked one
+	const AWDBotController* CarrierBot = Carrier ? Cast<AWDBotController>(Carrier->GetController()) : nullptr;
+	if (CarrierBot && CarrierBot->ObjectiveSite.IsValid())
+	{
+		return CarrierBot->ObjectiveSite.Get();
+	}
+
+	// Otherwise wherever the bomb is closest to: where a player carries it, or where it lies
+	const FVector BombLocation = Carrier ? Carrier->GetActorLocation() : Bomb ? Bomb->GetActorLocation() : GetBotCharacter()->GetActorLocation();
+	AWDBombSite* Nearest = nullptr;
+	for (AWDBombSite* Site : GetBombSites())
+	{
+		if (!Nearest || FVector::DistSquared(Site->GetActorLocation(), BombLocation) < FVector::DistSquared(Nearest->GetActorLocation(), BombLocation))
+		{
+			Nearest = Site;
+		}
+	}
+	return Nearest;
+}
+
+bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius) const
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	const AWDCharacter* BotCharacter = GetBotCharacter();
+	const TArray<AWDBombSite*> Sites = GetBombSites();
+	if (!WDGameState || !WDPlayerState || !BotCharacter || Sites.IsEmpty())
+	{
+		return false;
+	}
+	const AWDBomb* Bomb = WDGameState->GetBomb();
+
+	if (!WDGameState->IsAttacking(WDPlayerState->GetTeamIndex()))
+	{
+		// Defenders spread over the sites in their team's order
+		int32 Order = 0;
+		for (const APlayerState* Other : WDGameState->PlayerArray)
+		{
+			if (Other == WDPlayerState)
+			{
+				break;
+			}
+			const AWDPlayerState* Teammate = Cast<AWDPlayerState>(Other);
+			Order += Teammate && Teammate->GetTeamIndex() == WDPlayerState->GetTeamIndex() ? 1 : 0;
+		}
+		OutLocation = Sites[Order % Sites.Num()]->GetActorLocation();
+		OutRadius = SiteRadius;
+		return true;
+	}
+
+	if (Bomb && Bomb->GetState() == EWDBombState::Planted)
+	{
+		OutLocation = Bomb->GetActorLocation();
+		OutRadius = EscortRadius;
+		return true;
+	}
+
+	// Entry and Recon agents go ahead; the rest stay with the carrier while there is one
+	const UWDAgentDefinition* Agent = WDPlayerState->GetAgent();
+	const bool bGoesAhead = Agent && (Agent->Role == EWDAgentRole::Entry || Agent->Role == EWDAgentRole::Recon);
+	const AWDCharacter* Carrier = Bomb ? Bomb->GetCarrier() : nullptr;
+	if (!bGoesAhead && Carrier && Carrier != BotCharacter && !Carrier->IsDead())
+	{
+		OutLocation = Carrier->GetActorLocation();
+		OutRadius = EscortRadius;
+		return true;
+	}
+	const AWDBombSite* Site = GetAttackSite();
+	OutLocation = Site ? Site->GetActorLocation() : Sites[0]->GetActorLocation();
+	OutRadius = SiteRadius;
 	return true;
 }
 
