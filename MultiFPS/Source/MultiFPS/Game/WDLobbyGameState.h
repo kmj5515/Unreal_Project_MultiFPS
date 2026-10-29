@@ -10,8 +10,8 @@ DECLARE_MULTICAST_DELEGATE(FWDOnLobbyChanged);
 
 /**
  * The lobby as every player sees it: who is in, who leads (picks the map and starts the match), the map picked
- * (an index into UWDMapSettings::MatchMaps) and whether the match is starting. OnLobbyChanged tells the lobby screen
- * whenever any of it, or a player's ready state, changes.
+ * (an index into UWDMapSettings::MatchMaps), when a full lobby's countdown ends and whether the match is starting.
+ * OnLobbyChanged tells the lobby screen whenever any of it, or a player's team or name, changes.
  */
 UCLASS()
 class MULTIFPS_API AWDLobbyGameState : public AGameStateBase
@@ -27,15 +27,18 @@ public:
 	int32 GetSelectedMap() const { return SelectedMap; }
 	bool IsStarting() const { return bStarting; }
 
-	/** True when every player but the leader is ready, the leader starting when they choose. */
-	bool AreAllReady() const;
+	/** Server world time (GetServerWorldTimeSeconds) the match starts by itself at; negative when not counting down. */
+	double GetCountdownEndTime() const { return CountdownEndTime; }
+	bool IsCountingDown() const { return CountdownEndTime >= 0.0; }
 
 	/** Server. */
 	void SetLeader(APlayerState* NewLeader);
 	void SetSelectedMap(int32 Index);
 	void SetStarting();
+	/** Negative to stop counting down. */
+	void SetCountdownEndTime(double EndTime);
 
-	/** For the lobby players' ready state, which they replicate themselves. */
+	/** For the lobby players' teams and names, which they replicate themselves. */
 	void NotifyLobbyChanged() { OnLobbyChanged.Broadcast(); }
 
 	FWDOnLobbyChanged OnLobbyChanged;
@@ -49,6 +52,9 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
 	int32 SelectedMap = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
+	double CountdownEndTime = -1.0;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
 	bool bStarting = false;

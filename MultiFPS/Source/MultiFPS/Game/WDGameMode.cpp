@@ -58,6 +58,15 @@ AWDGameMode::AWDGameMode()
 	Test.StartingMoney = 4000;
 	RulesPresets.Add(TEXT("Test"), Test);
 	RulesPresets.Add(TEXT("Full"), FWDRoundRules());
+
+	// The lobby's match against bots: sides by coin toss, three rounds each, six in all
+	FWDRoundRules Quick;
+	Quick.RoundsToWin = 4;
+	Quick.RoundsPerHalf = 3;
+	Quick.MaxRounds = 6;
+	Quick.bOvertime = false;
+	Quick.bRandomFirstAttackers = true;
+	RulesPresets.Add(TEXT("Quick"), Quick);
 }
 
 void AWDGameMode::SetPlayerDefaults(APawn* PlayerPawn)
@@ -165,10 +174,10 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 
 	bFromLobby = UGameplayStatics::HasOption(Options, AWDLobbyGameMode::FromLobbyOption);
 
-	// Whatever the URL asks for, no more than the teams take
+	// Whatever the URL asks for, no more than the teams take; from the lobby, no more than the players' team
 	if (GameSession)
 	{
-		GameSession->MaxPlayers = FMath::Min(GameSession->MaxPlayers, MaxTeamSize * NumTeams);
+		GameSession->MaxPlayers = FMath::Min(GameSession->MaxPlayers, bFromLobby ? MaxTeamSize : MaxTeamSize * NumTeams);
 	}
 
 	const FString RulesName = UGameplayStatics::ParseOption(Options, RulesOption);
@@ -182,8 +191,8 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 		UE_LOGF(LogMultiFPS, Warning, "No rules preset %ls; playing the full rules", *PresetName.ToString());
 		Rules = FWDRoundRules();
 	}
-	UE_LOGF(LogMultiFPS, Log, "Rules %ls: first to %d rounds, sides swap after %d, overtime %ls", *PresetName.ToString(), Rules.RoundsToWin,
-		Rules.RoundsPerHalf, Rules.bOvertime ? TEXT("on") : TEXT("off"));
+	UE_LOGF(LogMultiFPS, Log, "Rules %ls: first to %d rounds, sides swap after %d, overtime %ls, at most %d rounds", *PresetName.ToString(), Rules.RoundsToWin,
+		Rules.RoundsPerHalf, Rules.bOvertime ? TEXT("on") : TEXT("off"), Rules.MaxRounds);
 }
 
 void AWDGameMode::InitGameState()
@@ -536,6 +545,7 @@ void AWDGameMode::HandleMatchHasStarted()
 {
 	// Everyone has arrived and nobody has a soldier yet, so anyone may move
 	BalanceTeams();
+	FirstAttackers = Rules.bRandomFirstAttackers ? FMath::RandRange(0, NumTeams - 1) : 0;
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
 		WDGameState->ResetScores(NumTeams, Rules.RoundsToWin);
@@ -700,11 +710,8 @@ void AWDGameMode::FinishMatch(int32 WinningTeam)
 int32 AWDGameMode::GetAttackingTeam(int32 Number) const
 {
 	const int32 RegulationRounds = 2 * Rules.RoundsPerHalf;
-	if (Number <= RegulationRounds)
-	{
-		return ((Number - 1) / Rules.RoundsPerHalf) % NumTeams;
-	}
-	return (Number - RegulationRounds - 1) % NumTeams;
+	const int32 Swaps = Number <= RegulationRounds ? (Number - 1) / Rules.RoundsPerHalf : Number - RegulationRounds - 1;
+	return (FirstAttackers + Swaps) % NumTeams;
 }
 
 void AWDGameMode::StartRound()
@@ -1211,6 +1218,12 @@ void AWDGameMode::HandleRoundEndOver()
 			return;
 		}
 	}
+	if (Rules.MaxRounds > 0 && WDGameState->GetRound().Number >= Rules.MaxRounds)
+	{
+		const int32 Lead = WDGameState->GetTeamScore(0) - WDGameState->GetTeamScore(1);
+		FinishMatch(Lead > 0 ? 0 : Lead < 0 ? 1 : INDEX_NONE);
+		return;
+	}
 	StartRound();
 }
 
@@ -1454,6 +1467,12 @@ FWDMatchProgress AWDGameMode::GetRewardProgress(EWDRewardReason Reason) const
 
 uint8 AWDGameMode::ChooseTeamFor(const AWDPlayerState* PlayerState) const
 {
+	// Joining a match from the lobby means joining its players against the bots
+	if (bFromLobby)
+	{
+		return static_cast<uint8>(AWDLobbyGameMode::PlayersTeam);
+	}
+
 	TArray<int32> TeamCounts;
 	TeamCounts.SetNumZeroed(NumTeams);
 

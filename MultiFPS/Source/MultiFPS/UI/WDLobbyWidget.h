@@ -15,10 +15,11 @@ class UTextBlock;
 class UWDSettingChoiceWidget;
 
 /**
- * The lobby screen: the two teams' players and whether they are ready, the map (the leader picks it), and the buttons
- * to switch team, get ready, start the match (leader, once everyone is ready), open the settings and leave for the
- * main menu. Bots take a team's empty places in the match.
- * Follows AWDLobbyGameState::OnLobbyChanged; nothing is polled. Stays open; Escape does not close it.
+ * The lobby screen: the players' team and the bots they face, the map (the leader picks it), what the lobby waits for
+ * or how long until a full team's match starts, and the buttons to start the match (leader), open the settings and
+ * leave for the main menu. Bots take the players' empty places in the match.
+ * Follows AWDLobbyGameState::OnLobbyChanged; only the countdown ticks, a few times a second while it runs.
+ * Stays open; Escape does not close it.
  *
  * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
  * layout instead and bind any of the BindWidgetOptional widgets by name; a text per player goes into PlayerList.
@@ -50,18 +51,9 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
 	TObjectPtr<UPanelWidget> PlayerList;
 
-	/** What the lobby waits for, or that the match is starting. */
+	/** What the lobby waits for, the countdown, or that the match is starting. */
 	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StatusText;
-
-	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
-	TObjectPtr<UButton> TeamButton;
-
-	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
-	TObjectPtr<UButton> ReadyButton;
-
-	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> ReadyText;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> StartButton;
@@ -77,12 +69,9 @@ private:
 	/** Follows the lobby state, which a client may only get after the screen opens. */
 	void WatchGameState(AGameStateBase* NewGameState);
 	void Refresh();
+	void RefreshStatus();
 
 	void HandleMapChanged(int32 Index);
-	UFUNCTION()
-	void HandleTeamClicked();
-	UFUNCTION()
-	void HandleReadyClicked();
 	UFUNCTION()
 	void HandleStartClicked();
 	UFUNCTION()
@@ -95,4 +84,6 @@ private:
 
 	TWeakObjectPtr<AWDLobbyGameState> LobbyState;
 	FDelegateHandle GameStateSetHandle;
+	/** Updates the status while the countdown runs. */
+	FTimerHandle CountdownTimer;
 };

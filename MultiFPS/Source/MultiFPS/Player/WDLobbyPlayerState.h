@@ -7,8 +7,8 @@
 #include "WDLobbyPlayerState.generated.h"
 
 /**
- * A player in the lobby: their team and whether they are ready for the match. Becomes an AWDPlayerState when the
- * match begins, which keeps the team for the whole match; the team comes back with the player after it.
+ * A player in the lobby and the team they play on (AWDLobbyGameMode::PlayersTeam). Becomes an AWDPlayerState when
+ * the match begins, which keeps the team for the whole match; the team comes back with the player after it.
  */
 UCLASS()
 class MULTIFPS_API AWDLobbyPlayerState : public APlayerState
@@ -20,10 +20,6 @@ public:
 	virtual void OnRep_PlayerName() override;
 	virtual void CopyProperties(APlayerState* PlayerState) override;
 
-	bool IsReady() const { return bReady; }
-	/** Server. */
-	void SetReady(bool bInReady);
-
 	/** The team they play the match on; INDEX_NONE until the lobby puts them on one. */
 	int32 GetTeam() const { return Team; }
 	/** Server. */
@@ -31,12 +27,9 @@ public:
 
 private:
 	UFUNCTION()
-	void OnRep_Ready();
+	void OnRep_Team();
 	void NotifyLobby() const;
 
-	UPROPERTY(ReplicatedUsing = OnRep_Ready)
-	bool bReady = false;
-
-	UPROPERTY(ReplicatedUsing = OnRep_Ready)
+	UPROPERTY(ReplicatedUsing = OnRep_Team)
 	int32 Team = INDEX_NONE;
 };

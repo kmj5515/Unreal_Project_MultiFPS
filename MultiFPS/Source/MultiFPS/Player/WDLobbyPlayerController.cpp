@@ -45,22 +45,6 @@ void AWDLobbyPlayerController::ServerSetPlayerName_Implementation(const FString&
 	}
 }
 
-void AWDLobbyPlayerController::ServerSetReady_Implementation(bool bReady)
-{
-	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())
-	{
-		GameMode->SetPlayerReady(this, bReady);
-	}
-}
-
-void AWDLobbyPlayerController::ServerSwitchTeam_Implementation()
-{
-	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())
-	{
-		GameMode->SwitchTeam(this);
-	}
-}
-
 void AWDLobbyPlayerController::ServerSelectMap_Implementation(int32 Index)
 {
 	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())

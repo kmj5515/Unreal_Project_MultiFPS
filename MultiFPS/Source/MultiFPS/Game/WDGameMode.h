@@ -46,6 +46,14 @@ struct FWDRoundRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
 	bool bOvertime = true;
 
+	/** The match ends after this many rounds even when nobody has RoundsToWin, the higher score winning (a draw when level); 0 for no limit. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0"))
+	int32 MaxRounds = 0;
+
+	/** A coin toss picks the team that attacks first. Off: the first team does. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
+	bool bRandomFirstAttackers = false;
+
 	/** Time to pick agents before the first round; 0 skips it and the game mode picks for everyone. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0", Units = "s"))
 	float AgentSelectTime = 30.f;
@@ -78,8 +86,10 @@ struct FWDRoundRules
  * goes off, the defenders when they defuse it or the time runs out before a plant. Otherwise a team wins the round
  * when every enemy is dead, except that after a plant the defenders still have to defuse. Nobody respawns within a
  * round; the dead watch living teammates. Survivors keep their weapons into the next round, except when the sides swap. The first team to the
- * score to win takes the match (see FWDRoundRules), and PostMatchDuration later everyone goes back to the lobby when
- * the match was started from one (AWDLobbyGameMode), otherwise the level restarts.
+ * score to win takes the match, or the higher score after the rules' MaxRounds (see FWDRoundRules), and
+ * PostMatchDuration later everyone goes back to the lobby when the match was started from one (AWDLobbyGameMode),
+ * otherwise the level restarts. A match from the lobby keeps its players on one team (AWDLobbyGameMode::PlayersTeam)
+ * against bots, and so do players who join it later, up to the team's size.
  *
  * The rules are a preset from RulesPresets: the URL option Rules (e.g. ?Rules=Full), otherwise DefaultRules.
  * Everyone spawns with DefaultLoadout and buys the rest from the weapon catalog in the buy phase (BuyWeapon); what
@@ -215,7 +225,7 @@ protected:
 	/** The result has shown: the next round, or the end of the match. */
 	void HandleRoundEndOver();
 
-	/** The team attacking in round Number, from 1: the sides swap after each half and every round of overtime. */
+	/** The team attacking in round Number, from 1: FirstAttackers, then the sides swap after each half and every round of overtime. */
 	int32 GetAttackingTeam(int32 Number) const;
 
 	/** Ends the round when a team has players but none of them alive. Safe to call any time. */
@@ -410,4 +420,7 @@ private:
 
 	/** Rounds each team has lost in a row this half. */
 	int32 LossStreaks[NumTeams] = {};
+
+	/** The team attacking in the first round, picked as the match starts. */
+	int32 FirstAttackers = 0;
 };

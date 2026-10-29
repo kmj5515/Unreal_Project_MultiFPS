@@ -13,18 +13,11 @@ class MULTIFPS_API AWDLobbyPlayerController : public APlayerController
 	GENERATED_BODY()
 
 public:
-	UFUNCTION(Server, Reliable)
-	void ServerSetReady(bool bReady);
-
-	/** To the other team, if it has room. */
-	UFUNCTION(Server, Reliable)
-	void ServerSwitchTeam();
-
 	/** Leader only. */
 	UFUNCTION(Server, Reliable)
 	void ServerSelectMap(int32 Index);
 
-	/** Leader only, once everyone else is ready. */
+	/** Leader only; bots take the places nobody has. */
 	UFUNCTION(Server, Reliable)
 	void ServerStartMatch();
 

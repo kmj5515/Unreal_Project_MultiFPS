@@ -10,7 +10,6 @@ void AWDLobbyPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(AWDLobbyPlayerState, bReady);
 	DOREPLIFETIME(AWDLobbyPlayerState, Team);
 }
 
@@ -28,13 +27,7 @@ void AWDLobbyPlayerState::CopyProperties(APlayerState* PlayerState)
 void AWDLobbyPlayerState::SetTeam(int32 InTeam)
 {
 	Team = InTeam;
-	OnRep_Ready();
-}
-
-void AWDLobbyPlayerState::SetReady(bool bInReady)
-{
-	bReady = bInReady;
-	OnRep_Ready();
+	OnRep_Team();
 }
 
 void AWDLobbyPlayerState::OnRep_PlayerName()
@@ -43,7 +36,7 @@ void AWDLobbyPlayerState::OnRep_PlayerName()
 	NotifyLobby();
 }
 
-void AWDLobbyPlayerState::OnRep_Ready()
+void AWDLobbyPlayerState::OnRep_Team()
 {
 	NotifyLobby();
 }

@@ -2,10 +2,12 @@
 
 #include "Game/WDLobbyGameMode.h"
 #include "Engine/World.h"
+#include "Game/WDGameMode.h"
 #include "Game/WDLobbyGameState.h"
 #include "Game/WDMapSettings.h"
 #include "GameFramework/GameSession.h"
 #include "Online/WDSessionSubsystem.h"
+#include "TimerManager.h"
 #include "Player/WDLobbyPlayerController.h"
 #include "Player/WDLobbyPlayerState.h"
 #include "UI/WDMenuHUD.h"
@@ -21,6 +23,17 @@ AWDLobbyGameMode::AWDLobbyGameMode()
 	HUDClass = AWDLobbyHUD::StaticClass();
 	DefaultPawnClass = nullptr;
 	bUseSeamlessTravel = true;
+}
+
+void AWDLobbyGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+
+	// Whatever the URL asks for, no more than the team takes; the main menu hosts with the match's MaxPlayers
+	if (GameSession)
+	{
+		GameSession->MaxPlayers = FMath::Min(GameSession->MaxPlayers, MaxTeamSize);
+	}
 }
 
 void AWDLobbyGameMode::BeginPlay()
@@ -42,17 +55,22 @@ void AWDLobbyGameMode::GenericPlayerInitialization(AController* Controller)
 	// Joining players and those back from a match alike
 	Super::GenericPlayerInitialization(Controller);
 
-	// Back from a match, nobody is ready for the next one yet
-	if (AWDLobbyPlayerState* LobbyPlayer = Controller ? Controller->GetPlayerState<AWDLobbyPlayerState>() : nullptr)
+	// Those back from a match are on the team already, and wait for the leader rather than counting down again
+	AWDLobbyPlayerState* LobbyPlayer = Controller ? Controller->GetPlayerState<AWDLobbyPlayerState>() : nullptr;
+	const bool bNewcomer = LobbyPlayer && LobbyPlayer->GetTeam() == INDEX_NONE;
+	if (LobbyPlayer)
 	{
-		LobbyPlayer->SetReady(false);
-		// Newcomers join the smaller team; those back from a match keep theirs
-		if (LobbyPlayer->GetTeam() == INDEX_NONE)
-		{
-			LobbyPlayer->SetTeam(CountTeam(1, LobbyPlayer) < CountTeam(0, LobbyPlayer) ? 1 : 0);
-		}
+		LobbyPlayer->SetTeam(PlayersTeam);
 	}
 	UpdateLeader();
+
+	AWDLobbyGameState* LobbyState = GetLobbyState();
+	if (bNewcomer && LobbyState && !LobbyState->IsStarting() && !LobbyState->IsCountingDown() && CountPlayers() >= MaxTeamSize)
+	{
+		LobbyState->SetCountdownEndTime(LobbyState->GetServerWorldTimeSeconds() + FullCountdown);
+		GetWorldTimerManager().SetTimer(CountdownTimer, this, &ThisClass::TravelToMatch, FMath::Max(FullCountdown, KINDA_SMALL_NUMBER), false);
+		UE_LOGF(LogMultiFPS, Log, "The team is full; the match starts in %.0f s", FullCountdown);
+	}
 }
 
 void AWDLobbyGameMode::Logout(AController* Exiting)
@@ -60,43 +78,29 @@ void AWDLobbyGameMode::Logout(AController* Exiting)
 	const APlayerState* Leaving = Exiting ? Exiting->PlayerState.Get() : nullptr;
 	Super::Logout(Exiting);
 	UpdateLeader(Leaving);
+	CancelCountdownIfNotFull(Leaving);
 }
 
-void AWDLobbyGameMode::SetPlayerReady(AController* Player, bool bReady)
-{
-	AWDLobbyGameState* LobbyState = GetLobbyState();
-	if (AWDLobbyPlayerState* LobbyPlayer = Player && LobbyState && !LobbyState->IsStarting() ? Player->GetPlayerState<AWDLobbyPlayerState>() : nullptr)
-	{
-		LobbyPlayer->SetReady(bReady);
-	}
-}
-
-void AWDLobbyGameMode::SwitchTeam(AController* Player)
-{
-	AWDLobbyGameState* LobbyState = GetLobbyState();
-	AWDLobbyPlayerState* LobbyPlayer = Player && LobbyState && !LobbyState->IsStarting() ? Player->GetPlayerState<AWDLobbyPlayerState>() : nullptr;
-	if (!LobbyPlayer)
-	{
-		return;
-	}
-	const int32 OtherTeam = LobbyPlayer->GetTeam() == 0 ? 1 : 0;
-	if (CountTeam(OtherTeam) < MaxTeamSize)
-	{
-		LobbyPlayer->SetTeam(OtherTeam);
-		UE_LOGF(LogMultiFPS, Log, "%ls switches to team %d in the lobby", *LobbyPlayer->GetPlayerName(), OtherTeam);
-	}
-}
-
-int32 AWDLobbyGameMode::CountTeam(int32 Team, const APlayerState* Except) const
+int32 AWDLobbyGameMode::CountPlayers(const APlayerState* Except) const
 {
 	int32 Count = 0;
 	const AWDLobbyGameState* LobbyState = GetLobbyState();
 	for (const APlayerState* PlayerState : LobbyState ? LobbyState->PlayerArray : TArray<TObjectPtr<APlayerState>>())
 	{
-		const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
-		Count += LobbyPlayer && LobbyPlayer != Except && LobbyPlayer->GetTeam() == Team ? 1 : 0;
+		Count += PlayerState && PlayerState != Except && !PlayerState->IsOnlyASpectator() ? 1 : 0;
 	}
 	return Count;
+}
+
+void AWDLobbyGameMode::CancelCountdownIfNotFull(const APlayerState* Leaving)
+{
+	AWDLobbyGameState* LobbyState = GetLobbyState();
+	if (LobbyState && LobbyState->IsCountingDown() && !LobbyState->IsStarting() && CountPlayers(Leaving) < MaxTeamSize)
+	{
+		GetWorldTimerManager().ClearTimer(CountdownTimer);
+		LobbyState->SetCountdownEndTime(-1.0);
+		UE_LOGF(LogMultiFPS, Log, "A player left; the countdown stops");
+	}
 }
 
 void AWDLobbyGameMode::SelectMap(AController* Player, int32 Index)
@@ -110,11 +114,22 @@ void AWDLobbyGameMode::SelectMap(AController* Player, int32 Index)
 
 void AWDLobbyGameMode::StartMatch(AController* Player)
 {
+	if (IsLeader(Player))
+	{
+		TravelToMatch();
+	}
+}
+
+void AWDLobbyGameMode::TravelToMatch()
+{
 	AWDLobbyGameState* LobbyState = GetLobbyState();
-	if (!LobbyState || LobbyState->IsStarting() || !IsLeader(Player) || !LobbyState->AreAllReady())
+	if (!LobbyState || LobbyState->IsStarting())
 	{
 		return;
 	}
+	GetWorldTimerManager().ClearTimer(CountdownTimer);
+	LobbyState->SetCountdownEndTime(-1.0);
+
 	const TArray<FWDMatchMap>& Maps = GetDefault<UWDMapSettings>()->MatchMaps;
 	const FString MapName = Maps.IsValidIndex(LobbyState->GetSelectedMap()) ? UWDMapSettings::GetMapName(Maps[LobbyState->GetSelectedMap()].Map) : FString();
 	if (MapName.IsEmpty())
@@ -124,8 +139,8 @@ void AWDLobbyGameMode::StartMatch(AController* Player)
 	}
 
 	LobbyState->SetStarting();
-	UE_LOGF(LogMultiFPS, Log, "Starting the match on %ls", *MapName);
-	GetWorld()->ServerTravel(FString::Printf(TEXT("%s?listen?%s"), *MapName, FromLobbyOption));
+	UE_LOGF(LogMultiFPS, Log, "Starting the match on %ls, rules %ls", *MapName, *MatchRules.ToString());
+	GetWorld()->ServerTravel(FString::Printf(TEXT("%s?listen?%s?%s=%s"), *MapName, FromLobbyOption, AWDGameMode::RulesOption, *MatchRules.ToString()));
 }
 
 AWDLobbyGameState* AWDLobbyGameMode::GetLobbyState() const

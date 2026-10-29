@@ -2,7 +2,6 @@
 
 #include "Game/WDLobbyGameState.h"
 #include "Net/UnrealNetwork.h"
-#include "Player/WDLobbyPlayerState.h"
 
 void AWDLobbyGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -10,6 +9,7 @@ void AWDLobbyGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 
 	DOREPLIFETIME(AWDLobbyGameState, Leader);
 	DOREPLIFETIME(AWDLobbyGameState, SelectedMap);
+	DOREPLIFETIME(AWDLobbyGameState, CountdownEndTime);
 	DOREPLIFETIME(AWDLobbyGameState, bStarting);
 }
 
@@ -23,19 +23,6 @@ void AWDLobbyGameState::RemovePlayerState(APlayerState* PlayerState)
 {
 	Super::RemovePlayerState(PlayerState);
 	NotifyLobbyChanged();
-}
-
-bool AWDLobbyGameState::AreAllReady() const
-{
-	for (const APlayerState* PlayerState : PlayerArray)
-	{
-		const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
-		if (LobbyPlayer && LobbyPlayer != Leader && !LobbyPlayer->IsOnlyASpectator() && !LobbyPlayer->IsReady())
-		{
-			return false;
-		}
-	}
-	return true;
 }
 
 void AWDLobbyGameState::SetLeader(APlayerState* NewLeader)
@@ -53,5 +40,11 @@ void AWDLobbyGameState::SetSelectedMap(int32 Index)
 void AWDLobbyGameState::SetStarting()
 {
 	bStarting = true;
+	NotifyLobbyChanged();
+}
+
+void AWDLobbyGameState::SetCountdownEndTime(double EndTime)
+{
+	CountdownEndTime = EndTime;
 	NotifyLobbyChanged();
 }
