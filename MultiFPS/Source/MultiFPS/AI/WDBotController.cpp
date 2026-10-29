@@ -490,7 +490,10 @@ bool AWDBotController::UpdateAbilities()
 		}
 	}
 
-	if (!BotCharacter->CanUseWeapons() || Now < NextAbilityTime || ReturnToArmsTime >= 0.0)
+	// Nothing new once the round is decided: it would only be wasted
+	const AWDGameState* WDGameState = GetWDGameState();
+	const bool bCombat = WDGameState && WDGameState->GetRound().Phase == EWDRoundPhase::Combat;
+	if (!bCombat || !BotCharacter->CanUseWeapons() || Now < NextAbilityTime || ReturnToArmsTime >= 0.0)
 	{
 		return false;
 	}
