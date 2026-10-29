@@ -7,9 +7,12 @@
 #include "Perception/AIPerceptionTypes.h"
 #include "WDBotController.generated.h"
 
+class AWDBomb;
 class AWDBombSite;
+class AWDDeviceWeapon;
 class AWDProjectileWeapon;
 class AWDWeapon;
+class APlayerStart;
 enum class EWDWeaponSlot : uint8;
 class AWDCharacter;
 class AWDGameState;
@@ -178,8 +181,27 @@ private:
 	void UpdateWeapon();
 	/** Takes out and uses an ability that suits the moment, then puts it away. True while busy with one. */
 	bool UpdateAbilities();
+
+	/** What the abilities are weighed against, worked out once for all of them. */
+	struct FAbilitySituation
+	{
+		FVector Location = FVector::ZeroVector;
+		const AWDCharacter* TargetCharacter = nullptr;
+		float TargetDistance = 0.f;
+		bool bAttacker = false;
+		const AWDBomb* Bomb = nullptr;
+		/** The site attackers are about to step onto, not yet on it. */
+		const AWDBombSite* SiteAhead = nullptr;
+		float SiteDistance = 0.f;
+		float BombDistance = 0.f;
+		/** On the way to the planted bomb to defuse it. */
+		bool bGoingToDefuse = false;
+	};
+	FAbilitySituation GetAbilitySituation() const;
 	/** Whether the ability Weapon would do any good now, and the spot to throw it at when it is thrown at one. */
-	bool WantsToUse(const AWDWeapon& Weapon, TOptional<FVector>& OutSpot) const;
+	bool WantsToUse(const AWDWeapon& Weapon, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const;
+	bool WantsToUseDevice(const AWDDeviceWeapon& Device, const FAbilitySituation& Situation) const;
+	bool WantsToThrow(const AWDProjectileWeapon& Thrown, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const;
 	/** A point to look at so Weapon's projectile lands on Spot, lobbed over what is in the way. False when out of reach. */
 	bool GetThrowAim(const AWDProjectileWeapon& Weapon, const FVector& Spot, FVector& OutAimPoint) const;
 	void UpdateMovement();
@@ -197,6 +219,8 @@ private:
 	 * roam and, when it holds the place, where the enemy comes from. False on a level without bomb sites.
 	 */
 	bool GetPost(FVector& OutLocation, float& OutRadius, TOptional<FVector>& OutThreatFrom) const;
+	/** The PlayerStarts tagged Tag. */
+	TArray<const APlayerStart*> GetStarts(FName Tag) const;
 	/** The middle of the PlayerStarts tagged Tag. False when there are none. */
 	bool GetStartsCenter(FName Tag, FVector& OutCenter) const;
 	/**
@@ -206,8 +230,6 @@ private:
 	bool PickCoverSpot(const FVector& Center, float Radius, const FVector& ThreatFrom, FVector& OutSpot) const;
 	/** The site the attackers take this round: the bomb's carrier's, or the one nearest the bomb. */
 	AWDBombSite* GetAttackSite() const;
-	/** The bomb sites in a fixed order, the same for every bot. */
-	TArray<AWDBombSite*> GetBombSites() const;
 	bool HasAlert() const;
 	/** Remembers where an enemy it cannot see was hurting it from, or a noise came from. */
 	void Alert(const FVector& Location, bool bFromDamage);
@@ -217,6 +239,13 @@ private:
 	static AWDCharacter* GetSoldierBehind(AActor* Actor);
 	/** Half-angle of its aim's cone now, narrowing the longer it keeps its target. */
 	float GetAimErrorAngle() const;
+	/**
+	 * Sets out for Goal as MoveNear does, unless already on the way there (its goal within Radius + Slack of Goal) or
+	 * still waiting out the pause after a path that failed.
+	 */
+	void HeadFor(const FVector& Goal, float Radius, float Slack, const TOptional<FVector>& ThreatFrom = TOptional<FVector>());
+	/** Stops where it is. */
+	void HaltMovement();
 	/** Goes to a random spot within Radius of Location, or one in cover from ThreatFrom when given. */
 	void MoveNear(const FVector& Location, float Radius, const TOptional<FVector>& ThreatFrom = TOptional<FVector>());
 	void SetTriggerHeld(bool bHeld);

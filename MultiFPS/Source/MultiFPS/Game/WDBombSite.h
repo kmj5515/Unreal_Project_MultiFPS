@@ -30,6 +30,9 @@ public:
 	/** The site Location is in, or null. */
 	static AWDBombSite* FindAt(const UWorld* World, const FVector& Location);
 
+	/** The level's sites in a fixed order, by name, the same on every machine. */
+	static TArray<AWDBombSite*> GetAll(const UWorld* World);
+
 	/** Whether the level has any site; without one there is no bomb. */
 	static bool HasAny(const UWorld* World);
 

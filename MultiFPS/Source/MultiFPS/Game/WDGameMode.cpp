@@ -707,6 +707,12 @@ void AWDGameMode::FinishMatch(int32 WinningTeam)
 	EndMatch();
 }
 
+int32 AWDGameMode::GetDefendingTeam() const
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	return WDGameState ? GetOpponent(WDGameState->GetRound().AttackingTeam) : INDEX_NONE;
+}
+
 int32 AWDGameMode::GetAttackingTeam(int32 Number) const
 {
 	const int32 RegulationRounds = 2 * Rules.RoundsPerHalf;
@@ -868,9 +874,9 @@ void AWDGameMode::BeginCombat()
 
 void AWDGameMode::HandleRoundTimeUp()
 {
-	if (const AWDGameState* WDGameState = GetWDGameState())
+	if (GetWDGameState())
 	{
-		EndRound((WDGameState->GetRound().AttackingTeam + 1) % NumTeams, EWDRoundEndReason::TimeUp);
+		EndRound(GetDefendingTeam(), EWDRoundEndReason::TimeUp);
 	}
 }
 
@@ -903,8 +909,9 @@ void AWDGameMode::CheckElimination()
 
 	// A team nobody plays on cannot lose by elimination; when both go down together the defenders hold.
 	// After a plant the defenders still have to defuse, however many attackers are left.
-	const int32 Defenders = (WDGameState->GetRound().AttackingTeam + 1) % NumTeams;
-	const bool bAttackersOut = Members[1 - Defenders] > 0 && Living[1 - Defenders] == 0 && !WDGameState->GetRound().bBombPlanted;
+	const int32 Defenders = GetDefendingTeam();
+	const int32 Attackers = GetOpponent(Defenders);
+	const bool bAttackersOut = Members[Attackers] > 0 && Living[Attackers] == 0 && !WDGameState->GetRound().bBombPlanted;
 	const bool bDefendersOut = Members[Defenders] > 0 && Living[Defenders] == 0;
 	if (bAttackersOut)
 	{
@@ -912,7 +919,7 @@ void AWDGameMode::CheckElimination()
 	}
 	else if (bDefendersOut)
 	{
-		EndRound(1 - Defenders, EWDRoundEndReason::Eliminated);
+		EndRound(Attackers, EWDRoundEndReason::Eliminated);
 	}
 }
 
@@ -1042,9 +1049,9 @@ void AWDGameMode::HandleBombPlanted(AWDBomb& Bomb, AWDCharacter& Planter)
 void AWDGameMode::HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser)
 {
 	AddUltimatePoints(Defuser.GetPlayerState<AWDPlayerState>(), UltimatePointsPerBombObjective);
-	if (const AWDGameState* WDGameState = GetWDGameState())
+	if (GetWDGameState())
 	{
-		EndRound((WDGameState->GetRound().AttackingTeam + 1) % NumTeams, EWDRoundEndReason::Defused);
+		EndRound(GetDefendingTeam(), EWDRoundEndReason::Defused);
 	}
 }
 
@@ -1056,19 +1063,29 @@ void AWDGameMode::HandleBombDetonated(AWDBomb& Bomb)
 	}
 }
 
-EWDBuyResult AWDGameMode::BuyWeapon(AWDCharacter& Character, TSubclassOf<AWDWeapon> WeaponClass)
+TOptional<EWDBuyResult> AWDGameMode::CheckTrader(const AWDCharacter& Character, AWDPlayerState*& OutTrader) const
 {
 	const AWDGameState* WDGameState = GetWDGameState();
-	AWDPlayerState* Buyer = Character.GetPlayerState<AWDPlayerState>();
+	OutTrader = Character.GetPlayerState<AWDPlayerState>();
 	if (!WDGameState || !WDGameState->IsBuyPhase())
 	{
 		return EWDBuyResult::NotBuyPhase;
 	}
-	if (!Buyer || Character.IsDead())
+	if (!OutTrader || Character.IsDead())
 	{
 		return EWDBuyResult::NotAlive;
 	}
-	const UWDWeaponCatalog* Catalog = WDGameState->GetWeaponCatalog();
+	return {};
+}
+
+EWDBuyResult AWDGameMode::BuyWeapon(AWDCharacter& Character, TSubclassOf<AWDWeapon> WeaponClass)
+{
+	AWDPlayerState* Buyer = nullptr;
+	if (const TOptional<EWDBuyResult> Refused = CheckTrader(Character, Buyer); Refused.IsSet())
+	{
+		return Refused.GetValue();
+	}
+	const UWDWeaponCatalog* Catalog = GetWDGameState()->GetWeaponCatalog();
 	const FWDWeaponShopItem* Item = Catalog && WeaponClass ? Catalog->FindItem(WeaponClass) : nullptr;
 	if (!Item)
 	{
@@ -1099,15 +1116,10 @@ EWDBuyResult AWDGameMode::BuyWeapon(AWDCharacter& Character, TSubclassOf<AWDWeap
 
 EWDBuyResult AWDGameMode::SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot)
 {
-	const AWDGameState* WDGameState = GetWDGameState();
-	AWDPlayerState* Seller = Character.GetPlayerState<AWDPlayerState>();
-	if (!WDGameState || !WDGameState->IsBuyPhase())
+	AWDPlayerState* Seller = nullptr;
+	if (const TOptional<EWDBuyResult> Refused = CheckTrader(Character, Seller); Refused.IsSet())
 	{
-		return EWDBuyResult::NotBuyPhase;
-	}
-	if (!Seller || Character.IsDead())
-	{
-		return EWDBuyResult::NotAlive;
+		return Refused.GetValue();
 	}
 
 	UWDEquipmentComponent* Equipment = Character.GetEquipment();
@@ -1132,17 +1144,12 @@ EWDBuyResult AWDGameMode::SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot
 
 EWDBuyResult AWDGameMode::BuyArmor(AWDCharacter& Character, int32 Index)
 {
-	const AWDGameState* WDGameState = GetWDGameState();
-	AWDPlayerState* Buyer = Character.GetPlayerState<AWDPlayerState>();
-	if (!WDGameState || !WDGameState->IsBuyPhase())
+	AWDPlayerState* Buyer = nullptr;
+	if (const TOptional<EWDBuyResult> Refused = CheckTrader(Character, Buyer); Refused.IsSet())
 	{
-		return EWDBuyResult::NotBuyPhase;
+		return Refused.GetValue();
 	}
-	if (!Buyer || Character.IsDead())
-	{
-		return EWDBuyResult::NotAlive;
-	}
-	const UWDWeaponCatalog* Catalog = WDGameState->GetWeaponCatalog();
+	const UWDWeaponCatalog* Catalog = GetWDGameState()->GetWeaponCatalog();
 	if (!Catalog || !Catalog->Armors.IsValidIndex(Index))
 	{
 		return EWDBuyResult::NotForSale;
@@ -1182,17 +1189,12 @@ EWDBuyResult AWDGameMode::BuyArmor(AWDCharacter& Character, int32 Index)
 
 EWDBuyResult AWDGameMode::SellArmor(AWDCharacter& Character)
 {
-	const AWDGameState* WDGameState = GetWDGameState();
-	AWDPlayerState* Seller = Character.GetPlayerState<AWDPlayerState>();
-	if (!WDGameState || !WDGameState->IsBuyPhase())
+	AWDPlayerState* Seller = nullptr;
+	if (const TOptional<EWDBuyResult> Refused = CheckTrader(Character, Seller); Refused.IsSet())
 	{
-		return EWDBuyResult::NotBuyPhase;
+		return Refused.GetValue();
 	}
-	if (!Seller || Character.IsDead())
-	{
-		return EWDBuyResult::NotAlive;
-	}
-	const UWDWeaponCatalog* Catalog = WDGameState->GetWeaponCatalog();
+	const UWDWeaponCatalog* Catalog = GetWDGameState()->GetWeaponCatalog();
 	const int32 Purchased = Seller->GetPurchasedArmorIndex();
 	if (!Catalog || !Catalog->Armors.IsValidIndex(Purchased))
 	{
@@ -1374,7 +1376,7 @@ void AWDGameMode::VoteSurrender(AController* Controller)
 		GetWorldTimerManager().ClearTimer(Vote.Timer);
 		Vote.Voters.Reset();
 		UE_LOGF(LogMultiFPS, Log, "%ls surrenders", *AWDGameState::GetTeamName(Team).ToString());
-		FinishMatch(1 - Team);
+		FinishMatch(GetOpponent(Team));
 	}
 }
 

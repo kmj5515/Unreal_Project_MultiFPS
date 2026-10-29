@@ -39,6 +39,17 @@ AWDBombSite* AWDBombSite::FindAt(const UWorld* World, const FVector& Location)
 	return nullptr;
 }
 
+TArray<AWDBombSite*> AWDBombSite::GetAll(const UWorld* World)
+{
+	TArray<AWDBombSite*> Sites;
+	for (TActorIterator<AWDBombSite> It(World); World && It; ++It)
+	{
+		Sites.Add(*It);
+	}
+	Sites.Sort([](const AWDBombSite& A, const AWDBombSite& B) { return A.GetName() < B.GetName(); });
+	return Sites;
+}
+
 bool AWDBombSite::HasAny(const UWorld* World)
 {
 	return World && TActorIterator<AWDBombSite>(World);

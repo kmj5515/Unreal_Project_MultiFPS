@@ -497,10 +497,11 @@ bool AWDBotController::UpdateAbilities()
 	{
 		return false;
 	}
+	const FAbilitySituation Situation = GetAbilitySituation();
 	for (const AWDWeapon* Ability : Equipment->GetWeapons())
 	{
 		TOptional<FVector> Spot;
-		if (Ability && WDWeaponSlots::IsAbility(Ability->Slot) && Ability->GetAmmo() > 0 && WantsToUse(*Ability, Spot))
+		if (Ability && WDWeaponSlots::IsAbility(Ability->Slot) && Ability->GetAmmo() > 0 && WantsToUse(*Ability, Situation, Spot))
 		{
 			// One used at once stays out of the hands: no drawing, no going back to arms
 			if (const AWDDeviceWeapon* AtOnce = Cast<AWDDeviceWeapon>(Ability); AtOnce && AtOnce->bUseAtOnce)
@@ -523,129 +524,139 @@ bool AWDBotController::UpdateAbilities()
 	return false;
 }
 
-bool AWDBotController::WantsToUse(const AWDWeapon& Weapon, TOptional<FVector>& OutSpot) const
+AWDBotController::FAbilitySituation AWDBotController::GetAbilitySituation() const
 {
-	const AWDCharacter* BotCharacter = GetBotCharacter();
-	const FVector Location = BotCharacter->GetActorLocation();
-	const AWDCharacter* TargetCharacter = Target.Get();
-	const float TargetDistance = TargetCharacter ? FVector::Dist(Location, TargetCharacter->GetActorLocation()) : 0.f;
+	FAbilitySituation Situation;
+	Situation.Location = GetBotCharacter()->GetActorLocation();
+	Situation.TargetCharacter = Target.Get();
+	Situation.TargetDistance = Situation.TargetCharacter ? FVector::Dist(Situation.Location, Situation.TargetCharacter->GetActorLocation()) : 0.f;
 	const AWDGameState* WDGameState = GetWDGameState();
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	const bool bAttacker = WDGameState && WDPlayerState && WDGameState->IsAttacking(WDPlayerState->GetTeamIndex());
-	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
-	const bool bPlanted = Bomb && Bomb->GetState() == EWDBombState::Planted;
-	// The site attackers are about to step onto, not yet on it
-	const AWDBombSite* SiteAhead = bAttacker && !bPlanted ? GetAttackSite() : nullptr;
-	const float SiteDistance = SiteAhead ? FVector::Dist2D(Location, SiteAhead->GetActorLocation()) : 0.f;
-	if (SiteAhead && (SiteDistance <= SiteRadius || AWDBombSite::FindAt(GetWorld(), Location)))
+	Situation.bAttacker = WDGameState && WDPlayerState && WDGameState->IsAttacking(WDPlayerState->GetTeamIndex());
+	Situation.Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	const bool bPlanted = Situation.Bomb && Situation.Bomb->GetState() == EWDBombState::Planted;
+	Situation.SiteAhead = Situation.bAttacker && !bPlanted ? GetAttackSite() : nullptr;
+	Situation.SiteDistance = Situation.SiteAhead ? FVector::Dist2D(Situation.Location, Situation.SiteAhead->GetActorLocation()) : 0.f;
+	if (Situation.SiteAhead && (Situation.SiteDistance <= SiteRadius || AWDBombSite::FindAt(GetWorld(), Situation.Location)))
 	{
-		SiteAhead = nullptr;
+		Situation.SiteAhead = nullptr;
 	}
-	// The planted bomb defenders are on their way to
-	const float BombDistance = Bomb ? FVector::Dist(Location, Bomb->GetActorLocation()) : 0.f;
-	const bool bGoingToDefuse = bPlanted && !bAttacker && BombDistance > Bomb->DefuseRange;
+	Situation.BombDistance = Situation.Bomb ? FVector::Dist(Situation.Location, Situation.Bomb->GetActorLocation()) : 0.f;
+	Situation.bGoingToDefuse = bPlanted && !Situation.bAttacker && Situation.BombDistance > Situation.Bomb->DefuseRange;
+	return Situation;
+}
 
+bool AWDBotController::WantsToUse(const AWDWeapon& Weapon, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const
+{
 	if (const AWDDeviceWeapon* Device = Cast<AWDDeviceWeapon>(&Weapon))
 	{
-		if (!Device->CanUse(*BotCharacter))
+		return WantsToUseDevice(*Device, Situation);
+	}
+	const AWDProjectileWeapon* Thrown = Cast<AWDProjectileWeapon>(&Weapon);
+	return Thrown && Thrown->ProjectileClass && WantsToThrow(*Thrown, Situation, OutSpot);
+}
+
+bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAbilitySituation& Situation) const
+{
+	const AWDCharacter* BotCharacter = GetBotCharacter();
+	const AWDCharacter* TargetCharacter = Situation.TargetCharacter;
+	const float TargetDistance = Situation.TargetDistance;
+	if (!Device.CanUse(*BotCharacter))
+	{
+		return false;
+	}
+	if (const AWDHealDevice* Heal = Cast<AWDHealDevice>(&Device))
+	{
+		if (WDBot::GetHealthFraction(*BotCharacter) < WDBot::HurtFraction)
 		{
-			return false;
+			// Not in the middle of a fight, unless it is the ultimate
+			return !TargetCharacter || Heal->Slot == EWDWeaponSlot::Ultimate;
 		}
-		if (const AWDHealDevice* Heal = Cast<AWDHealDevice>(Device))
+		// A heal for the team: when a teammate in reach is hurt
+		for (TActorIterator<AWDCharacter> It(GetWorld()); Heal->Radius > 0.f && It; ++It)
 		{
-			if (WDBot::GetHealthFraction(*BotCharacter) < WDBot::HurtFraction)
-			{
-				// Not in the middle of a fight, unless it is the ultimate
-				return !TargetCharacter || Heal->Slot == EWDWeaponSlot::Ultimate;
-			}
-			// A heal for the team: when a teammate in reach is hurt
-			for (TActorIterator<AWDCharacter> It(GetWorld()); Heal->Radius > 0.f && It; ++It)
-			{
-				const AWDCharacter* Teammate = *It;
-				if (Teammate != BotCharacter && !Teammate->IsDead() && Teammate->GetGenericTeamId() == BotCharacter->GetGenericTeamId()
-					&& FVector::Dist(Teammate->GetActorLocation(), BotCharacter->GetActorLocation()) <= Heal->Radius
-					&& WDBot::GetHealthFraction(*Teammate) < WDBot::HurtFraction)
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-		if (const AWDScanDevice* Scan = Cast<AWDScanDevice>(Device))
-		{
-			if (TargetCharacter)
-			{
-				return false;
-			}
-			if (Scan->Radius <= 0.f || HasAlert())
+			const AWDCharacter* Teammate = *It;
+			if (Teammate != BotCharacter && !Teammate->IsDead() && Teammate->GetGenericTeamId() == BotCharacter->GetGenericTeamId()
+				&& FVector::Dist(Teammate->GetActorLocation(), Situation.Location) <= Heal->Radius
+				&& WDBot::GetHealthFraction(*Teammate) < WDBot::HurtFraction)
 			{
 				return true;
 			}
-			// Attackers before walking onto the site
-			const AWDBombSite* Site = bAttacker ? GetAttackSite() : nullptr;
-			return Site && FVector::Dist(Site->GetActorLocation(), BotCharacter->GetActorLocation()) <= Scan->Radius;
-		}
-		if (const AWDBarrageDevice* Barrage = Cast<AWDBarrageDevice>(Device))
-		{
-			return TargetCharacter && TargetDistance >= 1500.f && TargetDistance <= Barrage->Range;
-		}
-		if (Cast<AWDShieldDevice>(Device))
-		{
-			// Cover against what it holds the site against
-			return TargetCharacter && !bAttacker && TargetDistance >= 800.f;
-		}
-		if (Cast<AWDBoostDevice>(Device))
-		{
-			return !TargetCharacter && bMoving && ((SiteAhead && SiteDistance <= WDBot::BoostDistance) || (bGoingToDefuse && BombDistance <= WDBot::BoostDistance));
-		}
-		if (Cast<AWDDashDevice>(Device))
-		{
-			// Onto the site, or to the bomb, along the way it goes
-			return !TargetCharacter && bMoving && ((SiteAhead && SiteDistance <= WDBot::DashDistance) || (bGoingToDefuse && BombDistance <= WDBot::DashDistance));
 		}
 		return false;
 	}
-
-	const AWDProjectileWeapon* Thrown = Cast<AWDProjectileWeapon>(&Weapon);
-	if (!Thrown || !Thrown->ProjectileClass)
+	if (const AWDScanDevice* Scan = Cast<AWDScanDevice>(&Device))
 	{
-		return false;
+		if (TargetCharacter)
+		{
+			return false;
+		}
+		if (Scan->Radius <= 0.f || HasAlert())
+		{
+			return true;
+		}
+		// Attackers before walking onto the site
+		const AWDBombSite* Site = Situation.bAttacker ? GetAttackSite() : nullptr;
+		return Site && FVector::Dist(Site->GetActorLocation(), Situation.Location) <= Scan->Radius;
 	}
+	if (const AWDBarrageDevice* Barrage = Cast<AWDBarrageDevice>(&Device))
+	{
+		return TargetCharacter && TargetDistance >= 1500.f && TargetDistance <= Barrage->Range;
+	}
+	if (Cast<AWDShieldDevice>(&Device))
+	{
+		// Cover against what it holds the site against
+		return TargetCharacter && !Situation.bAttacker && TargetDistance >= 800.f;
+	}
+	// Onto the site, or to the bomb, along the way it goes: a boost from farther off than a dash
+	const float MoveAbilityDistance = Cast<AWDBoostDevice>(&Device) ? WDBot::BoostDistance : Cast<AWDDashDevice>(&Device) ? WDBot::DashDistance : 0.f;
+	if (MoveAbilityDistance > 0.f)
+	{
+		return !TargetCharacter && bMoving
+			&& ((Situation.SiteAhead && Situation.SiteDistance <= MoveAbilityDistance) || (Situation.bGoingToDefuse && Situation.BombDistance <= MoveAbilityDistance));
+	}
+	return false;
+}
+
+bool AWDBotController::WantsToThrow(const AWDProjectileWeapon& Thrown, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const
+{
 	// A frag at the target; a flash or smoke at it would blind the bot or hide the target
-	if (Thrown->ProjectileClass->IsChildOf<AWDExplosiveProjectile>())
+	if (Thrown.ProjectileClass->IsChildOf<AWDExplosiveProjectile>())
 	{
-		return TargetCharacter && TargetDistance >= 700.f && TargetDistance <= 2000.f;
+		return Situation.TargetCharacter && Situation.TargetDistance >= 700.f && Situation.TargetDistance <= 2000.f;
 	}
-	if (TargetCharacter)
+	if (Situation.TargetCharacter)
 	{
 		return false;
 	}
 
+	const AWDBombSite* SiteAhead = Situation.SiteAhead;
+	const bool bSiteInReach = SiteAhead && Situation.SiteDistance <= WDBot::SiteThrowDistance;
 	TOptional<FVector> Spot;
-	if (Thrown->ProjectileClass->IsChildOf<AWDFlashProjectile>())
+	if (Thrown.ProjectileClass->IsChildOf<AWDFlashProjectile>())
 	{
 		// At an enemy it heard or was hurt by, or onto the site before stepping on
 		if (HasAlert())
 		{
 			Spot = AlertLocation;
 		}
-		else if (SiteAhead && SiteDistance <= WDBot::SiteThrowDistance)
+		else if (bSiteInReach)
 		{
 			Spot = SiteAhead->GetActorLocation();
 		}
 	}
-	else if (Thrown->ProjectileClass->IsChildOf<AWDSmokeProjectile>())
+	else if (Thrown.ProjectileClass->IsChildOf<AWDSmokeProjectile>())
 	{
 		// The site's far side, where defenders watch it from, or cover over the bomb to defuse it
 		FVector DefendersCenter;
-		if (SiteAhead && SiteDistance <= WDBot::SiteThrowDistance && GetStartsCenter(AWDGameState::DefenseStartTag, DefendersCenter))
+		if (bSiteInReach && GetStartsCenter(AWDGameState::DefenseStartTag, DefendersCenter))
 		{
 			const FVector SiteLocation = SiteAhead->GetActorLocation();
 			Spot = SiteLocation + (DefendersCenter - SiteLocation).GetSafeNormal2D() * WDBot::SiteSmokeDepth;
 		}
-		else if (bGoingToDefuse && BombDistance <= WDBot::SiteThrowDistance)
+		else if (Situation.bGoingToDefuse && Situation.BombDistance <= WDBot::SiteThrowDistance)
 		{
-			Spot = Bomb->GetActorLocation();
+			Spot = Situation.Bomb->GetActorLocation();
 		}
 	}
 	if (!Spot.IsSet())
@@ -655,13 +666,13 @@ bool AWDBotController::WantsToUse(const AWDWeapon& Weapon, TOptional<FVector>& O
 	const FVector ThrowSpot = WDBot::GetThrowSpot(*GetWorld(), Spot.GetValue());
 	const UWDSmokeSubsystem* Smoke = GetWorld()->GetSubsystem<UWDSmokeSubsystem>();
 	// Not one already smoked
-	if (FVector::Dist(Location, ThrowSpot) < WDBot::MinThrowDistance
-		|| (Thrown->ProjectileClass->IsChildOf<AWDSmokeProjectile>() && Smoke && Smoke->BlocksSight(ThrowSpot, ThrowSpot)))
+	if (FVector::Dist(Situation.Location, ThrowSpot) < WDBot::MinThrowDistance
+		|| (Thrown.ProjectileClass->IsChildOf<AWDSmokeProjectile>() && Smoke && Smoke->BlocksSight(ThrowSpot, ThrowSpot)))
 	{
 		return false;
 	}
 	FVector AimPoint;
-	if (!GetThrowAim(*Thrown, ThrowSpot, AimPoint))
+	if (!GetThrowAim(Thrown, ThrowSpot, AimPoint))
 	{
 		return false;
 	}
@@ -711,8 +722,7 @@ void AWDBotController::UpdateMovement()
 	{
 		if (bMoving)
 		{
-			StopMovement();
-			bMoving = false;
+			HaltMovement();
 		}
 		return;
 	}
@@ -728,11 +738,7 @@ void AWDBotController::UpdateMovement()
 	if (GetPost(Post, PostRadius, ThreatFrom))
 	{
 		// Sets out again when the post moves away, as an escorted carrier does
-		const bool bHeadingThere = bMoving && FVector::Dist2D(MoveGoal, Post) <= PostRadius + 300.f;
-		if (!bHeadingThere && (bMoving || GetWorld()->GetTimeSeconds() >= NextWanderTime))
-		{
-			MoveNear(Post, PostRadius, ThreatFrom);
-		}
+		HeadFor(Post, PostRadius, 300.f, ThreatFrom);
 		return;
 	}
 
@@ -740,14 +746,7 @@ void AWDBotController::UpdateMovement()
 	{
 		return;
 	}
-	TArray<const APlayerStart*> DefenderStarts;
-	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
-	{
-		if (It->PlayerStartTag == AWDGameState::DefenseStartTag)
-		{
-			DefenderStarts.Add(*It);
-		}
-	}
+	const TArray<const APlayerStart*> DefenderStarts = GetStarts(AWDGameState::DefenseStartTag);
 	if (!DefenderStarts.IsEmpty())
 	{
 		MoveNear(DefenderStarts[FMath::RandRange(0, DefenderStarts.Num() - 1)]->GetActorLocation(), WanderRadius);
@@ -783,13 +782,12 @@ bool AWDBotController::UpdateBombObjective()
 		}
 		if (AWDBombSite::FindAt(GetWorld(), Location) && Bomb->StartAction(*BotCharacter))
 		{
-			StopMovement();
-			bMoving = false;
+			HaltMovement();
 			return true;
 		}
 		if (!ObjectiveSite.IsValid())
 		{
-			const TArray<AWDBombSite*> Sites = GetBombSites();
+			const TArray<AWDBombSite*> Sites = AWDBombSite::GetAll(GetWorld());
 			if (Sites.IsEmpty())
 			{
 				return false;
@@ -814,8 +812,7 @@ bool AWDBotController::UpdateBombObjective()
 		}
 		if (FVector::Dist(Location, Bomb->GetActorLocation()) <= Bomb->DefuseRange && Bomb->StartAction(*BotCharacter))
 		{
-			StopMovement();
-			bMoving = false;
+			HaltMovement();
 			return true;
 		}
 		Goal = Bomb->GetActorLocation();
@@ -826,23 +823,23 @@ bool AWDBotController::UpdateBombObjective()
 	}
 
 	// Sets out once for the goal; a path that failed waits out the pause before the next try
-	const bool bHeadingThere = bMoving && FVector::Dist2D(MoveGoal, Goal) <= Radius + 100.f;
-	if (!bHeadingThere && (bMoving || GetWorld()->GetTimeSeconds() >= NextWanderTime))
-	{
-		MoveNear(Goal, Radius);
-	}
+	HeadFor(Goal, Radius, 100.f);
 	return true;
 }
 
-TArray<AWDBombSite*> AWDBotController::GetBombSites() const
+void AWDBotController::HeadFor(const FVector& Goal, float Radius, float Slack, const TOptional<FVector>& ThreatFrom)
 {
-	TArray<AWDBombSite*> Sites;
-	for (TActorIterator<AWDBombSite> It(GetWorld()); It; ++It)
+	const bool bHeadingThere = bMoving && FVector::Dist2D(MoveGoal, Goal) <= Radius + Slack;
+	if (!bHeadingThere && (bMoving || GetWorld()->GetTimeSeconds() >= NextWanderTime))
 	{
-		Sites.Add(*It);
+		MoveNear(Goal, Radius, ThreatFrom);
 	}
-	Sites.Sort([](const AWDBombSite& A, const AWDBombSite& B) { return A.GetName() < B.GetName(); });
-	return Sites;
+}
+
+void AWDBotController::HaltMovement()
+{
+	StopMovement();
+	bMoving = false;
 }
 
 AWDBombSite* AWDBotController::GetAttackSite() const
@@ -860,7 +857,7 @@ AWDBombSite* AWDBotController::GetAttackSite() const
 	// Otherwise wherever the bomb is closest to: where a player carries it, or where it lies
 	const FVector BombLocation = Carrier ? Carrier->GetActorLocation() : Bomb ? Bomb->GetActorLocation() : GetBotCharacter()->GetActorLocation();
 	AWDBombSite* Nearest = nullptr;
-	for (AWDBombSite* Site : GetBombSites())
+	for (AWDBombSite* Site : AWDBombSite::GetAll(GetWorld()))
 	{
 		if (!Nearest || FVector::DistSquared(Site->GetActorLocation(), BombLocation) < FVector::DistSquared(Nearest->GetActorLocation(), BombLocation))
 		{
@@ -875,7 +872,7 @@ bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius, TOptional
 	const AWDGameState* WDGameState = GetWDGameState();
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
 	const AWDCharacter* BotCharacter = GetBotCharacter();
-	const TArray<AWDBombSite*> Sites = GetBombSites();
+	const TArray<AWDBombSite*> Sites = AWDBombSite::GetAll(GetWorld());
 	if (!WDGameState || !WDPlayerState || !BotCharacter || Sites.IsEmpty())
 	{
 		return false;
@@ -933,23 +930,32 @@ bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius, TOptional
 	return true;
 }
 
-bool AWDBotController::GetStartsCenter(FName Tag, FVector& OutCenter) const
+TArray<const APlayerStart*> AWDBotController::GetStarts(FName Tag) const
 {
-	FVector Sum = FVector::ZeroVector;
-	int32 Count = 0;
+	TArray<const APlayerStart*> Starts;
 	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
 	{
 		if (It->PlayerStartTag == Tag)
 		{
-			Sum += It->GetActorLocation();
-			++Count;
+			Starts.Add(*It);
 		}
 	}
-	if (Count == 0)
+	return Starts;
+}
+
+bool AWDBotController::GetStartsCenter(FName Tag, FVector& OutCenter) const
+{
+	const TArray<const APlayerStart*> Starts = GetStarts(Tag);
+	if (Starts.IsEmpty())
 	{
 		return false;
 	}
-	OutCenter = Sum / Count;
+	FVector Sum = FVector::ZeroVector;
+	for (const APlayerStart* Start : Starts)
+	{
+		Sum += Start->GetActorLocation();
+	}
+	OutCenter = Sum / Starts.Num();
 	return true;
 }
 
@@ -996,8 +1002,7 @@ bool AWDBotController::UpdateInvestigation()
 		{
 			if (bMoving)
 			{
-				StopMovement();
-				bMoving = false;
+				HaltMovement();
 			}
 			InvestigateGoal.Reset();
 		}

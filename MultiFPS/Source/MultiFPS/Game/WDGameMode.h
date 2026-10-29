@@ -225,6 +225,13 @@ protected:
 
 	/** The team attacking in round Number, from 1: FirstAttackers, then the sides swap after each half and every round of overtime. */
 	int32 GetAttackingTeam(int32 Number) const;
+	/** The team defending this round. */
+	int32 GetDefendingTeam() const;
+	/** The other side from Team. */
+	static int32 GetOpponent(int32 Team) { return (Team + 1) % NumTeams; }
+
+	/** Why Character cannot buy or sell now, unset when it can; OutTrader is its PlayerState. */
+	TOptional<EWDBuyResult> CheckTrader(const AWDCharacter& Character, AWDPlayerState*& OutTrader) const;
 
 	/** Ends the round when a team has players but none of them alive. Safe to call any time. */
 	void CheckElimination();
