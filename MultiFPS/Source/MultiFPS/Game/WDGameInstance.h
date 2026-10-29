@@ -25,9 +25,6 @@ public:
 	/** Why the last connection or travel failed, cleared by the call; empty when nothing failed. */
 	FText TakeLastError();
 
-	/** Remembers Error for the main menu to show. */
-	void SetLastError(const FText& Error) { LastError = Error; }
-
 private:
 	/** The engine reports every game instance's failures (several run side by side in PIE); only this one's count. */
 	bool IsOwnFailure(const UWorld* World, const UNetDriver* NetDriver) const;

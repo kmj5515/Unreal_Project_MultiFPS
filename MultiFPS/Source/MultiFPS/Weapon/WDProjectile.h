@@ -90,8 +90,6 @@ protected:
 	/** Server, for a projectile that is spent once it goes off: hides it and removes it once the multicast is out. */
 	void Retire();
 
-	bool HasDetonated() const { return bDetonated; }
-
 	/** The launcher's, on their PlayerState, so it outlives the launcher's pawn. */
 	UAbilitySystemComponent* GetSourceAbilitySystem() const { return SourceAbilitySystem.Get(); }
 	FGenericTeamId GetSourceTeam() const { return SourceTeam; }

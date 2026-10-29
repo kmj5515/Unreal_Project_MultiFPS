@@ -49,7 +49,7 @@ void UWDPingComponent::RequestPing()
 	FRotator ViewRotation;
 	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
 
-	// Past the player's own body, weapon and vehicle
+	// Past the player's own body and weapon
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDPing), false);
 	Params.AddIgnoredActor(Pawn);
 	Params.AddIgnoredActor(Pawn->GetAttachParentActor());

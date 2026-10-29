@@ -143,7 +143,6 @@ void UWDPlayerHUDWidget::RefreshContext()
 	const APlayerController* Controller = GetOwningPlayer();
 	AWDGameState* WDGameState = BoundGameState.Get();
 	AWDPlayerState* WDPlayerState = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
-	// The pawn is the vehicle while driving; a passenger keeps its character
 	AWDCharacter* Character = Controller ? Cast<AWDCharacter>(Controller->GetPawn()) : nullptr;
 
 	for (UWDHUDElementWidget* Element : Elements)

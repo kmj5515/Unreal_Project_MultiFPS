@@ -118,9 +118,6 @@ public:
 	/** Server: sets the balance, never below 0. The game mode decides the amounts and the cap. */
 	void SetMoney(int32 NewMoney);
 
-	/** Server: takes Cost from the balance if the player can afford it. */
-	bool TrySpendMoney(int32 Cost);
-
 	/** Known to everyone, for the scoreboard, which shows only teammates'. */
 	UFUNCTION(BlueprintPure, Category = "Economy")
 	int32 GetMoney() const { return Money; }

@@ -8,11 +8,11 @@
 
 /**
  * While its dead player watches a teammate (AWDPlayerController::GetSpectatedPawn), the view orbits that teammate
- * behind their shoulder, or their vehicle, turned by the player's own mouse and pulled in short of walls. Otherwise
+ * behind their shoulder, turned by the player's own mouse and pulled in short of walls. Otherwise
  * the view is the possessed pawn's camera as usual.
  *
  * Every view is made for the default field of view; the player's own (UWDGameUserSettings::GetFieldOfView) widens or
- * narrows it here, so cameras on foot, aiming, in vehicles and spectating all follow the setting.
+ * narrows it here, so cameras on foot, aiming and spectating all follow the setting.
  */
 UCLASS()
 class MULTIFPS_API AWDPlayerCameraManager : public APlayerCameraManager

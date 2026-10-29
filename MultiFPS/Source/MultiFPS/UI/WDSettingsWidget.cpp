@@ -463,7 +463,7 @@ void UWDSettingsWidget::BuildDefaultLayout()
 
 void UWDSettingsWidget::NativeOnActivated()
 {
-	// The keys of contexts not in use yet, e.g. vehicles', and in the main menu all of them
+	// The keys of contexts not in use yet, and in the main menu all of them
 	WDInput::RegisterPlayerMappableKeys(GetOwningLocalPlayer());
 
 	BuildRows();
@@ -1028,7 +1028,7 @@ void UWDSettingsWidget::FinishKeyCapture(const FKey& Key)
 		return;
 	}
 
-	// Other controls on the same key still work, which is wanted across on foot and vehicles; name them so it is seen
+	// Other controls on the same key still work, which may be wanted; name them so it is seen
 	TArray<FText> Others;
 	const UEnhancedPlayerMappableKeyProfile* Profile = Key.IsValid() ? InputSettings->GetActiveKeyProfile() : nullptr;
 	TArray<FName> SharingNames;

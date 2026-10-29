@@ -289,7 +289,7 @@ private:
 	UFUNCTION()
 	void OnRep_SpectatedPlayer();
 
-	/** Server: the character this player controls on foot, kept while a vehicle is possessed instead. */
+	/** Server: the character this player controls. */
 	TWeakObjectPtr<AWDCharacter> OwnedCharacter;
 
 	UPROPERTY(ReplicatedUsing = OnRep_SpectatedPlayer)

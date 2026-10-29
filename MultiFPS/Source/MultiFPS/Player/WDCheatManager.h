@@ -18,13 +18,9 @@ class MULTIFPS_API UWDCheatManager : public UCheatManager
 	GENERATED_BODY()
 
 public:
-	/** Damages the local player's character as a weapon would: enough downs it, more while downed kills it. */
+	/** Damages the local player's character as a weapon would. */
 	UFUNCTION(Exec)
 	void WDDamageSelf(float Amount = 1000.f);
-
-	/** Downs the nearest living teammate, so bots can be watched reviving them. */
-	UFUNCTION(Exec)
-	void WDDownTeammate();
 
 	/** Adds Amount to the local player's balance; negative takes it away. */
 	UFUNCTION(Exec)

@@ -218,23 +218,6 @@ namespace WDUIStyle
 		return FText::Format(NSLOCTEXT("WDUnits", "Distance", "{0}m"), FText::AsNumber(Meters));
 	}
 
-	FText FormatAltitude(int32 Meters)
-	{
-		return FText::Format(NSLOCTEXT("WDUnits", "Altitude", "{0} m"), FText::AsNumber(Meters));
-	}
-
-	FText FormatClimbRate(float MetersPerSecond)
-	{
-		FNumberFormattingOptions Options;
-		Options.SetAlwaysSign(true).SetMinimumFractionalDigits(1).SetMaximumFractionalDigits(1);
-		return FText::Format(NSLOCTEXT("WDUnits", "ClimbRate", "{0} m/s"), FText::AsNumber(MetersPerSecond, &Options));
-	}
-
-	FText FormatSpeed(int32 KilometresPerHour)
-	{
-		return FText::Format(NSLOCTEXT("WDUnits", "Speed", "{0} km/h"), FText::AsNumber(KilometresPerHour));
-	}
-
 	FText FormatPercent(int32 Percent)
 	{
 		return FText::Format(NSLOCTEXT("WDUnits", "Percent", "{0}%"), FText::AsNumber(Percent));

@@ -42,7 +42,7 @@ namespace WDWeaponHits
 
 	/**
 	 * Whether Hit's target was where the shooter saw it: a character rewound by the shooter's ping
-	 * (UWDLagCompensation), anything else roughly where the server has it, since vehicles are not rewound.
+	 * (UWDLagCompensation), anything else roughly where the server has it, since only characters are rewound.
 	 */
 	bool IsTargetWhereShooterSawIt(const AWDCharacter* Shooter, const FHitResult& Hit);
 

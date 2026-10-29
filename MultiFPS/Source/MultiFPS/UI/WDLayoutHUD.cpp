@@ -6,7 +6,7 @@
 
 namespace WDLayoutHUDStyle
 {
-	// Over the HUD and the vehicle panel
+	// Over the HUD
 	constexpr int32 GameLayoutZOrder = 10;
 }
 

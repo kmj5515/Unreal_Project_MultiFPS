@@ -88,7 +88,7 @@ public:
 	/** Blinded by a flash, on the server and the owning client. */
 	bool IsBlinded() const;
 
-	/** This character's PlayerState, also while driving, when the controller possesses the vehicle and this pawn has none. */
+	/** This character's PlayerState. */
 	class AWDPlayerState* GetWDPlayerState() const;
 
 	UWDCharacterMovementComponent* GetWDMovement() const;
@@ -103,7 +103,6 @@ public:
 	/** Parent of the first-person arms and the held weapon. */
 	USceneComponent* GetFirstPersonRig() const { return FirstPersonRig; }
 	UWDFirstPersonAnimComponent* GetFirstPersonAnim() const { return FirstPersonAnim; }
-	UWDFootstepComponent* GetFootsteps() const { return Footsteps; }
 
 	/** The character died. Fires on every machine. */
 	FWDOnCharacterStateChanged OnDied;

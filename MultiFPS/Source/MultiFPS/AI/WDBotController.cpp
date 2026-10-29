@@ -249,7 +249,6 @@ void AWDBotController::StopActing()
 	Target = nullptr;
 	bMoving = false;
 	AlertTime = -UE_BIG_NUMBER;
-	DamagedTime = -UE_BIG_NUMBER;
 	InvestigateGoal.Reset();
 	PendingAbility.Reset();
 	PendingAbilitySpot.Reset();
@@ -1026,11 +1025,6 @@ bool AWDBotController::HasAlert() const
 	return GetWorld()->GetTimeSeconds() - AlertTime <= AlertMemory;
 }
 
-bool AWDBotController::IsUnderFire() const
-{
-	return GetWorld()->GetTimeSeconds() - DamagedTime <= UnderFireTime;
-}
-
 void AWDBotController::Alert(const FVector& Location, bool bFromDamage)
 {
 	// Being hurt outranks a noise heard just after
@@ -1137,8 +1131,8 @@ void AWDBotController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus 
 		return;
 	}
 
-	// Hurt, or heard gunfire, a blast or running steps. Its own and its team's are ignored; a source it cannot tell, like a
-	// vehicle blowing up, is worth a look
+	// Hurt, or heard gunfire, a blast or running steps. Its own and its team's are ignored; a source it cannot tell is
+	// worth a look
 	const bool bDamage = Stimulus.Type == UAISense::GetSenseID<UAISense_Damage>();
 	if (!Stimulus.WasSuccessfullySensed() || !(bDamage || Stimulus.Type == UAISense::GetSenseID<UAISense_Hearing>()))
 	{
@@ -1148,10 +1142,6 @@ void AWDBotController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus 
 	if (Source && (Source == GetBotCharacter() || !IsEnemy(Source)))
 	{
 		return;
-	}
-	if (bDamage)
-	{
-		DamagedTime = GetWorld()->GetTimeSeconds();
 	}
 	// One in sight is already a target candidate
 	if (!(Source && SeenCharacters.ContainsByPredicate([Source](const TWeakObjectPtr<AWDCharacter>& Seen) { return Seen.Get() == Source; })))

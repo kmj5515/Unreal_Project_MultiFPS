@@ -32,8 +32,6 @@ public:
 	/** Whether the weapon in Slot can be dropped: the primary and secondary weapons. */
 	static bool CanDrop(EWDWeaponSlot Slot);
 
-	TSubclassOf<AWDWeapon> GetWeaponClass() const { return WeaponClass; }
-
 protected:
 	virtual void BeginPlay() override;
 

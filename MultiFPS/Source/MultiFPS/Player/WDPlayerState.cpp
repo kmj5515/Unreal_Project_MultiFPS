@@ -291,16 +291,6 @@ void AWDPlayerState::SetMoney(int32 NewMoney)
 	OnRep_Money();
 }
 
-bool AWDPlayerState::TrySpendMoney(int32 Cost)
-{
-	if (!HasAuthority() || Cost < 0 || Money < Cost)
-	{
-		return false;
-	}
-	SetMoney(Money - Cost);
-	return true;
-}
-
 void AWDPlayerState::OnRep_Money()
 {
 	OnMoneyChanged.Broadcast(this);

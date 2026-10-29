@@ -190,14 +190,9 @@ void UWDGameplayAbility_FireWeapon::OnTargetDataReady(const FGameplayAbilityTarg
 		Weapon->RecordShot(GetWorld()->GetTimeSeconds());
 
 		// The multicast plays them everywhere else, the server's bots included
-		const bool bHeldByLocalPlayer = Weapon->IsHeldByLocalPlayer();
-		if (bHeldByLocalPlayer)
+		if (Weapon->IsHeldByLocalPlayer())
 		{
 			Weapon->PlayFireEffects();
-		}
-
-		if (bHeldByLocalPlayer)
-		{
 			UWDShotEffects* ShotEffects = GetWorld()->GetSubsystem<UWDShotEffects>();
 			for (int32 Index = 0; Index < LocalData.Num(); ++Index)
 			{
@@ -350,7 +345,7 @@ void UWDGameplayAbility_LaunchProjectile::SpawnProjectile(AWDCharacter* Characte
 		return;
 	}
 
-	// Never hits the one who launched it, nor the vehicle it left, rather than bouncing off the inside
+	// Never hits the one who launched it, rather than bouncing off the inside
 	if (UPrimitiveComponent* ProjectileRoot = Cast<UPrimitiveComponent>(Projectile->GetRootComponent()))
 	{
 		ProjectileRoot->IgnoreActorWhenMoving(Character, true);

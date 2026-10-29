@@ -187,8 +187,6 @@ public:
 	void HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser);
 	void HandleBombDetonated(AWDBomb& Bomb);
 
-	const FWDRoundRules& GetRules() const { return Rules; }
-
 	/** Player picks Agent in the agent select phase, if the game state allows it (AWDGameState::CanChooseAgent). */
 	bool ChooseAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent);
 

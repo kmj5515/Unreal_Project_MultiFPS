@@ -239,41 +239,6 @@ void UWDCheatManager::WDDamageSelf(float Amount)
 	UE_LOGF(LogMultiFPS, Log, "Cheat: %ls took %.0f damage", *Character->GetName(), Amount);
 }
 
-void UWDCheatManager::WDDownTeammate()
-{
-	const AWDCharacter* Character = GetLocalCharacter();
-	if (!HasServerAuthority() || !Character)
-	{
-		return;
-	}
-
-	AWDCharacter* Best = nullptr;
-	double BestDistance = TNumericLimits<double>::Max();
-	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
-	{
-		AWDCharacter* Other = *It;
-		if (Other == Character || Other->IsDead() || Other->GetGenericTeamId() != Character->GetGenericTeamId())
-		{
-			continue;
-		}
-		const double Distance = FVector::Dist(Character->GetActorLocation(), Other->GetActorLocation());
-		if (Distance < BestDistance)
-		{
-			Best = Other;
-			BestDistance = Distance;
-		}
-	}
-	if (!Best)
-	{
-		UE_LOGF(LogMultiFPS, Warning, "Cheat: no teammate on foot to down");
-		return;
-	}
-
-	// Enough to empty any health; a character that is up goes down rather than dying
-	ApplyDamage(*Best, 10000.f);
-	UE_LOGF(LogMultiFPS, Log, "Cheat: downed %ls, %.0f cm away", *Best->GetName(), BestDistance);
-}
-
 void UWDCheatManager::WDAddMoney(int32 Amount)
 {
 	const APlayerController* Controller = GetPlayerController();

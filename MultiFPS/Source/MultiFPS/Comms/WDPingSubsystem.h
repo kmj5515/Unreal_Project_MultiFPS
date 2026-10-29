@@ -21,7 +21,7 @@ class MULTIFPS_API UWDPingSubsystem : public UWorldSubsystem
 
 public:
 	/**
-	 * Pinger marks Location, on HitActor when it hit one, seen from ViewLocation. An enemy or vehicle the view does
+	 * Pinger marks Location, on HitActor when it hit one, seen from ViewLocation. An enemy the view does
 	 * not reach is marked as a spot. Pinging their own spot again takes it down. False when held back as spam.
 	 */
 	bool Ping(AWDPlayerState* Pinger, const FVector& ViewLocation, const FVector& Location, AActor* HitActor);
@@ -52,7 +52,7 @@ private:
 	/** What a ping hitting HitActor at Location marks for Pinger, and the soldier or bomb to follow; null OutTarget for a spot. */
 	EWDPingKind Classify(AActor* HitActor, const FVector& Location, const AWDPlayerState& Pinger, AActor*& OutTarget) const;
 
-	/** Nothing but Target, or the pinger's own pawn and vehicle, stands between ViewLocation and Location. */
+	/** Nothing but Target, or the pinger's own pawn, stands between ViewLocation and Location. */
 	bool CanSee(const AWDPlayerState& Pinger, const FVector& ViewLocation, const FVector& Location, const AActor& Target) const;
 
 	TMap<TWeakObjectPtr<AWDPlayerState>, FActivePing> Pings;

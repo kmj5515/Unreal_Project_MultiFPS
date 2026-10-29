@@ -112,7 +112,7 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses")
 	float InvestigateRadius = 800.f;
 
-	/** For this long after it is hurt it counts as under fire: it breaks off a revive and a driver gets out. */
+	/** For this long after it is hurt, the noises it hears do not draw it away from where the damage came from. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses")
 	float UnderFireTime = 3.f;
 
@@ -166,7 +166,7 @@ protected:
 private:
 	AWDGameState* GetWDGameState() const;
 
-	/** Tracks the soldier it possesses, which it keeps while it possesses a vehicle. */
+	/** Tracks the soldier it possesses. */
 	void SetOwnedCharacter(AWDCharacter* NewCharacter);
 
 	/** Thinks while it has a living character in a running match. */
@@ -209,12 +209,11 @@ private:
 	/** The bomb sites in a fixed order, the same for every bot. */
 	TArray<AWDBombSite*> GetBombSites() const;
 	bool HasAlert() const;
-	bool IsUnderFire() const;
 	/** Remembers where an enemy it cannot see was hurting it from, or a noise came from. */
 	void Alert(const FVector& Location, bool bFromDamage);
 
 	bool IsEnemy(const AWDCharacter* Other) const;
-	/** The soldier behind a stimulus: the character itself, a vehicle's driver or a projectile's thrower. */
+	/** The soldier behind a stimulus: the character itself or a projectile's thrower. */
 	static AWDCharacter* GetSoldierBehind(AActor* Actor);
 	/** Half-angle of its aim's cone now, narrowing the longer it keeps its target. */
 	float GetAimErrorAngle() const;
@@ -238,7 +237,6 @@ private:
 	FVector AlertLocation = FVector::ZeroVector;
 	double AlertTime = -UE_BIG_NUMBER;
 	bool bAlertFromDamage = false;
-	double DamagedTime = -UE_BIG_NUMBER;
 	/** The alert location it last set out for, so a failed path is not retried every think. */
 	TOptional<FVector> InvestigateGoal;
 

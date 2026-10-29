@@ -115,10 +115,6 @@ namespace WDUIStyle
 	// Numbers with their units, in the current culture's wording
 	/** A short distance mark, e.g. "120m". */
 	FText FormatDistance(int32 Meters);
-	FText FormatAltitude(int32 Meters);
-	/** Signed, one decimal. */
-	FText FormatClimbRate(float MetersPerSecond);
-	FText FormatSpeed(int32 KilometresPerHour);
 	FText FormatPercent(int32 Percent);
 	/** "N", "NE" ... for Octant 0 (north) to 7, clockwise. */
 	FText GetCompassDirection(int32 Octant);

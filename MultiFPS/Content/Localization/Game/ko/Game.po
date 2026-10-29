@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-10-29 07:06\n"
-"PO-Revision-Date: 2026-10-29 07:06\n"
+"POT-Creation-Date: 2026-10-29 07:38\n"
+"PO-Revision-Date: 2026-10-29 07:38\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -2477,30 +2477,9 @@ msgctxt "WDUnits,Distance"
 msgid "{0}m"
 msgstr "{0}m"
 
-#. Key:	Altitude
+#. Key:	Percent
 #. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(223)
 #: Source/MultiFPS/UI/WDUIStyle.cpp(223)
-msgctxt "WDUnits,Altitude"
-msgid "{0} m"
-msgstr "{0} m"
-
-#. Key:	ClimbRate
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(230)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(230)
-msgctxt "WDUnits,ClimbRate"
-msgid "{0} m/s"
-msgstr "{0} m/s"
-
-#. Key:	Speed
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(235)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(235)
-msgctxt "WDUnits,Speed"
-msgid "{0} km/h"
-msgstr "{0} km/h"
-
-#. Key:	Percent
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(240)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(240)
 msgctxt "WDUnits,Percent"
 msgid "{0}%"
 msgstr "{0}%"

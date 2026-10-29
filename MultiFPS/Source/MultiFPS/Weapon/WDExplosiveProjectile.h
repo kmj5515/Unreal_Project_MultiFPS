@@ -40,7 +40,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Effects", meta = (ClampMin = "0", Units = "cm/s"))
 	float BlastSpeed = 500.f;
 
-	/** Bodies heavier than this get proportionally less speed, so the blast nudges a vehicle rather than throwing it. */
+	/** Bodies heavier than this get proportionally less speed, so the blast nudges a heavy body rather than throwing it. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Effects", meta = (ClampMin = "1", Units = "kg"))
 	float BlastFullSpeedMass = 150.f;
 

@@ -222,7 +222,7 @@ void AWDCharacter::NotifyControllerChanged()
 	// A character that was locally controlled loaded its config then, so its context can still come off the old controller
 	const bool bLocalPlayer = IsLocallyControlled() && IsPlayerControlled();
 	const UWDCharacterInputConfig* Config = bLocalPlayer ? LoadInputConfig() : LoadedInputConfig.Get();
-	// Taken off the old controller too, so it does not stay active while that player drives a vehicle
+	// Taken off the old controller too, so it does not stay active on a controller that no longer has this pawn
 	WDInput::MoveMappingContext(Config ? Config->MappingContext.Get() : nullptr, 0, OldController, Controller);
 
 	// The first-person animation is only seen by the player behind this camera
@@ -554,7 +554,7 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		return;
 	}
 
-	// Through the PlayerState, since a seated driver's controller possesses the vehicle
+	// The victim's controller, through its PlayerState
 	const AWDPlayerState* VictimState = GetWDPlayerState();
 	if (AWDPlayerController* VictimController = VictimState ? Cast<AWDPlayerController>(VictimState->GetPlayerController()) : nullptr)
 	{
@@ -575,7 +575,7 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		Attackers.AddUnique(Cast<AWDPlayerState>(DamageInstigator));
 	}
 
-	// Tells a bot who hurt it. Reported for the pawn its controller possesses, the vehicle while it drives
+	// Tells a bot who hurt it, reported for the attacker's pawn
 	APawn* AttackerPawn = AttackerState ? AttackerState->GetPawn() : nullptr;
 	if (HasAuthority() && AttackerPawn && AttackerState != VictimState)
 	{

@@ -9,7 +9,7 @@ class AActor;
 class UAbilitySystemComponent;
 class UWorld;
 
-/** Shape of a blast, shared by explosive projectiles and exploding vehicles. */
+/** Shape of a blast, as explosive projectiles set it off. */
 struct FWDExplosionParams
 {
 	/** Damage at the centre. */

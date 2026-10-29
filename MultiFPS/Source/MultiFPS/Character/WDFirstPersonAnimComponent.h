@@ -23,7 +23,7 @@ struct FWDSpringVector
  * Procedural first-person motion. Each frame it places the character's first-person rig (arms and held weapon)
  * relative to the camera and sets the view FOV. No animation assets are used.
  *
- * Layers, summed: breathing, walk and sprint bob, look sway, jump and landing, sprint pose, aim, recoil, reload, weapon raise.
+ * Layers, summed: breathing, walk bob, look sway, jump and landing, aim, recoil, reload, weapon raise.
  * Runs only for the locally controlled character; nothing here is replicated. Everything is visual except the aim recoil,
  * which turns the control rotation and so where shots go.
  */
