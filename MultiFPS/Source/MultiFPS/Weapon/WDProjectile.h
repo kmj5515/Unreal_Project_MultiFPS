@@ -43,6 +43,9 @@ public:
 	/** The weapon it was launched from, which names it in the killfeed. */
 	TSubclassOf<AWDWeapon> GetSourceWeaponClass() const { return SourceWeaponClass; }
 
+	/** Its flight, such as its gravity, for aiming a throw. */
+	const UProjectileMovementComponent* GetProjectileMovement() const { return ProjectileMovement; }
+
 	/** Detonates this long after launch if nothing set it off before. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile", meta = (ClampMin = "0", Units = "s"))
 	float FuseTime = 3.5f;

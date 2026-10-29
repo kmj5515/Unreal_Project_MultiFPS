@@ -8,6 +8,7 @@
 #include "WDBotController.generated.h"
 
 class AWDBombSite;
+class AWDProjectileWeapon;
 class AWDWeapon;
 enum class EWDWeaponSlot : uint8;
 class AWDCharacter;
@@ -27,14 +28,17 @@ class UAISenseConfig_Sight;
  *   AimErrorAngle to SettledAimErrorAngle the longer it keeps the same target. It reloads when out of targets and switches weapon when the held one is empty.
  * - Abilities: now and then it takes out one of its agent's abilities that suits the moment (WantsToUse) and uses
  *   it once in hand, then goes back to its gun: heals when hurt, scans for enemies it heard or near the site it
- *   takes, a shield or a frag or the barrage at a target, the ultimate when it is charged. No dash, flash or smoke.
+ *   takes, a shield or a frag or the barrage at a target, the ultimate when it is charged. With no target in sight it
+ *   lobs a flash at an enemy it heard or onto the site it is about to take, and looks away until it goes off; smokes
+ *   the far side of the site it takes, or the planted bomb it goes to defuse; and dashes onto that site or to the bomb.
  * - Alerts: an enemy that hurts it, or gunfire and blasts it hears, it cannot see turn it toward where they came
  *   from for AlertMemory, so its sight can pick the enemy up. Getting hurt sends it there unless a player leads
  *   it; a noise does too when within InvestigateDistance.
  * - Movement: with a target it holds and shoots. Otherwise it plays the bomb (UpdateBombObjective), follows an alert
  *   as above, or keeps to its post (GetPost): defenders spread over the bomb sites and hold theirs, attackers take the
  *   round's site, where Entry and Recon agents go ahead and the rest stay with the bomb's carrier, and guard the bomb
- *   once it is planted. It moves to another spot of its post after each WanderPause.
+ *   once it is planted. It moves to another spot of its post after each WanderPause; holding a site or guarding the
+ *   planted bomb it picks a spot in cover from where the enemy comes (PickCoverSpot).
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDBotController : public AAIController
@@ -48,6 +52,8 @@ public:
 	virtual FGenericTeamId GetGenericTeamId() const override;
 
 	virtual FVector GetFocalPointOnActor(const AActor* Actor) const override;
+	/** Lets a throw at a spot pitch the view, which the engine keeps level for anything but a pawn. */
+	virtual void UpdateControlRotation(float DeltaTime, bool bUpdatePawn = true) override;
 
 	virtual void OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result) override;
 
@@ -172,8 +178,10 @@ private:
 	void UpdateWeapon();
 	/** Takes out and uses an ability that suits the moment, then puts it away. True while busy with one. */
 	bool UpdateAbilities();
-	/** Whether the ability Weapon would do any good now. */
-	bool WantsToUse(const AWDWeapon& Weapon) const;
+	/** Whether the ability Weapon would do any good now, and the spot to throw it at when it is thrown at one. */
+	bool WantsToUse(const AWDWeapon& Weapon, TOptional<FVector>& OutSpot) const;
+	/** A point to look at so Weapon's projectile lands on Spot, lobbed over what is in the way. False when out of reach. */
+	bool GetThrowAim(const AWDProjectileWeapon& Weapon, const FVector& Spot, FVector& OutAimPoint) const;
 	void UpdateMovement();
 
 	/** Turns toward and goes to look at an alert's source. False when it has no alert to act on. */
@@ -185,10 +193,17 @@ private:
 	bool UpdateBombObjective();
 
 	/**
-	 * Where it should be when the bomb gives it nothing to do, as described on the class, and how far from there
-	 * it may roam. False on a level without bomb sites.
+	 * Where it should be when the bomb gives it nothing to do, as described on the class, how far from there it may
+	 * roam and, when it holds the place, where the enemy comes from. False on a level without bomb sites.
 	 */
-	bool GetPost(FVector& OutLocation, float& OutRadius) const;
+	bool GetPost(FVector& OutLocation, float& OutRadius, TOptional<FVector>& OutThreatFrom) const;
+	/** The middle of the PlayerStarts tagged Tag. False when there are none. */
+	bool GetStartsCenter(FName Tag, FVector& OutCenter) const;
+	/**
+	 * Of a few spots on the navmesh within Radius of Center, the one best in cover from ThreatFrom: something chest
+	 * high close by toward it, with a clear view over it. False when there is no navmesh there.
+	 */
+	bool PickCoverSpot(const FVector& Center, float Radius, const FVector& ThreatFrom, FVector& OutSpot) const;
 	/** The site the attackers take this round: the bomb's carrier's, or the one nearest the bomb. */
 	AWDBombSite* GetAttackSite() const;
 	/** The bomb sites in a fixed order, the same for every bot. */
@@ -203,7 +218,8 @@ private:
 	static AWDCharacter* GetSoldierBehind(AActor* Actor);
 	/** Half-angle of its aim's cone now, narrowing the longer it keeps its target. */
 	float GetAimErrorAngle() const;
-	void MoveNear(const FVector& Location, float Radius);
+	/** Goes to a random spot within Radius of Location, or one in cover from ThreatFrom when given. */
+	void MoveNear(const FVector& Location, float Radius, const TOptional<FVector>& ThreatFrom = TOptional<FVector>());
 	void SetTriggerHeld(bool bHeld);
 
 	UFUNCTION()
@@ -233,6 +249,12 @@ private:
 	/** The ability slot it took out to use, until it has used it. */
 	TOptional<EWDWeaponSlot> PendingAbility;
 	double PendingAbilityTime = 0.0;
+	/** Where the pending ability is thrown, and the point it looks at for that; UpdateControlRotation follows it. */
+	TOptional<FVector> PendingAbilitySpot;
+	TOptional<FVector> ThrowAimPoint;
+	/** A flash it threw, which it looks away from until it goes off. */
+	FVector FlashSpot = FVector::ZeroVector;
+	double LookAwayEndTime = -1.0;
 	/** When it goes back to its gun after an ability that has charges left; negative for no return pending. */
 	double ReturnToArmsTime = -1.0;
 	double NextAbilityTime = 0.0;
