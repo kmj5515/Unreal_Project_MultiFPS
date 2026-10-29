@@ -578,7 +578,12 @@ float FWDCharacterAnimInstanceProxy::ApplyArmedActions(FPoseContext& Output) con
 		}
 		else
 		{
-			BlendUpperBody(Output, Fire, ActionWeight(Hold.TimeSinceFire, Set.Fire->GetPlayLength()));
+			const float FireAlpha = ActionWeight(Hold.TimeSinceFire, Set.Fire->GetPlayLength());
+			BlendUpperBody(Output, Fire, FireAlpha);
+			if (Set.bFireMovesHands)
+			{
+				ActionAlpha = FMath::Max(ActionAlpha, FireAlpha);
+			}
 		}
 	}
 	return ActionAlpha;

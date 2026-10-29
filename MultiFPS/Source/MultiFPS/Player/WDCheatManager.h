@@ -80,6 +80,18 @@ public:
 	UFUNCTION(Exec)
 	void WDBombAction();
 
+	/**
+	 * Has every bot take out what slot Slot holds (0-7, as SelectSlot) and, with bUse, use it once, to watch how others
+	 * see it held and used; where it cannot be used, as in the buy phase, only the use's effects play. They keep
+	 * thinking, so they may put it away again. Listen server or standalone, where the effects show.
+	 */
+	UFUNCTION(Exec)
+	void WDBotsHold(int32 Slot, bool bUse = false);
+
+	/** Turns the local player to the living character whose name or player name contains Name, friend or foe; the nearest without one. */
+	UFUNCTION(Exec)
+	void WDLookAt(const FString& Name = TEXT(""));
+
 private:
 	AWDCharacter* GetLocalCharacter() const;
 	/** False on a client, where the server's state cannot be changed from here. */

@@ -66,6 +66,77 @@ void UWDCheatManager::WDFillAbilities()
 	UE_LOGF(LogMultiFPS, Log, "Cheat: abilities filled");
 }
 
+void UWDCheatManager::WDBotsHold(int32 Slot, bool bUse)
+{
+	if (!HasServerAuthority())
+	{
+		return;
+	}
+	int32 Count = 0;
+	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
+	{
+		AWDCharacter* Bot = *It;
+		if (Bot->IsDead() || Bot->IsPlayerControlled() || !Bot->GetController())
+		{
+			continue;
+		}
+		// An ability they have not bought yet cannot be taken out
+		const TArray<TObjectPtr<AWDWeapon>>& Weapons = Bot->GetEquipment()->GetWeapons();
+		if (Weapons.IsValidIndex(Slot) && Weapons[Slot] && WDWeaponSlots::IsAbility(Weapons[Slot]->Slot) && !Weapons[Slot]->HasAnyAmmo())
+		{
+			Weapons[Slot]->SetAmmo(Weapons[Slot]->MagazineSize);
+		}
+		Bot->GetEquipment()->EquipSlot(Slot);
+		if (bUse)
+		{
+			// Once it is in hand
+			FTimerHandle Handle;
+			GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(Bot, [Bot]()
+			{
+				AWDWeapon* Held = Bot->GetEquipment()->GetCurrentWeapon();
+				if (!Bot->CanUseWeapons() && Held)
+				{
+					Held->PlayFireEffects();
+					return;
+				}
+				Bot->StartFiring();
+				Bot->StopFiring();
+			}), 0.6f, false);
+		}
+		++Count;
+	}
+	UE_LOGF(LogMultiFPS, Log, "Cheat: %d bots hold slot %d%ls", Count, Slot, bUse ? TEXT(" and use it") : TEXT(""));
+}
+
+void UWDCheatManager::WDLookAt(const FString& Name)
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	APlayerController* Controller = GetPlayerController();
+	if (!Character || !Controller)
+	{
+		return;
+	}
+	const FVector Eye = Character->GetFirstPersonCamera()->GetComponentLocation();
+	const AWDCharacter* Best = nullptr;
+	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
+	{
+		const APlayerState* OtherState = It->GetPlayerState();
+		const bool bNamed = Name.IsEmpty() || It->GetName().Contains(Name) || (OtherState && OtherState->GetPlayerName().Contains(Name));
+		if (*It != Character && !It->IsDead() && bNamed
+			&& (!Best || FVector::DistSquared(Eye, It->GetActorLocation()) < FVector::DistSquared(Eye, Best->GetActorLocation())))
+		{
+			Best = *It;
+		}
+	}
+	if (!Best)
+	{
+		UE_LOGF(LogMultiFPS, Log, "Cheat: nobody called %ls", *Name);
+		return;
+	}
+	Controller->SetControlRotation((Best->GetActorLocation() - Eye).Rotation());
+	UE_LOGF(LogMultiFPS, Log, "Cheat: looking at %ls, %.0f m away", *Best->GetName(), FVector::Dist(Eye, Best->GetActorLocation()) / 100.f);
+}
+
 void UWDCheatManager::WDAgent(const FString& Name)
 {
 	AWDPlayerController* Controller = Cast<AWDPlayerController>(GetOuterAPlayerController());

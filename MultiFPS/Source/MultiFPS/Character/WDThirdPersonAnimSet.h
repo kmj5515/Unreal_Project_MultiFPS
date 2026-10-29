@@ -68,6 +68,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
 	TObjectPtr<UAnimSequence> Fire;
 
+	/** The fire clip moves the hands itself, as a swing or a throw does: while it plays the weapon follows the clip, not the view. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
+	bool bFireMovesHands = false;
+
 	/** Stretched to the weapon's reload time. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
 	TObjectPtr<UAnimSequence> Reload;
