@@ -12,6 +12,8 @@
 #include "Components/ProgressBar.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/WDGameState.h"
@@ -84,6 +86,44 @@ namespace WDUIStyle
 		NewPanel->SetBrushColor(Color);
 		NewPanel->SetPadding(FMargin(Padding));
 		return NewPanel;
+	}
+
+	UVerticalBox* MakeMenuPanel(UWidgetTree& Tree, float Width, const TOptional<FLinearColor>& BackdropColor)
+	{
+		UBorder* Background = MakePanel(Tree, Panel, PanelPadding);
+		if (BackdropColor.IsSet())
+		{
+			UBorder* Root = Tree.ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Root"));
+			Root->SetBrushColor(BackdropColor.GetValue());
+			Root->SetHorizontalAlignment(HAlign_Center);
+			Root->SetVerticalAlignment(VAlign_Center);
+			Root->SetContent(Background);
+			Tree.RootWidget = Root;
+		}
+		else
+		{
+			Background->Rename(TEXT("Root"));
+			Tree.RootWidget = Background;
+		}
+
+		USizeBox* WidthBox = Tree.ConstructWidget<USizeBox>();
+		WidthBox->SetWidthOverride(Width);
+		Background->SetContent(WidthBox);
+
+		UVerticalBox* Rows = Tree.ConstructWidget<UVerticalBox>();
+		WidthBox->SetContent(Rows);
+		return Rows;
+	}
+
+	void AddButtonRow(UWidgetTree& Tree, UVerticalBox& Rows, UWidget* Content, float Height)
+	{
+		USizeBox* HeightBox = Tree.ConstructWidget<USizeBox>();
+		HeightBox->SetHeightOverride(Height);
+		HeightBox->SetContent(Content);
+		if (UVerticalBoxSlot* RowSlot = Rows.AddChildToVerticalBox(HeightBox))
+		{
+			RowSlot->SetPadding(FMargin(0.f, RowSpacing * 0.5f));
+		}
 	}
 
 	FLinearColor GetEnemyColor()

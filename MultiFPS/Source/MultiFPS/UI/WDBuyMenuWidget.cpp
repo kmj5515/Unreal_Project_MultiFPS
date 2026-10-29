@@ -5,7 +5,6 @@
 #include "AbilitySystemComponent.h"
 #include "Blueprint/WidgetTree.h"
 #include "Character/WDCharacter.h"
-#include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
@@ -159,24 +158,7 @@ void UWDBuyMenuWidget::BuildDefaultLayout()
 {
 	using namespace WDBuyMenuStyle;
 
-	// Dims the game behind and catches clicks beside the panel
-	UBorder* Root = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Root"));
-	Root->SetBrushColor(Backdrop);
-	Root->SetHorizontalAlignment(HAlign_Center);
-	Root->SetVerticalAlignment(VAlign_Center);
-	WidgetTree->RootWidget = Root;
-
-	UBorder* Background = WidgetTree->ConstructWidget<UBorder>();
-	Background->SetBrushColor(Panel);
-	Background->SetPadding(FMargin(PanelPadding));
-	Root->SetContent(Background);
-
-	USizeBox* Width = WidgetTree->ConstructWidget<USizeBox>();
-	Width->SetWidthOverride(PanelWidth);
-	Background->SetContent(Width);
-
-	UVerticalBox* Rows = WidgetTree->ConstructWidget<UVerticalBox>();
-	Width->SetContent(Rows);
+	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth);
 
 	// Title and balance
 	UHorizontalBox* Header = WidgetTree->ConstructWidget<UHorizontalBox>();

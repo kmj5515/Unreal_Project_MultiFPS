@@ -4,7 +4,6 @@
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Character/WDAgentDefinition.h"
-#include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
@@ -19,7 +18,7 @@
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
-#include "UI/WDHUDElements.h"
+#include "UI/WDHUDCommon.h"
 #include "UI/WDUIStyle.h"
 
 #define LOCTEXT_NAMESPACE "WDAgentSelect"
@@ -174,24 +173,8 @@ void UWDAgentSelectWidget::BuildDefaultLayout()
 {
 	using namespace WDAgentSelectStyle;
 
-	// Hides the empty game behind and catches clicks beside the panel
-	UBorder* Root = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Root"));
-	Root->SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.8f));
-	Root->SetHorizontalAlignment(HAlign_Center);
-	Root->SetVerticalAlignment(VAlign_Center);
-	WidgetTree->RootWidget = Root;
-
-	UBorder* Background = WidgetTree->ConstructWidget<UBorder>();
-	Background->SetBrushColor(Panel);
-	Background->SetPadding(FMargin(PanelPadding));
-	Root->SetContent(Background);
-
-	USizeBox* Width = WidgetTree->ConstructWidget<USizeBox>();
-	Width->SetWidthOverride(PanelWidth);
-	Background->SetContent(Width);
-
-	UVerticalBox* Rows = WidgetTree->ConstructWidget<UVerticalBox>();
-	Width->SetContent(Rows);
+	// Hides the empty game behind
+	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth, FLinearColor(0.f, 0.f, 0.f, 0.8f));
 
 	// Title and time left
 	UHorizontalBox* Header = WidgetTree->ConstructWidget<UHorizontalBox>();

@@ -15,6 +15,7 @@ class UEditableTextBox;
 class UHorizontalBox;
 class UProgressBar;
 class UTextBlock;
+class UVerticalBox;
 class UWidget;
 class UWidgetTree;
 
@@ -76,6 +77,15 @@ namespace WDUIStyle
 
 	/** A dark box with Padding around its content. */
 	UBorder* MakePanel(UWidgetTree& Tree, const FLinearColor& Color = HUDPanel, float Padding = 10.f);
+
+	/**
+	 * The root of a menu layout: a Panel box PanelPadding in and Width wide, holding rows top to bottom; returns the rows.
+	 * With a BackdropColor the root covers the screen in it, centring the panel and catching clicks beside it; without one the panel is the root.
+	 */
+	UVerticalBox* MakeMenuPanel(UWidgetTree& Tree, float Width, const TOptional<FLinearColor>& BackdropColor = Backdrop);
+
+	/** Adds Content to Rows at Height tall, RowSpacing from the rows around it. */
+	void AddButtonRow(UWidgetTree& Tree, UVerticalBox& Rows, UWidget* Content, float Height);
 
 	/** Enemies' colour, as the player picked it in the settings (UWDGameUserSettings::GetEnemyColor). */
 	FLinearColor GetEnemyColor();

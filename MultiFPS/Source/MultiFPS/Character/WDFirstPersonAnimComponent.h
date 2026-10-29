@@ -155,6 +155,14 @@ private:
 	/** Turns the control rotation by the shots' aim kick, then settles it back. */
 	void UpdateAimRecoil(float DeltaTime);
 	void UpdateViewShake(float DeltaTime);
+	/** Eases toward the sight while aiming; returns the eased blend, 0 at the hip and 1 on the sight. */
+	float UpdateAim(const AWDCharacter& OwnerCharacter, const AWDWeapon* Weapon, bool bReloading, float DeltaTime);
+	/** Breathing and the walk bob, Scale strong. */
+	void AddBreathingAndBob(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FVector& Location, FRotator& Rotation);
+	/** The weapon trailing the view as it turns, Scale strong. */
+	void AddLookSway(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FRotator& Rotation);
+	/** The weapon lagging vertical speed in the air and dipping on landing, Scale strong. */
+	void AddJump(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FVector& Location, FRotator& Rotation);
 
 	TWeakObjectPtr<AWDCharacter> Character;
 

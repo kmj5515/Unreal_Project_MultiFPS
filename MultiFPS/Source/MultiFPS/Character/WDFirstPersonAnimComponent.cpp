@@ -69,7 +69,6 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	DeltaTime = FMath::Min(DeltaTime, WDFirstPersonAnim::MaxDeltaTime);
 	Time += DeltaTime;
 
-	const UWDCharacterMovementComponent* Movement = OwnerCharacter->GetWDMovement();
 	const AWDWeapon* Weapon = OwnerCharacter->GetEquipment()->GetCurrentWeapon();
 	const UAbilitySystemComponent* AbilitySystem = OwnerCharacter->GetAbilitySystemComponent();
 	const bool bReloading = AbilitySystem && AbilitySystem->HasMatchingGameplayTag(WDGameplayTags::State_Reloading);
@@ -78,68 +77,14 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	UpdateAimRecoil(DeltaTime);
 	UpdateViewShake(DeltaTime);
 
-	// Aim, eased so the sight settles into place
-	const bool bAiming = Weapon && OwnerCharacter->IsAiming() && !bReloading && EquipAlpha >= 1.f;
-	const float AimRate = 1.f / FMath::Max(Weapon ? Weapon->AimTime : 0.2f, 0.01f);
-	const float OldAimAlpha = AimAlpha;
-	AimAlpha = FMath::FInterpConstantTo(AimAlpha, bAiming ? 1.f : 0.f, DeltaTime, AimRate);
-	if (AimAlpha != OldAimAlpha && !bAimAlphaMoving)
-	{
-		bAimAlphaMoving = true;
-		OnAimAlphaMoving.Broadcast();
-	}
-	else if (AimAlpha == OldAimAlpha)
-	{
-		bAimAlphaMoving = false;
-	}
-	const float AimBlend = FMath::SmoothStep(0.f, 1.f, AimAlpha);
+	const float AimBlend = UpdateAim(*OwnerCharacter, Weapon, bReloading, DeltaTime);
 	const float MotionScale = FMath::Lerp(1.f, AimMotionScale, AimBlend);
 
 	FVector Location = FVector::ZeroVector;
 	FRotator Rotation = FRotator::ZeroRotator;
-
-	// Breathing
-	const float Breath = FMath::Sin(UE_TWO_PI * BreathFrequency * Time);
-	Location.Z += Breath * BreathAmplitude * MotionScale;
-	Rotation.Pitch += Breath * BreathAmplitude * 0.5f * MotionScale;
-
-	// Walk bob: a figure eight, side to side once and up and down twice per cycle
-	const FVector Velocity = OwnerCharacter->GetVelocity();
-	const float SpeedRatio = Movement->MaxWalkSpeed > 0.f ? Velocity.Size2D() / Movement->MaxWalkSpeed : 0.f;
-	const float TargetBobWeight = Movement->IsMovingOnGround() ? FMath::Min(SpeedRatio, 2.f) : 0.f;
-	BobWeight = FMath::FInterpTo(BobWeight, TargetBobWeight, DeltaTime, 10.f);
-	BobPhase = FMath::Fmod(BobPhase + UE_TWO_PI * BobFrequency * FMath::Max(SpeedRatio, 0.5f) * DeltaTime, UE_TWO_PI);
-	const float BobScale = BobWeight * MotionScale;
-	Location.Y += FMath::Sin(BobPhase) * BobHorizontal * BobScale;
-	Location.Z += FMath::Sin(2.f * BobPhase) * BobVertical * BobScale;
-	Rotation.Roll += FMath::Sin(BobPhase) * 1.5f * BobScale;
-	Rotation.Yaw += FMath::Cos(BobPhase) * 0.8f * BobScale;
-
-	// Look sway: the weapon trails the view
-	const FRotator ControlRotation = OwnerCharacter->GetControlRotation();
-	const FRotator LookDelta = (ControlRotation - LastControlRotation).GetNormalized();
-	LastControlRotation = ControlRotation;
-	const FRotator TargetSway(
-		FMath::Clamp(-LookDelta.Pitch / DeltaTime * LookSwayScale, -MaxLookSway, MaxLookSway),
-		FMath::Clamp(-LookDelta.Yaw / DeltaTime * LookSwayScale, -MaxLookSway, MaxLookSway),
-		FMath::Clamp(-LookDelta.Yaw / DeltaTime * LookSwayScale * 0.5f, -MaxLookSway, MaxLookSway));
-	LookSway = FMath::RInterpTo(LookSway, TargetSway, DeltaTime, 10.f);
-	Rotation += LookSway * MotionScale;
-
-	// Jump: the weapon lags vertical speed in the air and dips on landing
-	const bool bFalling = Movement->IsFalling();
-	const float TargetAirborne = bFalling ? FMath::Clamp(-Velocity.Z * AirborneOffsetScale, -3.f, 3.f) : 0.f;
-	AirborneOffset = FMath::FInterpTo(AirborneOffset, TargetAirborne, DeltaTime, 8.f);
-	if (bWasFalling && Movement->IsMovingOnGround())
-	{
-		LandingKick.Velocity.Z -= FMath::Clamp(-LastVerticalSpeed, 0.f, 1500.f) * LandingKickScale;
-	}
-	bWasFalling = bFalling;
-	LastVerticalSpeed = Velocity.Z;
-	LandingKick.Update(DeltaTime, LandingStiffness, LandingDamping);
-	const float JumpScale = FMath::Lerp(1.f, 0.5f, AimBlend);
-	Location.Z += (AirborneOffset + LandingKick.Value.Z) * JumpScale;
-	Rotation.Pitch += LandingKick.Value.Z * JumpScale;
+	AddBreathingAndBob(*OwnerCharacter, DeltaTime, MotionScale, Location, Rotation);
+	AddLookSway(*OwnerCharacter, DeltaTime, MotionScale, Rotation);
+	AddJump(*OwnerCharacter, DeltaTime, FMath::Lerp(1.f, 0.5f, AimBlend), Location, Rotation);
 
 	// Poses
 	Location += ReloadOffset * ReloadWeight;
@@ -167,6 +112,75 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 
 	const float AimFieldOfView = Weapon ? Weapon->AimFOV : BaseFieldOfView;
 	OwnerCharacter->GetFirstPersonCamera()->SetFieldOfView(FMath::Lerp(BaseFieldOfView, AimFieldOfView, AimBlend));
+}
+
+float UWDFirstPersonAnimComponent::UpdateAim(const AWDCharacter& OwnerCharacter, const AWDWeapon* Weapon, bool bReloading, float DeltaTime)
+{
+	// Eased so the sight settles into place
+	const bool bAiming = Weapon && OwnerCharacter.IsAiming() && !bReloading && EquipAlpha >= 1.f;
+	const float AimRate = 1.f / FMath::Max(Weapon ? Weapon->AimTime : 0.2f, 0.01f);
+	const float OldAimAlpha = AimAlpha;
+	AimAlpha = FMath::FInterpConstantTo(AimAlpha, bAiming ? 1.f : 0.f, DeltaTime, AimRate);
+	if (AimAlpha != OldAimAlpha && !bAimAlphaMoving)
+	{
+		bAimAlphaMoving = true;
+		OnAimAlphaMoving.Broadcast();
+	}
+	else if (AimAlpha == OldAimAlpha)
+	{
+		bAimAlphaMoving = false;
+	}
+	return FMath::SmoothStep(0.f, 1.f, AimAlpha);
+}
+
+void UWDFirstPersonAnimComponent::AddBreathingAndBob(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FVector& Location, FRotator& Rotation)
+{
+	const float Breath = FMath::Sin(UE_TWO_PI * BreathFrequency * Time);
+	Location.Z += Breath * BreathAmplitude * Scale;
+	Rotation.Pitch += Breath * BreathAmplitude * 0.5f * Scale;
+
+	// Walk bob: a figure eight, side to side once and up and down twice per cycle
+	const UWDCharacterMovementComponent* Movement = OwnerCharacter.GetWDMovement();
+	const float SpeedRatio = Movement->MaxWalkSpeed > 0.f ? OwnerCharacter.GetVelocity().Size2D() / Movement->MaxWalkSpeed : 0.f;
+	const float TargetBobWeight = Movement->IsMovingOnGround() ? FMath::Min(SpeedRatio, 2.f) : 0.f;
+	BobWeight = FMath::FInterpTo(BobWeight, TargetBobWeight, DeltaTime, 10.f);
+	BobPhase = FMath::Fmod(BobPhase + UE_TWO_PI * BobFrequency * FMath::Max(SpeedRatio, 0.5f) * DeltaTime, UE_TWO_PI);
+	const float BobScale = BobWeight * Scale;
+	Location.Y += FMath::Sin(BobPhase) * BobHorizontal * BobScale;
+	Location.Z += FMath::Sin(2.f * BobPhase) * BobVertical * BobScale;
+	Rotation.Roll += FMath::Sin(BobPhase) * 1.5f * BobScale;
+	Rotation.Yaw += FMath::Cos(BobPhase) * 0.8f * BobScale;
+}
+
+void UWDFirstPersonAnimComponent::AddLookSway(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FRotator& Rotation)
+{
+	const FRotator ControlRotation = OwnerCharacter.GetControlRotation();
+	const FRotator LookDelta = (ControlRotation - LastControlRotation).GetNormalized();
+	LastControlRotation = ControlRotation;
+	const FRotator TargetSway(
+		FMath::Clamp(-LookDelta.Pitch / DeltaTime * LookSwayScale, -MaxLookSway, MaxLookSway),
+		FMath::Clamp(-LookDelta.Yaw / DeltaTime * LookSwayScale, -MaxLookSway, MaxLookSway),
+		FMath::Clamp(-LookDelta.Yaw / DeltaTime * LookSwayScale * 0.5f, -MaxLookSway, MaxLookSway));
+	LookSway = FMath::RInterpTo(LookSway, TargetSway, DeltaTime, 10.f);
+	Rotation += LookSway * Scale;
+}
+
+void UWDFirstPersonAnimComponent::AddJump(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FVector& Location, FRotator& Rotation)
+{
+	const UWDCharacterMovementComponent* Movement = OwnerCharacter.GetWDMovement();
+	const float VerticalSpeed = OwnerCharacter.GetVelocity().Z;
+	const bool bFalling = Movement->IsFalling();
+	const float TargetAirborne = bFalling ? FMath::Clamp(-VerticalSpeed * AirborneOffsetScale, -3.f, 3.f) : 0.f;
+	AirborneOffset = FMath::FInterpTo(AirborneOffset, TargetAirborne, DeltaTime, 8.f);
+	if (bWasFalling && Movement->IsMovingOnGround())
+	{
+		LandingKick.Velocity.Z -= FMath::Clamp(-LastVerticalSpeed, 0.f, 1500.f) * LandingKickScale;
+	}
+	bWasFalling = bFalling;
+	LastVerticalSpeed = VerticalSpeed;
+	LandingKick.Update(DeltaTime, LandingStiffness, LandingDamping);
+	Location.Z += (AirborneOffset + LandingKick.Value.Z) * Scale;
+	Rotation.Pitch += LandingKick.Value.Z * Scale;
 }
 
 void UWDFirstPersonAnimComponent::AddViewShake(float Strength)

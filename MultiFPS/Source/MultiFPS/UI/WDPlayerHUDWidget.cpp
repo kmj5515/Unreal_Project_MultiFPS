@@ -10,7 +10,10 @@
 #include "GameFramework/GameMode.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
-#include "UI/WDHUDElements.h"
+#include "UI/WDHUDPlayerElements.h"
+#include "UI/WDHUDFeedElements.h"
+#include "UI/WDHUDMatchElements.h"
+#include "UI/WDHUDMapElements.h"
 
 UWDPlayerHUDWidget::UWDPlayerHUDWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)

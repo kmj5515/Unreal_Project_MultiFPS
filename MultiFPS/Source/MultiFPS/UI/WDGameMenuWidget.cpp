@@ -2,9 +2,7 @@
 
 #include "UI/WDGameMenuWidget.h"
 #include "Blueprint/WidgetTree.h"
-#include "Components/Border.h"
 #include "Components/Button.h"
-#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -68,23 +66,7 @@ void UWDGameMenuWidget::BuildDefaultLayout()
 {
 	using namespace WDGameMenuStyle;
 
-	UBorder* Root = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Root"));
-	Root->SetBrushColor(Backdrop);
-	Root->SetHorizontalAlignment(HAlign_Center);
-	Root->SetVerticalAlignment(VAlign_Center);
-	WidgetTree->RootWidget = Root;
-
-	UBorder* Background = WidgetTree->ConstructWidget<UBorder>();
-	Background->SetBrushColor(Panel);
-	Background->SetPadding(FMargin(PanelPadding));
-	Root->SetContent(Background);
-
-	USizeBox* Width = WidgetTree->ConstructWidget<USizeBox>();
-	Width->SetWidthOverride(PanelWidth);
-	Background->SetContent(Width);
-
-	UVerticalBox* Rows = WidgetTree->ConstructWidget<UVerticalBox>();
-	Width->SetContent(Rows);
+	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth);
 
 	UTextBlock* Title = MakeText(*WidgetTree, 20, Text);
 	Title->SetText(LOCTEXT("Title", "MENU"));
@@ -102,13 +84,7 @@ void UWDGameMenuWidget::BuildDefaultLayout()
 	QuitButton = MakeButton(*WidgetTree, LOCTEXT("Quit", "QUIT GAME"), 14);
 	for (UButton* MenuButton : { ResumeButton.Get(), SettingsButton.Get(), SurrenderButton.Get(), LeaveButton.Get(), QuitButton.Get() })
 	{
-		USizeBox* Height = WidgetTree->ConstructWidget<USizeBox>();
-		Height->SetHeightOverride(ButtonHeight);
-		Height->SetContent(MenuButton);
-		if (UVerticalBoxSlot* ButtonSlot = Rows->AddChildToVerticalBox(Height))
-		{
-			ButtonSlot->SetPadding(FMargin(0.f, RowSpacing * 0.5f));
-		}
+		AddButtonRow(*WidgetTree, *Rows, MenuButton, ButtonHeight);
 	}
 }
 

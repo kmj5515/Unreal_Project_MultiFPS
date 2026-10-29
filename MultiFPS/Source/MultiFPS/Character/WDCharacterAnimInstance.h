@@ -56,6 +56,12 @@ private:
 	void EvaluateLocomotion(FPoseContext& Output) const;
 	/** Crouch, body turn, aim pitch and the hands on the weapon, in component space. */
 	void ApplyProceduralPose(FPoseContext& Output) const;
+	/** Lowers the hips by the crouch and bends the legs to keep the feet in place; returns how far the hips went down. */
+	float CrouchLegs(FCSPose<FCompactPose>& Pose) const;
+	/** Turns the chest from the legs to the view and pitches it and the head with the aim. */
+	void TurnSpine(FCSPose<FCompactPose>& Pose) const;
+	/** Holds the weapon along the view and puts the hands on it, with the hips CrouchDrop down. */
+	void PlaceHandsOnWeapon(FCSPose<FCompactPose>& Pose, float CrouchDrop) const;
 
 	/** The weapon's stepping, crouching and falling clips, blended by speed and direction. */
 	void EvaluateArmedLocomotion(FPoseContext& Output) const;

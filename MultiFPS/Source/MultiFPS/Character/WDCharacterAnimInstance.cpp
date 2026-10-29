@@ -361,7 +361,6 @@ void FWDCharacterAnimInstanceProxy::ApplyProceduralPose(FPoseContext& Output) co
 {
 	using namespace WDCharacterAnim;
 
-	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
 	if (Hold.bHasWeapon)
 	{
 		WDHandPose::CurlFingers(Output.Pose, TEXT("r"), FingerCurl);
@@ -374,7 +373,22 @@ void FWDCharacterAnimInstanceProxy::ApplyProceduralPose(FPoseContext& Output) co
 	FCSPose<FCompactPose> Pose;
 	Pose.InitPose(Output.Pose);
 
+	const float CrouchDrop = CrouchLegs(Pose);
+	TurnSpine(Pose);
+	if (Hold.bHasWeapon)
+	{
+		PlaceHandsOnWeapon(Pose, CrouchDrop);
+	}
+
+	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);
+}
+
+float FWDCharacterAnimInstanceProxy::CrouchLegs(FCSPose<FCompactPose>& Pose) const
+{
+	using namespace WDCharacterAnim;
+
 	// Crouching lowers the hips and bends the legs to keep the feet where the clip put them
+	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
 	const float CrouchDrop = CrouchDepth * CrouchAlpha;
 	const FCompactPoseBoneIndex Pelvis = FindBone(Bones, TEXT("pelvis"));
 	if (CrouchDrop > KINDA_SMALL_NUMBER && Pelvis.IsValid())
@@ -406,8 +420,15 @@ void FWDCharacterAnimInstanceProxy::ApplyProceduralPose(FPoseContext& Output) co
 			}
 		}
 	}
+	return CrouchDrop;
+}
+
+void FWDCharacterAnimInstanceProxy::TurnSpine(FCSPose<FCompactPose>& Pose) const
+{
+	using namespace WDCharacterAnim;
 
 	// The chest turns from the legs back to the view, and leans with the aim; the head looks straight along it
+	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
 	const FQuat SpineYaw = AxisRotation(FVector::UpVector, (TorsoYaw - LegYaw) / 3.f);
 	const FQuat SpinePitch = AxisRotation(FVector::ForwardVector, AimPitch * SpinePitchShare / 3.f);
 	const FQuat NeckPitch = AxisRotation(FVector::ForwardVector, AimPitch * (1.f - SpinePitchShare) / 2.f);
@@ -418,44 +439,46 @@ void FWDCharacterAnimInstanceProxy::ApplyProceduralPose(FPoseContext& Output) co
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_05")), SpinePitch);
 	RotateBone(Pose, FindBone(Bones, TEXT("neck_01")), NeckPitch * AxisRotation(FVector::UpVector, -TorsoYaw));
 	RotateBone(Pose, FindBone(Bones, TEXT("head")), NeckPitch);
+}
 
-	if (Hold.bHasWeapon)
+void FWDCharacterAnimInstanceProxy::PlaceHandsOnWeapon(FCSPose<FCompactPose>& Pose, float CrouchDrop) const
+{
+	using namespace WDCharacterAnim;
+
+	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
+
+	// Shots kick the weapon back and up; a reload tips it down toward the body for its duration
+	const float Kick = FMath::Max(0.f, 1.f - Hold.TimeSinceFire / FireKickTime);
+	const float ReloadAlpha = FMath::Clamp(FMath::Min(Hold.TimeSinceReload, Hold.ReloadTime - Hold.TimeSinceReload) / ReloadBlendTime, 0.f, 1.f);
+
+	// The weapon points along the view, swung about the shoulders; aiming raises it to the eye
+	FVector Grip = HoldLocation;
+	Grip.X -= FireKickBack * Kick;
+	Grip.Y *= FMath::Lerp(1.f, AimRightScale, AimAlpha);
+	Grip.Z += AimRaise * AimAlpha - CrouchDrop;
+	const FVector Pivot = ToComponent(AimPivot - FVector(0.f, 0.f, CrouchDrop));
+	const FQuat WeaponRotation = AxisRotation(FVector::ForwardVector, AimPitch + FireKickPitch * Kick - ReloadTilt * ReloadAlpha);
+	// The weapon mesh faces +Y with +Z up, the same as the body mesh
+	const FTransform Weapon(WeaponRotation, Pivot + WeaponRotation.RotateVector(ToComponent(Grip) - Pivot));
+	const FTransform SocketInverse = WeaponSocket.Inverse();
+
+	const FCompactPoseBoneIndex UpperArmR = FindBone(Bones, TEXT("upperarm_r"));
+	if (UpperArmR.IsValid())
 	{
-		// Shots kick the weapon back and up; a reload tips it down toward the body for its duration
-		const float Kick = FMath::Max(0.f, 1.f - Hold.TimeSinceFire / FireKickTime);
-		const float ReloadAlpha = FMath::Clamp(FMath::Min(Hold.TimeSinceReload, Hold.ReloadTime - Hold.TimeSinceReload) / ReloadBlendTime, 0.f, 1.f);
-
-		// The weapon points along the view, swung about the shoulders; aiming raises it to the eye
-		FVector Grip = HoldLocation;
-		Grip.X -= FireKickBack * Kick;
-		Grip.Y *= FMath::Lerp(1.f, AimRightScale, AimAlpha);
-		Grip.Z += AimRaise * AimAlpha - CrouchDrop;
-		const FVector Pivot = ToComponent(AimPivot - FVector(0.f, 0.f, CrouchDrop));
-		const FQuat WeaponRotation = AxisRotation(FVector::ForwardVector, AimPitch + FireKickPitch * Kick - ReloadTilt * ReloadAlpha);
-		// The weapon mesh faces +Y with +Z up, the same as the body mesh
-		const FTransform Weapon(WeaponRotation, Pivot + WeaponRotation.RotateVector(ToComponent(Grip) - Pivot));
-		const FTransform SocketInverse = WeaponSocket.Inverse();
-
-		const FCompactPoseBoneIndex UpperArmR = FindBone(Bones, TEXT("upperarm_r"));
-		if (UpperArmR.IsValid())
-		{
-			const FTransform HandR = SocketInverse * Weapon;
-			const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArmR).GetLocation();
-			const FVector Elbow = (Shoulder + HandR.GetLocation()) * 0.5f + ToComponent(FVector(0.f, ElbowOut, -ElbowDown));
-			SolveLimb(Pose, UpperArmR, FindBone(Bones, TEXT("lowerarm_r")), FindBone(Bones, TEXT("hand_r")), HandR.GetLocation(), HandR.GetRotation(), Elbow);
-		}
-
-		const FCompactPoseBoneIndex UpperArmL = FindBone(Bones, TEXT("upperarm_l"));
-		if (Hold.bTwoHanded && UpperArmL.IsValid())
-		{
-			const FTransform HandL = LeftHandOnWeapon(Weapon, SocketInverse, FMath::Lerp(Hold.LeftHandGrip, ReloadLeftHandGrip, ReloadAlpha));
-			const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArmL).GetLocation();
-			const FVector Elbow = (Shoulder + HandL.GetLocation()) * 0.5f + ToComponent(FVector(0.f, -ElbowOut, -ElbowDown));
-			SolveLimb(Pose, UpperArmL, FindBone(Bones, TEXT("lowerarm_l")), FindBone(Bones, TEXT("hand_l")), HandL.GetLocation(), HandL.GetRotation(), Elbow);
-		}
+		const FTransform HandR = SocketInverse * Weapon;
+		const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArmR).GetLocation();
+		const FVector Elbow = (Shoulder + HandR.GetLocation()) * 0.5f + ToComponent(FVector(0.f, ElbowOut, -ElbowDown));
+		SolveLimb(Pose, UpperArmR, FindBone(Bones, TEXT("lowerarm_r")), FindBone(Bones, TEXT("hand_r")), HandR.GetLocation(), HandR.GetRotation(), Elbow);
 	}
 
-	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);
+	const FCompactPoseBoneIndex UpperArmL = FindBone(Bones, TEXT("upperarm_l"));
+	if (Hold.bTwoHanded && UpperArmL.IsValid())
+	{
+		const FTransform HandL = LeftHandOnWeapon(Weapon, SocketInverse, FMath::Lerp(Hold.LeftHandGrip, ReloadLeftHandGrip, ReloadAlpha));
+		const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArmL).GetLocation();
+		const FVector Elbow = (Shoulder + HandL.GetLocation()) * 0.5f + ToComponent(FVector(0.f, -ElbowOut, -ElbowDown));
+		SolveLimb(Pose, UpperArmL, FindBone(Bones, TEXT("lowerarm_l")), FindBone(Bones, TEXT("hand_l")), HandL.GetLocation(), HandL.GetRotation(), Elbow);
+	}
 }
 
 void FWDCharacterAnimInstanceProxy::EvaluateArmedLocomotion(FPoseContext& Output) const

@@ -2,7 +2,6 @@
 
 #include "UI/WDProfileWidget.h"
 #include "Blueprint/WidgetTree.h"
-#include "Components/Border.h"
 #include "Components/EditableTextBox.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
@@ -44,17 +43,8 @@ void UWDProfileWidget::BuildDefaultLayout()
 {
 	using namespace WDProfileStyle;
 
-	UBorder* Background = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Root"));
-	Background->SetBrushColor(Panel);
-	Background->SetPadding(FMargin(PanelPadding));
-	WidgetTree->RootWidget = Background;
-
-	USizeBox* Width = WidgetTree->ConstructWidget<USizeBox>();
-	Width->SetWidthOverride(PanelWidth);
-	Background->SetContent(Width);
-
-	UVerticalBox* Rows = WidgetTree->ConstructWidget<UVerticalBox>();
-	Width->SetContent(Rows);
+	// Sits inside other menus, so nothing dims behind it
+	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth, {});
 
 	UTextBlock* Title = MakeText(*WidgetTree, 20, Text);
 	Title->SetText(LOCTEXT("Title", "PROFILE"));

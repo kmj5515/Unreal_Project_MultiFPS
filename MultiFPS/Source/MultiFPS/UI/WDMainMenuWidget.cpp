@@ -146,19 +146,8 @@ void UWDMainMenuWidget::BuildDefaultLayout()
 		TitleSlot->SetPadding(FMargin(0.f, 0.f, 0.f, PanelPadding * 0.5f));
 	}
 
-	auto AddButtonRow = [this, Rows](UWidget* Content)
-	{
-		USizeBox* Height = WidgetTree->ConstructWidget<USizeBox>();
-		Height->SetHeightOverride(ButtonHeight);
-		Height->SetContent(Content);
-		if (UVerticalBoxSlot* RowSlot = Rows->AddChildToVerticalBox(Height))
-		{
-			RowSlot->SetPadding(FMargin(0.f, RowSpacing * 0.5f));
-		}
-	};
-
 	HostButton = MakeButton(*WidgetTree, LOCTEXT("Host", "HOST GAME"), 14);
-	AddButtonRow(HostButton);
+	AddButtonRow(*WidgetTree, *Rows, HostButton, ButtonHeight);
 
 	// Address and join side by side
 	UHorizontalBox* JoinRow = WidgetTree->ConstructWidget<UHorizontalBox>();
@@ -172,21 +161,21 @@ void UWDMainMenuWidget::BuildDefaultLayout()
 	}
 	JoinButton = MakeButton(*WidgetTree, LOCTEXT("Join", "JOIN"), 14);
 	AddColumn(*WidgetTree, JoinRow, JoinButton, JoinButtonWidth);
-	AddButtonRow(JoinRow);
+	AddButtonRow(*WidgetTree, *Rows, JoinRow, ButtonHeight);
 
 	// Games on the local network: search, then pick one and join it
 	FindButton = MakeButton(*WidgetTree, LOCTEXT("Find", "FIND GAMES"), 14);
-	AddButtonRow(FindButton);
+	AddButtonRow(*WidgetTree, *Rows, FindButton, ButtonHeight);
 	UHorizontalBox* FoundRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 	GameRow = FoundRow;
 	JoinGameButton = MakeButton(*WidgetTree, LOCTEXT("JoinGame", "JOIN"), 14);
 	AddColumn(*WidgetTree, FoundRow, JoinGameButton, JoinButtonWidth);
-	AddButtonRow(FoundRow);
+	AddButtonRow(*WidgetTree, *Rows, FoundRow, ButtonHeight);
 
 	SettingsButton = MakeButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 14);
-	AddButtonRow(SettingsButton);
+	AddButtonRow(*WidgetTree, *Rows, SettingsButton, ButtonHeight);
 	QuitButton = MakeButton(*WidgetTree, LOCTEXT("Quit", "QUIT GAME"), 14);
-	AddButtonRow(QuitButton);
+	AddButtonRow(*WidgetTree, *Rows, QuitButton, ButtonHeight);
 
 	MessageText = MakeText(*WidgetTree, 12, Text);
 	MessageText->SetAutoWrapText(true);

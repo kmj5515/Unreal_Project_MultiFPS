@@ -1,0 +1,215 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#include "Game/WDGameMode.h"
+#include "AI/WDBotController.h"
+#include "Character/WDAgentDefinition.h"
+#include "Character/WDCharacter.h"
+#include "Game/WDBomb.h"
+#include "Game/WDBombSite.h"
+#include "EngineUtils.h"
+#include "Game/WDGameState.h"
+#include "Game/WDLobbyGameMode.h"
+#include "Game/WDMapSettings.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/GameSession.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
+#include "TimerManager.h"
+#include "Player/WDPlayerController.h"
+#include "Player/WDPlayerState.h"
+#include "UI/WDHUD.h"
+#include "MultiFPS.h"
+#include "Weapon/WDEquipmentComponent.h"
+#include "Weapon/WDProjectile.h"
+#include "Weapon/WDLoadout.h"
+#include "Weapon/WDWeaponCatalog.h"
+#include "Weapon/WDShieldWall.h"
+#include "Weapon/WDWeaponPickup.h"
+#include "Weapon/WDWeapon.h"
+
+void AWDGameMode::GiveAbilities(AWDCharacter& Character)
+{
+	AWDPlayerState* WDPlayerState = Character.GetPlayerState<AWDPlayerState>();
+	if (!WDPlayerState)
+	{
+		return;
+	}
+	if (!WDPlayerState->GetAgent())
+	{
+		// Joined after the agent select
+		const UWDAgentDefinition* Agent = PickAgentFor(*WDPlayerState);
+		if (!Agent)
+		{
+			UE_LOGF(LogMultiFPS, Warning, "No agent for %ls, nor default agent %ls; no abilities", *Character.GetName(), *DefaultAgent.ToString());
+			return;
+		}
+		WDPlayerState->SetAgent(Agent);
+	}
+
+	for (const FWDAgentAbility& Ability : WDPlayerState->GetAgent()->Abilities)
+	{
+		if (AWDWeapon* Weapon = Character.GetEquipment()->GiveWeapon(Ability.WeaponClass, false))
+		{
+			Weapon->SetRecharge(Ability.RechargeTime, Ability.ChargesPerRound);
+			Weapon->SetAmmo(WDPlayerState->GetSavedAbilityCharges(Weapon->Slot));
+		}
+	}
+	ChargeUltimate(*WDPlayerState);
+}
+
+void AWDGameMode::AddUltimatePoints(AWDPlayerState* Player, int32 Points)
+{
+	const UWDAgentDefinition* Agent = Player ? Player->GetAgent() : nullptr;
+	const int32 Cost = Agent ? Agent->GetUltimateCost() : 0;
+	if (Points <= 0 || Cost <= 0)
+	{
+		return;
+	}
+	Player->SetUltimatePoints(FMath::Min(Player->GetUltimatePoints() + Points, Cost));
+	ChargeUltimate(*Player);
+}
+
+void AWDGameMode::ChargeUltimate(AWDPlayerState& Player)
+{
+	const UWDAgentDefinition* Agent = Player.GetAgent();
+	const AWDCharacter* Character = Player.GetPawn<AWDCharacter>();
+	if (!Agent || !Character || Character->IsDead() || Agent->GetUltimateCost() <= 0 || Player.GetUltimatePoints() < Agent->GetUltimateCost())
+	{
+		return;
+	}
+	AWDWeapon* Ultimate = Character->GetEquipment()->GetWeapon(EWDWeaponSlot::Ultimate);
+	if (Ultimate && Ultimate->GetAmmo() == 0)
+	{
+		Ultimate->SetAmmo(1);
+	}
+}
+
+void AWDGameMode::GrantRoundAbilityCharges(AWDCharacter& Character)
+{
+	const AWDPlayerState* WDPlayerState = Character.GetPlayerState<AWDPlayerState>();
+	const UWDAgentDefinition* Agent = WDPlayerState ? WDPlayerState->GetAgent() : nullptr;
+	if (!Agent || Character.IsDead())
+	{
+		return;
+	}
+	for (const FWDAgentAbility& Ability : Agent->Abilities)
+	{
+		AWDWeapon* Weapon = Ability.WeaponClass ? Character.GetEquipment()->GetWeapon(GetDefault<AWDWeapon>(Ability.WeaponClass)->Slot) : nullptr;
+		if (Weapon && Weapon->GetAmmo() < Ability.ChargesPerRound)
+		{
+			Weapon->SetAmmo(Ability.ChargesPerRound);
+		}
+	}
+}
+
+void AWDGameMode::LoadAgents()
+{
+	TArray<TObjectPtr<const UWDAgentDefinition>> Loaded;
+	for (const TSoftObjectPtr<UWDAgentDefinition>& Agent : Agents)
+	{
+		if (const UWDAgentDefinition* Definition = Agent.LoadSynchronous())
+		{
+			Loaded.AddUnique(Definition);
+		}
+		else
+		{
+			UE_LOGF(LogMultiFPS, Warning, "Agent %ls not found", *Agent.ToString());
+		}
+	}
+	if (AWDGameState* WDGameState = GetWDGameState())
+	{
+		WDGameState->SetAgents(MoveTemp(Loaded));
+	}
+}
+
+void AWDGameMode::StartAgentSelect()
+{
+	AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState || !IsMatchInProgress())
+	{
+		return;
+	}
+	if (Rules.AgentSelectTime <= 0.f || WDGameState->GetAgents().Num() < 2)
+	{
+		EndAgentSelect();
+		return;
+	}
+
+	FWDRoundInfo Select;
+	Select.Phase = EWDRoundPhase::AgentSelect;
+	Select.AttackingTeam = GetAttackingTeam(1);
+	WDGameState->SetRound(Select, GetWorld()->GetTimeSeconds() + Rules.AgentSelectTime);
+	GetWorldTimerManager().SetTimer(RoundTimer, this, &ThisClass::EndAgentSelect, Rules.AgentSelectTime, false);
+}
+
+void AWDGameMode::EndAgentSelect()
+{
+	AssignAgents();
+	StartRound();
+}
+
+bool AWDGameMode::ChooseAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent)
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState || !WDGameState->IsAgentSelectPhase() || !WDGameState->CanChooseAgent(&Player, Agent))
+	{
+		return false;
+	}
+	Player.SetAgent(Agent);
+	return true;
+}
+
+void AWDGameMode::ChangeAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent)
+{
+	if (!Agent || Player.GetAgent() == Agent)
+	{
+		return;
+	}
+	Player.SetAgent(Agent);
+	Player.SetUltimatePoints(0);
+
+	AWDCharacter* Soldier = Cast<AWDCharacter>(Player.GetPawn());
+	if (Soldier && !Soldier->IsDead())
+	{
+		for (int32 Slot = static_cast<int32>(EWDWeaponSlot::Ability1); Slot < static_cast<int32>(EWDWeaponSlot::MAX); ++Slot)
+		{
+			Soldier->GetEquipment()->RemoveWeapon(static_cast<EWDWeaponSlot>(Slot));
+		}
+		GiveAbilities(*Soldier);
+	}
+}
+
+void AWDGameMode::AssignAgents()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState)
+	{
+		return;
+	}
+	// One at a time, so each pick counts for the next teammate's
+	for (APlayerState* Other : WDGameState->PlayerArray)
+	{
+		AWDPlayerState* WDPlayerState = Cast<AWDPlayerState>(Other);
+		if (WDPlayerState && !WDPlayerState->GetAgent() && WDPlayerState->GetTeamIndex() != INDEX_NONE)
+		{
+			WDPlayerState->SetAgent(PickAgentFor(*WDPlayerState));
+		}
+	}
+}
+
+const UWDAgentDefinition* AWDGameMode::PickAgentFor(const AWDPlayerState& Player) const
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	TArray<const UWDAgentDefinition*, TInlineAllocator<8>> Free;
+	if (WDGameState)
+	{
+		for (const UWDAgentDefinition* Agent : WDGameState->GetAgents())
+		{
+			if (WDGameState->CanChooseAgent(&Player, Agent))
+			{
+				Free.Add(Agent);
+			}
+		}
+	}
+	return Free.IsEmpty() ? DefaultAgent.LoadSynchronous() : Free[FMath::RandHelper(Free.Num())];
+}
