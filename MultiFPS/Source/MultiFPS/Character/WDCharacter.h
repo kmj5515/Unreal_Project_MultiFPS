@@ -12,6 +12,7 @@
 
 class UAbilitySystemComponent;
 class UAnimSequence;
+class AWDDeviceWeapon;
 class AWDGameState;
 class AWDPlayerState;
 struct FGameplayEffectContextHandle;
@@ -120,6 +121,9 @@ public:
 
 	/** Reloads the held weapon if it can. */
 	void Reload();
+
+	/** Uses a device with bUseAtOnce without taking it out. Locally controlled; false when it cannot be used now. */
+	bool UseDeviceAtOnce(const AWDDeviceWeapon& Device);
 
 	/** The round's bomb is out in this character's hands. */
 	bool IsHoldingBomb() const;

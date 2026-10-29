@@ -26,6 +26,7 @@
 #include "TimerManager.h"
 #include "UI/WDLanguage.h"
 #include "MultiFPS.h"
+#include "Weapon/WDDeviceWeapon.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponPickup.h"
@@ -509,6 +510,12 @@ void AWDPlayerController::Input_SlotKey(int32 Slot)
 	}
 	// The key of the ability or bomb in hand puts it away again
 	UWDEquipmentComponent* Equipment = OnFootCharacter->GetEquipment();
+	// One used at once is used, not taken out
+	if (const AWDDeviceWeapon* Device = Cast<AWDDeviceWeapon>(Equipment->GetWeapon(static_cast<EWDWeaponSlot>(Slot))); Device && Device->bUseAtOnce)
+	{
+		OnFootCharacter->UseDeviceAtOnce(*Device);
+		return;
+	}
 	const AWDWeapon* Held = Equipment->GetCurrentWeapon();
 	if (Held && static_cast<int32>(Held->Slot) == Slot && !WDWeaponSlots::IsArmament(Held->Slot))
 	{

@@ -28,6 +28,25 @@ public:
 	float DashLift = 250.f;
 };
 
+/** Makes the user faster for Duration (UWDCharacterMovementComponent::StartSpeedBoost). Used at once. */
+UCLASS()
+class MULTIFPS_API AWDBoostDevice : public AWDDeviceWeapon
+{
+	GENERATED_BODY()
+
+public:
+	AWDBoostDevice();
+
+	virtual void Use(AWDCharacter& User, bool bAuthority) override;
+
+	/** Top speed multiplier. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "1"))
+	float SpeedScale = 1.3f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
+	float Duration = 4.f;
+};
+
 /** Heals the user, or every living teammate in sight within Radius, and can top up their armor too. */
 UCLASS()
 class MULTIFPS_API AWDHealDevice : public AWDDeviceWeapon

@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Weapon/WDDeviceWeapon.h"
+#include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Character/WDCharacter.h"
 #include "Components/StaticMeshComponent.h"
@@ -51,6 +52,32 @@ AWDDeviceWeapon::AWDDeviceWeapon()
 		FirstPersonDeviceMesh->SetStaticMesh(Sphere.Object);
 		ThirdPersonDeviceMesh->SetStaticMesh(Sphere.Object);
 	}
+}
+
+void AWDDeviceWeapon::BeginPlay()
+{
+	Super::BeginPlay();
+
+	AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
+	UAbilitySystemComponent* AbilitySystem = Character ? Character->GetAbilitySystemComponent() : nullptr;
+	if (bUseAtOnce && HasAuthority() && AbilitySystem)
+	{
+		AtOnceAbility = AbilitySystem->GiveAbility(FGameplayAbilitySpec(UWDGameplayAbility_UseDeviceAtOnce::StaticClass(), 1, INDEX_NONE, this));
+	}
+}
+
+void AWDDeviceWeapon::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// The ability system outlives the character, on its PlayerState
+	const AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
+	UAbilitySystemComponent* AbilitySystem = Character ? Character->GetAbilitySystemComponent() : nullptr;
+	if (AtOnceAbility.IsValid() && AbilitySystem)
+	{
+		AbilitySystem->ClearAbility(AtOnceAbility);
+	}
+	AtOnceAbility = FGameplayAbilitySpecHandle();
+
+	Super::EndPlay(EndPlayReason);
 }
 
 FVector AWDDeviceWeapon::TraceAim(const AWDCharacter& User, float Range) const

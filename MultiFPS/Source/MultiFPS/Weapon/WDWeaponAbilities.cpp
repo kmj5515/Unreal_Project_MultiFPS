@@ -383,10 +383,15 @@ bool UWDGameplayAbility_UseDevice::CanActivateAbility(const FGameplayAbilitySpec
 		return false;
 	}
 
-	const AWDDeviceWeapon* Weapon = Cast<AWDDeviceWeapon>(GetWeapon(ActorInfo));
+	const AWDDeviceWeapon* Weapon = GetDevice(Handle, ActorInfo);
 	const AWDCharacter* Character = GetCharacter(ActorInfo);
 	const bool bServerCheck = ActorInfo->IsNetAuthority() && !ActorInfo->IsLocallyControlled();
 	return Weapon && Character && Weapon->CanFire(ActorInfo->AvatarActor->GetWorld()->GetTimeSeconds(), bServerCheck) && Weapon->CanUse(*Character);
+}
+
+AWDDeviceWeapon* UWDGameplayAbility_UseDevice::GetDevice(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo) const
+{
+	return Cast<AWDDeviceWeapon>(GetWeapon(ActorInfo));
 }
 
 void UWDGameplayAbility_UseDevice::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -400,7 +405,7 @@ void UWDGameplayAbility_UseDevice::ActivateAbility(const FGameplayAbilitySpecHan
 		return;
 	}
 
-	AWDDeviceWeapon* Weapon = Cast<AWDDeviceWeapon>(GetWeapon());
+	AWDDeviceWeapon* Weapon = GetDevice(Handle, ActorInfo);
 	AWDCharacter* Character = GetCharacter(ActorInfo);
 	Weapon->RecordShot(GetWorld()->GetTimeSeconds());
 
@@ -431,12 +436,19 @@ void UWDGameplayAbility_UseDevice::ActivateAbility(const FGameplayAbilitySpecHan
 
 void UWDGameplayAbility_UseDevice::OnUseFinished()
 {
-	const AWDWeapon* Weapon = GetWeapon();
-	if (CurrentActorInfo->IsLocallyControlled() && Weapon && !Weapon->HasAnyAmmo())
+	const AWDWeapon* Weapon = GetDevice(CurrentSpecHandle, CurrentActorInfo);
+	if (CurrentActorInfo->IsLocallyControlled() && Weapon && Weapon == GetWeapon() && !Weapon->HasAnyAmmo())
 	{
 		GetCharacter(CurrentActorInfo)->GetEquipment()->EquipPreviousWeapon();
 	}
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+}
+
+AWDDeviceWeapon* UWDGameplayAbility_UseDeviceAtOnce::GetDevice(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo) const
+{
+	const UAbilitySystemComponent* AbilitySystem = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
+	const FGameplayAbilitySpec* Spec = AbilitySystem ? AbilitySystem->FindAbilitySpecFromHandle(Handle) : nullptr;
+	return Spec ? Cast<AWDDeviceWeapon>(Spec->SourceObject.Get()) : nullptr;
 }
 
 UWDGameplayAbility_Reload::UWDGameplayAbility_Reload()

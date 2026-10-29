@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameplayAbilitySpecHandle.h"
 #include "Weapon/WDWeapon.h"
 #include "WDDeviceWeapon.generated.h"
 
@@ -36,7 +37,18 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
 	float UseRecoveryTime = 0.3f;
 
+	/**
+	 * Used the moment its key is pressed, never taken out: the weapon in hand stays (AWDCharacter::UseDeviceAtOnce).
+	 * For what needs no aim, such as a speed boost or a dash.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device")
+	bool bUseAtOnce = false;
+
 protected:
+	/** Server: one that is used at once gives its owner the ability to use it (UWDGameplayAbility_UseDeviceAtOnce) while it exists. */
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 	/** Just off where the server's aim from User's eye meets the world within Range, or Range along it. */
 	FVector TraceAim(const AWDCharacter& User, float Range) const;
 
@@ -46,4 +58,7 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<UStaticMeshComponent> ThirdPersonDeviceMesh;
+
+	/** Server: the ability BeginPlay gave, taken back in EndPlay. */
+	FGameplayAbilitySpecHandle AtOnceAbility;
 };

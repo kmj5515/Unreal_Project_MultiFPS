@@ -6,61 +6,70 @@
 #include "GameFramework/Character.h"
 #include "Player/WDPlayerState.h"
 
+class FWDSavedMove : public FSavedMove_Character
+{
+public:
+	using Super = FSavedMove_Character;
+
+	virtual void Clear() override
+	{
+		Super::Clear();
+		bSavedWantsToSlowWalk = false;
+		SavedSpeedBoostScale = 1.f;
+		SavedSpeedBoostTimeLeft = 0.f;
+	}
+
+	virtual uint8 GetCompressedFlags() const override
+	{
+		uint8 Flags = Super::GetCompressedFlags();
+		if (bSavedWantsToSlowWalk)
+		{
+			Flags |= FLAG_Custom_0;
+		}
+		return Flags;
+	}
+
+	virtual bool CanCombineWith(const FSavedMovePtr& NewMove, ACharacter* InCharacter, float MaxDelta) const override
+	{
+		const FWDSavedMove* Other = static_cast<const FWDSavedMove*>(NewMove.Get());
+		if (bSavedWantsToSlowWalk != Other->bSavedWantsToSlowWalk || (SavedSpeedBoostTimeLeft > 0.f) != (Other->SavedSpeedBoostTimeLeft > 0.f))
+		{
+			return false;
+		}
+		return Super::CanCombineWith(NewMove, InCharacter, MaxDelta);
+	}
+
+	virtual void SetMoveFor(ACharacter* C, float InDeltaTime, FVector const& NewAccel, FNetworkPredictionData_Client_Character& ClientData) override
+	{
+		Super::SetMoveFor(C, InDeltaTime, NewAccel, ClientData);
+
+		if (const UWDCharacterMovementComponent* Movement = Cast<UWDCharacterMovementComponent>(C->GetCharacterMovement()))
+		{
+			bSavedWantsToSlowWalk = Movement->WantsToSlowWalk();
+			SavedSpeedBoostScale = Movement->SpeedBoostScale;
+			SavedSpeedBoostTimeLeft = Movement->SpeedBoostTimeLeft;
+		}
+	}
+
+	virtual void PrepMoveFor(ACharacter* C) override
+	{
+		Super::PrepMoveFor(C);
+
+		if (UWDCharacterMovementComponent* Movement = Cast<UWDCharacterMovementComponent>(C->GetCharacterMovement()))
+		{
+			Movement->SetWantsToSlowWalk(bSavedWantsToSlowWalk);
+			Movement->SpeedBoostScale = SavedSpeedBoostScale;
+			Movement->SpeedBoostTimeLeft = SavedSpeedBoostTimeLeft;
+		}
+	}
+
+	bool bSavedWantsToSlowWalk = false;
+	float SavedSpeedBoostScale = 1.f;
+	float SavedSpeedBoostTimeLeft = 0.f;
+};
+
 namespace
 {
-	class FWDSavedMove : public FSavedMove_Character
-	{
-	public:
-		using Super = FSavedMove_Character;
-
-		virtual void Clear() override
-		{
-			Super::Clear();
-			bSavedWantsToSlowWalk = false;
-		}
-
-		virtual uint8 GetCompressedFlags() const override
-		{
-			uint8 Flags = Super::GetCompressedFlags();
-			if (bSavedWantsToSlowWalk)
-			{
-				Flags |= FLAG_Custom_0;
-			}
-			return Flags;
-		}
-
-		virtual bool CanCombineWith(const FSavedMovePtr& NewMove, ACharacter* InCharacter, float MaxDelta) const override
-		{
-			if (bSavedWantsToSlowWalk != static_cast<const FWDSavedMove*>(NewMove.Get())->bSavedWantsToSlowWalk)
-			{
-				return false;
-			}
-			return Super::CanCombineWith(NewMove, InCharacter, MaxDelta);
-		}
-
-		virtual void SetMoveFor(ACharacter* C, float InDeltaTime, FVector const& NewAccel, FNetworkPredictionData_Client_Character& ClientData) override
-		{
-			Super::SetMoveFor(C, InDeltaTime, NewAccel, ClientData);
-
-			if (const UWDCharacterMovementComponent* Movement = Cast<UWDCharacterMovementComponent>(C->GetCharacterMovement()))
-			{
-				bSavedWantsToSlowWalk = Movement->WantsToSlowWalk();
-			}
-		}
-
-		virtual void PrepMoveFor(ACharacter* C) override
-		{
-			Super::PrepMoveFor(C);
-
-			if (UWDCharacterMovementComponent* Movement = Cast<UWDCharacterMovementComponent>(C->GetCharacterMovement()))
-			{
-				Movement->SetWantsToSlowWalk(bSavedWantsToSlowWalk);
-			}
-		}
-
-		bool bSavedWantsToSlowWalk = false;
-	};
-
 	class FWDNetworkPredictionData_Client : public FNetworkPredictionData_Client_Character
 	{
 	public:
@@ -92,17 +101,24 @@ bool UWDCharacterMovementComponent::IsSlowWalking() const
 	return bWantsToSlowWalk && IsMovingOnGround() && !IsCrouching();
 }
 
+void UWDCharacterMovementComponent::StartSpeedBoost(float Scale, float Duration)
+{
+	SpeedBoostScale = Scale;
+	SpeedBoostTimeLeft = Duration;
+}
+
 float UWDCharacterMovementComponent::GetMaxSpeed() const
 {
 	if (IsHeldInPlace())
 	{
 		return 0.f;
 	}
+	const float Boost = IsSpeedBoosted() ? SpeedBoostScale : 1.f;
 	if (IsSlowWalking())
 	{
-		return FMath::Min(MaxSlowWalkSpeed, Super::GetMaxSpeed());
+		return FMath::Min(MaxSlowWalkSpeed, Super::GetMaxSpeed()) * Boost;
 	}
-	return Super::GetMaxSpeed();
+	return Super::GetMaxSpeed() * Boost;
 }
 
 bool UWDCharacterMovementComponent::CanAttemptJump() const
@@ -137,6 +153,7 @@ void UWDCharacterMovementComponent::OnMovementUpdated(float DeltaSeconds, const 
 {
 	Super::OnMovementUpdated(DeltaSeconds, OldLocation, OldVelocity);
 	KeepInSpawnArea();
+	SpeedBoostTimeLeft = FMath::Max(SpeedBoostTimeLeft - DeltaSeconds, 0.f);
 }
 
 void UWDCharacterMovementComponent::KeepInSpawnArea()

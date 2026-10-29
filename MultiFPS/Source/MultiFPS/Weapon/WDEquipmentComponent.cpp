@@ -6,6 +6,7 @@
 #include "Character/WDCharacter.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
+#include "Weapon/WDDeviceWeapon.h"
 #include "Weapon/WDLoadout.h"
 #include "Weapon/WDWeapon.h"
 #include "MultiFPS.h"
@@ -238,7 +239,9 @@ void UWDEquipmentComponent::EquipPreviousWeapon()
 bool UWDEquipmentComponent::CanEquip(int32 Slot) const
 {
 	const AWDWeapon* Weapon = Weapons.IsValidIndex(Slot) ? Weapons[Slot].Get() : nullptr;
-	return Weapon && Weapon != CurrentWeapon && Weapon->HasAnyAmmo();
+	// One used at once is never in hand
+	const AWDDeviceWeapon* Device = Cast<AWDDeviceWeapon>(Weapon);
+	return Weapon && Weapon != CurrentWeapon && Weapon->HasAnyAmmo() && !(Device && Device->bUseAtOnce);
 }
 
 void UWDEquipmentComponent::ServerEquipSlot_Implementation(int32 Slot)

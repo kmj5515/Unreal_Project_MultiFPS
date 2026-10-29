@@ -36,6 +36,7 @@
 #include "Player/WDPlayerState.h"
 #include "Settings/WDGameUserSettings.h"
 #include "MultiFPS.h"
+#include "Weapon/WDDeviceWeapon.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDLagCompensation.h"
 #include "Weapon/WDWeapon.h"
@@ -833,6 +834,24 @@ void AWDCharacter::Input_StopFire()
 		}
 	}
 	StopFiring();
+}
+
+bool AWDCharacter::UseDeviceAtOnce(const AWDDeviceWeapon& Device)
+{
+	UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();
+	if (!AbilitySystem || !Device.bUseAtOnce || !CanUseWeapons())
+	{
+		return false;
+	}
+	// The device's own ability, given by the server and replicated
+	for (const FGameplayAbilitySpec& Spec : AbilitySystem->GetActivatableAbilities())
+	{
+		if (Spec.SourceObject == &Device)
+		{
+			return AbilitySystem->TryActivateAbility(Spec.Handle);
+		}
+	}
+	return false;
 }
 
 bool AWDCharacter::IsHoldingBomb() const

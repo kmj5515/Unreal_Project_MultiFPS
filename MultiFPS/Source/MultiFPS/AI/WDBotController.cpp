@@ -389,8 +389,9 @@ namespace WDBot
 	constexpr float SiteSmokeDepth = 800.f;
 	// A throw aims this high above the ground at its spot
 	constexpr float ThrowSpotHeight = 60.f;
-	// It dashes onto a site or to the bomb from no farther than this
+	// It dashes onto a site or to the bomb from no farther than this, and speeds up from this far
 	constexpr float DashDistance = 1500.f;
+	constexpr float BoostDistance = 3000.f;
 	// Looks away from its flash until this long after the fuse
 	constexpr double FlashLookAwayMargin = 0.3;
 	// Cover: spots weighed per move, the height it needs covering at and how near the cover, and how far it must see over it
@@ -502,6 +503,16 @@ bool AWDBotController::UpdateAbilities()
 		TOptional<FVector> Spot;
 		if (Ability && WDWeaponSlots::IsAbility(Ability->Slot) && Ability->GetAmmo() > 0 && WantsToUse(*Ability, Spot))
 		{
+			// One used at once stays out of the hands: no drawing, no going back to arms
+			if (const AWDDeviceWeapon* AtOnce = Cast<AWDDeviceWeapon>(Ability); AtOnce && AtOnce->bUseAtOnce)
+			{
+				if (BotCharacter->UseDeviceAtOnce(*AtOnce))
+				{
+					UE_LOGF(LogMultiFPS, Verbose, "%ls uses %ls", *GetNameSafe(GetPlayerState<APlayerState>()), *Ability->GetName());
+					NextAbilityTime = Now + AbilityPause;
+				}
+				return false;
+			}
 			SetTriggerHeld(false);
 			Equipment->EquipSlot(static_cast<int32>(Ability->Slot));
 			PendingAbility = Ability->Slot;
@@ -583,6 +594,10 @@ bool AWDBotController::WantsToUse(const AWDWeapon& Weapon, TOptional<FVector>& O
 		{
 			// Cover against what it holds the site against
 			return TargetCharacter && !bAttacker && TargetDistance >= 800.f;
+		}
+		if (Cast<AWDBoostDevice>(Device))
+		{
+			return !TargetCharacter && bMoving && ((SiteAhead && SiteDistance <= WDBot::BoostDistance) || (bGoingToDefuse && BombDistance <= WDBot::BoostDistance));
 		}
 		if (Cast<AWDDashDevice>(Device))
 		{

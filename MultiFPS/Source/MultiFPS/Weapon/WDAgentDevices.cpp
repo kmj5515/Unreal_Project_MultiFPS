@@ -5,6 +5,7 @@
 #include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Character/WDCharacter.h"
+#include "Character/WDCharacterMovementComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -38,6 +39,7 @@ AWDDashDevice::AWDDashDevice()
 {
 	Slot = EWDWeaponSlot::Signature;
 	UseRecoveryTime = 0.2f;
+	bUseAtOnce = true;
 }
 
 void AWDDashDevice::Use(AWDCharacter& User, bool bAuthority)
@@ -50,6 +52,22 @@ void AWDDashDevice::Use(AWDCharacter& User, bool bAuthority)
 	}
 	// Both sides launch, so the owning client's prediction matches the server's move
 	User.LaunchCharacter(Direction * DashSpeed + FVector::UpVector * DashLift, true, true);
+}
+
+AWDBoostDevice::AWDBoostDevice()
+{
+	Slot = EWDWeaponSlot::Ability1;
+	UseRecoveryTime = 0.2f;
+	bUseAtOnce = true;
+}
+
+void AWDBoostDevice::Use(AWDCharacter& User, bool bAuthority)
+{
+	// Both sides start it, so the owning client's moves match the server's
+	if (UWDCharacterMovementComponent* Movement = Cast<UWDCharacterMovementComponent>(User.GetCharacterMovement()))
+	{
+		Movement->StartSpeedBoost(SpeedScale, Duration);
+	}
 }
 
 AWDHealDevice::AWDHealDevice()

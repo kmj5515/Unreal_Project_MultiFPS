@@ -7,6 +7,7 @@
 #include "WDWeaponAbilities.generated.h"
 
 class AWDCharacter;
+class AWDDeviceWeapon;
 class AWDWeapon;
 class AWDProjectileWeapon;
 
@@ -109,7 +110,7 @@ protected:
 /**
  * Uses one charge of the held AWDDeviceWeapon: a dash, a heal, a shield. The owning client spends it and uses the
  * device at once for what it predicts, the server spends it and uses it for real (AWDDeviceWeapon::Use). Spending the
- * last charge switches back to the previous weapon.
+ * last charge of the device in hand switches back to the previous weapon.
  */
 UCLASS()
 class MULTIFPS_API UWDGameplayAbility_UseDevice : public UWDWeaponAbility
@@ -125,8 +126,24 @@ public:
 		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 
 protected:
+	/** The device to use: the one in hand. */
+	virtual AWDDeviceWeapon* GetDevice(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo) const;
+
 	UFUNCTION()
 	void OnUseFinished();
+};
+
+/**
+ * Uses the AWDDeviceWeapon it was given for (its spec's source object) without taking it out: the weapon in hand stays.
+ * Each device with bUseAtOnce gives its owner one for as long as it exists; AWDCharacter::UseDeviceAtOnce activates it.
+ */
+UCLASS()
+class MULTIFPS_API UWDGameplayAbility_UseDeviceAtOnce : public UWDGameplayAbility_UseDevice
+{
+	GENERATED_BODY()
+
+protected:
+	virtual AWDDeviceWeapon* GetDevice(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo) const override;
 };
 
 /** Refills the held weapon's magazine after its reload time. Switching weapons cancels it. */

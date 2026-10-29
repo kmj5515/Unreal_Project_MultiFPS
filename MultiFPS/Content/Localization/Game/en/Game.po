@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-10-29 04:46\n"
-"PO-Revision-Date: 2026-10-29 04:46\n"
+"POT-Creation-Date: 2026-10-29 07:06\n"
+"PO-Revision-Date: 2026-10-29 07:06\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -26,6 +26,13 @@ msgstr "Barrage"
 msgctxt "WDWeapon,Barrier"
 msgid "Barrier"
 msgstr "Barrier"
+
+#. Key:	Boost
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Boost.Default__BP_Ability_Boost_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_Boost.Default__BP_Ability_Boost_C.DisplayName
+msgctxt "WDWeapon,Boost"
+msgid "Boost"
+msgstr "Boost"
 
 #. Key:	Mend
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Mend.Default__BP_Ability_Mend_C.DisplayName
@@ -279,13 +286,6 @@ msgctxt ",161452664BC92F9ED1FFB390E9254D90"
 msgid "Debug stats"
 msgstr "Debug stats"
 
-#. Key:	17176A7341A392D63C2C1AB01842D152
-#. SourceLocation:	/Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayCategory
-#: /Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayCategory
-msgctxt ",17176A7341A392D63C2C1AB01842D152"
-msgid "Combat"
-msgstr "Combat"
-
 #. Key:	FDB3DA3E4EB76A030344E2B0811FB3FD
 #. SourceLocation:	/Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayName
 #: /Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayName
@@ -474,6 +474,13 @@ msgstr "Ability Q"
 msgctxt ",BFF7E90842CE342C7B1D728F42EE82F3"
 msgid "Signature E"
 msgstr "Signature E"
+
+#. Key:	17176A7341A392D63C2C1AB01842D152
+#. SourceLocation:	/Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayCategory
+#: /Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayCategory
+msgctxt ",17176A7341A392D63C2C1AB01842D152"
+msgid "Combat"
+msgstr "Combat"
 
 #. Key:	6433A1A64DB78ABC4E6C699C6A1E34D1
 #. SourceLocation:	/Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayName
@@ -854,127 +861,127 @@ msgid "Unknown"
 msgstr "Unknown"
 
 #. Key:	BuyClosed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(373)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(373)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(374)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(374)
 msgctxt "WDPlayerController,BuyClosed"
 msgid "Buying is only open in the buy phase"
 msgstr "Buying is only open in the buy phase"
 
 #. Key:	BuyDead
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(374)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(374)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(375)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(375)
 msgctxt "WDPlayerController,BuyDead"
 msgid "You can only buy while alive"
 msgstr "You can only buy while alive"
 
 #. Key:	BuyNotForSale
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(375)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(375)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(376)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(376)
 msgctxt "WDPlayerController,BuyNotForSale"
 msgid "Not for sale"
 msgstr "Not for sale"
 
 #. Key:	BuyOwned
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(376)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(376)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(377)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(377)
 msgctxt "WDPlayerController,BuyOwned"
 msgid "You already have it"
 msgstr "You already have it"
 
 #. Key:	BuyNoMoney
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(377)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(377)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(378)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(378)
 msgctxt "WDPlayerController,BuyNoMoney"
 msgid "Not enough money"
 msgstr "Not enough money"
 
 #. Key:	BuyNothingToSell
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(378)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(378)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(379)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(379)
 msgctxt "WDPlayerController,BuyNothingToSell"
 msgid "Only what you bought this buy phase can be sold back"
 msgstr "Only what you bought this buy phase can be sold back"
 
 #. Key:	LevelUp
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(403)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(403)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(404)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(404)
 msgctxt "WDPlayerController,LevelUp"
 msgid "LEVEL {0}"
 msgstr "LEVEL {0}"
 
 #. Key:	Failed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(596)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(596)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(603)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(603)
 msgctxt "WDSurrender,Failed"
 msgid "The surrender vote ran out."
 msgstr "The surrender vote ran out."
 
 #. Key:	Votes
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(597)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(597)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(604)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(604)
 msgctxt "WDSurrender,Votes"
 msgid "Surrender vote: {0} of {1}. Vote from the menu to agree."
 msgstr "Surrender vote: {0} of {1}. Vote from the menu to agree."
 
 #. Key:	Changed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(612)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(612)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(619)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(619)
 msgctxt "WDTeamChange,Changed"
 msgid "You joined {0}."
 msgstr "You joined {0}."
 
 #. Key:	Balanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(614)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(614)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(621)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(621)
 msgctxt "WDTeamChange,Balanced"
 msgid "You were moved to {0} to even the teams."
 msgstr "You were moved to {0} to even the teams."
 
 #. Key:	SameTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(616)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(616)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(623)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(623)
 msgctxt "WDTeamChange,SameTeam"
 msgid "You are already on {0}."
 msgstr "You are already on {0}."
 
 #. Key:	Unbalanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(618)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(618)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(625)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(625)
 msgctxt "WDTeamChange,Unbalanced"
 msgid "{0} has too many players already."
 msgstr "{0} has too many players already."
 
 #. Key:	TeamFull
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(620)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(620)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(627)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(627)
 msgctxt "WDTeamChange,TeamFull"
 msgid "{0} is full."
 msgstr "{0} is full."
 
 #. Key:	TooSoon
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(622)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(622)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(629)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(629)
 msgctxt "WDTeamChange,TooSoon"
 msgid "You changed team too recently. Try again shortly."
 msgstr "You changed team too recently. Try again shortly."
 
 #. Key:	MatchOver
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(624)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(624)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(631)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(631)
 msgctxt "WDTeamChange,MatchOver"
 msgid "Teams cannot be changed after the match."
 msgstr "Teams cannot be changed after the match."
 
 #. Key:	Locked
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(626)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(626)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(633)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(633)
 msgctxt "WDTeamChange,Locked"
 msgid "Teams were picked in the lobby and stay for the whole match."
 msgstr "Teams were picked in the lobby and stay for the whole match."
 
 #. Key:	NoSuchTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(630)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(630)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(637)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(637)
 msgctxt "WDTeamChange,NoSuchTeam"
 msgid "There is no such team."
 msgstr "There is no such team."
