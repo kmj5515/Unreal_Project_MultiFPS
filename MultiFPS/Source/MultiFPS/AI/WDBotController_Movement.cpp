@@ -49,14 +49,28 @@ namespace WDBot
 
 void AWDBotController::UpdateMovement()
 {
-	// 쏘는 동안과 구매 시간에는 가만히 있는다. 구매 시간에는 스폰 구역이 어차피 가둔다
+	if (Target.IsValid())
+	{
+		UpdateCombatMovement();
+		return;
+	}
+	SetCrouching(false);
+	// 경계를 확인하러 갈 때만 걷는다(UpdateInvestigation)
+	SetSlowWalking(false);
+
+	// 구매 시간에는 가만히 있는다. 스폰 구역이 어차피 가둔다
 	const AWDGameState* GameState = GetWDGameState();
-	if (Target.IsValid() || (GameState && GameState->IsBuyPhase()))
+	if (GameState && GameState->IsBuyPhase())
 	{
 		if (bMoving)
 		{
 			HaltMovement();
 		}
+		return;
+	}
+	// 물러나는 중이면 숨을 곳까지 간다
+	if (bMoving && GetWorld()->GetTimeSeconds() < RetreatEndTime)
+	{
 		return;
 	}
 
@@ -342,12 +356,25 @@ bool AWDBotController::UpdateInvestigation()
 		return false;
 	}
 
-	// 먼 소음이나, 플레이어가 이끄는 동안의 경계는 몸만 돌리고 하던 일을 계속한다
-	const bool bGoLook = (bAlertFromDamage || FVector::Dist(GetBotCharacter()->GetActorLocation(), AlertLocation) <= InvestigateDistance);
-	if (!bGoLook)
+	// 놓친 적이 다시 나올 곳을 겨누고 기다린다. 다쳤거나 재장전 중이면 찾으러 가지 않는다
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (Now < HoldAngleEndTime || IsReloading() || GetHealthFraction(*GetBotCharacter()) < RetreatHealth)
+	{
+		if (bMoving)
+		{
+			HaltMovement();
+		}
+		InvestigateGoal.Reset();
+		return true;
+	}
+
+	// 먼 소음은 몸만 돌리고 하던 일을 계속한다
+	const float AlertDistance = FVector::Dist(GetBotCharacter()->GetActorLocation(), AlertLocation);
+	if (!bAlertFromDamage && AlertDistance > InvestigateDistance)
 	{
 		return false;
 	}
+	SetSlowWalking(AlertDistance <= CautiousDistance);
 
 	// 경계 위치마다 한 번만 출발한다. 닿을 수 없는 곳은 경계가 옮겨질 때까지 다시 시도하지 않는다
 	if (!InvestigateGoal.IsSet() || FVector::Dist(InvestigateGoal.GetValue(), AlertLocation) > InvestigateRadius)

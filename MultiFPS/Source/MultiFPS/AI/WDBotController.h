@@ -25,18 +25,23 @@ class UAISenseConfig_Sight;
  * 스폰, 점수 계산, 리스폰한다.
  *
  * 살아 있는 캐릭터가 있고 매치가 진행 중이면 ThinkInterval 타이머로 판단하고, 아니면 멈춘다.
- * - 목표: 보이는 가장 가까운 적. 시야는 모든 폰을 보고하므로 팀 확인은 여기서 살아 있는 PlayerState
- *   팀으로 한다. 폰의 팀은 스폰 뒤에 정해지기 때문이다.
- * - 무기: 목표를 ReactionTime만큼 본 뒤 점사로 쏜다. 조준은 원뿔 안에서 흔들리며, 같은 목표를 오래 볼수록
- *   원뿔이 AimErrorAngle에서 SettledAimErrorAngle로 좁아진다. 목표가 없으면 재장전하고 든 무기가 비면 무기를 바꾼다.
+ * - 목표: 보이는 적 중 거리, 시선을 돌릴 각도, 설치 · 해체 중인지, 나를 겨누는지로 고른다(GetTargetCost).
+ *   시야는 모든 폰을 보고하므로 팀 확인은 여기서 살아 있는 PlayerState 팀으로 한다. 폰의 팀은 스폰 뒤에 정해지기 때문이다.
+ *   놓친 목표는 사라진 곳을 LostTargetHoldTime 동안 겨누고 기다린 뒤 경계로 확인하러 간다.
+ * - 조준: 시선은 MaxTurnRate까지의 속도로 돌아가고(UpdateControlRotation), 목표를 ReactionTime만큼 본 뒤 조준이
+ *   목표에 닿아야 쏜다. 교전마다 HeadAimChance로 머리나 몸통을 노린다. 조준은 원뿔 안에서 흔들리며, 같은 목표를
+ *   오래 볼수록 원뿔이 AimErrorAngle에서 SettledAimErrorAngle로 좁아진다. 자동 무기는 점사(먼 거리는 짧게), 단발은
+ *   퍼짐이 가라앉을 때마다 쏜다. 목표가 없으면 재장전하고 든 무기가 비면 무기를 바꾼다.
+ * - 교전 이동(UpdateCombatMovement): 멈춰 쏘기와 옆으로 비키기를 번갈아 하고, 먼 거리 연사는 앉아서 한다. 체력이
+ *   RetreatHealth 아래거나 탄창이 비면 적의 시야가 막힌 곳으로 물러난다.
  * - 능력: 때때로 요원의 능력 중 상황에 맞는 것(WantsToUse)을 꺼내 손에 들면 한 번 쓰고 총으로 돌아간다.
  *   다친 때 치유, 들은 적이나 차지할 지점 근처 탐지, 목표에 방어막, 수류탄, 포격, 충전되면 궁극기.
  *   목표가 없으면 들은 적이나 점령할 지점에 섬광을 던지고 터질 때까지 시선을 돌린다. 점령할 지점의 먼 쪽이나
  *   해체하러 가는 설치된 폭탄에 연막을 치고, 그 지점이나 폭탄으로 돌진한다.
  * - 경계: 보이지 않는 적에게 맞거나 총성, 폭발을 들으면 AlertMemory 동안 그쪽으로 몸을 돌려 시야가
- *   적을 잡게 한다. 피격은 플레이어가 이끌지 않는 한 그쪽으로 가게 하고, 소음은 InvestigateDistance 안일 때
- *   그렇게 한다.
- * - 이동: 목표가 있으면 멈춰 쏜다. 없으면 폭탄 목표(UpdateBombObjective)를 수행하거나 위 경계를 따르거나
+ *   적을 잡게 한다. 피격은 그쪽으로 가게 하고, 소음은 InvestigateDistance 안일 때 그렇게 한다. 가까워지면
+ *   걸어서 발소리를 줄이고, 다쳤거나 재장전 중이면 가지 않고 그쪽을 겨눈 채 기다린다.
+ * - 이동: 목표가 있으면 교전 이동. 없으면 폭탄 목표(UpdateBombObjective)를 수행하거나 위 경계를 따르거나
  *   위치(GetPost)를 지킨다. 수비는 폭탄 지점에 흩어져 자기 지점을 지키고, 공격은 라운드의 지점을 향해 Entry와
  *   Recon 요원이 먼저 가고 나머지는 폭탄 소지자와 함께하며 설치된 뒤에는 폭탄을 지킨다. WanderPause마다 위치 안의
  *   다른 지점으로 옮기고, 지점을 지키거나 설치된 폭탄을 지킬 때는 적이 오는 방향에서 엄폐가 되는 지점을 고른다(PickCoverSpot).
@@ -73,9 +78,36 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot")
 	float ThinkInterval = 0.25f;
 
-	/** 새 목표를 쏘기 전에 보는 시간. */
+	/** 목표가 있는 동안의 판단 주기. 비키기와 멈추기를 이 단위로 정한다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot", meta = (ClampMin = "0.02", Units = "s"))
+	float CombatThinkInterval = 0.1f;
+
+	/** 새 목표를 쏘기 전에 보는 시간. 목표마다 ±ReactionJitter 비율만큼 달라진다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
-	float ReactionTime = 0.4f;
+	float ReactionTime = 0.3f;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", ClampMax = "1"))
+	float ReactionJitter = 0.3f;
+
+	/** 시선이 도는 최고 속도. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Aim", meta = (ClampMin = "1", Units = "deg/s"))
+	float MaxTurnRate = 540.f;
+
+	/** 남은 각도에 곱해 도는 속도를 낸다. 클수록 빨리 붙는다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Aim", meta = (ClampMin = "0.1"))
+	float AimGain = 10.f;
+
+	/** 남은 각도가 작아도 이 속도로는 돈다. 끝에 붙는 데 너무 오래 걸리지 않게. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Aim", meta = (ClampMin = "0", Units = "deg/s"))
+	float MinTurnRate = 15.f;
+
+	/** 조준점에서 이 거리(목표의 반폭) 안을 겨눠야 쏜다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Aim", meta = (ClampMin = "1", Units = "cm"))
+	float OnTargetRadius = 25.f;
+
+	/** 교전마다 몸통 대신 머리를 노릴 확률. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Aim", meta = (ClampMin = "0", ClampMax = "1"))
+	float HeadAimChance = 0.35f;
 
 	/** 새 목표에 대해 조준이 흔들리는 원뿔의 반각(도). */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
@@ -108,6 +140,10 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses")
 	float InvestigateDistance = 5000.f;
 
+	/** 경계 출처에 이만큼 가까워지면 걷는다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses", meta = (ClampMin = "0", Units = "cm"))
+	float CautiousDistance = 2500.f;
+
 	/** 경계 출처에 얼마나 가까이 가는지. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses")
 	float InvestigateRadius = 800.f;
@@ -122,6 +158,40 @@ protected:
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float BurstPause = 0.4f;
+
+	/** 이보다 먼 목표에는 점사를 짧게 하고 앉아서 쏠 수 있다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "cm"))
+	float LongRangeDistance = 1500.f;
+
+	/** 먼 목표에 연사할 때 앉을 확률(멈춰 쏘기마다). */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", ClampMax = "1"))
+	float CrouchChance = 0.5f;
+
+	/** 멈춰 쏘는 시간과 그 사이 옆으로 비키는 시간(최소, 최대). */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (Units = "s"))
+	FVector2D ShootTime = FVector2D(0.6f, 1.4f);
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (Units = "s"))
+	FVector2D StrafeTime = FVector2D(0.25f, 0.5f);
+
+	/** 한 번 비킬 때 옆으로 가는 거리(최소, 최대). */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (Units = "cm"))
+	FVector2D StrafeDistance = FVector2D(150.f, 300.f);
+
+	/** 이 체력 비율 아래로 맞으면 교전마다 한 번 물러난다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", ClampMax = "1"))
+	float RetreatHealth = 0.35f;
+
+	/** 물러날 곳을 찾는 반경과 물러나는 데 쓰는 최대 시간. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "cm"))
+	float RetreatRadius = 1000.f;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "s"))
+	float RetreatTime = 2.5f;
+
+	/** 놓친 목표가 사라진 곳을 겨누고 기다리는 시간. 그 뒤 확인하러 간다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "s"))
+	float LostTargetHoldTime = 1.5f;
 
 	/** 능력 사이의 최소 간격. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "s"))
@@ -173,9 +243,30 @@ private:
 	void UpdateThinking();
 	void Think();
 	void StopActing();
+	/** 판단 타이머 주기를 바꾼다. 같으면 그대로 둔다. */
+	void SetThinkInterval(float Interval);
 
 	void UpdateTarget();
+	/** 낮을수록 먼저 노릴 적. 대략 m 단위. */
+	float GetTargetCost(const AWDCharacter& Enemy, const AWDBomb* Bomb) const;
+	/** 목표를 놓쳤다: 사라진 곳을 겨누고 기다렸다가 확인하러 간다. */
+	void LoseTarget(const AWDCharacter& Lost);
 	void UpdateWeapon();
+	/** 시선이 조준점의 OnTargetRadius 안에 들어왔다. */
+	bool IsAimOnTarget() const;
+	/** Current에서 Desired로 이번 프레임에 돌 만큼 돈 시선. */
+	FRotator TurnToward(const FRotator& Current, const FRotator& Desired, float DeltaTime) const;
+	/** 목표가 있는 동안의 이동: 물러나기, 멈춰 쏘기, 옆으로 비키기. */
+	void UpdateCombatMovement();
+	/** 지금 물러나야 하는지: 다쳤거나(교전마다 한 번) 탄창이 비었다. */
+	bool ShouldRetreat() const;
+	/** 목표의 반대쪽 옆으로 비킨다. 갈 곳이 없으면 false. */
+	bool StartStrafe();
+	void SetCrouching(bool bCrouch);
+	void SetSlowWalking(bool bSlow);
+	static float GetHealthFraction(const AWDCharacter& Character);
+	/** 재장전 이펙트가 아직 재생 중이다. */
+	bool IsReloading() const;
 	/** 상황에 맞는 능력을 꺼내 쓰고 집어넣는다. 능력을 처리하는 동안 true. */
 	bool UpdateAbilities();
 
@@ -225,6 +316,8 @@ private:
 	 * 높이의 물체가 가까이 있고 그 위로 시야가 트인 곳. 내비메시가 없으면 false.
 	 */
 	bool PickCoverSpot(const FVector& Center, float Radius, const FVector& ThreatFrom, FVector& OutSpot) const;
+	/** RetreatRadius 안에서 ThreatEye의 시야가 막힌 가장 가까운 내비메시 지점. 없으면 false. */
+	bool FindHidingSpot(const FVector& ThreatEye, FVector& OutSpot) const;
 	/** 이번 라운드 공격이 점령할 지점. 폭탄 소지자의 지점, 아니면 폭탄에 가장 가까운 지점. */
 	AWDBombSite* GetAttackSite() const;
 	bool HasAlert() const;
@@ -257,7 +350,24 @@ private:
 
 	TWeakObjectPtr<AWDCharacter> Target;
 	double TargetTime = 0.0;
+	/** 이번 목표에 대한 반응 시간(ReactionTime에 흔들림을 준 값). */
+	float TargetReaction = 0.f;
+	bool bAimHead = false;
+	/** 이번 교전에서 이미 다쳐서 물러났다. 목표가 바뀌면 다시 할 수 있다. */
+	bool bRetreatedThisFight = false;
+	/** 멈춰 쏘기마다 바뀌는 흔들림 방향. 판단마다 바꾸면 시선이 떨린다. */
 	FVector AimErrorDirection = FVector::ZeroVector;
+
+	/** 교전 이동: 지금 비키는 중인지, 이 단계가 끝나는 시각, 다음에 비킬 쪽(+1 · -1). */
+	bool bStrafing = false;
+	double CombatStepEndTime = 0.0;
+	float StrafeSign = 1.f;
+	double RetreatEndTime = -1.0;
+	/** 놓친 목표가 사라진 곳을 겨누고 기다리는 끝 시각. */
+	double HoldAngleEndTime = -1.0;
+	bool bCrouching = false;
+	bool bSlowWalking = false;
+	float CurrentThinkInterval = 0.f;
 
 	FVector AlertLocation = FVector::ZeroVector;
 	double AlertTime = -UE_BIG_NUMBER;

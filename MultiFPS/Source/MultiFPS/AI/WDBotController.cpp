@@ -39,10 +39,6 @@
 
 namespace WDBot
 {
-	// 봇 근처 테스트용. 이동과 청각은 그대로지만 목표를 고르지 않아 쏘지 않는다
-	static TAutoConsoleVariable<bool> CVarPassive(TEXT("WD.BotsPassive"), false,
-		TEXT("Bots pick no targets, so they never shoot. Server."), ECVF_Cheat);
-
 	// 시야를 잃는 거리는 얻는 거리보다 이만큼 더 멀다
 	constexpr float LoseSightMargin = 1.1f;
 	// 소음마다 도달 거리가 정해져 있고, 이 값은 상한일 뿐이다
@@ -84,34 +80,6 @@ FGenericTeamId AWDBotController::GetGenericTeamId() const
 {
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
 	return WDPlayerState ? WDPlayerState->GetGenericTeamId() : Super::GetGenericTeamId();
-}
-
-FVector AWDBotController::GetFocalPointOnActor(const AActor* Actor) const
-{
-	FVector Point = Super::GetFocalPointOnActor(Actor) + FVector(0.f, 0.f, AimHeight);
-
-	const APawn* BotPawn = GetPawn();
-	const AWDCharacter* BotCharacter = GetBotCharacter();
-	if (!Actor || Actor != Target.Get() || !BotPawn || !BotCharacter)
-	{
-		return Point;
-	}
-
-	// 거리에 따라 빗나감이 커지므로 퍼짐을 각도로 둔다
-	const float Distance = FVector::Dist(BotPawn->GetPawnViewLocation(), Point);
-	Point += AimErrorDirection * Distance * FMath::Tan(FMath::DegreesToRadians(GetAimErrorAngle()));
-	return Point;
-}
-
-void AWDBotController::UpdateControlRotation(float DeltaTime, bool bUpdatePawn)
-{
-	Super::UpdateControlRotation(DeltaTime, bUpdatePawn);
-
-	const APawn* BotPawn = GetPawn();
-	if (ThrowAimPoint.IsSet() && BotPawn)
-	{
-		SetControlRotation((ThrowAimPoint.GetValue() - BotPawn->GetPawnViewLocation()).Rotation());
-	}
 }
 
 void AWDBotController::OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result)
@@ -214,14 +182,26 @@ void AWDBotController::UpdateThinking()
 		// 처음 지연을 무작위로 주어 봇들의 판단이 간격 안에 퍼지게 한다
 		if (!TimerManager.IsTimerActive(ThinkTimer))
 		{
+			CurrentThinkInterval = ThinkInterval;
 			TimerManager.SetTimer(ThinkTimer, this, &AWDBotController::Think, ThinkInterval, true, FMath::FRandRange(0.01f, ThinkInterval));
 		}
 	}
 	else if (TimerManager.IsTimerActive(ThinkTimer))
 	{
 		TimerManager.ClearTimer(ThinkTimer);
+		CurrentThinkInterval = 0.f;
 		StopActing();
 	}
+}
+
+void AWDBotController::SetThinkInterval(float Interval)
+{
+	if (Interval == CurrentThinkInterval || !GetWorldTimerManager().IsTimerActive(ThinkTimer))
+	{
+		return;
+	}
+	CurrentThinkInterval = Interval;
+	GetWorldTimerManager().SetTimer(ThinkTimer, this, &AWDBotController::Think, Interval, true);
 }
 
 void AWDBotController::Think()
@@ -234,6 +214,7 @@ void AWDBotController::Think()
 	}
 
 	UpdateTarget();
+	SetThinkInterval(Target.IsValid() ? CombatThinkInterval : ThinkInterval);
 	if (!UpdateAbilities())
 	{
 		UpdateWeapon();
@@ -255,120 +236,11 @@ void AWDBotController::StopActing()
 	ThrowAimPoint.Reset();
 	LookAwayEndTime = -1.0;
 	ReturnToArmsTime = -1.0;
-}
-
-void AWDBotController::UpdateTarget()
-{
-	SeenCharacters.RemoveAll([](const TWeakObjectPtr<AWDCharacter>& Seen) { return !Seen.IsValid() || Seen->IsDead(); });
-
-	const FVector Location = GetBotCharacter()->GetActorLocation();
-	AWDCharacter* Best = nullptr;
-	double BestScore = TNumericLimits<double>::Max();
-	// 섬광에 눈이 멀면 본 것은 기억하지만 다시 볼 수 있을 때까지 목표로 고르지 않는다. 수동 봇은 고르지 않는다
-	const bool bPicksNone = GetBotCharacter()->IsBlinded() || WDBot::CVarPassive.GetValueOnGameThread();
-	for (const TWeakObjectPtr<AWDCharacter>& Seen : SeenCharacters)
-	{
-		AWDCharacter* Enemy = Seen.Get();
-		if (bPicksNone || !IsEnemy(Enemy))
-		{
-			continue;
-		}
-		const double Score = FVector::DistSquared(Location, Enemy->GetActorLocation());
-		if (Score < BestScore)
-		{
-			Best = Enemy;
-			BestScore = Score;
-		}
-	}
-
-	if (Best != Target.Get())
-	{
-		Target = Best;
-		TargetTime = GetWorld()->GetTimeSeconds();
-		// 새로 찾은 적을 알려 같은 팀 플레이어도 보게 한다
-		UWDPingSubsystem* Pings = GetWorld()->GetSubsystem<UWDPingSubsystem>();
-		if (Best && Pings)
-		{
-			Pings->PingEnemy(GetPlayerState<AWDPlayerState>(), Best);
-		}
-	}
-
-	if (Best)
-	{
-		SetFocus(Best, EAIFocusPriority::Gameplay);
-		// 찾던 것을 찾았다
-		AlertTime = -UE_BIG_NUMBER;
-	}
-	else if (HasAlert())
-	{
-		SetFocalPoint(AlertLocation, EAIFocusPriority::Gameplay);
-	}
-	else
-	{
-		ClearFocus(EAIFocusPriority::Gameplay);
-	}
-	AimErrorDirection = FMath::VRand();
-}
-
-void AWDBotController::UpdateWeapon()
-{
-	AWDCharacter* BotCharacter = GetBotCharacter();
-	AWDWeapon* Weapon = BotCharacter->GetEquipment()->GetCurrentWeapon();
-	if (!Weapon)
-	{
-		SetTriggerHeld(false);
-		return;
-	}
-	if (!Weapon->HasAnyAmmo())
-	{
-		SetTriggerHeld(false);
-		BotCharacter->GetEquipment()->CycleWeapon(1);
-		return;
-	}
-	// 능력은 UpdateAbilities에서만 쓴다
-	if (WDWeaponSlots::IsAbility(Weapon->Slot))
-	{
-		SetTriggerHeld(false);
-		return;
-	}
-
-	const double Now = GetWorld()->GetTimeSeconds();
-	const AWDCharacter* TargetCharacter = Target.Get();
-	const bool bCanShoot = TargetCharacter && BotCharacter->CanUseWeapons() && Now - TargetTime >= ReactionTime
-		&& FVector::Dist(BotCharacter->GetActorLocation(), TargetCharacter->GetActorLocation()) <= FMath::Min(MaxEngageDistance, Weapon->MaxRange);
-	if (!bCanShoot)
-	{
-		SetTriggerHeld(false);
-		// 전투 사이에 보충한다
-		if (!TargetCharacter && Weapon->bUsesAmmo && Weapon->GetAmmo() < Weapon->MagazineSize / 2 && Weapon->CanReload())
-		{
-			BotCharacter->Reload();
-		}
-		return;
-	}
-
-	if (Weapon->FireMode == EWDFireMode::Automatic)
-	{
-		if (bTriggerHeld)
-		{
-			if (Now >= BurstEndTime)
-			{
-				SetTriggerHeld(false);
-				NextBurstTime = Now + BurstPause * FMath::FRandRange(0.75f, 1.25f);
-			}
-		}
-		else if (Now >= NextBurstTime)
-		{
-			SetTriggerHeld(true);
-			BurstEndTime = Now + BurstDuration * FMath::FRandRange(0.75f, 1.25f);
-		}
-	}
-	else
-	{
-		// 판단마다 한 발. 나머지는 무기 자체의 연사 속도가 제한한다
-		BotCharacter->StartFiring();
-		BotCharacter->StopFiring();
-	}
+	bStrafing = false;
+	RetreatEndTime = -1.0;
+	HoldAngleEndTime = -1.0;
+	SetCrouching(false);
+	SetSlowWalking(false);
 }
 
 bool AWDBotController::HasAlert() const
@@ -409,34 +281,6 @@ AWDCharacter* AWDBotController::GetSoldierBehind(AActor* Actor)
 	}
 	// 수류탄을 던진 사람
 	return Actor ? Cast<AWDCharacter>(Actor->GetInstigator()) : nullptr;
-}
-
-float AWDBotController::GetAimErrorAngle() const
-{
-	const double OnTarget = GetWorld()->GetTimeSeconds() - TargetTime - ReactionTime;
-	const float Settled = AimSettleTime > 0.f ? FMath::Clamp(static_cast<float>(OnTarget) / AimSettleTime, 0.f, 1.f) : 1.f;
-	return FMath::Lerp(AimErrorAngle, SettledAimErrorAngle, Settled);
-}
-
-void AWDBotController::SetTriggerHeld(bool bHeld)
-{
-	if (bTriggerHeld == bHeld)
-	{
-		return;
-	}
-	bTriggerHeld = bHeld;
-
-	if (AWDCharacter* BotCharacter = GetBotCharacter())
-	{
-		if (bHeld)
-		{
-			BotCharacter->StartFiring();
-		}
-		else
-		{
-			BotCharacter->StopFiring();
-		}
-	}
 }
 
 void AWDBotController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)

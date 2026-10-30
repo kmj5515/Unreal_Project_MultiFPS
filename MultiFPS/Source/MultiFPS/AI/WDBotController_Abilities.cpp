@@ -70,13 +70,6 @@ namespace WDBot
 		}
 		return Location;
 	}
-
-	float GetHealthFraction(const AWDCharacter& Character)
-	{
-		const AWDPlayerState* WDPlayerState = Character.GetWDPlayerState();
-		const UWDAttributeSet* Attributes = WDPlayerState ? WDPlayerState->GetAttributeSet() : nullptr;
-		return Attributes && Attributes->GetMaxHealth() > 0.f ? Attributes->GetHealth() / Attributes->GetMaxHealth() : 1.f;
-	}
 }
 
 bool AWDBotController::UpdateAbilities()
@@ -227,7 +220,7 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 	}
 	if (const AWDHealDevice* Heal = Cast<AWDHealDevice>(&Device))
 	{
-		if (WDBot::GetHealthFraction(*BotCharacter) < WDBot::HurtFraction)
+		if (GetHealthFraction(*BotCharacter) < WDBot::HurtFraction)
 		{
 			// 전투 중에는 쓰지 않는다. 궁극기는 예외
 			return !TargetCharacter || Heal->Slot == EWDWeaponSlot::Ultimate;
@@ -238,7 +231,7 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 			const AWDCharacter* Teammate = *It;
 			if (Teammate != BotCharacter && !Teammate->IsDead() && Teammate->GetGenericTeamId() == BotCharacter->GetGenericTeamId()
 				&& FVector::Dist(Teammate->GetActorLocation(), Situation.Location) <= Heal->Radius
-				&& WDBot::GetHealthFraction(*Teammate) < WDBot::HurtFraction)
+				&& GetHealthFraction(*Teammate) < WDBot::HurtFraction)
 			{
 				return true;
 			}
