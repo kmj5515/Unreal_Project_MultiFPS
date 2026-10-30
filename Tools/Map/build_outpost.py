@@ -13,7 +13,7 @@ import sys
 import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from outpost_layout import BLOCKS, BUILDING, CALLOUTS, COVER, HALF_X, HALF_Y, SITES, SPAWN_YS
+from outpost_layout import BLOCKS, BUILDING, CALLOUTS, COVER, HALF_X, HALF_Y, SITES, SPAWN_YS, platform_boxes
 import dress_outpost
 
 SOURCE = "/Game/Maps/L_TestRange"
@@ -67,6 +67,8 @@ for label, (x0, x1, y0, y1, height) in BLOCKS.items():
     box(label, "Geometry/Blocks", x0, x1, y0, y1, 0, height, wall_material)
 for label, (x, y, size, height) in COVER.items():
     box(label, "Geometry/Cover", x - size / 2, x + size / 2, y - size / 2, y + size / 2, 0, height, cover_material)
+for label, x0, x1, y0, y1, height in platform_boxes():
+    box(label, "Geometry/Platforms", x0, x1, y0, y1, 0, height, cover_material)
 
 for index, y in enumerate(SPAWN_YS):
     for tag, x, yaw in (("Attack", -6800 + (index % 2) * 200, 0.0), ("Defense", 6800 - (index % 2) * 200, 180.0)):

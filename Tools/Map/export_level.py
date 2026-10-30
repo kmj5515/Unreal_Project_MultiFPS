@@ -18,6 +18,9 @@ actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_
 data = {"boxes": [], "starts": [], "sites": []}
 for actor in actors:
     if isinstance(actor, unreal.StaticMeshActor):
+        # 꾸미기(dress_outpost.py)는 지도에 그리지 않는다
+        if str(actor.get_folder_path()).startswith("Dressing"):
+            continue
         mesh = actor.static_mesh_component.static_mesh
         if not mesh:
             continue

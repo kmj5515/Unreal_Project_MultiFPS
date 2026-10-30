@@ -82,3 +82,23 @@ CALLOUTS = [
     ("AttackerSpawn", "Attacker Spawn", (-6500, 0), (1000, 3000)),
     ("DefenderSpawn", "Defender Spawn", (6500, 0), (1000, 3000)),
 ]
+
+# 사이트 뒤쪽의 단상: (x0, x1, y0, y1, 높이). 공격 쪽(-X)으로 계단이 붙는다(STAIR_STEPS칸, 칸마다 STAIR_DEPTH).
+# 높이를 칸 수로 나눈 한 칸 높이가 내비메시 최대 턱(35cm) 아래여야 봇이 오른다.
+PLATFORMS = {
+    "Deck_A": (3900, 4500, -4600, -3700, 130),
+    "Deck_B": (3400, 4000, 3700, 4400, 130),
+}
+STAIR_STEPS = 4
+STAIR_DEPTH = 50.0
+
+
+def platform_boxes():
+    """단상과 계단 상자: (이름, x0, x1, y0, y1, 높이). 계단은 칸마다 바닥부터 쌓은 상자다."""
+    boxes = []
+    for name, (x0, x1, y0, y1, height) in PLATFORMS.items():
+        boxes.append((name, x0, x1, y0, y1, height))
+        for step in range(STAIR_STEPS):
+            sx1 = x0 - step * STAIR_DEPTH
+            boxes.append(("%s_Step%d" % (name, step + 1), sx1 - STAIR_DEPTH, sx1, y0, y1, height * (STAIR_STEPS - step) / (STAIR_STEPS + 1)))
+    return boxes

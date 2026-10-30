@@ -84,3 +84,5 @@ MultiFPS/DerivedDataCache/
 
 # NuclearApoc demo maps (unused, files exceed GitHub limits)
 MultiFPS/Content/NuclearApoc/Maps/
+
+__pycache__/
