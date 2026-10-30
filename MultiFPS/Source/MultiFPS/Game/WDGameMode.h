@@ -206,11 +206,15 @@ protected:
 	 * 나머지는 새로 스폰한다. 진영을 바꿀 때는 모두 처음부터 시작한다.
 	 */
 	void StartRound();
-	/** 첫 라운드 전: AgentSelectTime 동안 모두 요원을 고른 뒤 첫 라운드를 시작한다. */
+	/** 첫 라운드 전: 봇은 바로 정하고, 사람이 모두 고르거나 AgentSelectTime이 지나면 첫 라운드를 시작한다. */
 	void StartAgentSelect();
 	void EndAgentSelect();
 	/** 서버. 팀에 속하고 요원이 없는 플레이어에게 CanChooseAgent가 허용하는 범위에서 무작위 요원을 준다. */
-	void AssignAgents();
+	void AssignAgents(bool bBotsOnly = false);
+	/** 사람이 고른 뒤: 그 요원과 겹쳐 규칙을 어기게 된 Team의 봇만 다른 요원으로 바꾼다. */
+	void ReassignBotAgents(int32 Team);
+	/** 팀의 사람이 모두 골랐으면 잠시 뒤 요원 선택을 끝낸다. */
+	void CheckAgentSelectDone();
 	/** Player가 고를 수 있는 무작위 요원. 명단이 없으면 DefaultAgent. */
 	const UWDAgentDefinition* PickAgentFor(const AWDPlayerState& Player) const;
 

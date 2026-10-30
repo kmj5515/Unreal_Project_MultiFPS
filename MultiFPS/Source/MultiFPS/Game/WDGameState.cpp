@@ -103,7 +103,8 @@ bool AWDGameState::CanChooseAgent(const AWDPlayerState* Player, const UWDAgentDe
 	for (const APlayerState* Other : PlayerArray)
 	{
 		const AWDPlayerState* Teammate = Cast<AWDPlayerState>(Other);
-		if (Teammate && Teammate != Player && Teammate->GetTeamIndex() == Player->GetTeamIndex())
+		const bool bYields = Teammate && Teammate->IsABot() && !Player->IsABot();
+		if (Teammate && Teammate != Player && Teammate->GetTeamIndex() == Player->GetTeamIndex() && !bYields)
 		{
 			const int32 Index = Agents.IndexOfByKey(Teammate->GetAgent());
 			if (Index != INDEX_NONE)

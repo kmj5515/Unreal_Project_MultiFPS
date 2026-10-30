@@ -146,7 +146,8 @@ public:
 	TConstArrayView<TObjectPtr<const UWDAgentDefinition>> GetAgents() const { return Agents; }
 	/**
 	 * Player가 Agent를 플레이할 수 있는지: GetAgents 중 팀원이 안 하는 요원이거나, 팀원이 모두 하고 있으면
-	 * 다른 것만큼 적게 하는 요원. 플레이어들의 요원만 보므로 모든 머신이 판단할 수 있다.
+	 * 다른 것만큼 적게 하는 요원. 사람은 봇 팀원의 요원을 세지 않는다(봇이 양보한다).
+	 * 플레이어들의 요원만 보므로 모든 머신이 판단할 수 있다.
 	 */
 	bool CanChooseAgent(const AWDPlayerState* Player, const UWDAgentDefinition* Agent) const;
 

@@ -102,6 +102,12 @@ void AWDGameMode::GrantRoundAbilityCharges(AWDCharacter& Character)
 	}
 }
 
+namespace WDAgentSelect
+{
+	// 마지막 선택이 화면에 보일 만큼
+	constexpr float EndDelay = 1.f;
+}
+
 void AWDGameMode::LoadAgents()
 {
 	TArray<TObjectPtr<const UWDAgentDefinition>> Loaded;
@@ -140,6 +146,29 @@ void AWDGameMode::StartAgentSelect()
 	Select.AttackingTeam = GetAttackingTeam(1);
 	WDGameState->SetRound(Select, GetWorld()->GetTimeSeconds() + Rules.AgentSelectTime);
 	GetWorldTimerManager().SetTimer(RoundTimer, this, &ThisClass::EndAgentSelect, Rules.AgentSelectTime, false);
+	AssignAgents(true);
+	CheckAgentSelectDone();
+}
+
+void AWDGameMode::CheckAgentSelectDone()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState || !WDGameState->IsAgentSelectPhase())
+	{
+		return;
+	}
+	for (const APlayerState* Other : WDGameState->PlayerArray)
+	{
+		const AWDPlayerState* WDPlayerState = Cast<AWDPlayerState>(Other);
+		if (WDPlayerState && !WDPlayerState->IsABot() && WDPlayerState->GetTeamIndex() != INDEX_NONE && !WDPlayerState->GetAgent())
+		{
+			return;
+		}
+	}
+	if (GetWorldTimerManager().GetTimerRemaining(RoundTimer) > WDAgentSelect::EndDelay)
+	{
+		GetWorldTimerManager().SetTimer(RoundTimer, this, &ThisClass::EndAgentSelect, WDAgentSelect::EndDelay, false);
+	}
 }
 
 void AWDGameMode::EndAgentSelect()
@@ -156,7 +185,29 @@ bool AWDGameMode::ChooseAgent(AWDPlayerState& Player, const UWDAgentDefinition* 
 		return false;
 	}
 	Player.SetAgent(Agent);
+	if (!Player.IsABot())
+	{
+		ReassignBotAgents(Player.GetTeamIndex());
+		CheckAgentSelectDone();
+	}
 	return true;
+}
+
+void AWDGameMode::ReassignBotAgents(int32 Team)
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState)
+	{
+		return;
+	}
+	for (APlayerState* Other : WDGameState->PlayerArray)
+	{
+		AWDPlayerState* Bot = Cast<AWDPlayerState>(Other);
+		if (Bot && Bot->IsABot() && Bot->GetTeamIndex() == Team && !WDGameState->CanChooseAgent(Bot, Bot->GetAgent()))
+		{
+			Bot->SetAgent(PickAgentFor(*Bot));
+		}
+	}
 }
 
 void AWDGameMode::ChangeAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent)
@@ -179,7 +230,7 @@ void AWDGameMode::ChangeAgent(AWDPlayerState& Player, const UWDAgentDefinition* 
 	}
 }
 
-void AWDGameMode::AssignAgents()
+void AWDGameMode::AssignAgents(bool bBotsOnly)
 {
 	const AWDGameState* WDGameState = GetWDGameState();
 	if (!WDGameState)
@@ -190,7 +241,7 @@ void AWDGameMode::AssignAgents()
 	for (APlayerState* Other : WDGameState->PlayerArray)
 	{
 		AWDPlayerState* WDPlayerState = Cast<AWDPlayerState>(Other);
-		if (WDPlayerState && !WDPlayerState->GetAgent() && WDPlayerState->GetTeamIndex() != INDEX_NONE)
+		if (WDPlayerState && !WDPlayerState->GetAgent() && WDPlayerState->GetTeamIndex() != INDEX_NONE && (!bBotsOnly || WDPlayerState->IsABot()))
 		{
 			WDPlayerState->SetAgent(PickAgentFor(*WDPlayerState));
 		}
