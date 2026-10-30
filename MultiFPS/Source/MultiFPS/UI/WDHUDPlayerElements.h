@@ -191,6 +191,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.005", Units = "s"))
 	float SpreadUpdateInterval = 1.f / 60.f;
 
+	/** 퍼짐이 멈춰 있을 때 읽는 주기. 이동 · 점프는 이벤트가 없어 이 주기로 알아챈다. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.005", Units = "s"))
+	float SpreadIdleInterval = 0.1f;
+
 private:
 	void BindWeapon(AWDWeapon* NewWeapon);
 	void HandleWeaponChanged(AWDWeapon* NewWeapon, AWDWeapon* OldWeapon);
@@ -199,12 +203,14 @@ private:
 	void HandleShotFired(AWDWeapon* Weapon);
 	void HandleHitConfirmed(bool bKilled);
 
-	/** 퍼짐, 시야각, 조준을 읽는다. 블룸도 조준도 움직이지 않으면 타이머를 멈춘다. */
+	/** 퍼짐, 시야각, 조준을 읽는다. 퍼짐이 변하는 동안은 빠르게, 멈추면 느리게 다시 읽는다. */
 	void UpdateSpread();
+	void SetSpreadTimer(float Interval);
 
 	TWeakObjectPtr<AWDWeapon> BoundWeapon;
 	FDelegateHandle AimMovingHandle;
 	FTimerHandle SpreadTimer;
+	float SpreadTimerInterval = 0.f;
 
 	bool bShowCrosshair = false;
 	bool bDot = false;

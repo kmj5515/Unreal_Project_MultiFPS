@@ -12,6 +12,7 @@
 #include "Comms/WDChatComponent.h"
 #include "Comms/WDPingComponent.h"
 #include "Components/Border.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/CapsuleComponent.h"
@@ -695,7 +696,7 @@ void UWDCrosshairWidget::UnbindController(AWDPlayerController& Controller)
 
 void UWDCrosshairWidget::NativeDestruct()
 {
-	StopTimer(SpreadTimer);
+	SetSpreadTimer(0.f);
 	Super::NativeDestruct();
 }
 
@@ -776,7 +777,7 @@ void UWDCrosshairWidget::UpdateSpread()
 	bShowCrosshair = Character && !Character->IsDead() && Weapon && !IsScoreboardShown();
 	if (!bShowCrosshair)
 	{
-		StopTimer(SpreadTimer);
+		SetSpreadTimer(0.f);
 		return;
 	}
 
@@ -794,13 +795,29 @@ void UWDCrosshairWidget::UpdateSpread()
 
 	const bool bBlooming = Weapon->GetSpreadBloom(GetWorldTime()) > 0.f;
 	const bool bAimMoving = AimAlpha > 0.f && AimAlpha < 1.f;
-	if (bBlooming || bAimMoving)
+	const UCharacterMovementComponent* Movement = Character->GetCharacterMovement();
+	const bool bMoving = Movement && (Movement->IsFalling() || !Movement->Velocity.IsNearlyZero(1.f));
+	if (bDot)
 	{
-		StartTimer(SpreadTimer, this, &ThisClass::UpdateSpread, SpreadUpdateInterval);
+		SetSpreadTimer(0.f);
 	}
 	else
 	{
-		StopTimer(SpreadTimer);
+		SetSpreadTimer(bBlooming || bAimMoving || bMoving ? SpreadUpdateInterval : SpreadIdleInterval);
+	}
+}
+
+void UWDCrosshairWidget::SetSpreadTimer(float Interval)
+{
+	if (Interval == SpreadTimerInterval)
+	{
+		return;
+	}
+	StopTimer(SpreadTimer);
+	SpreadTimerInterval = Interval;
+	if (Interval > 0.f)
+	{
+		StartTimer(SpreadTimer, this, &ThisClass::UpdateSpread, Interval);
 	}
 }
 
