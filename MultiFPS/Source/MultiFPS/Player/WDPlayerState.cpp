@@ -20,12 +20,12 @@ AWDPlayerState::AWDPlayerState()
 {
 	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
 	AbilitySystemComponent->SetIsReplicated(true);
-	// Mixed: full effect replication to the owner, minimal to everyone else
+	// 혼합: 소유자에게는 이펙트 전체를, 나머지에게는 최소한만 복제한다
 	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 
 	AttributeSet = CreateDefaultSubobject<UWDAttributeSet>(TEXT("AttributeSet"));
 
-	// PlayerState defaults to a low update rate, which is too slow for ability system state
+	// PlayerState 기본 갱신 주기는 어빌리티 시스템 상태에 너무 느리다
 	SetNetUpdateFrequency(100.f);
 }
 
@@ -63,7 +63,7 @@ void AWDPlayerState::OnRep_Alive()
 
 void AWDPlayerState::SetArmor(float Amount, float MaxAmount)
 {
-	// The cap first, or the clamp would hold the armor under the old one
+	// 상한을 먼저 바꿔야 한다. 아니면 클램프가 이전 상한에 방어구를 묶는다
 	AbilitySystemComponent->SetNumericAttributeBase(UWDAttributeSet::GetMaxArmorAttribute(), FMath::Max(MaxAmount, 0.f));
 	AbilitySystemComponent->SetNumericAttributeBase(UWDAttributeSet::GetArmorAttribute(), FMath::Clamp(Amount, 0.f, MaxAmount));
 }
@@ -140,7 +140,7 @@ void AWDPlayerState::CopyProperties(APlayerState* PlayerState)
 {
 	Super::CopyProperties(PlayerState);
 
-	// Keep the team across seamless travel, back to the lobby too
+	// 심리스 트래블과 로비 복귀에서도 팀을 유지한다
 	if (AWDPlayerState* NewPlayerState = Cast<AWDPlayerState>(PlayerState))
 	{
 		NewPlayerState->SetGenericTeamId(TeamId);

@@ -73,7 +73,7 @@ namespace WDInput
 		{
 			return;
 		}
-		// Registering again is harmless; the user settings keep each context once
+		// 다시 등록해도 무해하다. 사용자 설정은 컨텍스트를 한 번만 보관한다
 		for (const UInputMappingContext* Context : GetProjectContexts())
 		{
 			UserSettings->RegisterInputMappingContext(Context);

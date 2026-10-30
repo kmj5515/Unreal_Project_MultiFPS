@@ -32,7 +32,7 @@ void AWDPlayerCameraManager::UpdateSpectateView(const APawn* Watched, FTViewTarg
 	const FVector Pivot = Watched->GetActorLocation() + FVector(0.f, 0.f, Watched->BaseEyeHeight)
 		+ FRotationMatrix(Rotation).GetUnitAxis(EAxis::Y) * SpectateShoulderOffset;
 
-	// Pulled in short of whatever is between the teammate and the view
+	// 팀원과 시점 사이에 뭔가 있으면 그 앞까지 당긴다
 	FVector Location = Pivot - Rotation.Vector() * SpectateArmLength;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDSpectateCamera), false, Watched);
 	Params.AddIgnoredActor(Controller->GetPawn());

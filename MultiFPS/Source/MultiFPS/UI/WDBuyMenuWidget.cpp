@@ -30,10 +30,10 @@ namespace WDBuyMenuStyle
 	constexpr float PanelWidth = 760.f;
 	constexpr float SlotLabelWidth = 110.f;
 	constexpr float WeaponButtonWidth = 190.f;
-	// As many as fit across PanelWidth beside the slot's name
+	// 슬롯 이름 옆 PanelWidth에 들어가는 만큼
 	constexpr int32 ButtonsPerRow = 3;
 	constexpr float ArmorButtonWidth = 230.f;
-	// Weapons not carried are tinted down so what is carried stands out
+	// 들지 않은 무기는 어둡게 해서 든 것이 눈에 띄게 한다
 	const FLinearColor NotOwned(0.35f, 0.35f, 0.35f, 1.f);
 
 	FText GetSlotName(EWDWeaponSlot Slot)
@@ -53,13 +53,13 @@ namespace WDBuyMenuStyle
 	}
 }
 
-// ---- Button
+// ---- 버튼
 
 void UWDBuyButtonWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	// A Blueprint subclass with its own layout already has a root
+	// 블루프린트 서브클래스가 자체 레이아웃을 쓰면 이미 루트가 있다
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
 		BuildDefaultLayout();
@@ -77,7 +77,7 @@ void UWDBuyButtonWidget::BuildDefaultLayout()
 	Button = MakeButton(*WidgetTree, FText::GetEmpty(), 13);
 	WidgetTree->RootWidget = Button;
 
-	// Name on the left, detail on the right, in place of the plain label
+	// 왼쪽에 이름, 오른쪽에 세부 정보. 기본 라벨 대신
 	UHorizontalBox* Content = WidgetTree->ConstructWidget<UHorizontalBox>();
 	LabelText = MakeText(*WidgetTree, 13, Text);
 	if (UHorizontalBoxSlot* LabelSlot = Content->AddChildToHorizontalBox(LabelText))
@@ -135,7 +135,7 @@ void UWDBuyButtonWidget::HandleClicked()
 	OnClicked.ExecuteIfBound();
 }
 
-// ---- Screen
+// ---- 화면
 
 UWDBuyMenuWidget::UWDBuyMenuWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -147,7 +147,7 @@ void UWDBuyMenuWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	// A Blueprint subclass with its own layout already has a root
+	// 블루프린트 서브클래스가 자체 레이아웃을 쓰면 이미 루트가 있다
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
 		BuildDefaultLayout();
@@ -160,7 +160,7 @@ void UWDBuyMenuWidget::BuildDefaultLayout()
 
 	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth);
 
-	// Title and balance
+	// 제목과 잔액
 	UHorizontalBox* Header = WidgetTree->ConstructWidget<UHorizontalBox>();
 	UTextBlock* Title = MakeText(*WidgetTree, 20, Text);
 	Title->SetText(LOCTEXT("Title", "BUY"));
@@ -196,7 +196,7 @@ const UInputAction* UWDBuyMenuWidget::GetToggleAction(const UWDPlayerInputConfig
 
 void UWDBuyMenuWidget::NativeOnActivated()
 {
-	// Set up before activating, which moves focus to NativeGetDesiredFocusTarget
+	// 활성화 전에 구성한다. 활성화가 NativeGetDesiredFocusTarget으로 포커스를 옮긴다
 	Bind();
 	RebuildButtons();
 	Refresh();
@@ -212,7 +212,7 @@ void UWDBuyMenuWidget::NativeOnDeactivated()
 
 UWidget* UWDBuyMenuWidget::NativeGetDesiredFocusTarget() const
 {
-	// The first weapon, for gamepad navigation; without one the screen focuses itself
+	// 첫 무기에 포커스(게임패드 이동용). 없으면 화면이 직접 포커스를 받는다
 	for (const FWeaponButton& Entry : WeaponButtons)
 	{
 		if (const UWDBuyButtonWidget* Widget = Entry.Widget.Get())
@@ -312,7 +312,7 @@ void UWDBuyMenuWidget::HandleCatalogChanged(AWDGameState* InGameState)
 
 void UWDBuyMenuWidget::HandlePhaseChanged(AWDGameState* InGameState)
 {
-	// The round is on: out of the way
+	// 라운드가 진행 중이다: 비켜난다
 	if (InGameState && InGameState->IsMatchInProgress() && InGameState->GetRound().Phase == EWDRoundPhase::Combat)
 	{
 		DeactivateWidget();
@@ -391,7 +391,7 @@ void UWDBuyMenuWidget::RebuildButtons()
 			{
 				continue;
 			}
-			// A row only for slots with something for sale, carried on to more rows when it fills; the slot named on the first
+			// 아이템이 있는 슬롯에만 행을 만들고, 가득 차면 행을 이어 만든다. 슬롯 이름은 첫 행에 붙는다
 			if (!SlotRow || ButtonsInRow == ButtonsPerRow)
 			{
 				UTextBlock* SlotName = MakeText(*WidgetTree, 13, DimText);
@@ -452,7 +452,7 @@ void UWDBuyMenuWidget::Refresh()
 {
 	using namespace WDBuyMenuStyle;
 
-	// The soldier changes between rounds
+	// 병사는 라운드 사이에 바뀐다
 	BindEquipment();
 
 	const AWDPlayerState* WDPlayerState = PlayerState.Get();
@@ -492,7 +492,7 @@ void UWDBuyMenuWidget::Refresh()
 		}
 		else
 		{
-			// What was bought for the slot this buy phase is paid back when this replaces it
+			// 이번 구매 단계에 이 슬롯에서 산 것은 대체될 때 환불된다
 			const bool bAffordable = Balance + Refund >= Entry.Price;
 			Widget->SetLabel(Weapon->DisplayName, FormatPrice(Entry.Price));
 			Widget->SetDetailColor(bAffordable ? Money : Bad);
@@ -523,7 +523,7 @@ void UWDBuyMenuWidget::Refresh()
 		}
 		else if (Purchased == INDEX_NONE && CurrentArmor >= Item.Armor)
 		{
-			// Armor kept from the last round that is as good
+			// 지난 라운드에서 이어진 방어구가 그만큼 좋으면 유지한다
 			Widget->SetOwned(true);
 			Widget->SetLabel(ArmorLabel, LOCTEXT("Owned", "OWNED"));
 			Widget->SetDetailColor(DimText);

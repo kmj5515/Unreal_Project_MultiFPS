@@ -11,10 +11,9 @@ class UStaticMesh;
 class UStaticMeshComponent;
 
 /**
- * A spent cartridge thrown out of a weapon. Falls and bounces off the world, passes through characters,
- * then disappears.
+ * 무기에서 튀어나온 탄피. 떨어져 월드에 튕기고 캐릭터는 통과하다 사라진다.
  *
- * Local to each machine; not replicated.
+ * 머신마다 로컬이며 복제하지 않는다.
  */
 UCLASS(NotBlueprintable)
 class MULTIFPS_API AWDShellCasing : public AActor
@@ -25,13 +24,13 @@ public:
 	AWDShellCasing();
 
 	/**
-	 * Shows Mesh, which lies along its Z axis, along the actor's X axis and throws it.
-	 * AngularVelocity is in degrees per second.
+	 * Z축으로 누운 Mesh를 액터의 X축으로 눕혀 보여 주고 던진다.
+	 * AngularVelocity는 deg/s.
 	 */
 	void Eject(UStaticMesh* Mesh, const FVector& Velocity, const FVector& AngularVelocity);
 
 protected:
-	/** Fitted around the mesh in Eject. */
+	/** Eject에서 메시에 맞춘다. */
 	UPROPERTY(VisibleAnywhere, Category = "Shell")
 	TObjectPtr<UBoxComponent> Collision;
 

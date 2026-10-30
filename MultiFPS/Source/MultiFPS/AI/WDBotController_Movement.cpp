@@ -39,7 +39,7 @@
 
 namespace WDBot
 {
-	// Cover: spots weighed per move, the height it needs covering at and how near the cover, and how far it must see over it
+	// 엄폐: 이동마다 비교하는 지점 수, 엄폐해야 하는 높이와 엄폐물과의 거리, 그 위로 보여야 하는 거리
 	constexpr int32 CoverSamples = 8;
 	constexpr float CoverChestHeight = 70.f;
 	constexpr float CoverEyeHeight = 160.f;
@@ -49,7 +49,7 @@ namespace WDBot
 
 void AWDBotController::UpdateMovement()
 {
-	// Holds still to shoot, and in the buy phase, when the spawn area keeps everyone in anyway
+	// 쏘는 동안과 구매 시간에는 가만히 있는다. 구매 시간에는 스폰 구역이 어차피 가둔다
 	const AWDGameState* GameState = GetWDGameState();
 	if (Target.IsValid() || (GameState && GameState->IsBuyPhase()))
 	{
@@ -70,7 +70,7 @@ void AWDBotController::UpdateMovement()
 	TOptional<FVector> ThreatFrom;
 	if (GetPost(Post, PostRadius, ThreatFrom))
 	{
-		// Sets out again when the post moves away, as an escorted carrier does
+		// 호위하는 소지자처럼 위치가 멀어지면 다시 출발한다
 		HeadFor(Post, PostRadius, 300.f, ThreatFrom);
 		return;
 	}
@@ -96,7 +96,7 @@ bool AWDBotController::UpdateBombObjective()
 	{
 		return false;
 	}
-	// Planting or defusing: stays at it
+	// 설치나 해체 중에는 그 자리를 지킨다
 	if (Bomb->GetActionCharacter() == BotCharacter)
 	{
 		return true;
@@ -155,7 +155,7 @@ bool AWDBotController::UpdateBombObjective()
 		return false;
 	}
 
-	// Sets out once for the goal; a path that failed waits out the pause before the next try
+	// 목표마다 한 번만 출발한다. 실패한 경로는 쉬는 시간이 지난 뒤 다시 시도한다
 	HeadFor(Goal, Radius, 100.f);
 	return true;
 }
@@ -180,14 +180,14 @@ AWDBombSite* AWDBotController::GetAttackSite() const
 	const AWDGameState* WDGameState = GetWDGameState();
 	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
 	const AWDCharacter* Carrier = Bomb ? Bomb->GetCarrier() : nullptr;
-	// A bot carrier has picked one
+	// 봇 소지자는 이미 골랐다
 	const AWDBotController* CarrierBot = Carrier ? Cast<AWDBotController>(Carrier->GetController()) : nullptr;
 	if (CarrierBot && CarrierBot->ObjectiveSite.IsValid())
 	{
 		return CarrierBot->ObjectiveSite.Get();
 	}
 
-	// Otherwise wherever the bomb is closest to: where a player carries it, or where it lies
+	// 아니면 폭탄이 가장 가까운 곳. 플레이어가 들고 있으면 그 위치, 떨어졌으면 떨어진 위치
 	const FVector BombLocation = Carrier ? Carrier->GetActorLocation() : Bomb ? Bomb->GetActorLocation() : GetBotCharacter()->GetActorLocation();
 	AWDBombSite* Nearest = nullptr;
 	for (AWDBombSite* Site : AWDBombSite::GetAll(GetWorld()))
@@ -214,7 +214,7 @@ bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius, TOptional
 
 	if (!WDGameState->IsAttacking(WDPlayerState->GetTeamIndex()))
 	{
-		// Defenders spread over the sites in their team's order
+		// 수비는 팀 순서대로 지점에 흩어진다
 		int32 Order = 0;
 		for (const APlayerState* Other : WDGameState->PlayerArray)
 		{
@@ -247,7 +247,7 @@ bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius, TOptional
 		return true;
 	}
 
-	// Entry and Recon agents go ahead; the rest stay with the carrier while there is one
+	// Entry와 Recon 요원이 먼저 가고, 나머지는 소지자가 있는 동안 함께한다
 	const UWDAgentDefinition* Agent = WDPlayerState->GetAgent();
 	const bool bGoesAhead = Agent && (Agent->Role == EWDAgentRole::Entry || Agent->Role == EWDAgentRole::Recon);
 	const AWDCharacter* Carrier = Bomb ? Bomb->GetCarrier() : nullptr;
@@ -302,7 +302,7 @@ bool AWDBotController::PickCoverSpot(const FVector& Center, float Radius, const 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(BotCover), false, GetPawn());
 	const FCollisionObjectQueryParams Geometry(FCollisionObjectQueryParams::InitType::AllStaticObjects);
 
-	// Covered counts most, then a view over the cover; a little chance settles the rest
+	// 엄폐가 가장 중요하고 그다음이 엄폐물 위 시야다. 나머지는 약간의 무작위로 정한다
 	float BestScore = -1.f;
 	for (int32 Sample = 0; Sample < WDBot::CoverSamples; ++Sample)
 	{
@@ -342,14 +342,14 @@ bool AWDBotController::UpdateInvestigation()
 		return false;
 	}
 
-	// Turns toward a noise farther off, or any alert while a player leads it, and carries on
+	// 먼 소음이나, 플레이어가 이끄는 동안의 경계는 몸만 돌리고 하던 일을 계속한다
 	const bool bGoLook = (bAlertFromDamage || FVector::Dist(GetBotCharacter()->GetActorLocation(), AlertLocation) <= InvestigateDistance);
 	if (!bGoLook)
 	{
 		return false;
 	}
 
-	// Sets out once per alert location; one that cannot be reached is not retried until the alert moves
+	// 경계 위치마다 한 번만 출발한다. 닿을 수 없는 곳은 경계가 옮겨질 때까지 다시 시도하지 않는다
 	if (!InvestigateGoal.IsSet() || FVector::Dist(InvestigateGoal.GetValue(), AlertLocation) > InvestigateRadius)
 	{
 		InvestigateGoal = AlertLocation;
@@ -376,7 +376,7 @@ void AWDBotController::MoveNear(const FVector& Location, float Radius, const TOp
 		return;
 	}
 
-	// Already there, or no way there: try again after a pause
+	// 이미 도착했거나 갈 길이 없다. 쉬는 시간 뒤 다시 시도한다
 	bMoving = false;
 	NextWanderTime = GetWorld()->GetTimeSeconds() + FMath::FRandRange(WanderPause.X, WanderPause.Y);
 }

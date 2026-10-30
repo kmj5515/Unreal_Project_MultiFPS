@@ -7,8 +7,8 @@
 #include "WDLobbyPlayerState.generated.h"
 
 /**
- * A player in the lobby and the team they play on (AWDLobbyGameMode::PlayersTeam). Becomes an AWDPlayerState when
- * the match begins, which keeps the team for the whole match; the team comes back with the player after it.
+ * 로비의 플레이어와 그가 뛸 팀(AWDLobbyGameMode::PlayersTeam). 매치가 시작되면 AWDPlayerState가 되어
+ * 매치 내내 팀을 유지하고, 매치가 끝나면 팀이 플레이어와 함께 돌아온다.
  */
 UCLASS()
 class MULTIFPS_API AWDLobbyPlayerState : public APlayerState
@@ -20,9 +20,9 @@ public:
 	virtual void OnRep_PlayerName() override;
 	virtual void CopyProperties(APlayerState* PlayerState) override;
 
-	/** The team they play the match on; INDEX_NONE until the lobby puts them on one. */
+	/** 매치에서 뛸 팀. 로비에서 정하기 전에는 INDEX_NONE. */
 	int32 GetTeam() const { return Team; }
-	/** Server. */
+	/** 서버. */
 	void SetTeam(int32 InTeam);
 
 private:

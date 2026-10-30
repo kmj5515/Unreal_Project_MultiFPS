@@ -166,7 +166,7 @@ void UWDCharacterMovementComponent::KeepInSpawnArea()
 		return;
 	}
 
-	// Back to the nearest point inside on the ground plane, as if it had met a wall
+	// 지상 평면에서 가장 가까운 안쪽 지점으로 돌려보내며 벽에 부딪힌 것처럼 처리한다
 	const FVector Location = UpdatedComponent->GetComponentLocation();
 	const FVector Inside(FMath::Clamp(Location.X, Area.Min.X, Area.Max.X), FMath::Clamp(Location.Y, Area.Min.Y, Area.Max.Y), Location.Z);
 	if (Inside.Equals(Location))

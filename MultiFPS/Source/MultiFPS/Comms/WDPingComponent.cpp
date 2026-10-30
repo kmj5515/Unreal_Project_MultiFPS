@@ -12,7 +12,7 @@
 
 namespace WDPing
 {
-	/** The pawn the player pings from, or null while they have no living one. */
+	/** 플레이어가 핑을 찍는 기준 폰. 살아 있는 폰이 없으면 null. */
 	const APawn* GetLivingPawn(const AController& Controller)
 	{
 		const APawn* Pawn = Controller.GetPawn();
@@ -49,7 +49,7 @@ void UWDPingComponent::RequestPing()
 	FRotator ViewRotation;
 	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
 
-	// Past the player's own body and weapon
+	// 플레이어 자신의 몸과 무기는 지나친다
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDPing), false);
 	Params.AddIgnoredActor(Pawn);
 	Params.AddIgnoredActor(Pawn->GetAttachParentActor());

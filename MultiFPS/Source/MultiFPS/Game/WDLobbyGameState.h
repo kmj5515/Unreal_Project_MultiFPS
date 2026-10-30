@@ -9,9 +9,9 @@
 DECLARE_MULTICAST_DELEGATE(FWDOnLobbyChanged);
 
 /**
- * The lobby as every player sees it: who is in, who leads (picks the map and starts the match), the map picked
- * (an index into UWDMapSettings::MatchMaps), when a full lobby's countdown ends and whether the match is starting.
- * OnLobbyChanged tells the lobby screen whenever any of it, or a player's team or name, changes.
+ * 모든 플레이어가 보는 로비 상태: 참가자, 방장(맵을 고르고 매치를 시작), 고른 맵
+ * (UWDMapSettings::MatchMaps 인덱스), 정원이 찼을 때 카운트다운 종료 시각, 매치 시작 여부.
+ * 이 중 무엇이든, 또는 플레이어의 팀·이름이 바뀔 때마다 OnLobbyChanged가 로비 화면에 알린다.
  */
 UCLASS()
 class MULTIFPS_API AWDLobbyGameState : public AGameStateBase
@@ -27,18 +27,18 @@ public:
 	int32 GetSelectedMap() const { return SelectedMap; }
 	bool IsStarting() const { return bStarting; }
 
-	/** Server world time (GetServerWorldTimeSeconds) the match starts by itself at; negative when not counting down. */
+	/** 매치가 자동으로 시작하는 서버 월드 시간 (GetServerWorldTimeSeconds). 카운트다운 중이 아니면 음수. */
 	double GetCountdownEndTime() const { return CountdownEndTime; }
 	bool IsCountingDown() const { return CountdownEndTime >= 0.0; }
 
-	/** Server. */
+	/** 서버 전용. */
 	void SetLeader(APlayerState* NewLeader);
 	void SetSelectedMap(int32 Index);
 	void SetStarting();
-	/** Negative to stop counting down. */
+	/** 음수면 카운트다운을 멈춘다. */
 	void SetCountdownEndTime(double EndTime);
 
-	/** For the lobby players' teams and names, which they replicate themselves. */
+	/** 플레이어의 팀·이름용. 이들은 스스로 복제하므로 여기서 알림만 보낸다. */
 	void NotifyLobbyChanged() { OnLobbyChanged.Broadcast(); }
 
 	FWDOnLobbyChanged OnLobbyChanged;

@@ -31,7 +31,7 @@ namespace WDLobbyStyle
 
 	constexpr float PanelWidth = 640.f;
 	constexpr float ListHeight = 420.f;
-	/** Seconds between countdown updates. */
+	/** 카운트다운 갱신 간격(초). */
 	constexpr float CountdownInterval = 0.25f;
 	constexpr float ButtonGap = 4.f;
 	constexpr float ButtonHeight = 36.f;
@@ -42,7 +42,7 @@ UWDLobbyWidget::UWDLobbyWidget(const FObjectInitializer& ObjectInitializer)
 {
 	ChoiceClass = UWDSettingChoiceWidget::StaticClass();
 	SettingsClass = UWDSettingsWidget::StaticClass();
-	// The root of the lobby map; leaving is a button
+	// 로비 맵의 루트. 나가기는 버튼
 	CloseKeys.Reset();
 }
 
@@ -204,7 +204,7 @@ void UWDLobbyWidget::Refresh()
 		MapChoice->SetIsEnabled(bLeader && !bStarting);
 	}
 
-	// Each team, then a text per player on it, rebuilt as players come and go
+	// 팀마다, 그 팀 플레이어당 텍스트 하나. 플레이어가 들고 나는 대로 다시 만든다
 	const int32 MyTeam = MyLobbyState ? MyLobbyState->GetTeam() : INDEX_NONE;
 	if (PlayerList)
 	{
@@ -249,7 +249,7 @@ void UWDLobbyWidget::Refresh()
 		}
 	}
 
-	// Only the leader starts. The default layout wraps each button in a size box, which goes too
+	// 시작은 리더만. 기본 레이아웃은 버튼마다 SizeBox로 감싸는데 그것도 제거한다
 	if (StartButton)
 	{
 		const bool bShown = bLeader;
@@ -334,7 +334,7 @@ void UWDLobbyWidget::HandleSettingsClicked()
 
 void UWDLobbyWidget::HandleLeaveClicked()
 {
-	// A host leaving closes the lobby for everyone, who go back to their main menu
+	// 호스트가 나가면 모두의 로비가 닫히고 각자 메인 메뉴로 돌아간다
 	const FString MainMenu = UWDMapSettings::GetMapName(GetDefault<UWDMapSettings>()->MainMenuMap);
 	if (!MainMenu.IsEmpty())
 	{

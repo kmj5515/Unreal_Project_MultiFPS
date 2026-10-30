@@ -45,7 +45,7 @@ void AWDGameMode::VoteSurrender(AController* Controller)
 		GetWorldTimerManager().SetTimer(Vote.Timer, FTimerDelegate::CreateUObject(this, &ThisClass::EndSurrenderVote, Team), SurrenderVoteTime, false);
 	}
 
-	// Every player on the team, bots aside
+	// 팀 전원 (봇 제외)
 	TArray<AWDPlayerController*> Teammates;
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{

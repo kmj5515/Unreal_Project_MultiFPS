@@ -28,7 +28,7 @@ void UWDProfileWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	// A Blueprint subclass with its own layout already has a root
+	// 블루프린트 서브클래스가 자체 레이아웃을 쓰면 이미 루트가 있다
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
 		BuildDefaultLayout();
@@ -43,7 +43,7 @@ void UWDProfileWidget::BuildDefaultLayout()
 {
 	using namespace WDProfileStyle;
 
-	// Sits inside other menus, so nothing dims behind it
+	// 다른 메뉴 안에 놓이므로 뒤를 어둡게 하지 않는다
 	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth, {});
 
 	UTextBlock* Title = MakeText(*WidgetTree, 20, Text);
@@ -116,7 +116,7 @@ void UWDProfileWidget::Refresh()
 	}
 	const FWDPlayerProfile& Profile = Profiles->GetProfile();
 
-	// Not while the player is typing a new one
+	// 새 이름을 입력하는 동안에는 하지 않는다
 	if (NameBox && !NameBox->HasKeyboardFocus())
 	{
 		NameBox->SetText(FText::AsCultureInvariant(Profile.DisplayName));
@@ -186,7 +186,7 @@ void UWDProfileWidget::HandleNameCommitted(const FText& InText, ETextCommit::Typ
 	if (UWDProfileSubsystem* Profiles = UWDProfileSubsystem::Get(this))
 	{
 		Profiles->SetDisplayName(InText.ToString());
-		// Shows the name as kept, trimmed and cut to length
+		// 보관된 이름을 표시한다. 다듬고 길이로 자른 것
 		if (NameBox)
 		{
 			NameBox->SetText(FText::AsCultureInvariant(Profiles->GetProfile().DisplayName));

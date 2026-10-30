@@ -8,26 +8,25 @@
 
 class UCommonActivatableWidgetStack;
 
-/** Where a screen goes in the game layout. Later layers draw over earlier ones. */
+/** 게임 레이아웃에서 화면이 놓이는 레이어. 나중 레이어가 앞 레이어 위에 그려진다. */
 UENUM(BlueprintType)
 enum class EWDUILayer : uint8
 {
-	/** Screens that sit over the HUD and keep game controls, such as a map overlay. */
+	/** HUD 위에 놓이고 게임 조작을 유지하는 화면(예: 지도 오버레이). */
 	Game,
-	/** Menus that take the cursor and stop game input while open, such as the shop. */
+	/** 열려 있는 동안 커서를 쓰고 게임 입력을 막는 메뉴(예: 상점). */
 	Menu,
 };
 
 /**
- * Root of the local player's UMG, one per player and owned by AWDHUD. Stacks a CommonUI activatable stack per
- * EWDUILayer; screens are pushed onto a layer and leave it by deactivating themselves.
+ * 로컬 플레이어 UMG의 루트. 플레이어당 하나이며 AWDHUD가 소유한다. EWDUILayer마다 CommonUI 활성화
+ * 스택을 쌓는다. 화면은 레이어에 push하고 스스로 비활성화해 빠져나간다.
  *
- * The layout itself is active while it is on screen and asks for game input: mouse captured, cursor hidden. A
- * pushed screen that asks for something else (menus ask for the cursor) wins while it is open, and CommonUI goes
- * back to the layout's input as soon as the last one closes.
+ * 레이아웃은 화면에 있는 동안 활성이며 게임 입력(마우스 캡처, 커서 숨김)을 요구한다. 다른 입력을 요구하는 화면(메뉴는
+ * 커서)이 열려 있으면 그쪽이 우선하고, 마지막 화면이 닫히면 CommonUI가 레이아웃의 입력으로 돌아간다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead; it must bind a stack per layer by name.
+ * 디자이너 레이아웃이 없으면 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스가 자체 레이아웃을 쓰려면 레이어마다 스택을
+ * 이름으로 바인딩해야 한다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDGameLayout : public UCommonActivatableWidget
@@ -39,14 +38,14 @@ public:
 
 	UCommonActivatableWidgetStack* GetLayer(EWDUILayer Layer) const;
 
-	/** Creates a screen of WidgetClass on Layer and activates it. */
+	/** WidgetClass 화면을 Layer에 만들고 활성화한다. */
 	template <typename WidgetT = UCommonActivatableWidget>
 	WidgetT* PushWidget(EWDUILayer Layer, TSubclassOf<UCommonActivatableWidget> WidgetClass)
 	{
 		return Cast<WidgetT>(PushWidgetInternal(Layer, WidgetClass));
 	}
 
-	/** The active screen of WidgetClass on any layer, or null. */
+	/** 모든 레이어에서 WidgetClass의 활성 화면. 없으면 null. */
 	UCommonActivatableWidget* FindWidget(TSubclassOf<UCommonActivatableWidget> WidgetClass) const;
 
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;

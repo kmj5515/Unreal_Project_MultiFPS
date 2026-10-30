@@ -10,7 +10,7 @@
 
 namespace WDChat
 {
-	// At most SpamCount messages in SpamWindow seconds per player
+	// 플레이어당 SpamWindow초 동안 최대 SpamCount개의 메시지
 	constexpr int32 SpamCount = 4;
 	constexpr double SpamWindow = 5.0;
 
@@ -61,7 +61,7 @@ void UWDChatComponent::ServerSend_Implementation(EWDChatChannel Channel, const F
 		return;
 	}
 
-	// A team message from someone in no team goes to nobody else
+	// 팀이 없는 사람의 팀 메시지는 다른 누구에게도 가지 않는다
 	FWDChatMessage Message;
 	Message.Sender = Sender;
 	Message.SenderName = Sender->GetPlayerName();

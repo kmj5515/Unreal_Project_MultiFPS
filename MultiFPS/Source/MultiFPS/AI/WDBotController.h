@@ -21,27 +21,25 @@ class UAISenseConfig_Hearing;
 class UAISenseConfig_Sight;
 
 /**
- * A server-side teammate that plays as a soldier: it has a PlayerState and a team like a player, and the
- * game mode spawns it, scores it and respawns it the same way.
+ * 병사로 뛰는 서버 측 팀원. 플레이어처럼 PlayerState와 팀이 있으며 게임 모드가 같은 방식으로
+ * 스폰, 점수 계산, 리스폰한다.
  *
- * It thinks on a ThinkInterval timer while it has a living character and the match is on, and stops otherwise:
- * - Target: the nearest enemy it can see. Sight reports every pawn; the team check happens here
- *   against live PlayerState teams, as a pawn's team is set after it spawns.
- * - Weapon: after ReactionTime on a target it fires in bursts. Its aim wanders in a cone that narrows from
- *   AimErrorAngle to SettledAimErrorAngle the longer it keeps the same target. It reloads when out of targets and switches weapon when the held one is empty.
- * - Abilities: now and then it takes out one of its agent's abilities that suits the moment (WantsToUse) and uses
- *   it once in hand, then goes back to its gun: heals when hurt, scans for enemies it heard or near the site it
- *   takes, a shield or a frag or the barrage at a target, the ultimate when it is charged. With no target in sight it
- *   lobs a flash at an enemy it heard or onto the site it is about to take, and looks away until it goes off; smokes
- *   the far side of the site it takes, or the planted bomb it goes to defuse; and dashes onto that site or to the bomb.
- * - Alerts: an enemy that hurts it, or gunfire and blasts it hears, it cannot see turn it toward where they came
- *   from for AlertMemory, so its sight can pick the enemy up. Getting hurt sends it there unless a player leads
- *   it; a noise does too when within InvestigateDistance.
- * - Movement: with a target it holds and shoots. Otherwise it plays the bomb (UpdateBombObjective), follows an alert
- *   as above, or keeps to its post (GetPost): defenders spread over the bomb sites and hold theirs, attackers take the
- *   round's site, where Entry and Recon agents go ahead and the rest stay with the bomb's carrier, and guard the bomb
- *   once it is planted. It moves to another spot of its post after each WanderPause; holding a site or guarding the
- *   planted bomb it picks a spot in cover from where the enemy comes (PickCoverSpot).
+ * 살아 있는 캐릭터가 있고 매치가 진행 중이면 ThinkInterval 타이머로 판단하고, 아니면 멈춘다.
+ * - 목표: 보이는 가장 가까운 적. 시야는 모든 폰을 보고하므로 팀 확인은 여기서 살아 있는 PlayerState
+ *   팀으로 한다. 폰의 팀은 스폰 뒤에 정해지기 때문이다.
+ * - 무기: 목표를 ReactionTime만큼 본 뒤 점사로 쏜다. 조준은 원뿔 안에서 흔들리며, 같은 목표를 오래 볼수록
+ *   원뿔이 AimErrorAngle에서 SettledAimErrorAngle로 좁아진다. 목표가 없으면 재장전하고 든 무기가 비면 무기를 바꾼다.
+ * - 능력: 때때로 요원의 능력 중 상황에 맞는 것(WantsToUse)을 꺼내 손에 들면 한 번 쓰고 총으로 돌아간다.
+ *   다친 때 치유, 들은 적이나 차지할 지점 근처 탐지, 목표에 방어막, 수류탄, 포격, 충전되면 궁극기.
+ *   목표가 없으면 들은 적이나 점령할 지점에 섬광을 던지고 터질 때까지 시선을 돌린다. 점령할 지점의 먼 쪽이나
+ *   해체하러 가는 설치된 폭탄에 연막을 치고, 그 지점이나 폭탄으로 돌진한다.
+ * - 경계: 보이지 않는 적에게 맞거나 총성, 폭발을 들으면 AlertMemory 동안 그쪽으로 몸을 돌려 시야가
+ *   적을 잡게 한다. 피격은 플레이어가 이끌지 않는 한 그쪽으로 가게 하고, 소음은 InvestigateDistance 안일 때
+ *   그렇게 한다.
+ * - 이동: 목표가 있으면 멈춰 쏜다. 없으면 폭탄 목표(UpdateBombObjective)를 수행하거나 위 경계를 따르거나
+ *   위치(GetPost)를 지킨다. 수비는 폭탄 지점에 흩어져 자기 지점을 지키고, 공격은 라운드의 지점을 향해 Entry와
+ *   Recon 요원이 먼저 가고 나머지는 폭탄 소지자와 함께하며 설치된 뒤에는 폭탄을 지킨다. WanderPause마다 위치 안의
+ *   다른 지점으로 옮기고, 지점을 지키거나 설치된 폭탄을 지킬 때는 적이 오는 방향에서 엄폐가 되는 지점을 고른다(PickCoverSpot).
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDBotController : public AAIController
@@ -51,19 +49,18 @@ class MULTIFPS_API AWDBotController : public AAIController
 public:
 	AWDBotController(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
-	/** The bot's PlayerState team, so perception and teams agree with the players. */
+	/** 봇의 PlayerState 팀. 지각과 팀이 플레이어와 일치하게 한다. */
 	virtual FGenericTeamId GetGenericTeamId() const override;
 
 	virtual FVector GetFocalPointOnActor(const AActor* Actor) const override;
-	/** Lets a throw at a spot pitch the view, which the engine keeps level for anything but a pawn. */
+	/** 지점을 향한 투척이 시점을 기울일 수 있게 한다. 엔진은 폰이 아니면 시점을 수평으로 유지한다. */
 	virtual void UpdateControlRotation(float DeltaTime, bool bUpdatePawn = true) override;
 
 	virtual void OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result) override;
 
-	/** Its soldier. */
 	AWDCharacter* GetBotCharacter() const { return OwnedCharacter.Get(); }
 
-	/** Buy phase: buys the dearest primary weapon it can afford, unless it already carries one, then armor with the rest. */
+	/** 구매 시간: 이미 주무기가 없으면 살 수 있는 가장 비싼 주무기를 사고, 남은 돈으로 방어구를 산다. */
 	void BuyWeapons();
 
 protected:
@@ -72,88 +69,88 @@ protected:
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnUnPossess() override;
 
-	/** How often the bot picks a target, works its trigger and repaths. */
+	/** 봇이 목표를 고르고 방아쇠를 당기고 경로를 다시 잡는 주기. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot")
 	float ThinkInterval = 0.25f;
 
-	/** How long the bot looks at a new target before it shoots. */
+	/** 새 목표를 쏘기 전에 보는 시간. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float ReactionTime = 0.4f;
 
-	/** Half-angle, in degrees, of the cone its aim wanders in on a new target. */
+	/** 새 목표에 대해 조준이 흔들리는 원뿔의 반각(도). */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float AimErrorAngle = 2.5f;
 
-	/** The cone's half-angle after AimSettleTime of shooting at the same target. */
+	/** 같은 목표를 AimSettleTime 동안 쏜 뒤 원뿔의 반각. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float SettledAimErrorAngle = 0.6f;
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float AimSettleTime = 2.f;
 
-	/** Height above a target's origin it aims at. */
+	/** 목표 원점 위로 조준하는 높이. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float AimHeight = 30.f;
 
-	/** Farthest target it shoots at. */
+	/** 쏘는 최대 거리. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float MaxEngageDistance = 15000.f;
 
-	/** How far it sees. Sight is lost a little farther out. */
+	/** 시야 거리. 시야는 조금 더 멀리서 잃는다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses")
 	float SightRadius = 15000.f;
 
-	/** How long it keeps turning toward an enemy it was hurt by or heard but cannot see. */
+	/** 맞았거나 들었지만 볼 수 없는 적 쪽으로 계속 몸을 돌리는 시간. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses")
 	float AlertMemory = 8.f;
 
-	/** It goes to look at a noise this close; farther ones it only turns toward. */
+	/** 이 거리 안의 소음은 가서 확인하고, 더 먼 것은 몸만 돌린다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses")
 	float InvestigateDistance = 5000.f;
 
-	/** How close to an alert's source it goes. */
+	/** 경계 출처에 얼마나 가까이 가는지. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses")
 	float InvestigateRadius = 800.f;
 
-	/** For this long after it is hurt, the noises it hears do not draw it away from where the damage came from. */
+	/** 피격 후 이 시간 동안은 소음이 피해가 온 쪽에서 봇을 끌어내지 못한다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses")
 	float UnderFireTime = 3.f;
 
-	/** How long an automatic weapon's trigger stays down, and the pause after. */
+	/** 자동 무기의 방아쇠를 누르고 있는 시간과 그 뒤의 쉬는 시간. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float BurstDuration = 0.5f;
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat")
 	float BurstPause = 0.4f;
 
-	/** Least time between two abilities. */
+	/** 능력 사이의 최소 간격. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "s"))
 	float AbilityPause = 4.f;
 
-	/** How long it waits at a spot before moving to another. */
+	/** 다른 지점으로 옮기기 전에 한 지점에서 기다리는 시간. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement")
 	FVector2D WanderPause = FVector2D(2.f, 6.f);
 
-	/** How far from a defender spawn it picks the next spot, on a level without bomb sites. */
+	/** 폭탄 지점이 없는 레벨에서 수비 스폰에서 다음 지점까지의 거리. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
 	float WanderRadius = 1500.f;
 
-	/** How far around a bomb site its spots are, when holding the site or taking it. */
+	/** 지점을 지키거나 점령할 때 지점 주변 위치의 반경. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
 	float SiteRadius = 700.f;
 
-	/** How close to the bomb's carrier an escort keeps, and to the planted bomb a guard. */
+	/** 호위가 폭탄 소지자에게, 경비가 설치된 폭탄에 유지하는 거리. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
 	float EscortRadius = 600.f;
 
 	/**
-	 * Navmesh is built only around navigation invokers: the pawn a bot controls and the active
-	 * zone. A path to somewhere farther ends at the edge of what is built and goes on as the bot moves (repaths).
+	 * 내비메시는 내비게이션 인보커 주변에만 만들어진다. 봇이 조종하는 폰과 활성
+	 * 구역이다. 더 먼 곳으로의 경로는 만들어진 범위 끝에서 끝나고 봇이 움직이면서 이어진다(경로 재탐색).
 	 */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Navigation", meta = (Units = "cm"))
 	float NavigationRadius = 6000.f;
 
-	/** Built navmesh is dropped once the bot is this far away. */
+	/** 만들어진 내비메시는 봇이 이만큼 멀어지면 버려진다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Navigation", meta = (Units = "cm"))
 	float NavigationRemovalRadius = 8000.f;
 
@@ -169,20 +166,20 @@ protected:
 private:
 	AWDGameState* GetWDGameState() const;
 
-	/** Tracks the soldier it possesses. */
+	/** 빙의한 병사를 추적한다. */
 	void SetOwnedCharacter(AWDCharacter* NewCharacter);
 
-	/** Thinks while it has a living character in a running match. */
+	/** 진행 중인 매치에 살아 있는 캐릭터가 있으면 판단한다. */
 	void UpdateThinking();
 	void Think();
 	void StopActing();
 
 	void UpdateTarget();
 	void UpdateWeapon();
-	/** Takes out and uses an ability that suits the moment, then puts it away. True while busy with one. */
+	/** 상황에 맞는 능력을 꺼내 쓰고 집어넣는다. 능력을 처리하는 동안 true. */
 	bool UpdateAbilities();
 
-	/** What the abilities are weighed against, worked out once for all of them. */
+	/** 능력들을 비교할 기준. 모든 능력에 대해 한 번 계산한다. */
 	struct FAbilitySituation
 	{
 		FVector Location = FVector::ZeroVector;
@@ -190,63 +187,62 @@ private:
 		float TargetDistance = 0.f;
 		bool bAttacker = false;
 		const AWDBomb* Bomb = nullptr;
-		/** The site attackers are about to step onto, not yet on it. */
+		/** 공격이 곧 올라설 지점. 아직 올라서지 않았다. */
 		const AWDBombSite* SiteAhead = nullptr;
 		float SiteDistance = 0.f;
 		float BombDistance = 0.f;
-		/** On the way to the planted bomb to defuse it. */
+		/** 설치된 폭탄을 해체하러 가는 중. */
 		bool bGoingToDefuse = false;
 	};
 	FAbilitySituation GetAbilitySituation() const;
-	/** Whether the ability Weapon would do any good now, and the spot to throw it at when it is thrown at one. */
+	/** 능력 Weapon이 지금 쓸모가 있는지와, 지점에 던지는 능력이면 던질 지점. */
 	bool WantsToUse(const AWDWeapon& Weapon, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const;
 	bool WantsToUseDevice(const AWDDeviceWeapon& Device, const FAbilitySituation& Situation) const;
 	bool WantsToThrow(const AWDProjectileWeapon& Thrown, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const;
-	/** A point to look at so Weapon's projectile lands on Spot, lobbed over what is in the way. False when out of reach. */
+	/** 가로막는 것 위로 포물선을 그려 Weapon의 투사체가 Spot에 떨어지게 하는 바라볼 지점. 닿지 않으면 false. */
 	bool GetThrowAim(const AWDProjectileWeapon& Weapon, const FVector& Spot, FVector& OutAimPoint) const;
 	void UpdateMovement();
 
-	/** Turns toward and goes to look at an alert's source. False when it has no alert to act on. */
+	/** 경계 출처를 바라보고 가서 확인한다. 처리할 경계가 없으면 false. */
 	bool UpdateInvestigation();
 	/**
-	 * Goes for the bomb: its carrier to a site to plant it, attackers to it when dropped, defenders to it when planted
-	 * to defuse it. False when the bomb gives this bot nothing to do.
+	 * 폭탄을 쫓는다. 소지자는 설치 지점으로, 공격은 떨어진 폭탄으로, 수비는 설치된 폭탄을 해체하러 간다.
+	 * 폭탄이 이 봇에게 할 일을 주지 않으면 false.
 	 */
 	bool UpdateBombObjective();
 
 	/**
-	 * Where it should be when the bomb gives it nothing to do, as described on the class, how far from there it may
-	 * roam and, when it holds the place, where the enemy comes from. False on a level without bomb sites.
+	 * 폭탄이 할 일을 주지 않을 때 있어야 할 곳. 클래스 설명 참고. 거기서 얼마나 벗어나도 되는지와,
+	 * 그곳을 지킬 때 적이 오는 방향. 폭탄 지점이 없는 레벨이면 false.
 	 */
 	bool GetPost(FVector& OutLocation, float& OutRadius, TOptional<FVector>& OutThreatFrom) const;
-	/** The PlayerStarts tagged Tag. */
+	/** Tag가 붙은 PlayerStart들. */
 	TArray<const APlayerStart*> GetStarts(FName Tag) const;
-	/** The middle of the PlayerStarts tagged Tag. False when there are none. */
+	/** Tag가 붙은 PlayerStart들의 중심. 없으면 false. */
 	bool GetStartsCenter(FName Tag, FVector& OutCenter) const;
 	/**
-	 * Of a few spots on the navmesh within Radius of Center, the one best in cover from ThreatFrom: something chest
-	 * high close by toward it, with a clear view over it. False when there is no navmesh there.
+	 * Center에서 Radius 안의 내비메시 지점 몇 곳 중 ThreatFrom에 대한 엄폐가 가장 좋은 곳. 그쪽으로 가슴
+	 * 높이의 물체가 가까이 있고 그 위로 시야가 트인 곳. 내비메시가 없으면 false.
 	 */
 	bool PickCoverSpot(const FVector& Center, float Radius, const FVector& ThreatFrom, FVector& OutSpot) const;
-	/** The site the attackers take this round: the bomb's carrier's, or the one nearest the bomb. */
+	/** 이번 라운드 공격이 점령할 지점. 폭탄 소지자의 지점, 아니면 폭탄에 가장 가까운 지점. */
 	AWDBombSite* GetAttackSite() const;
 	bool HasAlert() const;
-	/** Remembers where an enemy it cannot see was hurting it from, or a noise came from. */
+	/** 볼 수 없는 적이 피해를 준 방향이나 소음이 난 곳을 기억한다. */
 	void Alert(const FVector& Location, bool bFromDamage);
 
 	bool IsEnemy(const AWDCharacter* Other) const;
-	/** The soldier behind a stimulus: the character itself or a projectile's thrower. */
+	/** 자극을 일으킨 병사. 캐릭터 자신이나 투사체를 던진 사람. */
 	static AWDCharacter* GetSoldierBehind(AActor* Actor);
-	/** Half-angle of its aim's cone now, narrowing the longer it keeps its target. */
+	/** 지금 조준 원뿔의 반각. 목표를 오래 볼수록 좁아진다. */
 	float GetAimErrorAngle() const;
 	/**
-	 * Sets out for Goal as MoveNear does, unless already on the way there (its goal within Radius + Slack of Goal) or
-	 * still waiting out the pause after a path that failed.
+	 * MoveNear처럼 Goal을 향해 출발한다. 이미 가는 중(목표가 Goal의 Radius + Slack 안)이거나 실패한 경로 뒤
+	 * 쉬는 시간을 기다리는 중이면 하지 않는다.
 	 */
 	void HeadFor(const FVector& Goal, float Radius, float Slack, const TOptional<FVector>& ThreatFrom = TOptional<FVector>());
-	/** Stops where it is. */
 	void HaltMovement();
-	/** Goes to a random spot within Radius of Location, or one in cover from ThreatFrom when given. */
+	/** Location에서 Radius 안의 무작위 지점으로 간다. ThreatFrom이 있으면 그에 대해 엄폐가 되는 지점. */
 	void MoveNear(const FVector& Location, float Radius, const TOptional<FVector>& ThreatFrom = TOptional<FVector>());
 	void SetTriggerHeld(bool bHeld);
 
@@ -256,7 +252,7 @@ private:
 	void HandleCharacterDied(AWDCharacter* DeadCharacter);
 	void HandlePhaseChanged(AWDGameState* GameState);
 
-	/** Characters sight currently reports. */
+	/** 시야가 현재 보고하는 캐릭터. */
 	TArray<TWeakObjectPtr<AWDCharacter>> SeenCharacters;
 
 	TWeakObjectPtr<AWDCharacter> Target;
@@ -266,23 +262,23 @@ private:
 	FVector AlertLocation = FVector::ZeroVector;
 	double AlertTime = -UE_BIG_NUMBER;
 	bool bAlertFromDamage = false;
-	/** The alert location it last set out for, so a failed path is not retried every think. */
+	/** 마지막으로 향한 경계 위치. 실패한 경로를 판단마다 다시 시도하지 않게 한다. */
 	TOptional<FVector> InvestigateGoal;
 
 	bool bTriggerHeld = false;
 	double BurstEndTime = 0.0;
 	double NextBurstTime = 0.0;
 
-	/** The ability slot it took out to use, until it has used it. */
+	/** 사용하려고 꺼낸 능력 슬롯. 사용할 때까지. */
 	TOptional<EWDWeaponSlot> PendingAbility;
 	double PendingAbilityTime = 0.0;
-	/** Where the pending ability is thrown, and the point it looks at for that; UpdateControlRotation follows it. */
+	/** 대기 중인 능력을 던질 곳과 그러기 위해 바라보는 점. UpdateControlRotation이 따른다. */
 	TOptional<FVector> PendingAbilitySpot;
 	TOptional<FVector> ThrowAimPoint;
-	/** A flash it threw, which it looks away from until it goes off. */
+	/** 던진 섬광. 터질 때까지 시선을 돌린다. */
 	FVector FlashSpot = FVector::ZeroVector;
 	double LookAwayEndTime = -1.0;
-	/** When it goes back to its gun after an ability that has charges left; negative for no return pending. */
+	/** 충전이 남은 능력을 쓴 뒤 총으로 돌아가는 시각. 음수면 돌아갈 예정 없음. */
 	double ReturnToArmsTime = -1.0;
 	double NextAbilityTime = 0.0;
 
@@ -290,7 +286,7 @@ private:
 	FVector MoveGoal = FVector::ZeroVector;
 	double NextWanderTime = 0.0;
 
-	/** The site this round's carrier heads for, picked once a round. */
+	/** 이번 라운드 소지자가 향하는 지점. 라운드마다 한 번 고른다. */
 	TWeakObjectPtr<AWDBombSite> ObjectiveSite;
 
 	TWeakObjectPtr<AWDCharacter> OwnedCharacter;

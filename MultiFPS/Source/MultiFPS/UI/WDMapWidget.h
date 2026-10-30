@@ -13,11 +13,10 @@ class AWDGameState;
 class UTextBlock;
 
 /**
- * The map itself, drawn in paint: the level's top-down image (AWDMapInfo) or a plain field sized to the spawns, a
- * grid every GridSpacing, both sides' spawns (the local team's in its colour), the local team's living players, the
- * team's pings and the local player.
+ * 지도 본체. Paint에서 그린다: 레벨의 탑다운 이미지(AWDMapInfo) 또는 스폰에 맞춘 단색 영역,
+ * GridSpacing마다 격자, 양 팀의 스폰(로컬 팀은 팀 색), 로컬 팀의 살아 있는 플레이어, 팀 핑, 로컬 플레이어.
  *
- * +X is up and +Y is right, as in the map image.
+ * 지도 이미지처럼 +X가 위, +Y가 오른쪽이다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMapViewWidget : public UUserWidget
@@ -33,10 +32,10 @@ protected:
 	float GridSpacing = 1000.f;
 
 private:
-	/** Finds the map image and the spawns; they are level actors, so once is enough. */
+	/** 지도 이미지와 스폰을 찾는다. 레벨 액터라서 한 번이면 충분하다. */
 	void GatherWorld();
 
-	/** The square the map fills inside Geometry. */
+	/** Geometry 안에서 지도가 채우는 정사각형. */
 	void GetMapSquare(const FGeometry& Geometry, FVector2f& OutOrigin, float& OutSize) const;
 	FVector2f WorldToMap(const FVector& Location, const FVector2f& Origin, float Size) const;
 
@@ -50,11 +49,10 @@ private:
 };
 
 /**
- * The map screen: the map and a legend beside it. Opened and closed with the map key. Nothing here ticks; the map
- * repaints with the frame.
+ * 지도 화면: 지도와 옆의 범례. 지도 키로 열고 닫는다. Tick하지 않으며 지도는 프레임마다 다시 그려진다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMapWidget : public UWDMenuWidget

@@ -15,7 +15,7 @@
 
 namespace WDHUDStyle
 {
-	// Under widgets that go in at the default order
+	// 기본 순서로 들어가는 위젯 아래에
 	constexpr int32 PlayerHUDZOrder = -1;
 }
 

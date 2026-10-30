@@ -8,7 +8,7 @@ void UWDFirstPersonCameraComponent::GetCameraView(float DeltaTime, FMinimalViewI
 {
 	Super::GetCameraView(DeltaTime, DesiredView);
 
-	// Super resets the component to the control rotation only for a local player; anywhere else the shake would build up
+	// Super는 로컬 플레이어에서만 컴포넌트를 컨트롤 회전으로 초기화하므로, 그 외에서는 흔들림이 누적된다
 	const APawn* OwningPawn = Cast<APawn>(GetOwner());
 	const AController* OwningController = OwningPawn ? OwningPawn->GetController() : nullptr;
 	if (ViewShake.IsNearlyZero() || !bUsePawnControlRotation || !OwningController || !OwningController->IsLocalPlayerController())
@@ -16,7 +16,7 @@ void UWDFirstPersonCameraComponent::GetCameraView(float DeltaTime, FMinimalViewI
 		return;
 	}
 
-	// Turn the component itself so attached components follow
+	// 붙은 컴포넌트가 따라오도록 컴포넌트 자체를 돌린다
 	DesiredView.Rotation += ViewShake;
 	SetWorldRotation(DesiredView.Rotation);
 }

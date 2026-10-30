@@ -10,10 +10,10 @@ class UStaticMesh;
 class UStaticMeshComponent;
 
 /**
- * A glowing streak from the muzzle to where a bullet stopped. UWDShotEffects flies it and removes it at the end.
- * The mesh lies along its X axis.
+ * 총구에서 탄이 멈춘 곳까지의 빛나는 줄기. UWDShotEffects가 날리고 끝에서 제거한다.
+ * 메시는 X축을 따라 누워 있다.
  *
- * Local to each machine; not replicated.
+ * 머신마다 로컬이며 복제하지 않는다.
  */
 UCLASS(NotBlueprintable)
 class MULTIFPS_API AWDTracer : public AActor
@@ -25,7 +25,7 @@ public:
 
 	void SetMesh(UStaticMesh* InMesh);
 
-	/** Puts the streak's head at Head, trailing back along Direction. Hidden until it has flown its length. */
+	/** 줄기의 머리를 Head에 두고 Direction 반대로 꼬리를 늘인다. 자기 길이만큼 날기 전까지는 숨긴다. */
 	void PlaceHead(const FVector& Head, const FVector& Direction, float Flown);
 
 protected:

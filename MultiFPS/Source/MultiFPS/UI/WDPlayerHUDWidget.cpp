@@ -58,7 +58,7 @@ void UWDPlayerHUDWidget::NativeOnInitialized()
 		{
 			continue;
 		}
-		// Each element lays itself out over the whole screen
+		// 요소가 각자 화면 전체에 레이아웃을 잡는다
 		if (UCanvasPanelSlot* ElementSlot = Root->AddChildToCanvas(Element))
 		{
 			ElementSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
@@ -125,7 +125,7 @@ void UWDPlayerHUDWidget::BindGameState(AGameStateBase* NewGameState)
 	}
 	UnbindGameState();
 	BoundGameState = WDGameState;
-	// The local PlayerState may reach the controller after the HUD exists; it announces itself with the local team
+	// 로컬 PlayerState는 HUD보다 늦게 컨트롤러에 닿을 수 있으며, 로컬 팀과 함께 스스로 알린다
 	WDGameState->OnLocalTeamChanged.AddUObject(this, &ThisClass::HandleLocalTeamChanged);
 	WDGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandlePhaseChanged);
 	RefreshContext();

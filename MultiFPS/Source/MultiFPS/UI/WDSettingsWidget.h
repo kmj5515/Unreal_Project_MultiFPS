@@ -20,10 +20,10 @@ DECLARE_DELEGATE_OneParam(FWDOnSettingValueChanged, float /*Value*/);
 DECLARE_DELEGATE_TwoParams(FWDOnKeySlotClicked, FName /*MappingName*/, EPlayerMappableKeySlot /*Slot*/);
 
 /**
- * A setting picked from a short list: its name, then the choice between previous and next buttons, which wrap.
+ * 짧은 목록에서 고르는 설정: 이름, 그리고 이전/다음 버튼으로 고르며 끝에서 순환한다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDSettingChoiceWidget : public UUserWidget
@@ -31,9 +31,9 @@ class MULTIFPS_API UWDSettingChoiceWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	/** An empty Label leaves out the label column, for a choice in a narrow row. */
+	/** Label이 비어 있으면 라벨 열을 뺀다. 좁은 행의 선택용. */
 	void Setup(const FText& Label, const TArray<FText>& InOptions, int32 Selected);
-	/** Shows Index without telling OnChanged. */
+	/** OnChanged를 부르지 않고 Index를 표시한다. */
 	void SetSelected(int32 Index);
 	int32 GetSelected() const { return Selected; }
 
@@ -67,19 +67,19 @@ private:
 };
 
 /**
- * A setting on a scale: its name, a slider and the value, as a percentage or a multiplier.
+ * 값 범위가 있는 설정: 이름, 슬라이더, 퍼센트나 배율로 표시한 값.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다.
  */
-/** How a slider shows its value. */
+/** 슬라이더가 값을 표시하는 방식. */
 enum class EWDSettingValueFormat : uint8
 {
 	/** x1.00 */
 	Multiplier,
-	/** 0 to 1 as 0% to 100% */
+	/** 0~1을 0%~100%로 */
 	Percent,
-	/** Whole degrees */
+	/** 정수 도 */
 	Degrees,
 };
 
@@ -90,7 +90,7 @@ class MULTIFPS_API UWDSettingSliderWidget : public UUserWidget
 
 public:
 	void Setup(const FText& Label, float Min, float Max, float Step, EWDSettingValueFormat InFormat);
-	/** Shows Value without telling OnChanged. */
+	/** OnChanged를 부르지 않고 Value를 표시한다. */
 	void SetValue(float Value);
 
 	FWDOnSettingValueChanged OnChanged;
@@ -117,11 +117,10 @@ private:
 };
 
 /**
- * One rebindable control: its name and a button for each of its two key slots. Clicking a slot asks the settings
- * screen to wait for the new key.
+ * 조작 하나: 이름과 키 슬롯 두 개의 버튼. 슬롯을 클릭하면 설정 화면이 새 키를 기다리게 한다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDKeyBindingWidget : public UUserWidget
@@ -130,7 +129,7 @@ class MULTIFPS_API UWDKeyBindingWidget : public UUserWidget
 
 public:
 	void Setup(FName InMappingName, const FText& Label);
-	/** The keys in the first and second slot; an invalid key shows as unbound. WaitingSlot shows as waiting for a key. */
+	/** 첫째·둘째 슬롯의 키. 유효하지 않은 키는 미지정으로 표시한다. WaitingSlot은 키 입력 대기로 표시한다. */
 	void SetKeys(const FKey& Primary, const FKey& Secondary, EPlayerMappableKeySlot WaitingSlot);
 
 	FName GetMappingName() const { return MappingName; }
@@ -166,16 +165,15 @@ private:
 };
 
 /**
- * The settings screen, on the menu layer in a match (from the game menu) and in the main menu. Pages: general
- * (language), controls (look sensitivity and the rebindable keys), video and audio.
+ * 설정 화면. 매치 중에는 게임 메뉴에서, 메인 메뉴에서는 직접 메뉴 레이어에 열린다. 페이지: 일반(언어), 조작(시점 감도와
+ * 키 재설정), 비디오, 오디오.
  *
- * Changes take effect as they are made and are saved when the screen closes: video, look and volume to
- * UWDGameUserSettings, keys to Enhanced Input's user settings, the language by WDLanguage. The keys listed are the
- * player mappable ones of every project input config (UWDInputSettings), in their mapping contexts' order and
- * grouped by their display category.
+ * 변경은 즉시 적용되고 화면이 닫힐 때 저장된다: 비디오·시점·볼륨은 UWDGameUserSettings, 키는 Enhanced
+ * Input 사용자 설정, 언어는 WDLanguage. 나열되는 키는 모든 프로젝트 입력 설정(UWDInputSettings)의
+ * 재설정 가능한 것이며, 매핑 컨텍스트 순서대로 표시 카테고리별로 묶는다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name; each page's rows go into its panel.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다. 페이지별 행은 해당 패널에 들어간다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDSettingsWidget : public UWDMenuWidget
@@ -191,7 +189,7 @@ protected:
 	virtual void NativeOnDeactivated() override;
 	virtual UWidget* NativeGetDesiredFocusTarget() const override;
 	virtual const UInputAction* GetToggleAction(const UWDPlayerInputConfig& Config) const override;
-	/** While waiting for a key, takes the next key or mouse button before anything else sees it. */
+	/** 키를 기다리는 동안 다른 곳이 보기 전에 다음 키나 마우스 버튼을 가져간다. */
 	virtual FReply NativeOnPreviewKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 	virtual FReply NativeOnPreviewMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
@@ -204,15 +202,15 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Settings")
 	TSubclassOf<UWDKeyBindingWidget> KeyBindingClass;
 
-	/** Frame rate caps offered, 0 for none. */
+	/** 제공하는 프레임 레이트 상한. 0은 제한 없음. */
 	UPROPERTY(EditDefaultsOnly, Category = "Settings")
 	TArray<int32> FrameRateLimits;
 
-	/** Render scales offered in percent, 0 to follow the graphics quality. */
+	/** 제공하는 렌더 스케일(퍼센트). 0은 그래픽 품질을 따름. */
 	UPROPERTY(EditDefaultsOnly, Category = "Settings")
 	TArray<float> RenderScales;
 
-	/** Shows one page each, in the order of the page buttons. */
+	/** 페이지마다 하나씩, 페이지 버튼 순서대로 보여준다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Settings", meta = (BindWidgetOptional))
 	TObjectPtr<UWidgetSwitcher> PageSwitcher;
 
@@ -231,14 +229,14 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Settings", meta = (BindWidgetOptional))
 	TObjectPtr<UPanelWidget> AudioList;
 
-	/** Puts the current page's settings, or every key on the controls page, back to the defaults. */
+	/** 현재 페이지의 설정(조작 페이지는 모든 키)을 기본값으로 되돌린다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Settings", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> ResetButton;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Settings", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> BackButton;
 
-	/** What a key change did, or what to press while waiting for a key. */
+	/** 키 변경 결과, 또는 키 입력을 기다리는 동안 누를 것. */
 	UPROPERTY(BlueprintReadOnly, Category = "Settings", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> MessageText;
 
@@ -246,10 +244,10 @@ private:
 	enum class EPage : uint8 { General, Controls, Video, Audio };
 
 	void BuildDefaultLayout();
-	/** Creates the rows once, the first time the screen opens. */
+	/** 처음 화면이 열릴 때 한 번 행을 만든다. */
 	void BuildRows();
 	void BuildKeyRows();
-	/** Shows the saved values on every row. */
+	/** 모든 행에 저장된 값을 표시한다. */
 	void RefreshRows();
 	void RefreshKeyRows();
 	void ShowPage(EPage Page);
@@ -272,7 +270,7 @@ private:
 	UFUNCTION()
 	void HandleBackClicked();
 	void HandleKeySlotClicked(FName MappingName, EPlayerMappableKeySlot KeySlot);
-	/** Maps Key to the slot waiting for one; an invalid key clears it. */
+	/** Key를 기다리는 슬롯에 매핑한다. 유효하지 않은 키는 해제. */
 	void FinishKeyCapture(const FKey& Key);
 	void CancelKeyCapture();
 
@@ -283,7 +281,7 @@ private:
 	void HandleResolutionChanged(int32 Index);
 	void HandleVSyncChanged(int32 Index);
 	void HandleFrameRateChanged(int32 Index);
-	/** Applies and saves the video settings after a change. */
+	/** 변경 후 비디오 설정을 적용하고 저장한다. */
 	void ApplyVideo();
 
 	UEnhancedInputUserSettings* GetInputUserSettings() const;
@@ -318,7 +316,7 @@ private:
 	TObjectPtr<UWDSettingChoiceWidget> FrameRateChoice;
 	UPROPERTY(Transient)
 	TObjectPtr<UWDSettingSliderWidget> VolumeSlider;
-	/** One for each of UWDAudioSettings' volume categories, by its Name. */
+	/** UWDAudioSettings의 볼륨 카테고리마다 하나, Name 기준. */
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UWDSettingSliderWidget>> CategoryVolumeSliders;
 
@@ -329,7 +327,7 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UButton>> PageButtons;
 
-	/** The control and slot waiting for a key; None when not waiting. */
+	/** 키를 기다리는 조작과 슬롯. 기다리지 않으면 None. */
 	FName WaitingMapping;
 	EPlayerMappableKeySlot WaitingSlot = EPlayerMappableKeySlot::Unspecified;
 };

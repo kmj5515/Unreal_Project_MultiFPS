@@ -6,7 +6,7 @@
 #include "UI/WDLayoutHUD.h"
 #include "WDMenuHUD.generated.h"
 
-/** The HUD of a map that is only a menu: opens RootMenuClass on the menu layer, which stays until the map changes. */
+/** 메뉴뿐인 맵의 HUD: 맵이 바뀔 때까지 유지되는 RootMenuClass를 메뉴 레이어에 연다. */
 UCLASS(Abstract)
 class MULTIFPS_API AWDMenuHUD : public AWDLayoutHUD
 {
@@ -20,7 +20,6 @@ protected:
 	TSubclassOf<UCommonActivatableWidget> RootMenuClass;
 };
 
-/** The main menu map's HUD: UWDMainMenuWidget. */
 UCLASS()
 class MULTIFPS_API AWDMainMenuHUD : public AWDMenuHUD
 {
@@ -30,7 +29,6 @@ public:
 	AWDMainMenuHUD();
 };
 
-/** The lobby map's HUD: UWDLobbyWidget. */
 UCLASS()
 class MULTIFPS_API AWDLobbyHUD : public AWDMenuHUD
 {

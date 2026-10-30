@@ -80,7 +80,7 @@ void UWDCheatManager::WDBotsHold(int32 Slot, bool bUse)
 		{
 			continue;
 		}
-		// An ability they have not bought yet cannot be taken out
+		// 아직 사지 않은 능력은 꺼낼 수 없다
 		const TArray<TObjectPtr<AWDWeapon>>& Weapons = Bot->GetEquipment()->GetWeapons();
 		if (Weapons.IsValidIndex(Slot) && Weapons[Slot] && WDWeaponSlots::IsAbility(Weapons[Slot]->Slot) && !Weapons[Slot]->HasAnyAmmo())
 		{
@@ -89,7 +89,7 @@ void UWDCheatManager::WDBotsHold(int32 Slot, bool bUse)
 		Bot->GetEquipment()->EquipSlot(Slot);
 		if (bUse)
 		{
-			// Once it is in hand
+			// 손에 든 뒤
 			FTimerHandle Handle;
 			GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(Bot, [Bot]()
 			{
@@ -325,7 +325,7 @@ void UWDCheatManager::WDShoot(const FString& TargetName)
 		UE_LOGF(LogMultiFPS, Log, "Cheat: no enemy in sight; firing straight ahead");
 	}
 
-	// Once the camera has turned, since shots leave along the view
+	// 카메라가 돌아간 뒤여야 한다. 총알은 시점 방향으로 나간다
 	TWeakObjectPtr<AWDCharacter> WeakCharacter = Character;
 	FTimerHandle Handle;
 	GetWorld()->GetTimerManager().SetTimer(Handle, [WeakCharacter]()

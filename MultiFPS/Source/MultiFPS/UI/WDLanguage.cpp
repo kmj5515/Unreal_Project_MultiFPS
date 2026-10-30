@@ -43,14 +43,14 @@ namespace WDLanguage
 #if WITH_EDITOR
 		if (GIsEditor)
 		{
-			// The editor shows play sessions in its preview game language, leaving its own UI language alone
+			// 에디터는 플레이 세션을 프리뷰 게임 언어로 표시하며 자체 UI 언어는 건드리지 않는다
 			FTextLocalizationManager::Get().ConfigureGameLocalizationPreviewLanguage(Culture);
 			FTextLocalizationManager::Get().EnableGameLocalizationPreview(Culture);
 			UE_LOG(LogMultiFPS, Log, TEXT("Preview language set to %s"), *Culture);
 			return true;
 		}
 #endif
-		// Saving it as the game's culture setting is what makes it stick
+		// 게임의 컬처 설정으로 저장해야 유지된다
 		UKismetInternationalizationLibrary::SetCurrentCulture(Culture, /*SaveToConfig*/ true);
 		UE_LOG(LogMultiFPS, Log, TEXT("Language set to %s"), *Culture);
 		return true;

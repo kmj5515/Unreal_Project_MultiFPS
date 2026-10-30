@@ -6,7 +6,7 @@
 
 namespace WDTracer
 {
-	/** Stretched and thickened so it reads at a distance. */
+	/** 멀리서도 보이도록 늘이고 굵게 한다. */
 	const FVector MeshScale(6.f, 4.f, 4.f);
 }
 
@@ -15,7 +15,7 @@ AWDTracer::AWDTracer()
 	PrimaryActorTick.bCanEverTick = false;
 	bReplicates = false;
 	SetCanBeDamaged(false);
-	// Gone even if its bullet never reports back
+	// 탄이 보고하지 않아도 사라진다
 	InitialLifeSpan = 3.f;
 
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
@@ -35,7 +35,7 @@ void AWDTracer::SetMesh(UStaticMesh* InMesh)
 
 void AWDTracer::PlaceHead(const FVector& Head, const FVector& Direction, float Flown)
 {
-	// Its tail would still be in the barrel
+	// 꼬리가 아직 총열 안에 있을 것이다
 	Mesh->SetHiddenInGame(Flown < 2.f * HalfLength);
 	SetActorLocationAndRotation(Head - Direction * HalfLength, Direction.Rotation());
 }

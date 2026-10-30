@@ -14,58 +14,55 @@ class UWDWeaponCatalog;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnGameStateChanged, AWDGameState* /*GameState*/);
 
-/** How a team change went. */
 UENUM(BlueprintType)
 enum class EWDTeamChangeResult : uint8
 {
-	/** Moved, as asked. */
 	Changed,
-	/** Moved by the server to even the teams. */
+	/** 팀을 고르게 하려고 서버가 옮겼다. */
 	Balanced,
 	SameTeam,
 	NoSuchTeam,
-	/** The new team would have too many players more than the smallest one. */
+	/** 새 팀이 가장 작은 팀보다 너무 많아진다. */
 	Unbalanced,
-	/** The new team has MaxTeamSize players already. */
+	/** 새 팀이 이미 MaxTeamSize명이다. */
 	TeamFull,
-	/** Changed team too recently. */
+	/** 팀을 바꾼 지 얼마 안 됐다. */
 	TooSoon,
 	MatchOver,
-	/** The match keeps the teams picked in the lobby. */
+	/** 매치가 로비에서 정한 팀을 유지한다. */
 	Locked,
 };
 
-/** Where a round is. The match's own states (waiting, in progress, over) are AGameState's MatchState. */
+/** 라운드 진행 단계. 매치 자체의 상태(대기, 진행, 종료)는 AGameState의 MatchState다. */
 UENUM(BlueprintType)
 enum class EWDRoundPhase : uint8
 {
-	/** No round yet: before the match starts. */
+	/** 라운드 없음: 매치 시작 전. */
 	None,
-	/** Before the first round: everyone picks an agent (AWDGameMode::ChooseAgent). Nobody has a soldier. */
+	/** 첫 라운드 전: 모두 요원을 고른다 (AWDGameMode::ChooseAgent). 병사는 없다. */
 	AgentSelect,
-	/** Everyone is held at their side's spawn and can buy. */
+	/** 모두 자기 진영 스폰에 묶여 구매할 수 있다. */
 	Buy,
 	Combat,
-	/** The round is decided; the result shows until the next round. */
+	/** 라운드가 결정됐다. 다음 라운드까지 결과를 보여준다. */
 	RoundEnd,
 };
 
-/** Why a round ended. */
 UENUM(BlueprintType)
 enum class EWDRoundEndReason : uint8
 {
 	None,
-	/** Every player of the losing team died. */
+	/** 진 팀이 전원 죽었다. */
 	Eliminated,
-	/** The round time ran out before a plant; the defenders win. */
+	/** 설치 전에 라운드 시간이 다 됐다. 수비 팀 승리. */
 	TimeUp,
-	/** The planted bomb went off; the attackers win. */
+	/** 설치된 폭탄이 터졌다. 공격 팀 승리. */
 	Detonated,
-	/** A defender defused the planted bomb. */
+	/** 수비 팀이 설치된 폭탄을 해체했다. */
 	Defused,
 };
 
-/** The current round, replicated as one so its parts always arrive together. */
+/** 현재 라운드. 부분들이 항상 함께 도착하도록 하나로 복제한다. */
 USTRUCT(BlueprintType)
 struct FWDRoundInfo
 {
@@ -74,23 +71,23 @@ struct FWDRoundInfo
 	UPROPERTY(BlueprintReadOnly, Category = "Round")
 	EWDRoundPhase Phase = EWDRoundPhase::None;
 
-	/** From 1; 0 before the first round. */
+	/** 1부터. 첫 라운드 전은 0. */
 	UPROPERTY(BlueprintReadOnly, Category = "Round")
 	int32 Number = 0;
 
-	/** The team attacking this round; the other defends. */
+	/** 이번 라운드의 공격 팀. 반대가 수비. */
 	UPROPERTY(BlueprintReadOnly, Category = "Round")
 	int32 AttackingTeam = 0;
 
-	/** Rounds past regulation, where the sides swap every round and a team has to lead by two. */
+	/** 정규 라운드를 넘긴 연장전. 매 라운드 진영을 바꾸고 2라운드 앞서야 이긴다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Round")
 	bool bOvertime = false;
 
-	/** In Combat: the bomb is planted, and the phase ends when it goes off rather than when the round time runs out. */
+	/** Combat에서 폭탄이 설치됐다. 단계는 라운드 시간이 아니라 폭발 때 끝난다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Round")
 	bool bBombPlanted = false;
 
-	/** In RoundEnd: who won the round and why. */
+	/** RoundEnd에서 라운드의 승자와 이유. */
 	UPROPERTY(BlueprintReadOnly, Category = "Round")
 	int32 Winner = INDEX_NONE;
 
@@ -98,7 +95,7 @@ struct FWDRoundInfo
 	EWDRoundEndReason EndReason = EWDRoundEndReason::None;
 };
 
-/** How a past round went, for the round history. */
+/** 라운드 기록용으로 지난 라운드의 결과. */
 USTRUCT(BlueprintType)
 struct FWDRoundRecord
 {
@@ -111,7 +108,7 @@ struct FWDRoundRecord
 	EWDRoundEndReason Reason = EWDRoundEndReason::None;
 };
 
-/** Match state every player sees: rounds won, the current round and when the current phase ends. */
+/** 모든 플레이어가 보는 매치 상태: 팀별 승수, 현재 라운드, 현재 단계의 종료 시각. */
 UCLASS()
 class MULTIFPS_API AWDGameState : public AGameState
 {
@@ -127,66 +124,64 @@ public:
 
 	static FText GetTeamName(int32 Team);
 
-	/** PlayerStartTag of the attacking team's spawns, and of the defending team's. */
+	/** 공격 팀 스폰과 수비 팀 스폰의 PlayerStartTag. */
 	static const FName AttackStartTag;
 	static const FName DefenseStartTag;
 
 	int32 GetNumTeams() const { return TeamScores.Num(); }
-	/** Rounds Team has won. */
 	int32 GetTeamScore(int32 Team) const { return TeamScores.IsValidIndex(Team) ? TeamScores[Team] : 0; }
-	/** Rounds a team needs to win the match; goes up in overtime so the winner leads by two. */
+	/** 매치를 이기는 데 필요한 라운드 수. 연장전에는 2라운드 차로 이기도록 늘어난다. */
 	int32 GetScoreToWin() const { return ScoreToWin; }
 	int32 GetWinningTeam() const { return WinningTeam; }
 
 	const FWDRoundInfo& GetRound() const { return Round; }
-	/** The rounds played so far, first first. */
+	/** 지금까지 치른 라운드. 먼저 한 것이 앞. */
 	const TArray<FWDRoundRecord>& GetRoundHistory() const { return RoundHistory; }
 	bool IsAttacking(int32 Team) const { return Team != INDEX_NONE && Team == Round.AttackingTeam; }
-	/** In the buy phase everyone stays in their spawn area and holds fire. */
+	/** 구매 단계에는 모두 스폰 구역에 머물고 발사할 수 없다. */
 	bool IsBuyPhase() const { return IsMatchInProgress() && Round.Phase == EWDRoundPhase::Buy; }
 	bool IsAgentSelectPhase() const { return IsMatchInProgress() && Round.Phase == EWDRoundPhase::AgentSelect; }
 
-	/** The agents to pick from; empty until they arrive. */
+	/** 고를 수 있는 요원. 도착하기 전에는 비어 있다. */
 	TConstArrayView<TObjectPtr<const UWDAgentDefinition>> GetAgents() const { return Agents; }
 	/**
-	 * Whether Player may play Agent: one of GetAgents that no teammate plays, or, once teammates play them all, as
-	 * few play as any other. Every machine can tell, from the players' agents.
+	 * Player가 Agent를 플레이할 수 있는지: GetAgents 중 팀원이 안 하는 요원이거나, 팀원이 모두 하고 있으면
+	 * 다른 것만큼 적게 하는 요원. 플레이어들의 요원만 보므로 모든 머신이 판단할 수 있다.
 	 */
 	bool CanChooseAgent(const AWDPlayerState* Player, const UWDAgentDefinition* Agent) const;
 
 	/**
-	 * Where Team may walk in the buy phase: around its side's spawns (PlayerStarts tagged with its start tag),
-	 * SpawnAreaMargin out on the ground plane. False when the level has none for it.
+	 * 구매 단계에 Team이 걸어 다닐 수 있는 곳: 자기 진영 스폰(시작 태그가 붙은 PlayerStart) 주위로
+	 * 지면 평면에서 SpawnAreaMargin만큼 넓힌다. 레벨에 스폰이 없으면 false.
 	 */
 	bool GetSpawnArea(int32 Team, FBox& OutArea) const;
 
-	/** Seconds left in the warmup, the round phase or the post-match, or a negative value when there is no limit. */
+	/** 워밍업, 라운드 단계, 매치 종료 후의 남은 시간(초). 제한이 없으면 음수. */
 	float GetPhaseTimeRemaining() const;
 
-	/** Players on each team; bots, which only fill the teams, and spectators do not count. */
+	/** 팀별 플레이어 수. 팀을 채우기만 하는 봇과 관전자는 세지 않는다. */
 	TArray<int32> GetTeamPlayerCounts() const;
-	/** A team may have this many players more than the smallest team after a change. */
+	/** 팀을 바꾼 뒤 팀이 가장 작은 팀보다 이만큼까지 많을 수 있다. */
 	int32 GetMaxTeamImbalance() const { return MaxTeamImbalance; }
-	/** The most players a team takes, bots included: they give their places up to players. */
+	/** 한 팀의 최대 인원 (봇 포함). 봇이 플레이어에게 자리를 내준다. */
 	int32 GetMaxTeamSize() const { return MaxTeamSize; }
 	/**
-	 * Whether Player may move to Team now: Changed when they may. Every machine can tell, as it only looks at the
-	 * teams; the server also holds players to a cooldown between changes.
+	 * Player가 지금 Team으로 옮길 수 있는지. 가능하면 Changed. 팀만 보므로 모든 머신이 판단할 수 있으며,
+	 * 서버는 팀 변경 사이의 쿨다운도 적용한다.
 	 */
 	EWDTeamChangeResult CheckTeamChange(const AWDPlayerState* Player, int32 Team) const;
 
-	/** Weapons for the buy menu; null until it arrives or when the game mode offers none. */
+	/** 구매 메뉴용 무기. 도착 전이거나 게임 모드가 없으면 null. */
 	const UWDWeaponCatalog* GetWeaponCatalog() const { return WeaponCatalog; }
 
-	/** The round's bomb; null on a level without bomb sites, and until it arrives. */
+	/** 라운드의 폭탄. 폭탄 지점이 없는 레벨이거나 도착 전이면 null. */
 	AWDBomb* GetBomb() const { return Bomb; }
 
-	// Server
+	// 서버 전용
 	void ResetScores(int32 NumTeams, int32 InScoreToWin);
 	void AddTeamScore(int32 Team, int32 Points);
 	void AddRoundRecord(const FWDRoundRecord& Record);
 	void SetScoreToWin(int32 InScoreToWin);
-	/** Sets the round and when its phase ends. */
 	void SetRound(const FWDRoundInfo& NewRound, double InPhaseEndTime);
 	void SetPhaseEndTime(double Time);
 	void SetWinningTeam(int32 Team);
@@ -196,30 +191,29 @@ public:
 	void SetMaxTeamImbalance(int32 Imbalance) { MaxTeamImbalance = Imbalance; }
 	void SetMaxTeamSize(int32 Size) { MaxTeamSize = Size; }
 
-	/** The local player's team, or INDEX_NONE without a local player or before its team arrives. */
+	/** 로컬 플레이어의 팀. 로컬 플레이어가 없거나 팀이 아직 안 왔으면 INDEX_NONE. */
 	int32 GetLocalTeam() const;
-	/** Called when the local player's PlayerState or its team arrives or changes. */
+	/** 로컬 플레이어의 PlayerState나 팀이 도착하거나 바뀔 때. */
 	void NotifyLocalTeamChanged();
-	/** Called when any player's team arrives or changes. */
+	/** 어떤 플레이어의 팀이 도착하거나 바뀔 때. */
 	void NotifyPlayerTeamChanged();
-	/** Called when any player's agent arrives or changes. */
+	/** 어떤 플레이어의 요원이 도착하거나 바뀔 때. */
 	void NotifyPlayerAgentChanged();
 
-	/** Every event fires on every machine, the server included. */
+	/** 이벤트는 서버를 포함한 모든 머신에서 발생한다. */
 
-	/** A team score or the score to win changed. */
+	/** 팀 점수나 승리 점수가 바뀌었다. */
 	FWDOnGameStateChanged OnScoresChanged;
-	/** The match state, the round, when the phase ends or the winner changed. */
+	/** 매치 상태, 라운드, 단계 종료 시각, 승자가 바뀌었다. */
 	FWDOnGameStateChanged OnPhaseChanged;
-	/** A player joined, left or changed team. */
+	/** 플레이어가 들어오거나 나가거나 팀을 바꿨다. */
 	FWDOnGameStateChanged OnPlayersChanged;
-	/** The weapon catalog arrived. */
 	FWDOnGameStateChanged OnWeaponCatalogChanged;
-	/** The agents to pick from arrived, or a player's agent arrived or changed. */
+	/** 고를 요원이 도착했거나 플레이어의 요원이 도착하거나 바뀌었다. */
 	FWDOnGameStateChanged OnAgentsChanged;
-	/** The round's bomb arrived, or changed hands or state. */
+	/** 폭탄이 도착했거나 주인이나 상태가 바뀌었다. */
 	FWDOnGameStateChanged OnBombChanged;
-	/** The local player's team changed, or became known. Fires only where a local player plays. */
+	/** 로컬 플레이어의 팀이 바뀌었거나 알려졌다. 로컬 플레이어가 있는 곳에서만 발생한다. */
 	FWDOnGameStateChanged OnLocalTeamChanged;
 
 private:
@@ -246,11 +240,11 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Phase)
 	FWDRoundInfo Round;
 
-	/** Server world time the current match state or round phase ends at. */
+	/** 현재 매치 상태나 라운드 단계가 끝나는 서버 월드 시간. */
 	UPROPERTY(ReplicatedUsing = OnRep_Phase)
 	double PhaseEndTime = -1.0;
 
-	/** INDEX_NONE after a draw. */
+	/** 무승부면 INDEX_NONE. */
 	UPROPERTY(ReplicatedUsing = OnRep_Phase)
 	int32 WinningTeam = INDEX_NONE;
 
@@ -263,18 +257,18 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Bomb)
 	TObjectPtr<AWDBomb> Bomb;
 
-	/** The game mode's, so clients can tell which team changes it allows. */
+	/** 게임 모드의 값. 클라이언트가 어떤 팀 변경이 허용되는지 알 수 있게 한다. */
 	UPROPERTY(Replicated)
 	int32 MaxTeamImbalance = 1;
 
-	/** The game mode's, so clients can tell a full team. */
+	/** 게임 모드의 값. 클라이언트가 팀이 찼는지 알 수 있게 한다. */
 	UPROPERTY(Replicated)
 	int32 MaxTeamSize = 5;
 
-	/** How far past its outermost spawns a side's spawn area reaches. */
+	/** 진영의 스폰 구역이 가장 바깥 스폰에서 얼마나 더 뻗는지. */
 	UPROPERTY(EditDefaultsOnly, Category = "Round", meta = (ClampMin = "0", Units = "cm"))
 	float SpawnAreaMargin = 600.f;
 
-	/** Each side's spawn area, found once: the attack side's, then the defence side's. Invalid while not found. */
+	/** 각 진영의 스폰 구역. 한 번 찾아 둔다: 공격 진영, 수비 진영 순. 못 찾으면 유효하지 않다. */
 	mutable FBox SpawnAreas[2] = { FBox(ForceInit), FBox(ForceInit) };
 };

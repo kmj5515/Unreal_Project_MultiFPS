@@ -12,10 +12,10 @@ class USoundMix;
 namespace Audio { using FDeviceId = uint32; }
 
 /**
- * The player's own settings, saved to GameUserSettings.ini on this machine: the engine's video settings plus look
- * sensitivity, field of view, the volumes and the address last joined from the main menu. Key bindings are Enhanced Input's
- * user settings and the language is the engine's culture (WDLanguage), each saved by its own system. Set as the
- * engine's GameUserSettingsClassName.
+ * 플레이어 본인의 설정. 이 머신의 GameUserSettings.ini에 저장된다: 엔진 비디오 설정, 시점 감도,
+ * 시야각, 볼륨, 메인 메뉴에서 마지막으로 접속한 주소. 키 바인딩은 Enhanced Input의
+ * 유저 설정, 언어는 엔진의 culture(WDLanguage)이며 각자의 시스템이 저장한다.
+ * 엔진의 GameUserSettingsClassName으로 지정한다.
  */
 UCLASS(Config = GameUserSettings, ConfigDoNotCheckDefaults)
 class MULTIFPS_API UWDGameUserSettings : public UGameUserSettings
@@ -27,72 +27,70 @@ public:
 
 	virtual void BeginDestroy() override;
 
-	/** The engine's settings object, or null when the engine is set up with another class. */
+	/** 엔진의 설정 객체. 엔진이 다른 클래스로 설정되어 있으면 null. */
 	static UWDGameUserSettings* Get();
 
 	virtual void SetToDefaults() override;
 	virtual void ApplyNonResolutionSettings() override;
-	/** Keeps a render scale the player chose; otherwise the level brings its own. */
+	/** 플레이어가 고른 렌더 스케일을 유지한다. 아니면 레벨이 자기 값을 가져온다. */
 	virtual void SetOverallScalabilityLevel(int32 Value) override;
 
-	/** The quality level every group shares, whatever the render scale; INDEX_NONE when mixed by hand. */
+	/** 렌더 스케일과 상관없이 모든 그룹이 공유하는 품질 레벨. 직접 섞었으면 INDEX_NONE. */
 	int32 GetGraphicsQuality() const;
 
-	/** Percent of the screen resolution the scene is drawn at before it is upscaled, 0 to follow the graphics quality. */
+	/** 업스케일 전에 장면을 그리는 화면 해상도의 퍼센트. 0이면 그래픽 품질을 따른다. */
 	float GetRenderScale() const { return RenderScale; }
 	void SetRenderScale(float Percent);
 
-	/** Multiplies mouse look on foot and in vehicles. */
+	/** 마우스 시점 감도 배율. */
 	float GetLookSensitivity() const { return LookSensitivity; }
 	void SetLookSensitivity(float Value);
 
-	/** Multiplies look sensitivity while aiming down sights. */
+	/** 조준 중 시점 감도에 곱한다. */
 	float GetAimSensitivity() const { return AimSensitivity; }
 	void SetAimSensitivity(float Value);
 
 	bool IsLookInverted() const { return bInvertLook; }
 	void SetLookInverted(bool bInverted) { bInvertLook = bInverted; }
 
-	/** Look input scaled by the settings: sensitivity, the aiming factor when bAiming, and the inverted pitch. */
+	/** 설정을 적용한 시점 입력: 감도, bAiming일 때의 조준 배율, 반전된 피치. */
 	FVector2D ScaleLookInput(const FVector2D& Input, bool bAiming) const;
 
-	/** Horizontal field of view of the plain view, in degrees. */
+	/** 기본 시점의 수평 시야각(도). */
 	float GetFieldOfView() const { return FieldOfView; }
 	void SetFieldOfView(float Degrees);
 
 	/**
-	 * DesignFieldOfView, made for the default field of view (cameras, weapon aim, spectating), turned into what the
-	 * player's own field of view gives: the zoom it has compared to the default view is kept, so aiming still
-	 * magnifies as much over the plain view.
+	 * 기본 시야각 기준으로 만든 DesignFieldOfView(카메라, 무기 조준, 관전)를 플레이어의 시야각에 맞게 바꾼다.
+	 * 기본 시점 대비 확대율은 유지되므로 조준 시 확대 정도는 같다.
 	 */
 	float ScaleFieldOfView(float DesignFieldOfView) const;
 
 	float GetMasterVolume() const { return MasterVolume; }
-	/** Takes effect at once, before the settings are applied. */
+	/** 설정을 적용하기 전에 즉시 반영된다. */
 	void SetMasterVolume(float Value);
 
-	/** Volume of one of UWDAudioSettings' categories, by its Name; full until the player sets it. */
+	/** UWDAudioSettings 카테고리 중 Name에 해당하는 볼륨. 플레이어가 정하기 전에는 최대. */
 	float GetCategoryVolume(FName Category) const;
-	/** Takes effect at once, before the settings are applied. */
+	/** 설정을 적용하기 전에 즉시 반영된다. */
 	void SetCategoryVolume(FName Category, float Value);
 
-	/** The frame rate and timing overlay (UWDDebugStatsWidget), toggled with its key. */
+	/** 프레임 속도와 타이밍 오버레이(UWDDebugStatsWidget). 해당 키로 켜고 끈다. */
 	bool IsDebugStatsShown() const { return bShowDebugStats; }
 	void SetDebugStatsShown(bool bShown) { bShowDebugStats = bShown; }
 
 	/**
-	 * The colour enemies are marked in, on their bodies and on the HUD, for colour-blind players: an index into
-	 * GetEnemyColorNames. 0 is red.
+	 * 적을 몸과 HUD에 표시하는 색. 색각 이상 플레이어용이며 GetEnemyColorNames의 인덱스다.
+	 * 0은 빨강.
 	 */
 	int32 GetEnemyColorIndex() const { return EnemyColorIndex; }
 	void SetEnemyColorIndex(int32 Index);
 	FLinearColor GetEnemyColor() const;
 	static TArray<FText> GetEnemyColorNames();
 
-	/** The enemy colour changed. */
 	FSimpleMulticastDelegate OnEnemyColorChanged;
 
-	/** What the main menu's join box starts with. */
+	/** 메인 메뉴 접속 입력란의 초기값. */
 	const FString& GetLastJoinAddress() const { return LastJoinAddress; }
 	void SetLastJoinAddress(const FString& Address) { LastJoinAddress = Address; }
 
@@ -104,13 +102,13 @@ public:
 	static constexpr float MaxFieldOfView = 110.f;
 
 private:
-	/** Sets the volumes on every audio device, PIE instances included. */
+	/** 모든 오디오 디바이스(PIE 인스턴스 포함)에 볼륨을 적용한다. */
 	void ApplyVolumes();
-	/** bPushMix the first time for a device; afterwards the mix is only brought up to date. */
+	/** 디바이스에 처음에는 bPushMix, 이후에는 믹스만 갱신한다. */
 	void ApplyVolumes(FAudioDevice& Device, bool bPushMix);
-	/** A new device (a PIE instance, or the game's own at start) gets the volumes too. */
+	/** 새 디바이스(PIE 인스턴스나 게임 자체의 시작)에도 볼륨을 적용한다. */
 	void HandleAudioDeviceCreated(Audio::FDeviceId DeviceId);
-	/** The volume mix and the categories' classes from UWDAudioSettings, loaded the first time. */
+	/** UWDAudioSettings의 볼륨 믹스와 카테고리 클래스. 처음에 불러온다. */
 	void LoadVolumeAssets();
 
 	UPROPERTY(Config)
@@ -128,7 +126,7 @@ private:
 	UPROPERTY(Config)
 	float MasterVolume;
 
-	/** By category Name; a category missing here is at full volume. */
+	/** 카테고리 Name별. 여기 없는 카테고리는 최대 볼륨. */
 	UPROPERTY(Config)
 	TMap<FName, float> CategoryVolumes;
 
@@ -139,7 +137,7 @@ private:
 	TMap<FName, TObjectPtr<USoundClass>> CategoryClasses;
 
 	bool bVolumeAssetsLoaded = false;
-	/** Devices the mix has been pushed on. */
+	/** 믹스를 적용한 디바이스들. */
 	TSet<Audio::FDeviceId> MixedDevices;
 	FDelegateHandle AudioDeviceCreatedHandle;
 

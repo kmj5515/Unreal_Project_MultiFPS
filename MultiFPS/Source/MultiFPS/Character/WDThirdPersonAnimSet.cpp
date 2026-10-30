@@ -5,12 +5,12 @@
 
 namespace WDThirdPersonAnimSet
 {
-	// Assumed for a clip without root motion
+	// 루트 모션이 없는 클립에 가정하는 값
 	constexpr float DefaultWalkSpeed = 160.f;
 	constexpr float DefaultRunSpeed = 400.f;
 	constexpr float DefaultCrouchSpeed = 150.f;
 
-	/** Speed and distance per cycle of a clip, from the root's travel over the whole clip. */
+	/** 클립 전체에서 루트가 이동한 양으로 구한, 한 사이클의 속도와 거리. */
 	void Measure(const UAnimSequence* Clip, float DefaultSpeed, float& OutSpeed, float& OutCycleLength)
 	{
 		OutSpeed = DefaultSpeed;

@@ -10,8 +10,8 @@ class UInputAction;
 class UInputMappingContext;
 
 /**
- * Input of one kind of controllable: the mapping context added while it is controlled and the actions its code binds.
- * The keys live in the mapping context asset, so rebinding needs no code change.
+ * 조종 대상 한 종류의 입력: 조종하는 동안 추가하는 매핑 컨텍스트와 코드가 바인딩하는 액션.
+ * 키는 매핑 컨텍스트 에셋에 있어 키를 바꿔도 코드 수정이 필요 없다.
  */
 UCLASS(Abstract, BlueprintType)
 class MULTIFPS_API UWDInputConfig : public UDataAsset
@@ -23,7 +23,6 @@ public:
 	TObjectPtr<UInputMappingContext> MappingContext;
 };
 
-/** On foot: AWDCharacter. */
 UCLASS()
 class MULTIFPS_API UWDCharacterInputConfig : public UWDInputConfig
 {
@@ -39,7 +38,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Movement")
 	TObjectPtr<UInputAction> JumpAction;
 
-	/** Held to walk slowly and silently. */
+	/** 누르는 동안 느리고 조용하게 걷는다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Movement")
 	TObjectPtr<UInputAction> WalkAction;
 
@@ -55,55 +54,54 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Weapon")
 	TObjectPtr<UInputAction> ReloadAction;
 
-	/** Axis: the sign picks the next or previous weapon. */
+	/** 축: 부호로 다음 · 이전 무기를 고른다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Weapon")
 	TObjectPtr<UInputAction> CycleWeaponAction;
 };
 
-/** Whatever the player controls: AWDPlayerController. */
 UCLASS()
 class MULTIFPS_API UWDPlayerInputConfig : public UWDInputConfig
 {
 	GENERATED_BODY()
 
 public:
-	/** The use key, held to defuse the bomb. */
+	/** 사용 키. 누르고 있으면 폭탄을 해체한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> InteractAction;
 
-	/** Drops the weapon or bomb in hand. */
+	/** 든 무기나 폭탄을 버린다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> DropAction;
 
-	/** Held to show the scoreboard. */
+	/** 누르는 동안 점수판을 보인다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> ScoreboardAction;
 
-	/** Opens and closes the buy menu. */
+	/** 구매 메뉴를 열고 닫는다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> ShopAction;
 
-	/** Opens and closes the map. */
+	/** 맵을 열고 닫는다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> MapAction;
 
-	/** Pings what the player looks at for their team. */
+	/** 플레이어가 보는 대상을 팀에 핑으로 알린다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> PingAction;
 
-	/** Shows and hides the frame rate and timing overlay. */
+	/** 프레임레이트와 타이밍 오버레이를 켜고 끈다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> DebugStatsAction;
 
-	/** Opens the chat box. */
+	/** 채팅창을 연다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> ChatAction;
 
-	/** Opens and closes the game menu (settings, leaving the match). */
+	/** 게임 메뉴(설정, 매치 나가기)를 열고 닫는다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> MenuAction;
 
-	/** One action per EWDWeaponSlot, in slot order: the arms, the bomb, then the abilities. */
+	/** EWDWeaponSlot마다 액션 하나, 슬롯 순서대로: 팔, 폭탄, 능력. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TArray<TObjectPtr<UInputAction>> SlotActions;
 };

@@ -10,7 +10,7 @@ AWDMapInfo::AWDMapInfo()
 	PrimaryActorTick.bCanEverTick = false;
 	bIsEditorOnlyActor = false;
 #if WITH_EDITORONLY_DATA
-	// The map screen reads it wherever the player is
+	// 플레이어가 어디 있든 지도 화면이 읽는다
 	SetIsSpatiallyLoaded(false);
 #endif
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));

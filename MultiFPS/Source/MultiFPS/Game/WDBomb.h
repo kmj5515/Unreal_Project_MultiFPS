@@ -19,21 +19,22 @@ class UStaticMeshComponent;
 UENUM(BlueprintType)
 enum class EWDBombState : uint8
 {
-	/** An attacker carries it, out of sight. */
+	/** 공격 팀이 들고 있다. 화면에는 보이지 않는다. */
 	Carried,
-	/** On the ground where its carrier died; the first attacker to touch it takes it. */
+	/** 들고 있던 사람이 죽은 자리에 떨어져 있다. 처음 닿는 공격 팀이 줍는다. */
 	Dropped,
-	/** At a bomb site, counting down until it goes off. */
+	/** 폭탄 지점에 설치돼 폭발까지 카운트다운 중이다. */
 	Planted,
 	Defused,
 	Detonated,
 };
 
 /**
- * The round's bomb. The game mode gives it to an attacker at the start of each round, and the carrier gets
- * CarriedWeaponClass in the bomb slot. Holding the fire input with it out at a bomb site (AWDBombSite), standing
- * still, plants it after PlantTime; FuseTime later it goes off and wins the round for the attackers, unless a
- * defender holds the use key next to it for DefuseTime first. A carrier who dies drops it. The server runs it; every machine sees its state, and AWDGameState::OnBombChanged fires on each change.
+ * 라운드의 폭탄. 게임 모드가 라운드 시작 때 공격 팀 한 명에게 주고, 든 사람은 폭탄 슬롯에
+ * CarriedWeaponClass를 받는다. 폭탄 지점(AWDBombSite)에서 폭탄을 든 채 발사 입력을 누르고 가만히 서 있으면
+ * PlantTime 뒤 설치된다. 그 FuseTime 뒤 폭발해 공격 팀이 라운드를 이기며, 그 전에 수비 팀이 옆에서
+ * 사용 키를 DefuseTime 동안 누르면 해체된다. 든 사람이 죽으면 떨어뜨린다.
+ * 서버가 돌리고 모든 머신이 상태를 본다. 상태가 바뀔 때마다 AWDGameState::OnBombChanged가 호출된다.
  */
 UCLASS()
 class MULTIFPS_API AWDBomb : public AActor
@@ -51,34 +52,34 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "0", Units = "s"))
 	float DefuseTime = 7.f;
 
-	/** A defuse cut off past this fraction is kept: the next one, by anyone, starts there. 0 keeps nothing. */
+	/** 해체가 이 비율을 넘긴 뒤 끊기면 진행도를 유지한다. 다음 해체는 누가 하든 거기서 시작한다. 0이면 유지하지 않는다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "0", ClampMax = "1"))
 	float DefuseCheckpoint = 0.5f;
 
-	/** From the plant to the blast. */
+	/** 설치부터 폭발까지의 시간. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "1", Units = "s"))
 	float FuseTime = 45.f;
 
-	/** How close to the bomb a defender has to stand to defuse it, from the middle of their body. */
+	/** 해체하려면 폭탄에서 이 거리 안에 서 있어야 한다. 몸 중심 기준. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "0", Units = "cm"))
 	float DefuseRange = 200.f;
 
-	/** The killfeed's name for it. */
+	/** 킬피드에 표시하는 이름. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb")
 	FText DisplayName;
 
-	/** Put in the carrier's bomb slot while they carry it (AWDBombWeapon by default). */
+	/** 들고 있는 동안 든 사람의 폭탄 슬롯에 들어가는 무기 (기본 AWDBombWeapon). */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb")
 	TSubclassOf<AWDWeapon> CarriedWeaponClass;
 
-	/** Damage at the centre of the blast, which spares nobody. */
+	/** 폭발 중심의 피해량. 아군도 피해를 입는다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion", meta = (ClampMin = "0"))
 	float ExplosionDamage = 500.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion", meta = (ClampMin = "0", Units = "cm"))
 	float ExplosionRadius = 2000.f;
 
-	/** Fraction of the damage left at the edge of the radius. */
+	/** 반경 끝에서 남는 피해 비율. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion", meta = (ClampMin = "0", ClampMax = "1"))
 	float MinDamageFraction = 0.2f;
 
@@ -91,58 +92,58 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion")
 	TObjectPtr<USoundBase> DetonationSound;
 
-	/** Seconds between beeps right after the plant and with DefuseTime left; they speed up in between. */
+	/** 비프음 간격. 설치 직후와 해체 가능 시간(DefuseTime)이 남았을 때를 오가며 점점 빨라진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Warning", meta = (ClampMin = "0.05", Units = "s"))
 	FVector2D BeepInterval = FVector2D(1.f, 0.35f);
 
-	/** Seconds between beeps once too little time is left to defuse it. */
+	/** 해체할 시간이 부족해진 뒤의 비프음 간격. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Warning", meta = (ClampMin = "0.05", Units = "s"))
 	float LastBeepInterval = 0.15f;
 
-	/** How long the light stays lit on each beep. */
+	/** 비프마다 조명이 켜져 있는 시간. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Warning", meta = (ClampMin = "0", Units = "s"))
 	float BlinkTime = 0.06f;
 
 	EWDBombState GetState() const { return State; }
-	/** While Carried. */
+	/** Carried 상태일 때. */
 	AWDCharacter* GetCarrier() const { return Carrier; }
-	/** Where it was planted, once it is. */
+	/** 설치된 뒤의 폭탄 지점. */
 	AWDBombSite* GetSite() const { return Site; }
-	/** Who is planting or defusing it now; null when nobody is. */
+	/** 지금 설치 또는 해체 중인 사람. 없으면 null. */
 	AWDCharacter* GetActionCharacter() const { return ActionCharacter; }
-	/** How far the plant or defuse under way is, 0 to 1. */
+	/** 진행 중인 설치 또는 해체의 진행도 (0~1). */
 	float GetActionProgress() const;
-	/** Server world time it goes off at, while Planted. */
+	/** Planted일 때 폭발하는 서버 월드 시간. */
 	double GetDetonateTime() const { return DetonateTime; }
 
-	// Server
+	// 서버 전용
 
-	/** Character carries it from now on. */
+	/** Character가 이제부터 든다. */
 	void GiveTo(AWDCharacter& Character);
-	/** Character starts planting it, if they can now. False when they cannot. */
+	/** Character가 설치를 시작한다. 지금 할 수 없으면 false. */
 	bool StartPlant(AWDCharacter& Character);
-	/** Character starts defusing it, if they can now. False when they cannot. */
+	/** Character가 해체를 시작한다. 지금 할 수 없으면 false. */
 	bool StartDefuse(AWDCharacter& Character);
-	/** Character starts planting or defusing it, whichever they can now. False when neither. */
+	/** Character가 지금 가능한 쪽(설치 또는 해체)을 시작한다. 둘 다 안 되면 false. */
 	bool StartAction(AWDCharacter& Character);
-	/** Character lets go: the plant or defuse they had under way stops. */
+	/** Character가 손을 뗀다. 진행 중이던 설치 또는 해체가 멈춘다. */
 	void StopAction(const AWDCharacter& Character);
-	/** Server: Character, who carries it, drops it in front of them. False when they do not carry it. */
+	/** 든 사람 Character 앞에 떨어뜨린다. 들고 있지 않으면 false. */
 	bool DropFrom(AWDCharacter& Character);
-	/** Character died: stops what they were doing with it, and drops it if they carried it. */
+	/** Character가 죽었다. 하던 설치 또는 해체를 멈추고, 들고 있었다면 떨어뜨린다. */
 	void HandleCharacterDied(const AWDCharacter& Character);
-	/** The round is over: stops the plant or defuse under way and the fuse. */
+	/** 라운드가 끝났다. 진행 중인 설치 또는 해체와 도화선을 멈춘다. */
 	void Freeze();
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	/** ActionCharacter starts the plant or defuse that takes Duration, StartFraction of it already done. */
+	/** ActionCharacter가 Duration이 걸리는 설치 또는 해체를 시작한다. StartFraction만큼은 이미 진행된 상태. */
 	void BeginAction(AWDCharacter& Character, float Duration, float StartFraction = 0.f);
 	bool CanPlant(const AWDCharacter& Character) const;
 	bool CanDefuse(const AWDCharacter& Character) const;
-	/** Alive, on the ground, in the round's combat, and attacking when bAttacker, defending otherwise. */
+	/** 살아 있고, 바닥에 있고, 라운드 전투 중이며, bAttacker면 공격 팀, 아니면 수비 팀일 때. */
 	bool CanAct(const AWDCharacter& Character, bool bAttacker) const;
 	void CompleteAction();
 	void CancelAction();
@@ -150,12 +151,12 @@ private:
 	void Defuse(AWDCharacter& Defuser);
 	void Detonate();
 	void Drop(const FVector& Location);
-	/** Server: who dropped it last, who does not take it back by walking over it right away. */
+	/** 서버. 마지막으로 떨어뜨린 사람. 바로 다시 걸어서 줍지 못하게 한다. */
 	TWeakObjectPtr<const AActor> LastDropper;
 	double DropTime = 0.0;
-	/** Stops following the carrier and takes the bomb out of their hands. */
+	/** 든 사람을 따라가지 않게 하고 손에서 폭탄을 치운다. */
 	void ReleaseCarrier();
-	/** The ground under Location, or Location itself over nothing. */
+	/** Location 아래 지면. 아래에 아무것도 없으면 Location 그대로. */
 	FVector FindGround(const FVector& Location, const AActor* Ignored) const;
 	double GetServerTime() const;
 	void NotifyChanged();
@@ -170,11 +171,11 @@ private:
 	UFUNCTION()
 	void OnCarrierDestroyed(AActor* DestroyedActor);
 
-	/** Plays the blast's effects on every machine. */
+	/** 모든 머신에서 폭발 효과를 재생한다. */
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDetonated(FVector_NetQuantize Origin);
 
-	/** Every machine but a dedicated server: beeps and blinks while Planted, more often as the blast nears. */
+	/** 전용 서버를 제외한 모든 머신. Planted 동안 비프음과 점멸, 폭발이 가까울수록 잦아진다. */
 	void UpdateWarning();
 	void Beep();
 	void EndBlink();
@@ -188,7 +189,7 @@ private:
 	FTimerHandle BeepTimer;
 	FTimerHandle BlinkTimer;
 
-	/** Takes the bomb for an attacker who touches it while Dropped. */
+	/** Dropped 상태에서 닿은 공격 팀이 폭탄을 줍게 한다. */
 	UPROPERTY(VisibleAnywhere, Category = "Bomb")
 	TObjectPtr<USphereComponent> PickupArea;
 
@@ -207,7 +208,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Changed)
 	TObjectPtr<AWDCharacter> ActionCharacter;
 
-	/** Server world times the plant or defuse under way started and ends at. */
+	/** 진행 중인 설치 또는 해체의 시작·종료 서버 월드 시간. */
 	UPROPERTY(ReplicatedUsing = OnRep_Changed)
 	double ActionStartTime = 0.0;
 
@@ -217,10 +218,10 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Changed)
 	double DetonateTime = 0.0;
 
-	/** Whose blast it is: the planter's ability system applies the damage. */
+	/** 폭발의 주인. 피해는 설치한 사람의 능력 시스템이 적용한다. */
 	TWeakObjectPtr<AWDCharacter> Planter;
 
-	/** Server: a defuse got past DefuseCheckpoint before it was cut off. */
+	/** 서버. 해체가 끊기기 전에 DefuseCheckpoint를 넘겼다. */
 	bool bDefuseCheckpointReached = false;
 
 	FTimerHandle ActionTimer;

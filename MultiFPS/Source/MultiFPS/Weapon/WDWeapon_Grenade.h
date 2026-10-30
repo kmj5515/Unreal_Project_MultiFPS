@@ -8,7 +8,7 @@
 
 class UStaticMeshComponent;
 
-/** Hand grenades. Each throw spends one; the magazine is the number carried and there is no reload. */
+/** 손수류탄. 던질 때마다 하나를 소모한다. 탄창이 지닌 개수이고 재장전은 없다. */
 UCLASS()
 class MULTIFPS_API AWDWeapon_Grenade : public AWDProjectileWeapon
 {
@@ -18,7 +18,7 @@ public:
 	AWDWeapon_Grenade();
 
 protected:
-	/** The grenade in hand. A static mesh, carried by the weapon's skeletal meshes, which are left empty. */
+	/** 손에 든 수류탄. 스태틱 메시이며 무기 스켈레탈 메시는 비워 두고 여기에 붙인다. */
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<UStaticMeshComponent> FirstPersonGrenadeMesh;
 

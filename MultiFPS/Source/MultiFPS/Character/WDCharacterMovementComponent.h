@@ -7,12 +7,11 @@
 #include "WDCharacterMovementComponent.generated.h"
 
 /**
- * Adds a client-predicted walk: slower and silent, for moving without being heard. The walk request travels with
- * each saved move (FLAG_Custom_0), so the server replays the same speed the client used and does not correct it.
- * A speed boost (StartSpeedBoost) is started on both by the ability that gives it and runs out with the moves' time,
- * kept in each saved move so a replay after a correction sees what the move first saw.
- * In the buy phase it keeps the character inside its team's spawn area (AWDGameState::GetSpawnArea), on the
- * owning client and the server alike.
+ * 클라이언트 예측 걷기를 더한다: 소리 없이 느리게 움직인다. 걷기 요청은 저장된 이동마다(FLAG_Custom_0)
+ * 실려서 서버가 클라이언트와 같은 속도로 재현하므로 보정되지 않는다.
+ * 속도 부스트(StartSpeedBoost)는 그 능력이 양쪽에서 시작하며 이동 시간에 따라 끝나고,
+ * 보정 후 재현이 처음과 같도록 저장된 이동마다 보관한다.
+ * 구매 시간에는 소유 클라이언트와 서버 모두 캐릭터를 자기 팀 스폰 구역(AWDGameState::GetSpawnArea) 안에 둔다.
  */
 UCLASS()
 class MULTIFPS_API UWDCharacterMovementComponent : public UCharacterMovementComponent
@@ -25,15 +24,15 @@ public:
 	void SetWantsToSlowWalk(bool bInWantsToSlowWalk) { bWantsToSlowWalk = bInWantsToSlowWalk; }
 	bool WantsToSlowWalk() const { return bWantsToSlowWalk; }
 
-	/** True while walk is requested, standing, on the ground. Walking makes no footsteps. */
+	/** 걷기 요청 중이고 서 있고 지상일 때 true. 걷기는 발소리가 없다. */
 	UFUNCTION(BlueprintPure, Category = "Movement|Slow Walk")
 	bool IsSlowWalking() const;
 
-	/** Multiplies the top speed by Scale for Duration of movement time. Owning client and server alike. */
+	/** Duration만큼의 이동 시간 동안 최고 속도에 Scale을 곱한다. 소유 클라이언트와 서버 모두. */
 	void StartSpeedBoost(float Scale, float Duration);
 	bool IsSpeedBoosted() const { return SpeedBoostTimeLeft > 0.f; }
 
-	/** 0 while held in place: planting or defusing. */
+	/** 설치 · 해체로 제자리에 묶여 있으면 0. */
 	virtual float GetMaxSpeed() const override;
 	virtual bool CanAttemptJump() const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
@@ -45,10 +44,10 @@ public:
 protected:
 	virtual void OnMovementUpdated(float DeltaSeconds, const FVector& OldLocation, const FVector& OldVelocity) override;
 
-	/** The character is kept still (AWDCharacter::IsHeldInPlace). */
+	/** 캐릭터가 제자리에 묶여 있다(AWDCharacter::IsHeldInPlace). */
 	bool IsHeldInPlace() const;
 
-	/** In the buy phase: moves the character back inside its spawn area and stops it going further out. */
+	/** 구매 시간: 캐릭터를 스폰 구역 안으로 되돌리고 더 나가지 못하게 한다. */
 	void KeepInSpawnArea();
 
 	bool bWantsToSlowWalk = false;

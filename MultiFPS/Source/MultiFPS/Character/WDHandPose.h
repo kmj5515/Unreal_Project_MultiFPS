@@ -7,12 +7,12 @@
 
 namespace WDHandPose
 {
-	/** Closes a hand's fingers around a grip, bending each knuckle by Degrees. Side is TEXT("r") or TEXT("l"). */
+	/** 손가락을 그립에 감아 각 마디를 Degrees만큼 굽힌다. Side는 TEXT("r") 또는 TEXT("l"). */
 	inline void CurlFingers(FCompactPose& Pose, const TCHAR* Side, float Degrees)
 	{
 		static const TCHAR* const Fingers[] = { TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky") };
 		const FBoneContainer& Bones = Pose.GetBoneContainer();
-		// The knuckles bend about the bones' Z axes, the same way on both mirrored hands
+		// 마디는 본의 Z축을 중심으로 굽으며, 좌우 대칭인 두 손에서 방향이 같다
 		const FQuat Bend(FVector::UpVector, -FMath::DegreesToRadians(Degrees));
 		for (const TCHAR* Finger : Fingers)
 		{

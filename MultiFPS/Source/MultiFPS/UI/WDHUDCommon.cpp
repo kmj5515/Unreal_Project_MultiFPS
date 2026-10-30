@@ -49,7 +49,6 @@
 
 namespace WDHUD
 {
-	/** A box sized to Content, Width wide when Width > 0 and Height high when Height > 0. */
 	USizeBox* MakeSizeBox(UWidgetTree& Tree, UWidget* Content, float Width, float Height)
 	{
 		USizeBox* Box = Tree.ConstructWidget<USizeBox>();

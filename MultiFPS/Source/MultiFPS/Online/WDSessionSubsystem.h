@@ -8,7 +8,7 @@
 
 class FOnlineSessionSearch;
 
-/** A game FindGames found. */
+/** FindGames가 찾은 게임. */
 struct FWDFoundGame
 {
 	FString HostName;
@@ -20,10 +20,10 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnGamesFound, bool /*bSucceeded*/);
 DECLARE_MULTICAST_DELEGATE(FWDOnJoinGameFailed);
 
 /**
- * Games on the local network through the online subsystem's sessions (OnlineSubsystemNull, LAN). A lobby advertises
- * itself while it is up and not full (AWDLobbyGameMode), and stays hidden through the match it starts; the main menu
- * searches for them, joins one and leaves whatever session it was in when it opens. Joining by address keeps working
- * without any of this, a match in progress included.
+ * 온라인 서브시스템 세션(OnlineSubsystemNull, LAN)을 통한 로컬 네트워크 게임. 로비는 열려 있고 가득 차지
+ * 않은 동안 스스로를 알리고(AWDLobbyGameMode) 시작한 매치 동안은 숨는다. 메인 메뉴가 이를 검색해
+ * 접속하며, 열릴 때 있던 세션에서 나간다. 주소로 접속하는 방법은 이것과 상관없이 계속 되며 진행 중인
+ * 매치도 포함한다.
  */
 UCLASS()
 class MULTIFPS_API UWDSessionSubsystem : public UGameInstanceSubsystem
@@ -33,19 +33,19 @@ class MULTIFPS_API UWDSessionSubsystem : public UGameInstanceSubsystem
 public:
 	static UWDSessionSubsystem* Get(const UObject* WorldContextObject);
 
-	/** Server: advertises this game, unless it already is. */
+	/** 서버: 이 게임을 알린다. 이미 알리고 있으면 하지 않는다. */
 	void AdvertiseGame(int32 MaxPlayers);
 
-	/** Leaves the session this game hosts or joined, if any. */
+	/** 이 게임이 호스트하거나 접속한 세션이 있으면 나간다. */
 	void LeaveGame();
 
-	/** Searches the local network; OnGamesFound tells when it is done. */
+	/** 로컬 네트워크를 검색한다. 끝나면 OnGamesFound가 알린다. */
 	void FindGames();
 	bool IsSearching() const { return bSearching; }
 	const TArray<FWDFoundGame>& GetFoundGames() const { return FoundGames; }
 	FWDOnGamesFound OnGamesFound;
 
-	/** Joins the found game at Index and travels there; OnJoinGameFailed if that does not work out. */
+	/** Index의 찾은 게임에 접속해 이동한다. 실패하면 OnJoinGameFailed. */
 	bool JoinGame(int32 Index);
 	FWDOnJoinGameFailed OnJoinGameFailed;
 

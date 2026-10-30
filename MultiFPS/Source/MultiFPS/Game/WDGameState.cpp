@@ -35,7 +35,7 @@ void AWDGameState::HandleMatchHasEnded()
 {
 	Super::HandleMatchHasEnded();
 
-	// Runs on every machine through the match state's rep notify. Input is local, so stop the local players here.
+	// 매치 상태의 rep notify로 모든 머신에서 실행된다. 입력은 로컬이므로 여기서 로컬 플레이어를 멈춘다.
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		APlayerController* PlayerController = It->Get();
@@ -97,7 +97,7 @@ bool AWDGameState::CanChooseAgent(const AWDPlayerState* Player, const UWDAgentDe
 		return false;
 	}
 
-	// How many of the player's teammates play each agent
+	// 플레이어의 팀원이 각 요원을 몇 명 플레이하는지
 	TArray<int32> Picks;
 	Picks.Init(0, Agents.Num());
 	for (const APlayerState* Other : PlayerArray)
@@ -146,7 +146,7 @@ EWDTeamChangeResult AWDGameState::CheckTeamChange(const AWDPlayerState* Player, 
 		return EWDTeamChangeResult::SameTeam;
 	}
 
-	// Judged on the teams as they would be, so a move that evens them out is fine even while they are uneven
+	// 옮긴 뒤 팀 상태로 판단한다. 지금 고르지 않아도 고르게 만드는 이동은 허용된다
 	TArray<int32> Counts = GetTeamPlayerCounts();
 	if (Counts.IsValidIndex(OldTeam))
 	{
@@ -162,7 +162,7 @@ EWDTeamChangeResult AWDGameState::CheckTeamChange(const AWDPlayerState* Player, 
 
 FText AWDGameState::GetTeamName(int32 Team)
 {
-	// Static FTexts follow a culture change, as they look their string up when shown
+	// static FText는 문화권이 바뀌어도 표시할 때 문자열을 찾으므로 따라 바뀐다
 	static const FText Names[] = { NSLOCTEXT("WDTeam", "Alpha", "Alpha"), NSLOCTEXT("WDTeam", "Bravo", "Bravo") };
 	if (Team >= 0 && Team < UE_ARRAY_COUNT(Names))
 	{
@@ -187,7 +187,7 @@ bool AWDGameState::GetSpawnArea(int32 Team, FBox& OutArea) const
 	FBox& Area = SpawnAreas[bAttack ? 0 : 1];
 	if (!Area.IsValid)
 	{
-		// Spawns are part of the level, so every machine finds the same ones
+		// 스폰은 레벨의 일부라 모든 머신이 같은 것을 찾는다
 		const FName Tag = bAttack ? AttackStartTag : DefenseStartTag;
 		for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
 		{

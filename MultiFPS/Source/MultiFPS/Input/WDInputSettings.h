@@ -10,8 +10,8 @@ class UWDCharacterInputConfig;
 class UWDPlayerInputConfig;
 
 /**
- * Project-wide input configs, under Project Settings > Game > MultiFPS Input and saved to DefaultInput.ini.
- * A class can override its config with its own InputConfig property.
+ * 프로젝트 전체 입력 설정: Project Settings > Game > MultiFPS Input에 있으며 DefaultInput.ini에 저장된다.
+ * 클래스는 자기 InputConfig 프로퍼티로 설정을 덮어쓸 수 있다.
  */
 UCLASS(Config = Input, DefaultConfig, meta = (DisplayName = "MultiFPS Input"))
 class MULTIFPS_API UWDInputSettings : public UDeveloperSettings

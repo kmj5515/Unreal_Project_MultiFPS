@@ -34,13 +34,12 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChangeResult, EWDTeamChangeResult 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnNotice, const FText& /*Message*/);
 
 /**
- * Handles input that works whatever the player is controlling: the scoreboard (Tab), the shop
- * key (B), the loadout screen (L), the map (M), pings (middle mouse), the chat box (Enter), the debug stats (F3) and
- * the number keys 1-4, which pick a weapon slot.
+ * 조종 대상과 상관없이 동작하는 입력을 처리한다. 점수판(Tab), 상점 키(B), 장비 화면(L), 지도(M), 핑(마우스 가운데),
+ * 채팅창(Enter), 디버그 통계(F3), 무기 슬롯을 고르는 숫자 키 1-4.
  *
- * While dead the player watches living teammates until the next round (CycleSpectate). The server picks whom to
- * watch, moves on when that teammate dies or leaves, and stops on respawn; the watched pawn's location counts as this
- * player's view for replication, so the teammate and what is around them reach this player however far away they are.
+ * 죽으면 다음 라운드까지 살아 있는 팀원을 관전한다(CycleSpectate). 서버가 대상을 정하고, 그 팀원이
+ * 죽거나 나가면 넘어가며, 리스폰하면 멈춘다. 관전 중인 폰의 위치가 복제 기준 시점이 되므로 아무리 멀어도
+ * 그 팀원과 주변이 이 플레이어에게 전달된다.
  */
 UCLASS()
 class MULTIFPS_API AWDPlayerController : public APlayerController
@@ -53,185 +52,181 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void GetPlayerViewPoint(FVector& OutLocation, FRotator& OutRotation) const override;
 
-	/** Local: while dead, watches the next teammate (Direction 1) or the previous one (-1). */
+	/** 로컬: 죽은 동안 다음(Direction 1) 또는 이전(-1) 팀원을 관전한다. */
 	void CycleSpectate(int32 Direction) { ServerCycleSpectate(Direction); }
 
-	/** Console command doing what the fire (1) or aim (-1) key does while dead. */
+	/** 죽은 동안 발사(1)나 조준(-1) 키와 같은 일을 하는 콘솔 명령. */
 	UFUNCTION(Exec)
 	void Spectate(int32 Direction = 1) { CycleSpectate(Direction); }
 
-	/** The teammate this dead player watches, or null. */
+	/** 죽은 플레이어가 관전 중인 팀원. 없으면 null. */
 	AWDPlayerState* GetSpectatedPlayer() const { return SpectatedPlayer; }
-	/** The pawn of the watched teammate, once it has reached this machine. */
+	/** 관전 중인 팀원의 폰. 이 머신에 도착한 뒤에만 있다. */
 	APawn* GetSpectatedPawn() const;
 
-	/** Server: this player died; starts watching a living teammate, if any. */
+	/** 서버: 이 플레이어가 죽었다. 살아 있는 팀원이 있으면 관전을 시작한다. */
 	void BeginSpectating();
 
-	/** Server: the watched teammate died or left; moves on to the next one, or back to this player's own body. */
+	/** 서버: 관전 중인 팀원이 죽거나 나갔다. 다음 팀원으로, 없으면 자기 몸으로 돌아간다. */
 	void HandleSpectatedPlayerLost();
 
-	/** Local: the watched teammate changed. */
+	/** 로컬: 관전 대상이 바뀌었다. */
 	FWDOnSpectateChanged OnSpectateChanged;
 
-	/** Pings for the team (UWDPingComponent). */
+	/** 팀 핑(UWDPingComponent). */
 	UWDPingComponent* GetPingComponent() const { return PingComponent; }
 
-	/** Text chat (UWDChatComponent). */
+	/** 텍스트 채팅(UWDChatComponent). */
 	UWDChatComponent* GetChatComponent() const { return ChatComponent; }
 
-	/** Console commands sending Text to everyone or the team. Quote text with spaces. */
+	/** Text를 전체 또는 팀에 보내는 콘솔 명령. 공백이 있는 글은 따옴표로 묶는다. */
 	UFUNCTION(Exec)
 	void ChatAll(const FString& Text);
 	UFUNCTION(Exec)
 	void ChatTeam(const FString& Text);
 
-	/** Console command doing what the debug stats key does. */
+	/** 디버그 통계 키와 같은 일을 하는 콘솔 명령. */
 	UFUNCTION(Exec)
 	void ToggleDebugStats() { Input_ToggleDebugStats(); }
 
-	/** Console command doing what the ping key does. */
+	/** 핑 키와 같은 일을 하는 콘솔 명령. */
 	UFUNCTION(Exec)
 	void PlacePing() { Input_Ping(); }
 
-	/** Console command doing what the key of Slot (an EWDWeaponSlot) does. */
+	/** Slot(EWDWeaponSlot)의 키와 같은 일을 하는 콘솔 명령. */
 	UFUNCTION(Exec)
 	void SelectSlot(int32 Slot) { Input_SlotKey(Slot); }
 
-	/** Console command showing the game in Culture, e.g. "ko", from now on; with none, lists the languages there are. */
+	/** 지금부터 게임을 Culture(예: "ko")로 보여주는 콘솔 명령. 인자가 없으면 쓸 수 있는 언어를 나열한다. */
 	UFUNCTION(Exec)
 	void Language(const FString& Culture = TEXT(""));
 
-	/** Buys a new WeaponClass for this player's soldier (AWDGameMode::BuyWeapon); a failure comes back as a notice. */
+	/** 이 플레이어의 병사에게 새 WeaponClass를 산다(AWDGameMode::BuyWeapon). 실패하면 알림으로 돌아온다. */
 	UFUNCTION(Server, Reliable)
 	void ServerBuyWeapon(TSubclassOf<AWDWeapon> WeaponClass);
 
-	/** Sells back the weapon in Slot (an EWDWeaponSlot) bought this buy phase (AWDGameMode::SellWeapon). */
+	/** 이번 구매 시간에 산 Slot(EWDWeaponSlot)의 무기를 되판다(AWDGameMode::SellWeapon). */
 	UFUNCTION(Server, Reliable)
 	void ServerSellWeapon(uint8 Slot);
 
-	/** Buys the catalog's Armors[Index] for this player's soldier (AWDGameMode::BuyArmor). */
+	/** 카탈로그의 Armors[Index]를 이 플레이어의 병사에게 산다(AWDGameMode::BuyArmor). */
 	UFUNCTION(Server, Reliable)
 	void ServerBuyArmor(uint8 Index);
 
-	/** Sells back the armor bought this buy phase (AWDGameMode::SellArmor). */
+	/** 이번 구매 시간에 산 방어구를 되판다(AWDGameMode::SellArmor). */
 	UFUNCTION(Server, Reliable)
 	void ServerSellArmor();
 
-	/** Picks Agent for this player in the agent select phase, if the team leaves it free (AWDGameMode::ChooseAgent). */
+	/** 요원 선택 단계에서 팀이 비워 둔 Agent를 이 플레이어가 고른다(AWDGameMode::ChooseAgent). */
 	UFUNCTION(Server, Reliable)
 	void ServerChooseAgent(const UWDAgentDefinition* Agent);
 
-	/** A purchase or sale did not go through, and why. */
+	/** 구매나 판매가 실패했다. 이유를 알린다. */
 	UFUNCTION(Client, Reliable)
 	void ClientBuyFailed(EWDBuyResult Result);
 
 	/**
-	 * Starts planting the bomb (bPlant: the fire input with the bomb out) or defusing it (the use key), if this
-	 * player's soldier can now.
+	 * 폭탄 설치(bPlant: 폭탄을 든 채 발사 입력) 또는 해체(사용 키)를 시작한다. 이 플레이어의 병사가
+	 * 지금 할 수 있을 때만 된다.
 	 */
 	UFUNCTION(Server, Reliable)
 	void ServerStartBombAction(bool bPlant);
 
-	/** The key came up: stops planting or defusing. */
+	/** 키를 뗐다. 설치나 해체를 멈춘다. */
 	UFUNCTION(Server, Reliable)
 	void ServerStopBombAction();
 
-	/** Drops the weapon or bomb in this player's soldier's hands. */
+	/** 이 플레이어의 병사가 손에 든 무기나 폭탄을 버린다. */
 	UFUNCTION(Server, Reliable)
 	void ServerDropHeld();
 
 	/**
-	 * The name and experience of this player's profile (UWDProfileSubsystem), kept on their machine. Sent once on
-	 * joining; the server goes on from there. An empty name keeps the one the player has.
+	 * 이 플레이어 프로필(UWDProfileSubsystem)의 이름과 경험치. 플레이어 컴퓨터에 저장된다. 접속할 때 한 번 보내며
+	 * 이후는 서버가 이어서 센다. 이름이 비어 있으면 기존 이름을 유지한다.
 	 */
 	UFUNCTION(Server, Reliable)
 	void ServerSetProfile(const FString& Name, int32 Experience);
 
-	/** Console command moving this player to team Number, from 1 (Alpha). */
+	/** 이 플레이어를 Number(1부터, 1이 Alpha)번 팀으로 옮기는 콘솔 명령. */
 	UFUNCTION(Exec)
 	void ChangeTeam(int32 Number) { ServerRequestTeamChange(static_cast<uint8>(FMath::Clamp(Number - 1, 0, 255))); }
 
-	/** Asks the game mode to move this player to Team; the answer comes back through ClientTeamChangeResult. */
+	/** 게임 모드에 Team으로 옮겨 달라고 요청한다. 결과는 ClientTeamChangeResult로 돌아온다. */
 	UFUNCTION(Server, Reliable)
 	void ServerRequestTeamChange(uint8 Team);
 
-	/** How this player's team change went, or that the server moved them to even the teams (Balanced). */
+	/** 팀 이동 결과, 또는 팀 균형을 맞추려고 서버가 옮겼다는 알림(Balanced). */
 	UFUNCTION(Client, Reliable)
 	void ClientTeamChangeResult(EWDTeamChangeResult Result, uint8 Team);
 
-	/** What a team change result means to the player; Team is the team asked for or moved to. */
+	/** 팀 이동 결과가 플레이어에게 뜻하는 것. Team은 요청했거나 옮겨진 팀이다. */
 	static FText DescribeTeamChange(EWDTeamChangeResult Result, int32 Team);
 
-	/** Console command voting for this player's team to give the match up (AWDGameMode::VoteSurrender). */
+	/** 이 플레이어의 팀이 항복에 투표하는 콘솔 명령(AWDGameMode::VoteSurrender). */
 	UFUNCTION(Exec)
 	void Surrender() { ServerVoteSurrender(); }
 
 	UFUNCTION(Server, Reliable)
 	void ServerVoteSurrender();
 
-	/** The team's surrender vote has Votes of the Needed; 0 Needed when it ran out. */
+	/** 팀의 항복 투표가 Needed 중 Votes다. 투표가 끝나면 Needed는 0. */
 	UFUNCTION(Client, Reliable)
 	void ClientSurrenderVote(uint8 Votes, uint8 Needed);
 
-	/** Local: shows Message on the HUD for a few seconds. */
+	/** 로컬: Message를 HUD에 몇 초간 보여준다. */
 	void ShowNotice(const FText& Message) { OnNotice.Broadcast(Message); }
 
-	/** Local: the profile went from OldLevel to NewLevel; tells the player. */
+	/** 로컬: 프로필이 OldLevel에서 NewLevel로 올랐다. 플레이어에게 알린다. */
 	void NotifyLevelUp(int32 OldLevel, int32 NewLevel);
 
 	UFUNCTION(Server, Reliable)
 	void ServerCycleSpectate(int32 Direction);
 
-	/** Someone died; shown in the killfeed. */
+	/** 누군가 죽었다. 킬피드에 표시한다. */
 	UFUNCTION(Client, Reliable)
 	void ClientAddKillfeedEntry(const FWDKillfeedEntry& Entry);
 
-	/** This player took damage from SourceLocation. */
+	/** 이 플레이어가 SourceLocation에서 온 피해를 입었다. */
 	UFUNCTION(Client, Unreliable)
 	void ClientReceivedDamage(FVector_NetQuantize SourceLocation, float Damage);
 
 	/**
-	 * A flash blinded this player for Duration: the view goes white and the sound out, then both come back over the
-	 * last part. A shorter flash during a longer one changes nothing.
+	 * 섬광이 Duration 동안 이 플레이어의 눈을 멀게 한다. 시야가 하얘지고 소리가 사라졌다가 마지막 구간에서
+	 * 함께 돌아온다. 긴 섬광 중의 짧은 섬광은 영향이 없다.
 	 */
 	UFUNCTION(Client, Reliable)
 	void ClientFlashed(float Duration);
 
-	/** This player's attack hurt someone else, or killed them. */
+	/** 이 플레이어의 공격이 누군가를 다치게 했거나 죽였다. */
 	UFUNCTION(Client, Unreliable)
 	void ClientConfirmedHit(bool bKilled);
 
-	/** This player was paid Amount and earned Experience; the balance itself arrives with the PlayerState. */
+	/** 이 플레이어가 Amount를 받고 Experience를 얻었다. 잔액 자체는 PlayerState로 도착한다. */
 	UFUNCTION(Client, Unreliable)
 	void ClientReceivedReward(EWDRewardReason Reason, int32 Amount, int32 Experience);
 
-	/** Local events the HUD listens to. The RPCs above arrive here; nothing on the server for remote players. */
+	/** HUD가 듣는 로컬 이벤트. 위의 RPC가 여기로 도착하며 서버의 원격 플레이어에게는 없다. */
 	FWDOnKillfeedEntry OnKillfeedEntry;
-	/** SourceLocation is where the damage came from, in the world. */
+	/** SourceLocation은 피해가 온 월드 위치. */
 	FWDOnDamageTaken OnDamageTaken;
-	/** This player's shot or grenade hurt someone. */
 	FWDOnHitConfirmed OnHitConfirmed;
-	/** The scoreboard key was pressed or released. */
 	FWDOnScoreboardRequested OnScoreboardRequested;
-	/** The shop key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
+	/** 상점 키를 눌렀다. 메뉴가 게임 입력을 끈 동안은 오지 않고, 그때는 메뉴가 키를 직접 처리한다. */
 	FWDOnShopRequested OnShopRequested;
 	FWDOnRewardReceived OnRewardReceived;
-	/** The map key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
+	/** 지도 키를 눌렀다. 메뉴가 게임 입력을 끈 동안은 오지 않고, 그때는 메뉴가 키를 직접 처리한다. */
 	FWDOnMapRequested OnMapRequested;
-	/** The menu key was pressed. Not while a menu has game input off; the menu handles the key itself then. */
+	/** 메뉴 키를 눌렀다. 메뉴가 게임 입력을 끈 동안은 오지 않고, 그때는 메뉴가 키를 직접 처리한다. */
 	FWDOnGameMenuRequested OnGameMenuRequested;
-	/** The chat key was pressed. Not while a menu has game input off. */
+	/** 채팅 키를 눌렀다. 메뉴가 게임 입력을 끈 동안은 오지 않는다. */
 	FWDOnChatRequested OnChatRequested;
-	/** Local: the debug stats were shown or hidden (UWDGameUserSettings::IsDebugStatsShown). */
 	FWDOnDebugStatsToggled OnDebugStatsToggled;
-	/** Local: the keys in effect changed, as the player rebound one or a mapping context came or went. Key hints refresh on it. */
+	/** 로컬: 플레이어가 키를 재설정하거나 매핑 컨텍스트가 추가/제거되어 적용 중인 키가 바뀌었다. 키 안내가 이걸로 갱신된다. */
 	FWDOnKeyBindingsChanged OnKeyBindingsChanged;
 	FWDOnTeamChangeResult OnTeamChangeResult;
-	/** A short message for the player, shown on the HUD (ShowNotice). */
 	FWDOnNotice OnNotice;
 
-	/** The input config this local controller set up; null before input is set up or when none is. */
+	/** 이 로컬 컨트롤러가 설정한 입력 설정. 입력 설정 전이거나 설정이 없으면 null. */
 	const UWDPlayerInputConfig* GetInputConfig() const { return LoadedInputConfig; }
 
 protected:
@@ -239,10 +234,10 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void SetupInputComponent() override;
 	virtual void OnPossess(APawn* InPawn) override;
-	/** Client: the team may have arrived on the PlayerState before the PlayerState reached this controller. */
+	/** 클라이언트: 팀이 PlayerState보다 먼저 와 있을 수 있다(PlayerState가 이 컨트롤러에 도착하기 전). */
 	virtual void OnRep_PlayerState() override;
 
-	/** Loads the input config on first use; null when none is set up. */
+	/** 처음 쓸 때 입력 설정을 불러온다. 설정이 없으면 null. */
 	UWDPlayerInputConfig* LoadInputConfig();
 
 	void Input_SlotKey(int32 Slot);
@@ -261,7 +256,7 @@ protected:
 	UFUNCTION()
 	void HandleControlMappingsRebuilt();
 
-	/** Local: hands the server this machine's profile, once the PlayerState is there. */
+	/** 로컬: PlayerState가 생기면 이 머신의 프로필을 서버에 보낸다. */
 	void SendProfile();
 	bool bSentProfile = false;
 
@@ -271,31 +266,31 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Chat")
 	TObjectPtr<UWDChatComponent> ChatComponent;
 
-	/** Overrides the project's player input (UWDInputSettings::PlayerInput) when set. */
+	/** 설정되어 있으면 프로젝트의 플레이어 입력(UWDInputSettings::PlayerInput)을 대체한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TSoftObjectPtr<UWDPlayerInputConfig> InputConfig;
 
-	/** InputConfig once loaded by a local controller. */
+	/** 로컬 컨트롤러가 불러온 InputConfig. */
 	UPROPERTY(Transient)
 	TObjectPtr<UWDPlayerInputConfig> LoadedInputConfig;
 
 private:
-	/** Server: dead, or not spawned yet. */
+	/** 서버: 죽었거나 아직 스폰되지 않았다. */
 	bool IsOutOfPlay() const;
-	/** Server: a living teammate to watch after From in Direction; null when there is none. Never Excluded. */
+	/** 서버: Direction 방향으로 From 다음에 볼 살아 있는 팀원. 없으면 null. Excluded는 제외한다. */
 	AWDPlayerState* FindSpectateTarget(const AWDPlayerState* From, int32 Direction, const AWDPlayerState* Excluded = nullptr) const;
 	void SetSpectatedPlayer(AWDPlayerState* NewSpectatedPlayer);
 
 	UFUNCTION()
 	void OnRep_SpectatedPlayer();
 
-	/** Server: the character this player controls. */
+	/** 서버: 이 플레이어가 조종하는 캐릭터. */
 	TWeakObjectPtr<AWDCharacter> OwnedCharacter;
 
 	UPROPERTY(ReplicatedUsing = OnRep_SpectatedPlayer)
 	TObjectPtr<AWDPlayerState> SpectatedPlayer;
 
-	/** When the current flash wears off, on this machine. */
+	/** 현재 섬광이 사라지는 시각(이 머신 기준). */
 	double FlashEndTime = 0.0;
 	FTimerHandle FlashRecoverTimer;
 };

@@ -56,7 +56,7 @@ namespace WDHUD
 	constexpr float LowAmmoFraction = 0.25f;
 }
 
-// --- Vitals ---
+// ---- 체력 · 방어구
 
 void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -281,7 +281,7 @@ void UWDVitalsWidget::UpdateRewards()
 			Rewards.RemoveAt(Index);
 			continue;
 		}
-		// Fades out over the last third of its life
+		// 수명의 마지막 3분의 1 동안 페이드
 		if (Line)
 		{
 			Line->SetRenderOpacity(FMath::Clamp((RewardLifetime - Age) / FMath::Max(RewardLifetime / 3.f, KINDA_SMALL_NUMBER), 0.f, 1.f));
@@ -318,7 +318,7 @@ FText UWDVitalsWidget::DescribeReward(const FReward& Reward)
 	case EWDRewardReason::RoundLost: Label = LOCTEXT("RewardRoundLost", "ROUND LOST"); break;
 	case EWDRewardReason::BombPlanted: Label = LOCTEXT("RewardBombPlanted", "BOMB PLANTED"); break;
 	}
-	// Past the money cap only the experience comes in
+	// 돈 상한을 넘으면 경험치만 들어온다
 	if (Reward.Experience <= 0)
 	{
 		return FText::Format(LOCTEXT("Reward", "+{0}  {1}"), FText::AsNumber(Reward.Amount), Label);
@@ -330,7 +330,7 @@ FText UWDVitalsWidget::DescribeReward(const FReward& Reward)
 	return FText::Format(LOCTEXT("RewardWithExperience", "+{0}  {1}  +{2} XP"), FText::AsNumber(Reward.Amount), Label, FText::AsNumber(Reward.Experience));
 }
 
-// --- Weapon info ---
+// ---- 무기 정보
 
 void UWDWeaponInfoWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -401,7 +401,7 @@ void UWDWeaponInfoWidget::BindWeapon(AWDWeapon* NewWeapon)
 		NewWeapon->OnAmmoChanged.AddUObject(this, &ThisClass::HandleAmmoChanged);
 		NewWeapon->OnReloadStarted.AddUObject(this, &ThisClass::HandleReloadStarted);
 
-		// Picks up a reload already under way
+		// 이미 진행 중인 재장전을 이어받는다
 		const double SinceReload = GetWorldTime() - NewWeapon->GetLastReloadEffectTime();
 		if (NewWeapon->GetLastReloadEffectTime() >= 0.0 && SinceReload < NewWeapon->ReloadTime)
 		{
@@ -453,7 +453,7 @@ void UWDWeaponInfoWidget::Refresh()
 
 	SetTextIfChanged(WeaponNameText, Weapon->DisplayName);
 	SetVisible(AmmoText, Weapon->bUsesAmmo);
-	// Abilities count charges, with no reserve
+	// 능력은 충전 수만 세며 예비 탄이 없다
 	SetVisible(ReserveText, Weapon->bUsesAmmo && WDWeaponSlots::IsArmament(Weapon->Slot));
 	if (!Weapon->bUsesAmmo)
 	{
@@ -470,7 +470,7 @@ void UWDWeaponInfoWidget::Refresh()
 	SetTextIfChanged(ReserveText, bReloading ? FText::Format(LOCTEXT("Reloading", "{0}  RELOADING"), Reserve) : Reserve);
 }
 
-// --- Abilities ---
+// ---- 능력
 
 void UWDAbilitiesWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -648,7 +648,7 @@ void UWDAbilitiesWidget::Refresh()
 		}
 		if (UTextBlock* ChargesText = Card.ChargesText.Get())
 		{
-			// The bomb has no charges; an uncharged ultimate shows how far its points are
+			// 폭탄은 충전이 없다. 충전 안 된 궁극기는 포인트 진행도를 표시
 			const int32 UltimateCost = Weapon->Slot == EWDWeaponSlot::Ultimate && Agent ? Agent->GetUltimateCost() : 0;
 			const bool bShowPoints = UltimateCost > 0 && Weapon->GetAmmo() == 0 && OwnerState;
 			SetVisible(ChargesText, Weapon->bUsesAmmo);
@@ -670,7 +670,7 @@ void UWDAbilitiesWidget::Refresh()
 		}
 	}
 
-	// Counts the seconds down only while a charge is on its way
+	// 충전이 돌아오는 중일 때만 초를 센다
 	if (bRecharging)
 	{
 		StartTimer(RechargeTimer, this, &ThisClass::Refresh, 0.25f);
@@ -681,7 +681,7 @@ void UWDAbilitiesWidget::Refresh()
 	}
 }
 
-// --- Crosshair ---
+// ---- 조준선
 
 void UWDCrosshairWidget::BindController(AWDPlayerController& Controller)
 {
@@ -780,12 +780,12 @@ void UWDCrosshairWidget::UpdateSpread()
 		return;
 	}
 
-	// Fades out as the sight comes up, which shows its own aim point
+	// 조준하면 사라진다. 조준 시 자체 조준점이 보이기 때문
 	const UWDFirstPersonAnimComponent* FirstPersonAnim = Character->GetFirstPersonAnim();
 	const float AimAlpha = FirstPersonAnim ? FirstPersonAnim->GetAimAlpha() : (Character->IsAiming() ? 1.f : 0.f);
 	Opacity = 1.f - AimAlpha;
 
-	// Melee and thrown weapons have no spread; a dot marks the view centre
+	// 근접/투척 무기는 퍼짐이 없다. 점이 시야 중심을 표시
 	bDot = Weapon->SpreadAngle <= 0.f || !WDWeaponSlots::IsArmament(Weapon->Slot) || Weapon->Slot == EWDWeaponSlot::Melee;
 	SpreadAngle = Weapon->GetCurrentSpreadAngle();
 	const APlayerController* Controller = GetOwningPlayer();
@@ -822,7 +822,7 @@ int32 UWDCrosshairWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 		}
 		else
 		{
-			// Gap at the radius the spread cone covers on screen
+			// 퍼짐 원뿔이 화면에서 덮는 반지름만큼 틈을 둔다
 			const float SpreadPixels = FMath::Tan(FMath::DegreesToRadians(SpreadAngle)) / FMath::Tan(HalfFOV) * Size.X * 0.5f;
 			const float Gap = FMath::Max(SpreadPixels, 4.f);
 			constexpr float Length = 10.f;
@@ -849,7 +849,7 @@ int32 UWDCrosshairWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 	return LayerId;
 }
 
-// --- Damage indicators ---
+// ---- 피해 방향 표시
 
 void UWDDamageIndicatorWidget::NativeOnInitialized()
 {
@@ -876,7 +876,7 @@ void UWDDamageIndicatorWidget::NativeDestruct()
 
 void UWDDamageIndicatorWidget::HandleDamageTaken(const FVector& SourceLocation, float Damage)
 {
-	// One indicator per source; a burst from the same spot refreshes it
+	// 발생원마다 표시 하나. 같은 위치의 연타는 기존 표시를 갱신한다
 	const double Now = GetWorldTime();
 	FIndicator* Existing = Indicators.FindByPredicate([&SourceLocation](const FIndicator& Indicator)
 	{
@@ -931,9 +931,9 @@ int32 UWDDamageIndicatorWidget::NativePaint(const FPaintArgs& Args, const FGeome
 	for (const FIndicator& Indicator : Indicators)
 	{
 		const FVector ToSource = Indicator.SourceLocation - ViewLocation;
-		// Damage from right here, like a grenade at the feet, has no direction; ring the whole crosshair
+		// 발밑 수류탄처럼 바로 그 자리의 피해는 방향이 없다. 조준선 전체에 링을 그린다
 		const bool bAround = ToSource.SizeSquared2D() < FMath::Square(50.f);
-		// 0 straight ahead, clockwise on screen
+		// 정면이 0, 화면에서 시계 방향
 		const float Angle = bAround ? 0.f : FRotator::NormalizeAxis(ToSource.Rotation().Yaw - ViewRotation.Yaw);
 		const float HalfAngle = bAround ? 180.f : 22.f;
 		const int32 Segments = bAround ? BaseSegments * 4 : BaseSegments;

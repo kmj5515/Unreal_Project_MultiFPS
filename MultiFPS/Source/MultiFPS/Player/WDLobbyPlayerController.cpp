@@ -10,7 +10,7 @@ void AWDLobbyPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// A listen server's PlayerState is there from the start
+	// 리슨 서버는 PlayerState가 처음부터 있다
 	SendProfileName();
 }
 

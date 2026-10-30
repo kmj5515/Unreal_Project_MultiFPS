@@ -13,7 +13,7 @@
 
 namespace WDSession
 {
-	/** The host's name, carried in the session's settings. */
+	/** 세션 설정에 담긴 호스트 이름. */
 	const FName HostNameKey(TEXT("WDHOSTNAME"));
 	constexpr int32 MaxResults = 20;
 }
@@ -46,8 +46,8 @@ void UWDSessionSubsystem::AdvertiseGame(int32 MaxPlayers)
 	Settings.bIsDedicated = World->GetNetMode() == NM_DedicatedServer;
 	Settings.NumPublicConnections = MaxPlayers;
 	Settings.bShouldAdvertise = true;
-	// Rounds are five against five from the start: the engine starts the session with the match (AGameSession), and
-	// from then on the lobby stops answering searches until the match ends. Full games never answer either.
+	// 라운드는 처음부터 5대5다. 엔진이 매치와 함께 세션을 시작하고(AGameSession),
+	// 이후 매치가 끝날 때까지 로비는 검색에 응답하지 않는다. 가득 찬 게임도 응답하지 않는다.
 	Settings.bAllowJoinInProgress = false;
 	Settings.bUsesPresence = false;
 	Settings.Set(WDSession::HostNameKey, HostName, EOnlineDataAdvertisementType::ViaOnlineService);
@@ -120,7 +120,7 @@ bool UWDSessionSubsystem::JoinGame(int32 Index)
 		return false;
 	}
 
-	// Out of the last game's session first
+	// 지난 게임의 세션에서 먼저 나간다
 	if (Sessions->GetNamedSession(NAME_GameSession))
 	{
 		Sessions->DestroySession(NAME_GameSession, FOnDestroySessionCompleteDelegate::CreateWeakLambda(this, [this, Index](FName, bool)

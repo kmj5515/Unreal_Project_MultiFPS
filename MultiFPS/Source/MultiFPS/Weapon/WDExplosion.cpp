@@ -15,20 +15,20 @@
 
 namespace WDExplosion
 {
-	/** Something this close to the target along the line is what the target stands on or against. */
+	/** 선 위에서 대상과 이 거리 안에 있는 것은 대상이 딛고 서거나 기댄 면이다. */
 	constexpr float CoverTolerance = 30.f;
 
-	/** Characters are thrown at least this much upward share of the knockback, so the blast lifts them off the ground. */
+	/** 캐릭터는 넉백 중 최소 이 비율만큼 위로 던져져 바닥에서 뜬다. */
 	constexpr float CharacterBlastMinLift = 0.35f;
 
-	/** Whether cover stands between Origin and Point on Target, Distance away. */
+	/** Origin과 Target의 Point 사이(Distance)에 엄폐물이 있는지. */
 	bool IsBlastBlocked(const UWorld* World, const FVector& Origin, const FVector& Point, float Distance, const AActor* Target, const AActor* Causer)
 	{
 		FCollisionQueryParams CoverParams(SCENE_QUERY_STAT(WDExplosionCover), false, Causer);
 		CoverParams.AddIgnoredActor(Target);
 		FCollisionObjectQueryParams Cover(FCollisionObjectQueryParams::InitType::AllStaticObjects);
 		Cover.AddObjectTypesToQuery(ECC_Destructible);
-		// The ground under something standing on it is not cover: only a hit well short of it counts
+		// 서 있는 바닥은 엄폐물이 아니다. 훨씬 앞에서 맞은 것만 엄폐로 센다
 		FHitResult CoverHit;
 		return World->LineTraceSingleByObjectType(CoverHit, Origin, Point, Cover, CoverParams) && CoverHit.Distance < Distance - CoverTolerance;
 	}
@@ -48,7 +48,7 @@ namespace WDExplosion
 		for (const FOverlapResult& Overlap : Overlaps)
 		{
 			AWDCharacter* Character = Cast<AWDCharacter>(Overlap.GetActor());
-			// The server moves everyone; a client predicts only its own character
+			// 서버가 모두를 밀고, 클라이언트는 자기 캐릭터만 예측한다
 			if (!Character || Pushed.Contains(Character) || Character->IsDead() || UnpushedCharacters.Contains(Character)
 				|| !(Character->HasAuthority() || Character->IsLocallyControlled()))
 			{
@@ -133,12 +133,12 @@ void WDExplosion::ApplyDamage(UWorld* World, const FVector& Origin, const FWDExp
 		float Distance = Overlap.GetComponent()->GetClosestPointOnCollision(Origin, ClosestPoint);
 		if (Distance < 0.f)
 		{
-			// The middle of what was overlapped, not the actor's origin, which may sit on the ground
+			// 겹친 부분의 중심을 쓴다. 액터 원점은 바닥에 있을 수 있다
 			ClosestPoint = Overlap.GetComponent()->Bounds.Origin;
 			Distance = FVector::Dist(Origin, ClosestPoint);
 		}
 
-		// Cover blocks the blast, including what is left of a destructible wall
+		// 엄폐물이 폭발을 막는다. 부서지는 벽의 남은 부분도 포함한다
 		if (WDExplosion::IsBlastBlocked(World, Origin, ClosestPoint, Distance, Target, Causer))
 		{
 			continue;
@@ -149,7 +149,7 @@ void WDExplosion::ApplyDamage(UWorld* World, const FVector& Origin, const FWDExp
 		const float Falloff = FMath::Clamp(Distance / FMath::Max(Params.Radius, 1.f), 0.f, 1.f);
 		const float Damage = Params.Damage * FMath::Lerp(1.f, Params.MinDamageFraction, Falloff);
 
-		// Source's owner (a PlayerState for players) is the instigator, for the kill credit; the causer is where bodies fall away from
+		// Source의 소유자(플레이어면 PlayerState)가 킬 기여자이고, causer는 시신이 밀려나는 기준점이다
 		FGameplayEffectContextHandle Context = Source->MakeEffectContext();
 		Context.AddInstigator(Source->GetOwnerActor(), Causer);
 		Context.AddOrigin(Origin);

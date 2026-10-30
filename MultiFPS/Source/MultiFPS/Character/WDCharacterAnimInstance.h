@@ -12,36 +12,36 @@ class UWDCharacterAnimInstance;
 class UWDThirdPersonAnimSet;
 struct FWDDirectionalClips;
 
-/** How the held weapon is carried, copied from the weapon each frame. */
+/** 든 무기의 자세. 매 프레임 무기에서 복사한다. */
 struct FWDThirdPersonHold
 {
 	bool bHasWeapon = false;
 	bool bTwoHanded = false;
-	/** Weapon grip relative to the feet: forward, right, up. */
+	/** 발 기준 무기 쥐는 위치: 전방, 오른쪽, 위. */
 	FVector Location = FVector::ZeroVector;
-	/** Where the left hand grips, in weapon mesh space. */
+	/** 왼손이 쥐는 곳. 무기 메시 공간. */
 	FVector LeftHandGrip = FVector::ZeroVector;
-	/** The torso turns this far right so the left hand reaches a long weapon. */
+	/** 왼손이 긴 무기에 닿도록 상체가 오른쪽으로 이만큼 돈다. */
 	float TorsoYaw = 0.f;
-	/** Seconds since the weapon last fired and reloaded here, or a large number. */
+	/** 무기가 마지막으로 발사 · 재장전한 뒤의 초. 없으면 큰 값. */
 	float TimeSinceFire = BIG_NUMBER;
 	float TimeSinceReload = BIG_NUMBER;
 	float TimeSinceEquip = BIG_NUMBER;
 	float ReloadTime = 1.f;
 
-	/** The weapon's clips; without them the grip is posed from Location and TorsoYaw. */
+	/** 무기의 클립. 없으면 Location과 TorsoYaw로 쥐는 자세를 잡는다. */
 	const UWDThirdPersonAnimSet* AnimSet = nullptr;
-	// Measured from AnimSet's clips on the game thread
+	// 게임 스레드에서 AnimSet의 클립으로 계산한 값
 	float WalkSpeed = 0.f;
 	float RunSpeed = 0.f;
 	float WalkCycleLength = 0.f;
 	float RunCycleLength = 0.f;
 	float CrouchCycleLength = 0.f;
-	/** Forward along the aim, right, up. */
+	/** 조준 기준 전방, 오른쪽, 위. */
 	FVector HoldOffset = FVector::ZeroVector;
 };
 
-/** Worker-thread side of UWDCharacterAnimInstance. Blends the locomotion clips and poses the body procedurally. */
+/** UWDCharacterAnimInstance의 워커 스레드 쪽. 이동 클립을 섞고 몸을 절차적으로 포즈한다. */
 struct FWDCharacterAnimInstanceProxy : public FAnimInstanceProxy
 {
 	FWDCharacterAnimInstanceProxy() = default;
@@ -52,33 +52,33 @@ struct FWDCharacterAnimInstanceProxy : public FAnimInstanceProxy
 	virtual bool Evaluate(FPoseContext& Output) override;
 
 private:
-	/** Puts the stepping clips and the fall loop into Output, with the root left at the origin. */
+	/** 걷기 클립과 낙하 루프를 루트를 원점에 둔 채 Output에 넣는다. */
 	void EvaluateLocomotion(FPoseContext& Output) const;
-	/** Crouch, body turn, aim pitch and the hands on the weapon, in component space. */
+	/** 웅크림, 몸통 회전, 조준 피치, 무기에 얹은 손. 컴포넌트 공간. */
 	void ApplyProceduralPose(FPoseContext& Output) const;
-	/** Lowers the hips by the crouch and bends the legs to keep the feet in place; returns how far the hips went down. */
+	/** 웅크림만큼 엉덩이를 낮추고 발이 제자리에 있도록 다리를 굽힌다. 엉덩이가 내려간 거리를 반환한다. */
 	float CrouchLegs(FCSPose<FCompactPose>& Pose) const;
-	/** Turns the chest from the legs to the view and pitches it and the head with the aim. */
+	/** 가슴을 다리에서 시점 쪽으로 돌리고 조준에 맞춰 가슴과 머리의 피치를 준다. */
 	void TurnSpine(FCSPose<FCompactPose>& Pose) const;
-	/** Holds the weapon along the view and puts the hands on it, with the hips CrouchDrop down. */
+	/** 엉덩이를 CrouchDrop만큼 내린 상태에서 무기를 시점 방향으로 들고 손을 얹는다. */
 	void PlaceHandsOnWeapon(FCSPose<FCompactPose>& Pose, float CrouchDrop) const;
 
-	/** The weapon's stepping, crouching and falling clips, blended by speed and direction. */
+	/** 무기의 걷기 · 웅크림 · 낙하 클립을 속도와 방향으로 섞는다. */
 	void EvaluateArmedLocomotion(FPoseContext& Output) const;
-	/** Blends the four clips by the direction of travel, all at Phase through their cycle. */
+	/** 네 클립을 이동 방향으로 섞으며, 모두 사이클의 Phase 지점을 재생한다. */
 	void SampleDirectional(const FWDDirectionalClips& Clips, float Phase, FPoseContext& Output) const;
-	/** Aiming, equipping, reloading and firing over the upper body. Returns how far an action has taken the hands. */
+	/** 조준 · 장착 · 재장전 · 발사를 상체에 적용한다. 동작이 손을 차지한 정도를 반환한다. */
 	float ApplyArmedActions(FPoseContext& Output) const;
-	/** Aim pitch, the weapon turned along the view and the left hand on it, fading out while ActionAlpha has the hands. */
+	/** 조준 피치, 시점 방향으로 돌린 무기, 그 위의 왼손. ActionAlpha가 손을 차지하는 만큼 줄어든다. */
 	void ApplyArmedPose(FPoseContext& Output, float ActionAlpha) const;
 
-	// Clips, copied from the character
+	// 캐릭터에서 복사한 클립
 	const UAnimSequence* IdleClip = nullptr;
 	const UAnimSequence* WalkClip = nullptr;
 	const UAnimSequence* RunClip = nullptr;
 	const UAnimSequence* FallClip = nullptr;
 
-	// Game-thread state copied in PreUpdate
+	// PreUpdate에서 복사한 게임 스레드 상태
 	FVector LocalVelocity = FVector::ZeroVector;
 	bool bFalling = false;
 	bool bCrouched = false;
@@ -88,10 +88,10 @@ private:
 	FWDThirdPersonHold Hold;
 	FTransform WeaponSocket = FTransform::Identity;
 
-	// Smoothed state advanced in Update
+	// Update에서 진행하는 보간 상태
 	float IdleTime = 0.f;
 	float FallTime = 0.f;
-	/** 0 to 1 through one walk or run cycle. */
+	/** 걷기 또는 달리기 한 사이클에 대해 0~1. */
 	float StridePhase = 0.f;
 	float Speed = 0.f;
 	float LegYaw = 0.f;
@@ -100,17 +100,17 @@ private:
 	float AimAlpha = 0.f;
 	float AimPitch = 0.f;
 	float TorsoYaw = 0.f;
-	/** 1 stepping forward, -1 stepping backward. */
+	/** 1은 앞으로, -1은 뒤로 걷는 중. */
 	float StrideDirection = 1.f;
 	FVector HoldLocation = FVector::ZeroVector;
-	/** Direction of travel relative to the body, forward and right; kept while standing still. */
+	/** 몸 기준 이동 방향(전방, 오른쪽). 멈춰 있어도 유지한다. */
 	FVector2D MoveDirection = FVector2D(1.f, 0.f);
 };
 
 /**
- * Third-person body animation without an anim graph. The stepping clips are blended by speed and played at the
- * rate the character moves. A weapon with a UWDThirdPersonAnimSet moves the body with its clips, stepping in the
- * direction of travel; otherwise turning, crouching, aiming and holding the weapon are posed in code.
+ * 애님 그래프 없는 3인칭 몸 애니메이션. 걷기 클립을 속도로 섞어 캐릭터 이동 속도에 맞춰 재생한다.
+ * UWDThirdPersonAnimSet이 있는 무기는 그 클립으로 이동 방향에 맞춰 걸으며 몸을 움직이고,
+ * 없으면 회전 · 웅크림 · 조준 · 무기 쥐기를 코드로 포즈한다.
  */
 UCLASS(Transient, NotBlueprintable)
 class MULTIFPS_API UWDCharacterAnimInstance : public UAnimInstance

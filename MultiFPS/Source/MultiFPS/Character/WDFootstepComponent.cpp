@@ -11,7 +11,7 @@
 
 namespace WDFootsteps
 {
-	/** Landing faster than this is a step, however the character moved before. */
+	/** 이보다 빠르게 착지하면 이전 이동과 상관없이 한 걸음이다. */
 	constexpr float AudibleLandingSpeed = 300.f;
 	const FName NoiseTag(TEXT("Footstep"));
 }
@@ -53,7 +53,7 @@ void UWDFootstepComponent::Sample()
 		return;
 	}
 
-	// Walking and crouching stay under AudibleSpeed, and the stride starts over when slowing down to them
+	// 걷기와 웅크림은 AudibleSpeed 아래이며, 그 속도로 줄이면 보폭을 처음부터 다시 센다
 	const float Speed = Soldier->GetVelocity().Size2D();
 	if (Speed < AudibleSpeed)
 	{
@@ -70,7 +70,7 @@ void UWDFootstepComponent::Sample()
 
 void UWDFootstepComponent::HandleLanded(const FHitResult& Hit)
 {
-	// Still the falling speed here
+	// 여기서는 아직 낙하 속도다
 	const AWDCharacter* Soldier = Cast<AWDCharacter>(Character.Get());
 	if (Soldier && !Soldier->IsDead() && -Soldier->GetVelocity().Z >= WDFootsteps::AudibleLandingSpeed)
 	{

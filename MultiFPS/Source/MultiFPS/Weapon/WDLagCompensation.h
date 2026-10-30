@@ -9,16 +9,13 @@
 class AWDCharacter;
 
 /**
- * Server-side history of where each character's capsule was, so a shot can be checked against the target as the
- * shooter saw it rather than where the server has it now.
+ * 각 캐릭터 캡슐의 위치 기록(서버). 지금 서버 위치가 아니라 사수가 본 대로 대상에 대해 사격을 판정한다.
  *
- * A client fires at what the server sent it about one round trip earlier: the target's state took half the trip
- * to arrive, and the shot half the trip to come back. The server therefore rewinds by the shooter's ping, capped
- * at MaxRewind, and accepts a claimed hit that lies on the capsule then, give or take HitTolerance for limbs and
- * the body outside the capsule. Samples are taken SampleRate times a second and kept for as long as a rewind can
- * reach back.
+ * 클라이언트는 서버가 약 왕복 1회 전에 보낸 상태를 보고 쏜다. 대상 상태가 오는 데 편도, 사격이 돌아오는 데 편도가 걸린다.
+ * 그래서 서버는 사수의 핑만큼(MaxRewind로 제한) 되감고, 그때 캡슐 위에 있는 주장된 명중을 인정한다.
+ * 팔다리와 캡슐 밖 몸통을 위해 HitTolerance만큼 여유를 둔다. 샘플은 초당 SampleRate번 찍고 되감을 수 있는 만큼 보관한다.
  *
- * Tuning: wd.LagComp.MaxRewind, wd.LagComp.HitTolerance, wd.LagComp.TimeSlack, wd.LagComp.SampleRate.
+ * 튜닝: wd.LagComp.MaxRewind, wd.LagComp.HitTolerance, wd.LagComp.TimeSlack, wd.LagComp.SampleRate.
  */
 UCLASS()
 class MULTIFPS_API UWDLagCompensation : public UWorldSubsystem
@@ -30,17 +27,17 @@ public:
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
 
-	/** Server: called by AWDCharacter as it enters and leaves play. */
+	/** 서버: AWDCharacter가 플레이에 들어가고 나올 때 호출한다. */
 	void Register(AWDCharacter* Character);
 	void Unregister(AWDCharacter* Character);
 
 	/**
-	 * Server: whether Point lies on Target's capsule as a shooter with PingSeconds saw it, give or take the
-	 * tolerance. Targets without history are checked where they are now.
+	 * 서버: PingSeconds의 사수가 본 Target 캡슐 위에 Point가 있는지(허용 오차 포함).
+	 * 기록이 없는 대상은 현재 위치로 확인한다.
 	 */
 	bool IsPointOnTarget(const AWDCharacter* Target, const FVector& Point, float PingSeconds) const;
 
-	/** The rewind for a shooter with PingSeconds, after the cap. */
+	/** PingSeconds 사수의 되감기 시간(상한 적용 후). */
 	static float GetRewindTime(float PingSeconds);
 
 private:
@@ -55,17 +52,17 @@ private:
 	struct FHistory
 	{
 		TWeakObjectPtr<AWDCharacter> Character;
-		/** Oldest first. */
+		/** 오래된 순. */
 		TArray<FCapsuleSample> Samples;
 	};
 
-	/** Adds a sample for every registered character and drops the ones too old to rewind to. */
+	/** 등록된 모든 캐릭터의 샘플을 추가하고, 되감을 수 없을 만큼 오래된 것은 버린다. */
 	void RecordSamples();
 
 	static FCapsuleSample SampleCharacter(const AWDCharacter& Character, double Time);
-	/** Distance from Point to the outside of the capsule; 0 inside. */
+	/** Point에서 캡슐 바깥면까지의 거리. 안이면 0. */
 	static float DistanceToCapsule(const FCapsuleSample& Sample, const FVector& Point);
-	/** The capsule at Time, between the samples either side of it. */
+	/** Time의 캡슐. 앞뒤 샘플 사이를 보간한다. */
 	static FCapsuleSample Interpolate(const TArray<FCapsuleSample>& Samples, double Time);
 
 	TArray<FHistory> Histories;

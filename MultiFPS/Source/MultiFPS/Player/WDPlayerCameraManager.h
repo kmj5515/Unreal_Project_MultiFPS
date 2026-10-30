@@ -7,12 +7,12 @@
 #include "WDPlayerCameraManager.generated.h"
 
 /**
- * While its dead player watches a teammate (AWDPlayerController::GetSpectatedPawn), the view orbits that teammate
- * behind their shoulder, turned by the player's own mouse and pulled in short of walls. Otherwise
- * the view is the possessed pawn's camera as usual.
+ * 죽은 플레이어가 팀원을 관전하는 동안(AWDPlayerController::GetSpectatedPawn) 시점이 그 팀원의 어깨 뒤를
+ * 돌며, 플레이어의 마우스로 회전하고 벽 앞에서 당겨진다. 그 외에는
+ * 평소처럼 빙의한 폰의 카메라를 쓴다.
  *
- * Every view is made for the default field of view; the player's own (UWDGameUserSettings::GetFieldOfView) widens or
- * narrows it here, so cameras on foot, aiming and spectating all follow the setting.
+ * 모든 시점은 기본 시야각 기준으로 만들어진다. 플레이어의 시야각(UWDGameUserSettings::GetFieldOfView)이 여기서
+ * 이를 넓히거나 좁히므로 이동, 조준, 관전 카메라가 모두 설정을 따른다.
  */
 UCLASS()
 class MULTIFPS_API AWDPlayerCameraManager : public APlayerCameraManager
@@ -22,19 +22,19 @@ class MULTIFPS_API AWDPlayerCameraManager : public APlayerCameraManager
 protected:
 	virtual void UpdateViewTarget(FTViewTarget& OutVT, float DeltaTime) override;
 
-	/** How far behind a teammate the view sits. */
+	/** 팀원 뒤로 시점이 떨어지는 거리. */
 	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0", Units = "cm"))
 	float SpectateArmLength = 250.f;
 
-	/** How far to the right of their head, so the view looks past them. */
+	/** 시점이 팀원을 비켜 보도록 머리 기준 오른쪽으로 벌리는 거리. */
 	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (Units = "cm"))
 	float SpectateShoulderOffset = 50.f;
 
-	/** Radius of the sweep that keeps the view out of walls. */
+	/** 시점이 벽을 뚫지 않게 하는 스윕의 반지름. */
 	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0", Units = "cm"))
 	float SpectateProbeRadius = 12.f;
 
 private:
-	/** The orbiting view of a teammate, at the default field of view. */
+	/** 팀원을 도는 시점. 기본 시야각 기준. */
 	void UpdateSpectateView(const APawn* Watched, FTViewTarget& OutVT) const;
 };

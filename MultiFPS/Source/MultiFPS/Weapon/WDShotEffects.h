@@ -11,26 +11,25 @@ class AWDCharacter;
 class AWDTracer;
 class AWDWeapon;
 
-/** One pull of the trigger as other machines play it: where the bullets left and the way each one went. */
+/** 다른 머신에서 재생하는 방아쇠 한 번: 탄이 나간 곳과 각 탄의 방향. */
 USTRUCT()
 struct FWDShot
 {
 	GENERATED_BODY()
 
-	/** The shooter's eye. */
+	/** 사수의 눈. */
 	UPROPERTY()
 	FVector_NetQuantize10 Origin;
 
-	/** One per bullet; several for a shotgun. None for a throw. */
+	/** 탄마다 하나. 샷건은 여러 개, 투척은 없다. */
 	UPROPERTY()
 	TArray<FVector_NetQuantizeNormal> Directions;
 };
 
 /**
- * What a shot looks like. Bullets are hitscan: the shooter's machine traces them the moment it fires and the
- * fire ability sends the hits to the server (UWDGameplayAbility_FireWeapon). This only shows them: other machines
- * trace each bullet again for impacts, and every machine sends a tracer from the muzzle to where the bullet
- * stopped, flying at the weapon's TracerSpeed. The subsystem only ticks while tracers fly.
+ * 사격 연출. 탄은 히트스캔이다. 사수의 머신이 발사 즉시 추적하고, 발사 어빌리티가 명중을 서버에 보낸다(UWDGameplayAbility_FireWeapon).
+ * 여기서는 보여 주기만 한다. 다른 머신은 착탄 이펙트를 위해 각 탄을 다시 추적하고,
+ * 모든 머신이 총구에서 탄이 멈춘 곳까지 예광을 무기의 TracerSpeed로 날린다. 서브시스템은 예광이 날아가는 동안만 틱한다.
  */
 UCLASS()
 class MULTIFPS_API UWDShotEffects : public UTickableWorldSubsystem
@@ -41,15 +40,15 @@ public:
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void Deinitialize() override;
 
-	// FTickableGameObject; ticking is switched on only while tracers fly
+	// FTickableGameObject. 예광이 날아가는 동안만 틱을 켠다
 	virtual ETickableTickType GetTickableTickType() const override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual TStatId GetStatId() const override;
 
-	/** A shot fired on another machine by Shooter: its bullets traced again for impacts and tracers. */
+	/** Shooter가 다른 머신에서 쏜 사격: 착탄 이펙트와 예광을 위해 탄을 다시 추적한다. */
 	void PlayShot(AWDCharacter* Shooter, AWDWeapon* Weapon, const FWDShot& Shot);
 
-	/** A tracer from Weapon's muzzle to End. Nothing for a weapon without a TracerMesh, or on a dedicated server. */
+	/** Weapon의 총구에서 End까지의 예광. TracerMesh가 없는 무기나 데디케이티드 서버에서는 없다. */
 	void SpawnTracer(AWDWeapon* Weapon, const FVector& End);
 
 private:
@@ -61,11 +60,11 @@ private:
 		float Length = 0.f;
 		float Flown = 0.f;
 		float Speed = 0.f;
-		/** World time Flown is for. A tracer spawned this frame waits for the next. */
+		/** Flown이 기준으로 하는 월드 시간. 이번 프레임에 스폰된 예광은 다음 프레임을 기다린다. */
 		double Time = 0.0;
 	};
 
-	/** Moves Flight on by DeltaSeconds. False once it has reached its end. */
+	/** Flight를 DeltaSeconds만큼 진행한다. 끝에 닿았으면 false. */
 	static bool StepTracer(FTracerFlight& Flight, float DeltaSeconds);
 
 	void SetTicking(bool bTicking);

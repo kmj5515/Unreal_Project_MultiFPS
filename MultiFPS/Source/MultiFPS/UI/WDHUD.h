@@ -13,8 +13,8 @@ class UCommonActivatableWidget;
 class UWDPlayerHUDWidget;
 
 /**
- * Puts the local player's UMG on screen: the HUD (UWDPlayerHUDWidget, which follows the player's state through
- * events) besides the game layout (AWDLayoutHUD) that menus such as the loadout and the map open on.
+ * 로컬 플레이어의 UMG를 화면에 올린다: HUD(UWDPlayerHUDWidget, 이벤트로 플레이어 상태를 따라감)와,
+ * 로드아웃·지도 같은 메뉴가 열리는 게임 레이아웃(AWDLayoutHUD).
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDHUD : public AWDLayoutHUD
@@ -27,41 +27,38 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Opens the buy menu, or closes it when open. */
 	void ToggleBuyMenu() { ToggleMenu(BuyMenuClass); }
-	/** Opens the map, or closes it when open. */
 	void ToggleMap() { ToggleMenu(MapClass); }
-	/** Opens the game menu, or closes it when open. */
 	void ToggleGameMenu() { ToggleMenu(GameMenuClass); }
-	/** Opens the chat box; it closes itself. */
+	/** 채팅 입력창을 연다. 스스로 닫힌다. */
 	void OpenChat();
 protected:
-	/** The HUD: vitals, weapon, crosshair, killfeed, match status and the rest. */
+	/** HUD: 생명력, 무기, 조준선, 킬피드, 매치 상태 등. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UWDPlayerHUDWidget> PlayerHUDClass;
 
-	/** Opened on the menu layer by the shop key. */
+	/** 상점 키로 메뉴 레이어에 열린다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UCommonActivatableWidget> BuyMenuClass;
 
-	/** Opened on the menu layer by the map key. */
+	/** 지도 키로 메뉴 레이어에 열린다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UCommonActivatableWidget> MapClass;
 
-	/** Opened on the menu layer by the menu key: settings, leaving the match. */
+	/** 메뉴 키로 메뉴 레이어에 열린다: 설정, 매치 나가기. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UCommonActivatableWidget> GameMenuClass;
 
-	/** Opened on the menu layer by the chat key. */
+	/** 채팅 키로 메뉴 레이어에 열린다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UCommonActivatableWidget> ChatClass;
 
-	/** Opened on the menu layer for the agent select phase; it closes itself. */
+	/** 에이전트 선택 단계에 메뉴 레이어에 열리며 스스로 닫힌다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UCommonActivatableWidget> AgentSelectClass;
 
 private:
-	/** Follows the game state's phase, from when it arrives. */
+	/** 게임 상태의 단계를 따라간다. 게임 상태가 도착한 시점부터. */
 	void HandleGameStateSet(AGameStateBase* GameState);
 	void HandlePhaseChanged(AWDGameState* GameState);
 

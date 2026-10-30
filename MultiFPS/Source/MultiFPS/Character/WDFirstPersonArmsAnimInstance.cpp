@@ -14,10 +14,10 @@
 
 namespace WDFirstPersonArms
 {
-	// Elbows hang down and a little out to the side, in the mesh's component space (+X is the body's left)
+	// 팔꿈치는 아래로, 약간 바깥쪽으로 늘어진다. 메시 컴포넌트 공간(+X는 몸의 왼쪽)
 	constexpr float ElbowOut = 15.f;
 	constexpr float ElbowDown = 40.f;
-	// How far each knuckle bends around the grip
+	// 그립 주위에서 각 마디가 굽는 정도
 	constexpr float FingerCurl = 45.f;
 	const FName WeaponSocketName(TEXT("Weapon"));
 
@@ -27,7 +27,7 @@ namespace WDFirstPersonArms
 		return MeshIndex == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
 	}
 
-	/** Bends upper arm and forearm so the hand lands on HandTransform, the elbow toward ElbowOffset from the limb's middle. */
+	/** 윗팔과 아래팔을 굽혀 손이 HandTransform에 닿게 하며, 팔꿈치는 팔 중간에서 ElbowOffset 쪽으로 향한다. */
 	void SolveArm(FCSPose<FCompactPose>& Pose, const FBoneContainer& Bones, const TCHAR* UpperArmName, const TCHAR* LowerArmName,
 		const TCHAR* HandName, const FTransform& HandTransform, const FVector& ElbowOffset)
 	{
@@ -71,7 +71,7 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 		return;
 	}
 
-	// Both hang off the first-person rig, so this holds steady however the rig moves
+	// 둘 다 1인칭 리그에 달려 있어 리그가 어떻게 움직여도 안정적이다
 	bHasWeapon = true;
 	Weapon = CurrentWeapon->GetFirstPersonMesh()->GetComponentTransform().GetRelativeTransform(Mesh->GetComponentTransform());
 	Weapon.SetScale3D(FVector::OneVector);
@@ -84,7 +84,7 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 {
 	using namespace WDFirstPersonArms;
 
-	// Without a weapon the arms hang in the reference pose, below the view
+	// 무기가 없으면 팔은 시야 아래 기준 포즈로 늘어진다
 	Output.ResetToRefPose();
 	if (!bHasWeapon)
 	{
@@ -101,14 +101,14 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 	FCSPose<FCompactPose> Pose;
 	Pose.InitPose(Output.Pose);
 
-	// The weapon meshes face +Y with +Z up like the arms, so the hand socket fits the grip as it does on the body
+	// 무기 메시는 팔처럼 +Y를 향하고 +Z가 위여서, 몸과 같은 방식으로 손 소켓이 그립에 맞는다
 	const FTransform SocketInverse = WeaponSocket.Inverse();
 	SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), SocketInverse * Weapon, FVector(-ElbowOut, 0.f, -ElbowDown));
 
 	if (bTwoHanded)
 	{
-		// The left hand grips like a right hand would, mirrored across the weapon. Mirrored left bones' axes are the
-		// right bones' turned half a turn about X.
+		// 왼손은 오른손처럼 쥐되 무기를 기준으로 좌우 반전한다. 반전된 왼쪽 본의 축은
+		// 오른쪽 본 축을 X 둘레로 반 바퀴 돌린 것이다.
 		const FVector GripPoint = Weapon.TransformPosition(LeftHandGrip);
 		const FTransform RightLikeHand = SocketInverse * FTransform(Weapon.GetRotation(), GripPoint);
 		const FVector Across = Weapon.GetRotation().GetAxisX();

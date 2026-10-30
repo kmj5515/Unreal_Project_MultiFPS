@@ -9,7 +9,7 @@
 class AWDProjectile;
 class AWDShieldWall;
 
-/** Throws the user a short way in the direction they are moving, or forward when standing still. */
+/** 이동 중인 방향으로, 서 있으면 앞으로 사용자를 짧게 던진다. */
 UCLASS()
 class MULTIFPS_API AWDDashDevice : public AWDDeviceWeapon
 {
@@ -23,12 +23,12 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm/s"))
 	float DashSpeed = 1800.f;
 
-	/** Upward speed on top, so the dash clears the ground's bumps. */
+	/** 대시가 바닥 요철에 걸리지 않도록 더하는 위쪽 속도. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm/s"))
 	float DashLift = 250.f;
 };
 
-/** Makes the user faster for Duration (UWDCharacterMovementComponent::StartSpeedBoost). Used at once. */
+/** Duration 동안 사용자를 빠르게 한다(UWDCharacterMovementComponent::StartSpeedBoost). 즉시 사용. */
 UCLASS()
 class MULTIFPS_API AWDBoostDevice : public AWDDeviceWeapon
 {
@@ -39,7 +39,6 @@ public:
 
 	virtual void Use(AWDCharacter& User, bool bAuthority) override;
 
-	/** Top speed multiplier. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "1"))
 	float SpeedScale = 1.3f;
 
@@ -47,7 +46,7 @@ public:
 	float Duration = 4.f;
 };
 
-/** Heals the user, or every living teammate in sight within Radius, and can top up their armor too. */
+/** 사용자와, Radius 안 시야에 있는 살아 있는 팀원을 치료한다. 방어구도 채울 수 있다. */
 UCLASS()
 class MULTIFPS_API AWDHealDevice : public AWDDeviceWeapon
 {
@@ -62,20 +61,20 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0"))
 	float HealAmount = 60.f;
 
-	/** Teammates this close and in sight are healed with the user. 0 heals only the user. */
+	/** 이 거리 안이고 시야에 있는 팀원을 함께 치료한다. 0이면 사용자만. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
 	float Radius = 0.f;
 
-	/** Armor each one healed has at least afterwards. 0 leaves armor alone. */
+	/** 치료 후 각자 최소한 갖게 되는 방어구. 0이면 건드리지 않는다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0"))
 	float ArmorAmount = 0.f;
 
 protected:
-	/** Server. */
+	/** 서버에서 실행. */
 	void Heal(AWDCharacter& Target) const;
 };
 
-/** Puts a wall (AWDShieldWall) down on the ground in front of the user, facing them, for Lifetime. */
+/** 사용자 앞 바닥에 사용자를 향해 벽(AWDShieldWall)을 Lifetime 동안 세운다. */
 UCLASS()
 class MULTIFPS_API AWDShieldDevice : public AWDDeviceWeapon
 {
@@ -89,7 +88,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device")
 	TSubclassOf<AWDShieldWall> WallClass;
 
-	/** How far in front of the user the wall stands. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
 	float PlaceDistance = 250.f;
 
@@ -98,8 +96,8 @@ public:
 };
 
 /**
- * Shows enemies on the user's team's minimaps (AWDCharacter::Reveal): those within Radius of the user, or all of them,
- * through walls, once or in several pulses.
+ * 사용자 팀의 미니맵에 적을 표시한다(AWDCharacter::Reveal). Radius 안의 적 또는 전부를,
+ * 벽 너머까지, 한 번 또는 여러 번 펄스로 보여 준다.
  */
 UCLASS()
 class MULTIFPS_API AWDScanDevice : public AWDDeviceWeapon
@@ -111,11 +109,10 @@ public:
 
 	virtual void Use(AWDCharacter& User, bool bAuthority) override;
 
-	/** Enemies this close to the user are found. 0 finds them anywhere on the map. */
+	/** 이 거리 안의 적을 찾는다. 0이면 맵 어디든 찾는다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
 	float Radius = 3000.f;
 
-	/** How long each pulse shows what it found. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
 	float RevealDuration = 3.f;
 
@@ -126,7 +123,7 @@ public:
 	float PulseInterval = 2.f;
 
 protected:
-	/** Server: one pulse around User. */
+	/** 서버: User 주변 펄스 한 번. */
 	void Pulse(AWDCharacter& User) const;
 
 	void OnPulseTimer();
@@ -137,8 +134,8 @@ protected:
 };
 
 /**
- * Calls shells (ShellClass, set to go off on impact) down on where the user aims, after Delay, scattered within
- * SpreadRadius. They fall from DropHeight above, or from under the roof when there is one.
+ * 사용자가 조준한 곳에 Delay 뒤, SpreadRadius 안에 흩어지게 포탄(ShellClass, 충돌 시 폭발하도록 설정)을 떨어뜨린다.
+ * DropHeight 위에서, 지붕이 있으면 그 아래에서 떨어진다.
  */
 UCLASS()
 class MULTIFPS_API AWDBarrageDevice : public AWDDeviceWeapon
@@ -163,7 +160,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
 	float SpreadRadius = 350.f;
 
-	/** Time from the call to the shells setting off, for those under them to get out. */
+	/** 호출부터 폭발까지의 시간. 아래에 있는 사람이 피할 여유. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
 	float Delay = 1.5f;
 
@@ -174,7 +171,7 @@ public:
 	float ShellSpeed = 4000.f;
 
 protected:
-	/** Server: lets the shells go over Target. */
+	/** 서버: Target 위로 포탄을 떨어뜨린다. */
 	void DropShells(FVector Target);
 
 	TWeakObjectPtr<AWDCharacter> Caller;

@@ -11,7 +11,7 @@
 class AWDPlayerController;
 class UVerticalBox;
 
-/** Recent kills, newest last, fading out after a while. Top right. */
+/** 최근 킬, 최신이 아래. 일정 시간 뒤 사라진다. 우상단. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDKillfeedWidget : public UWDHUDElementWidget
 {
@@ -29,7 +29,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1"))
 	int32 MaxEntries = 5;
 
-	/** Gets one row per entry. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UVerticalBox> EntryBox;
 
@@ -41,7 +40,7 @@ private:
 	};
 
 	void HandleKillfeedEntry(const FWDKillfeedEntry& Entry);
-	/** Fades the last second of each row and removes expired ones. */
+	/** 각 행의 마지막 1초를 페이드하고 만료된 행을 지운다. */
 	void UpdateEntries();
 	UWidget* MakeRow(const FWDKillfeedEntry& Entry);
 
@@ -50,8 +49,8 @@ private:
 };
 
 /**
- * The latest chat messages at the left edge, newest last, each fading out after a while. Hidden while the chat box
- * (UWDChatWidget) is open, as it shows the messages itself in the same place.
+ * 왼쪽 가장자리의 최근 채팅 메시지, 최신이 아래이며 각각 일정 시간 뒤 사라진다. 채팅 입력창(UWDChatWidget)이
+ * 같은 자리에 메시지를 직접 보여주므로 열려 있는 동안은 숨긴다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDChatLogWidget : public UWDHUDElementWidget
@@ -70,7 +69,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1"))
 	int32 MaxLines = 6;
 
-	/** Gets one line per message. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UVerticalBox> LineBox;
 
@@ -83,7 +81,7 @@ private:
 
 	void HandleChatReceived(const FWDChatMessage& Message);
 	void HandleInputOpenChanged(bool bOpen);
-	/** Fades the last second of each line and removes expired ones. */
+	/** 각 줄의 마지막 1초를 페이드하고 만료된 줄을 지운다. */
 	void UpdateLines();
 
 	TArray<FLine> Lines;
@@ -91,8 +89,8 @@ private:
 };
 
 /**
- * Frame rate, frame time, game, render and GPU times and the ping, beside the minimap, while the player has it on
- * (the debug stats key, F3; remembered in UWDGameUserSettings). Read on a timer only while shown.
+ * 프레임 레이트, 프레임 시간, 게임·렌더·GPU 시간과 핑을 미니맵 옆에 보여준다. 플레이어가 켠 동안만 표시한다(디버그 통계
+ * 키 F3, UWDGameUserSettings에 기억). 표시 중에만 타이머로 읽는다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDDebugStatsWidget : public UWDHUDElementWidget
@@ -105,18 +103,18 @@ protected:
 	virtual void UnbindController(AWDPlayerController& Controller) override;
 	virtual void NativeDestruct() override;
 
-	/** Also the span the frame rate is averaged over. */
+	/** 프레임 레이트를 평균 내는 구간이기도 하다. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.05", Units = "s"))
 	float UpdateInterval = 0.25f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> StatsPanel;
 
-	/** Frame rate and frame time. */
+	/** 프레임 레이트와 프레임 시간. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> FrameText;
 
-	/** Game, render and GPU times. */
+	/** 게임, 렌더, GPU 시간. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> ThreadText;
 
@@ -124,7 +122,7 @@ protected:
 	TObjectPtr<UTextBlock> NetText;
 
 private:
-	/** Shows or hides the overlay as the settings say, and runs the timer only while shown. */
+	/** 설정에 따라 오버레이를 보이거나 숨기고, 보이는 동안만 타이머를 돌린다. */
 	void HandleDebugStatsToggled();
 	void Refresh();
 
@@ -133,7 +131,7 @@ private:
 	FTimerHandle UpdateTimer;
 };
 
-/** Short messages for the player (AWDPlayerController::ShowNotice), the latest one for NoticeDuration. Upper centre. */
+/** 플레이어에게 보내는 짧은 메시지(AWDPlayerController::ShowNotice). 최신 것을 NoticeDuration 동안 보여준다. 상단 중앙. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDNoticeWidget : public UWDHUDElementWidget
 {

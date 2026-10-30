@@ -123,7 +123,7 @@ void UWDGameMenuWidget::HandleSurrenderClicked()
 
 void UWDGameMenuWidget::HandleLeaveClicked()
 {
-	// A host leaving ends the match for everyone
+	// 호스트가 나가면 모두의 매치가 끝난다
 	const FString MainMenu = UWDMapSettings::GetMapName(GetDefault<UWDMapSettings>()->MainMenuMap);
 	if (!MainMenu.IsEmpty())
 	{

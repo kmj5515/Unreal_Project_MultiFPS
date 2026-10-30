@@ -39,13 +39,13 @@
 
 namespace WDBot
 {
-	// For testing near bots: they still move and hear, but pick no targets, so they never shoot
+	// 봇 근처 테스트용. 이동과 청각은 그대로지만 목표를 고르지 않아 쏘지 않는다
 	static TAutoConsoleVariable<bool> CVarPassive(TEXT("WD.BotsPassive"), false,
 		TEXT("Bots pick no targets, so they never shoot. Server."), ECVF_Cheat);
 
-	// Sight is lost this much farther out than it is gained
+	// 시야를 잃는 거리는 얻는 거리보다 이만큼 더 멀다
 	constexpr float LoseSightMargin = 1.1f;
-	// Each noise says how far it carries; this only caps it
+	// 소음마다 도달 거리가 정해져 있고, 이 값은 상한일 뿐이다
 	constexpr float MaxHearingRange = 50000.f;
 }
 
@@ -59,13 +59,13 @@ AWDBotController::AWDBotController(const FObjectInitializer& ObjectInitializer)
 	SightConfig->SightRadius = SightRadius;
 	SightConfig->LoseSightRadius = SightRadius * WDBot::LoseSightMargin;
 	SightConfig->PeripheralVisionAngleDegrees = 75.f;
-	// Sight caches a pawn's team when it registers, before the game mode sets it, so teams are checked in IsEnemy
+	// 시야는 게임 모드가 팀을 정하기 전, 등록 시점에 폰의 팀을 캐시한다. 그래서 팀은 IsEnemy에서 확인한다
 	SightConfig->DetectionByAffiliation.bDetectEnemies = true;
 	SightConfig->DetectionByAffiliation.bDetectNeutrals = true;
 	SightConfig->DetectionByAffiliation.bDetectFriendlies = true;
 	Perception->ConfigureSense(*SightConfig);
 
-	// Gunfire and blasts; teams are checked in HandleTargetPerceptionUpdated as for sight
+	// 총성과 폭발. 시야와 같이 팀은 HandleTargetPerceptionUpdated에서 확인한다
 	HearingConfig = CreateDefaultSubobject<UAISenseConfig_Hearing>(TEXT("HearingConfig"));
 	HearingConfig->HearingRange = WDBot::MaxHearingRange;
 	HearingConfig->DetectionByAffiliation.bDetectEnemies = true;
@@ -97,7 +97,7 @@ FVector AWDBotController::GetFocalPointOnActor(const AActor* Actor) const
 		return Point;
 	}
 
-	// The miss grows with distance, so the spread is an angle
+	// 거리에 따라 빗나감이 커지므로 퍼짐을 각도로 둔다
 	const float Distance = FVector::Dist(BotPawn->GetPawnViewLocation(), Point);
 	Point += AimErrorDirection * Distance * FMath::Tan(FMath::DegreesToRadians(GetAimErrorAngle()));
 	return Point;
@@ -126,7 +126,7 @@ void AWDBotController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// The constructor runs before config values are loaded
+	// 생성자는 config 값을 불러오기 전에 실행된다
 	SightConfig->SightRadius = SightRadius;
 	SightConfig->LoseSightRadius = SightRadius * WDBot::LoseSightMargin;
 	GetPerceptionComponent()->ConfigureSense(*SightConfig);
@@ -211,7 +211,7 @@ void AWDBotController::UpdateThinking()
 	FTimerManager& TimerManager = GetWorldTimerManager();
 	if (bShouldThink)
 	{
-		// A random first delay spreads the bots' thinking over the interval
+		// 처음 지연을 무작위로 주어 봇들의 판단이 간격 안에 퍼지게 한다
 		if (!TimerManager.IsTimerActive(ThinkTimer))
 		{
 			TimerManager.SetTimer(ThinkTimer, this, &AWDBotController::Think, ThinkInterval, true, FMath::FRandRange(0.01f, ThinkInterval));
@@ -264,7 +264,7 @@ void AWDBotController::UpdateTarget()
 	const FVector Location = GetBotCharacter()->GetActorLocation();
 	AWDCharacter* Best = nullptr;
 	double BestScore = TNumericLimits<double>::Max();
-	// Blinded by a flash, it keeps what it saw but picks none of it until it can see again; passive ones never do
+	// 섬광에 눈이 멀면 본 것은 기억하지만 다시 볼 수 있을 때까지 목표로 고르지 않는다. 수동 봇은 고르지 않는다
 	const bool bPicksNone = GetBotCharacter()->IsBlinded() || WDBot::CVarPassive.GetValueOnGameThread();
 	for (const TWeakObjectPtr<AWDCharacter>& Seen : SeenCharacters)
 	{
@@ -285,7 +285,7 @@ void AWDBotController::UpdateTarget()
 	{
 		Target = Best;
 		TargetTime = GetWorld()->GetTimeSeconds();
-		// Calls out a newly found enemy, so players in its team see it too
+		// 새로 찾은 적을 알려 같은 팀 플레이어도 보게 한다
 		UWDPingSubsystem* Pings = GetWorld()->GetSubsystem<UWDPingSubsystem>();
 		if (Best && Pings)
 		{
@@ -296,7 +296,7 @@ void AWDBotController::UpdateTarget()
 	if (Best)
 	{
 		SetFocus(Best, EAIFocusPriority::Gameplay);
-		// Found what it was looking for
+		// 찾던 것을 찾았다
 		AlertTime = -UE_BIG_NUMBER;
 	}
 	else if (HasAlert())
@@ -325,7 +325,7 @@ void AWDBotController::UpdateWeapon()
 		BotCharacter->GetEquipment()->CycleWeapon(1);
 		return;
 	}
-	// Abilities are only used by UpdateAbilities
+	// 능력은 UpdateAbilities에서만 쓴다
 	if (WDWeaponSlots::IsAbility(Weapon->Slot))
 	{
 		SetTriggerHeld(false);
@@ -339,7 +339,7 @@ void AWDBotController::UpdateWeapon()
 	if (!bCanShoot)
 	{
 		SetTriggerHeld(false);
-		// Tops up between fights
+		// 전투 사이에 보충한다
 		if (!TargetCharacter && Weapon->bUsesAmmo && Weapon->GetAmmo() < Weapon->MagazineSize / 2 && Weapon->CanReload())
 		{
 			BotCharacter->Reload();
@@ -365,7 +365,7 @@ void AWDBotController::UpdateWeapon()
 	}
 	else
 	{
-		// One shot a think; the weapon's own fire rate limits the rest
+		// 판단마다 한 발. 나머지는 무기 자체의 연사 속도가 제한한다
 		BotCharacter->StartFiring();
 		BotCharacter->StopFiring();
 	}
@@ -378,7 +378,7 @@ bool AWDBotController::HasAlert() const
 
 void AWDBotController::Alert(const FVector& Location, bool bFromDamage)
 {
-	// Being hurt outranks a noise heard just after
+	// 피격이 직후에 들린 소음보다 우선한다
 	const double Now = GetWorld()->GetTimeSeconds();
 	if (!bFromDamage && bAlertFromDamage && Now - AlertTime <= UnderFireTime)
 	{
@@ -407,7 +407,7 @@ AWDCharacter* AWDBotController::GetSoldierBehind(AActor* Actor)
 	{
 		return Soldier;
 	}
-	// A grenade's thrower
+	// 수류탄을 던진 사람
 	return Actor ? Cast<AWDCharacter>(Actor->GetInstigator()) : nullptr;
 }
 
@@ -459,8 +459,8 @@ void AWDBotController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus 
 		return;
 	}
 
-	// Hurt, or heard gunfire, a blast or running steps. Its own and its team's are ignored; a source it cannot tell is
-	// worth a look
+	// 피격, 총성, 폭발, 발소리. 자신과 팀의 것은 무시한다. 구분할 수 없는 출처는
+	// 확인해 볼 만하다
 	const bool bDamage = Stimulus.Type == UAISense::GetSenseID<UAISense_Damage>();
 	if (!Stimulus.WasSuccessfullySensed() || !(bDamage || Stimulus.Type == UAISense::GetSenseID<UAISense_Hearing>()))
 	{
@@ -471,7 +471,7 @@ void AWDBotController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus 
 	{
 		return;
 	}
-	// One in sight is already a target candidate
+	// 시야 안의 적은 이미 목표 후보다
 	if (!(Source && SeenCharacters.ContainsByPredicate([Source](const TWeakObjectPtr<AWDCharacter>& Seen) { return Seen.Get() == Source; })))
 	{
 		Alert(Stimulus.StimulusLocation, bDamage);
@@ -485,7 +485,7 @@ void AWDBotController::HandleCharacterDied(AWDCharacter* DeadCharacter)
 
 void AWDBotController::HandlePhaseChanged(AWDGameState* GameState)
 {
-	// A new round or phase: picks a fresh spot, and a fresh site for the bomb
+	// 새 라운드나 페이즈. 새 위치와, 폭탄용 새 지점을 고른다
 	NextWanderTime = 0.0;
 	if (GameState && GameState->GetRound().Phase == EWDRoundPhase::Buy)
 	{
@@ -523,7 +523,7 @@ void AWDBotController::BuyWeapons()
 		}
 	}
 
-	// The most armor the rest of the money buys
+	// 남은 돈으로 살 수 있는 가장 좋은 방어구
 	for (int32 Index = Catalog->Armors.Num() - 1; Index >= 0; --Index)
 	{
 		if (Catalog->Armors[Index].Price <= WDPlayerState->GetMoney() && GameMode->BuyArmor(*Soldier, Index) == EWDBuyResult::Bought)

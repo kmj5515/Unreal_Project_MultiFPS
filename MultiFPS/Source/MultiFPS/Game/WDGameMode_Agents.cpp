@@ -36,7 +36,7 @@ void AWDGameMode::GiveAbilities(AWDCharacter& Character)
 	}
 	if (!WDPlayerState->GetAgent())
 	{
-		// Joined after the agent select
+		// 요원 선택이 끝난 뒤 들어왔다
 		const UWDAgentDefinition* Agent = PickAgentFor(*WDPlayerState);
 		if (!Agent)
 		{
@@ -186,7 +186,7 @@ void AWDGameMode::AssignAgents()
 	{
 		return;
 	}
-	// One at a time, so each pick counts for the next teammate's
+	// 한 명씩 정한다. 그래야 각 선택이 다음 팀원의 선택에 반영된다
 	for (APlayerState* Other : WDGameState->PlayerArray)
 	{
 		AWDPlayerState* WDPlayerState = Cast<AWDPlayerState>(Other);

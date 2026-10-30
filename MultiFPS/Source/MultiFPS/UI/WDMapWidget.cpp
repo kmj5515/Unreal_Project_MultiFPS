@@ -35,7 +35,7 @@ namespace WDMapStyle
 	const FLinearColor CalloutName(1.f, 1.f, 1.f, 0.6f);
 }
 
-// ---- Map view
+// ---- 지도 보기
 
 void UWDMapViewWidget::NativeConstruct()
 {
@@ -95,7 +95,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	GetMapSquare(AllottedGeometry, Origin, Size);
 	const auto ToMap = [this, &Origin, Size](const FVector& Location) { return WorldToMap(Location, Origin, Size); };
 
-	// The ground
+	// 지면
 	if (Image.Texture)
 	{
 		FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(FVector2f(Size), FSlateLayoutTransform(Origin)),
@@ -107,7 +107,6 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 	++LayerId;
 
-	// A line every GridSpacing
 	const double First = FMath::CeilToDouble((Image.Center.X - Image.Extent * 0.5) / GridSpacing) * GridSpacing;
 	for (double Line = First; Line < Image.Center.X + Image.Extent * 0.5; Line += GridSpacing)
 	{
@@ -121,7 +120,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		DrawLine(OutDrawElements, LayerId, AllottedGeometry, FVector2f(X, Origin.Y), FVector2f(X, Origin.Y + Size), Grid, 1.f);
 	}
 
-	// The level's named areas
+	// 레벨의 이름 붙은 구역
 	for (const FWDMapCallout& Callout : Image.Callouts)
 	{
 		const FVector2f Point = ToMap(FVector(Callout.Center, 0.0));
@@ -132,7 +131,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	const int32 LocalTeam = GetLocalTeam();
 	const AWDPlayerState* LocalState = GetOwningPlayerState<AWDPlayerState>();
 
-	// Spawns: the local team's side as points, the other side as one marker
+	// 스폰: 로컬 팀 쪽은 점, 상대 쪽은 마커 하나
 	const FName OwnTag = WDGameState && WDGameState->IsAttacking(LocalTeam) ? AWDGameState::AttackStartTag : AWDGameState::DefenseStartTag;
 	FBox2f OwnSpawn(ForceInit);
 	FVector EnemySpawnSum = FVector::ZeroVector;
@@ -169,7 +168,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 	++LayerId;
 
-	// The local team's living players
+	// 로컬 팀의 살아 있는 플레이어
 	if (WDGameState && LocalTeam != INDEX_NONE)
 	{
 		for (const APlayerState* Other : WDGameState->PlayerArray)
@@ -190,7 +189,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		}
 	}
 
-	// The team's pings
+	// 팀 핑
 	const APlayerController* Controller = GetOwningPlayer();
 	if (const AWDPlayerController* WDController = Cast<AWDPlayerController>(Controller))
 	{
@@ -205,14 +204,14 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 	LayerId += 2;
 
-	// The local player, an arrow along the view
+	// 로컬 플레이어, 시선 방향 화살표
 	const APawn* LocalPawn = Controller ? Controller->GetPawn() : nullptr;
 	const AWDCharacter* LocalCharacter = Cast<AWDCharacter>(LocalPawn);
 	if (LocalPawn && !(LocalCharacter && LocalCharacter->IsDead()))
 	{
 		const FVector2f Center = ToMap(LocalPawn->GetActorLocation());
 		const float Yaw = FMath::DegreesToRadians(static_cast<float>(Controller->GetControlRotation().Yaw));
-		// On the map +X is up and +Y right, so a yaw of 0 points up
+		// 지도에서 +X가 위, +Y가 오른쪽이므로 yaw 0은 위를 가리킨다
 		const FVector2f Forward(FMath::Sin(Yaw), -FMath::Cos(Yaw));
 		const FVector2f Side(-Forward.Y, Forward.X);
 		const FVector2f Tip = Center + Forward * 10.f;
@@ -222,7 +221,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			ESlateDrawEffect::None, OwnMarker, true, 2.5f);
 	}
 
-	// Frame
+	// 테두리
 	const FLinearColor Frame(1.f, 1.f, 1.f, 0.3f);
 	const FVector2f Corners[] = { Origin, Origin + FVector2f(Size, 0.f), Origin + FVector2f(Size), Origin + FVector2f(0.f, Size) };
 	for (int32 Corner = 0; Corner < 4; ++Corner)
@@ -232,7 +231,7 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	return LayerId + 1;
 }
 
-// ---- Screen
+// ---- 화면
 
 UWDMapWidget::UWDMapWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -243,7 +242,7 @@ void UWDMapWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	// A Blueprint subclass with its own layout already has a root
+	// 블루프린트 서브클래스가 자체 레이아웃을 쓰면 이미 루트가 있다
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
 		BuildDefaultLayout();
@@ -258,7 +257,7 @@ void UWDMapWidget::BuildDefaultLayout()
 {
 	using namespace WDMapStyle;
 
-	// Dims the game behind and catches clicks beside the panels
+	// 뒤의 게임을 어둡게 하고 패널 바깥 클릭을 받는다
 	UBorder* Root = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Root"));
 	Root->SetBrushColor(Backdrop);
 	Root->SetHorizontalAlignment(HAlign_Center);
@@ -294,7 +293,6 @@ void UWDMapWidget::BuildDefaultLayout()
 	CloseHintText = MakeText(*WidgetTree, 11, DimText);
 	Rows->AddChildToVerticalBox(CloseHintText);
 
-	// What the marks mean
 	UVerticalBox* Legend = WidgetTree->ConstructWidget<UVerticalBox>();
 	if (UVerticalBoxSlot* LegendSlot = Rows->AddChildToVerticalBox(Legend))
 	{

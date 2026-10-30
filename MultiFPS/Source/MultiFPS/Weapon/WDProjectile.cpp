@@ -16,7 +16,7 @@
 
 namespace WDProjectile
 {
-	// Long enough for the detonation multicast to arrive before the actor goes away
+	// 폭발 멀티캐스트가 도착한 뒤에 액터가 사라지도록 충분히 길게
 	constexpr float LingerAfterDetonation = 1.f;
 }
 
@@ -53,7 +53,7 @@ AWDProjectile::AWDProjectile()
 	ProjectileMovement->bShouldBounce = true;
 	ProjectileMovement->Bounciness = 0.3f;
 	ProjectileMovement->Friction = 0.4f;
-	// Tumbles nose first along its flight
+	// 비행 방향으로 앞을 향해 회전한다
 	ProjectileMovement->bRotationFollowsVelocity = true;
 }
 
@@ -81,7 +81,7 @@ void AWDProjectile::BeginPlay()
 		GetWorldTimerManager().SetTimer(FuseTimer, this, &ThisClass::TriggerDetonation, FMath::Max(FuseTime, KINDA_SMALL_NUMBER));
 	}
 
-	// Clients simulate the flight between updates too, so every machine hears its own bounces
+	// 클라이언트도 갱신 사이의 비행을 시뮬레이션해, 모든 머신이 자기 튕김 소리를 듣는다
 	ProjectileMovement->OnProjectileBounce.AddDynamic(this, &ThisClass::OnBounce);
 	ProjectileMovement->OnProjectileStop.AddDynamic(this, &ThisClass::OnStop);
 
@@ -93,7 +93,7 @@ void AWDProjectile::BeginPlay()
 
 void AWDProjectile::PostNetReceiveVelocity(const FVector& NewVelocity)
 {
-	// Clients keep simulating the flight between movement updates
+	// 클라이언트는 이동 갱신 사이에도 비행을 계속 시뮬레이션한다
 	ProjectileMovement->Velocity = NewVelocity;
 }
 
@@ -157,7 +157,7 @@ void AWDProjectile::OnBounce(const FHitResult& ImpactResult, const FVector& Impa
 
 void AWDProjectile::OnStop(const FHitResult& ImpactResult)
 {
-	// Without bounces, the first hit stops the flight; a grenade also stops once it comes to rest
+	// 튕기지 않으면 첫 충돌에서 멈춘다. 수류탄은 정지해도 멈춘다
 	if (bDetonateOnImpact && HasAuthority())
 	{
 		TriggerDetonation();

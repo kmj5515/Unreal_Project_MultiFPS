@@ -25,78 +25,77 @@ class UWDAgentDefinition;
 class UWDLoadout;
 class UWDWeaponCatalog;
 
-/** How long a match runs and how its rounds go. The game mode keeps named sets of these (AWDGameMode::RulesPresets). */
+/** 매치 길이와 라운드 진행 규칙. 게임 모드가 이름 붙인 묶음으로 가진다 (AWDGameMode::RulesPresets). */
 USTRUCT(BlueprintType)
 struct FWDRoundRules
 {
 	GENERATED_BODY()
 
-	/** Round wins that take the match. */
+	/** 매치를 이기는 라운드 승수. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "1"))
 	int32 RoundsToWin = 13;
 
-	/** Rounds before the teams swap sides. */
+	/** 진영을 바꾸기 전까지의 라운드 수. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "1"))
 	int32 RoundsPerHalf = 12;
 
 	/**
-	 * When both teams are one round from winning, the match goes on until a team leads by two, swapping sides every
-	 * round. Off: the first to RoundsToWin wins.
+	 * 두 팀이 모두 승리 1라운드 전이면 한 팀이 2라운드 앞설 때까지 매치가 이어지며 매 라운드 진영을 바꾼다.
+	 * 꺼면 RoundsToWin에 먼저 닿은 팀이 이긴다.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
 	bool bOvertime = true;
 
-	/** The match ends after this many rounds even when nobody has RoundsToWin, the higher score winning (a draw when level); 0 for no limit. */
+	/** 아무도 RoundsToWin에 못 닿아도 이 라운드 수가 지나면 매치가 끝나고 점수가 높은 팀이 이긴다 (같으면 무승부). 0이면 제한 없음. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0"))
 	int32 MaxRounds = 0;
 
-	/** A coin toss picks the team that attacks first. Off: the first team does. */
+	/** 동전 던지기로 먼저 공격할 팀을 정한다. 꺼면 첫 번째 팀이 공격한다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
 	bool bRandomFirstAttackers = false;
 
-	/** Time to pick agents before the first round; 0 skips it and the game mode picks for everyone. */
+	/** 첫 라운드 전 요원을 고르는 시간. 0이면 건너뛰고 게임 모드가 모두에게 골라 준다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0", Units = "s"))
 	float AgentSelectTime = 30.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0", Units = "s"))
 	float BuyTime = 30.f;
 
-	/** The defenders win when it runs out. */
+	/** 이 시간이 다 되면 수비 팀이 이긴다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "1", Units = "s"))
 	float RoundTime = 100.f;
 
-	/** The result shows this long before the next round. */
+	/** 다음 라운드 전에 결과를 보여주는 시간. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0", Units = "s"))
 	float RoundEndTime = 7.f;
 
-	/** Money every player has at the start of each half, and when they join. */
+	/** 하프 시작 때와 참가했을 때 모든 플레이어가 가지는 돈. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0"))
 	int32 StartingMoney = 800;
 
-	/** Money every player has at the start of each round of overtime. */
+	/** 연장전 각 라운드 시작 때 모든 플레이어가 가지는 돈. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0"))
 	int32 OvertimeMoney = 5000;
 };
 
 /**
- * Server-only round rules for two teams, one attacking and one defending. Assigns each joining player to the smaller
- * team. After a warmup the rounds start: everyone spawns at their side's PlayerStarts (tagged
- * AWDGameState::AttackStartTag or DefenseStartTag) and is held there for the buy phase, then fights for RoundTime.
- * On a level with bomb sites (AWDBombSite) one attacker gets the bomb (AWDBomb) each round: the attackers win when it
- * goes off, the defenders when they defuse it or the time runs out before a plant. Otherwise a team wins the round
- * when every enemy is dead, except that after a plant the defenders still have to defuse. Nobody respawns within a
- * round; the dead watch living teammates. Survivors keep their weapons into the next round, except when the sides swap. The first team to the
- * score to win takes the match, or the higher score after the rules' MaxRounds (see FWDRoundRules), and
- * PostMatchDuration later everyone goes back to the lobby when the match was started from one (AWDLobbyGameMode),
- * otherwise the level restarts. A match from the lobby keeps its players on one team (AWDLobbyGameMode::PlayersTeam)
- * against bots, and so do players who join it later, up to the team's size.
+ * 공격·수비 두 팀의 라운드 규칙 (서버 전용). 참가한 플레이어를 인원이 적은 팀에 넣는다.
+ * 워밍업 뒤 라운드가 시작되면 모두 자기 진영의 PlayerStart(AWDGameState::AttackStartTag 또는 DefenseStartTag)에서
+ * 스폰해 구매 단계 동안 묶여 있다가 RoundTime 동안 싸운다.
+ * 폭탄 지점(AWDBombSite)이 있는 레벨에서는 매 라운드 공격 팀 한 명이 폭탄(AWDBomb)을 받는다. 폭발하면 공격 팀이,
+ * 해체하거나 설치 전에 시간이 다 되면 수비 팀이 이긴다. 폭탄이 없으면 적이 모두 죽은 팀이 라운드를 이기되,
+ * 설치된 뒤에는 수비 팀이 해체해야 한다. 라운드 중에는 리스폰이 없고 죽은 사람은 살아 있는 팀원을 관전한다.
+ * 생존자는 진영이 바뀔 때를 빼고 무기를 다음 라운드로 가져간다. 승리 점수에 먼저 닿은 팀(또는 규칙의 MaxRounds 뒤
+ * 점수가 높은 팀. FWDRoundRules 참고)이 매치를 이기고, PostMatchDuration 뒤 로비에서 시작한 매치면 모두 로비로
+ * 돌아가고(AWDLobbyGameMode) 아니면 레벨을 다시 시작한다. 로비에서 시작한 매치는 플레이어를 한 팀
+ * (AWDLobbyGameMode::PlayersTeam)에 두고 봇과 겨루며, 나중에 들어온 플레이어도 팀 정원까지 같은 팀이 된다.
  *
- * The rules are a preset from RulesPresets: the URL option Rules (e.g. ?Rules=Full), otherwise DefaultRules.
- * Everyone spawns with DefaultLoadout and buys the rest from the weapon catalog in the buy phase (BuyWeapon); what
- * was bought that buy phase can be sold back. Players start each half with the rules' StartingMoney (OvertimeMoney
- * every round of overtime) and are paid for kills and at the end of every round, more after each loss in a row, up to MaxMoney.
- * Teams take MaxTeamSize players each (5 against 5), and the game no more than both teams together. While anyone
- * plays, bots fill every team up to BotFillTeamSize and give their places up to players who join.
+ * 규칙은 RulesPresets의 프리셋이다: URL 옵션 Rules (예: ?Rules=Full), 없으면 DefaultRules.
+ * 모두 DefaultLoadout으로 스폰하고 구매 단계에 무기 카탈로그에서 나머지를 산다 (BuyWeapon). 그 구매 단계에 산 것은
+ * 되팔 수 있다. 하프마다 규칙의 StartingMoney(연장전은 매 라운드 OvertimeMoney)로 시작하고, 킬과 매 라운드 끝에
+ * 돈을 받으며 연패할수록 더 받는다. 최대 MaxMoney.
+ * 한 팀은 MaxTeamSize명 (5대5), 게임은 두 팀을 합친 수까지. 플레이어가 있는 동안 봇이 BotFillTeamSize까지 팀을 채우고
+ * 새 플레이어가 들어오면 자리를 내준다.
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDGameMode : public AGameMode
@@ -106,7 +105,7 @@ class MULTIFPS_API AWDGameMode : public AGameMode
 public:
 	AWDGameMode();
 
-	/** URL option naming the rules preset. */
+	/** 규칙 프리셋을 지정하는 URL 옵션. */
 	static const TCHAR* RulesOption;
 
 	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
@@ -119,78 +118,76 @@ public:
 	virtual void Logout(AController* Exiting) override;
 
 	/**
-	 * Moves Controller's player to Team if the game state allows it (AWDGameState::CheckTeamChange) and they did not
-	 * change team in the last TeamChangeCooldown. Their soldier, if alive, leaves the game without a death; they
-	 * play again from the next round.
+	 * Controller의 플레이어를 Team으로 옮긴다. 게임 상태가 허용하고(AWDGameState::CheckTeamChange) 최근
+	 * TeamChangeCooldown 안에 팀을 바꾸지 않았을 때만. 살아 있는 병사는 사망 없이 게임에서 빠지고 다음 라운드부터 다시 플레이한다.
 	 */
 	EWDTeamChangeResult RequestTeamChange(AController* Controller, int32 Team);
 
 	/**
-	 * Puts Controller's player on Team: takes their soldier out if it is alive, moves anyone watching them on,
-	 * refills the teams with bots and tells them. bBalancing when the server moves them. Checks nothing;
-	 * RequestTeamChange and BalanceTeams decide who moves.
+	 * Controller의 플레이어를 Team에 넣는다. 살아 있는 병사는 빼고, 그 사람을 관전하던 사람은 다른 대상으로 옮기며,
+	 * 봇으로 팀을 다시 채우고 알린다. 서버가 옮기는 경우 bBalancing. 검사는 하지 않으며
+	 * 누가 옮길지는 RequestTeamChange와 BalanceTeams가 정한다.
 	 */
 	void MoveToTeam(AController& Controller, int32 Team, bool bBalancing);
 	virtual void GetSeamlessTravelActorList(bool bToTransition, TArray<AActor*>& ActorList) override;
 
 	/**
-	 * Called by the character when its health reaches 0. DamageInstigator is the killer's PlayerState for players,
-	 * DamageCauser the killer's pawn for weapons or the grenade.
+	 * 캐릭터의 체력이 0이 되면 호출한다. DamageInstigator는 플레이어면 킬러의 PlayerState,
+	 * DamageCauser는 무기나 수류탄이면 킬러의 폰.
 	 */
 	void CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, AActor* DamageCauser);
 
-	/** Pays Player the reward for Reason, capped at MaxMoney, counts it with its experience for the match, and tells them. */
+	/** Player에게 Reason의 보상을 MaxMoney 한도로 지급하고, 경험치와 함께 매치 기록에 더한 뒤 알린다. */
 	void RewardPlayer(AWDPlayerState* Player, EWDRewardReason Reason);
 
-	/** As RewardPlayer, paying Amount in place of what Reason pays. */
+	/** RewardPlayer와 같되 Reason의 금액 대신 Amount를 지급한다. */
 	void PayPlayer(AWDPlayerState* Player, EWDRewardReason Reason, int32 Amount);
 
 	/**
-	 * The character's player buys a new WeaponClass from the weapon catalog, held at once, in place of what was in
-	 * its slot. Only in the buy phase. A weapon bought this buy phase that it replaces is paid back first.
+	 * 캐릭터의 플레이어가 무기 카탈로그에서 WeaponClass를 새로 사서 슬롯의 기존 무기 대신 즉시 든다.
+	 * 구매 단계에서만 가능하다. 이번 구매 단계에 산 무기를 바꾸는 경우 먼저 환불한다.
 	 */
 	EWDBuyResult BuyWeapon(AWDCharacter& Character, TSubclassOf<AWDWeapon> WeaponClass);
 
-	/** Sells back the weapon in Slot bought this buy phase for what it cost, giving back what it replaced. */
+	/** 이번 구매 단계에 Slot에 산 무기를 산 값에 되팔고 대체됐던 무기를 돌려준다. */
 	EWDBuyResult SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot);
 
 	/**
-	 * The character's player buys the catalog's Armors[Index], in place of the armor they have, unless that is as
-	 * much. Only in the buy phase. Armor bought this buy phase that it replaces is paid back first.
+	 * 캐릭터의 플레이어가 카탈로그의 Armors[Index]를 지금 방어구 대신 산다. 지금 것이 같거나 더 좋으면 안 된다.
+	 * 구매 단계에서만 가능하다. 이번 구매 단계에 산 방어구를 바꾸는 경우 먼저 환불한다.
 	 */
 	EWDBuyResult BuyArmor(AWDCharacter& Character, int32 Index);
 
-	/** Sells back the armor bought this buy phase for what it cost, giving back the armor there was. */
+	/** 이번 구매 단계에 산 방어구를 산 값에 되팔고 원래 방어구를 돌려준다. */
 	EWDBuyResult SellArmor(AWDCharacter& Character);
 
-	/** What Reason pays; 0 for none. */
+	/** Reason이 지급하는 금액. 없으면 0. */
 	int32 GetReward(EWDRewardReason Reason) const;
 
-	/** What Reason adds to the match's progress: its experience and count. */
+	/** Reason이 매치 기록에 더하는 것: 경험치와 횟수. */
 	FWDMatchProgress GetRewardProgress(EWDRewardReason Reason) const;
 
-	/** Ends the match in progress for WinningTeam, INDEX_NONE for a draw. */
+	/** 진행 중인 매치를 WinningTeam의 승리로 끝낸다. 무승부는 INDEX_NONE. */
 	void FinishMatch(int32 WinningTeam);
 
 	/**
-	 * Controller's player votes for their team to give the match up. The first vote opens a vote that lasts
-	 * SurrenderVoteTime; once every player on the team has voted (bots go along), the other team wins. The team hears
-	 * of each vote and of a vote that runs out.
+	 * Controller의 플레이어가 자기 팀의 항복에 투표한다. 첫 표가 SurrenderVoteTime 동안 이어지는 투표를 열고,
+	 * 팀 플레이어 전원이 투표하면(봇은 따라간다) 상대 팀이 이긴다. 팀은 각 투표와 투표 만료를 통보받는다.
 	 */
 	void VoteSurrender(AController* Controller);
 
-	/** Ends the round in combat for Winner. */
+	/** 전투 중인 라운드를 Winner의 승리로 끝낸다. */
 	void EndRound(int32 Winner, EWDRoundEndReason Reason);
 
-	/** Called by the bomb: the fuse replaces the round time, and the attackers are paid for the plant. */
+	/** 폭탄이 호출한다. 도화선이 라운드 시간을 대신하고 공격 팀이 설치 보상을 받는다. */
 	void HandleBombPlanted(AWDBomb& Bomb, AWDCharacter& Planter);
 	void HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser);
 	void HandleBombDetonated(AWDBomb& Bomb);
 
-	/** Player picks Agent in the agent select phase, if the game state allows it (AWDGameState::CanChooseAgent). */
+	/** 요원 선택 단계에서 Player가 Agent를 고른다. 게임 상태가 허용할 때만 (AWDGameState::CanChooseAgent). */
 	bool ChooseAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent);
 
-	/** Makes Agent the one Player plays at any time, its abilities on the living soldier at once, without charges. */
+	/** 언제든 Player의 요원을 Agent로 바꾼다. 살아 있는 병사의 능력도 충전 없이 즉시 바뀐다. */
 	void ChangeAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent);
 
 protected:
@@ -199,131 +196,128 @@ protected:
 	virtual void HandleMatchHasStarted() override;
 	virtual void HandleMatchHasEnded() override;
 
-	/** After the result: back to the lobby the match came from, or the level again. */
+	/** 결과 뒤: 매치를 시작한 로비로 돌아가거나 레벨을 다시 시작한다. */
 	void FinishMatch();
 
 	AWDGameState* GetWDGameState() const;
 
 	/**
-	 * Starts the next round in its buy phase: clears the bodies, puts survivors back at their side's spawn with full
-	 * health and their weapons, and spawns everyone else. On a side swap everyone starts afresh.
+	 * 구매 단계로 다음 라운드를 시작한다: 시체를 치우고, 생존자는 체력을 채워 무기를 든 채 자기 진영 스폰으로 돌리고,
+	 * 나머지는 새로 스폰한다. 진영을 바꿀 때는 모두 처음부터 시작한다.
 	 */
 	void StartRound();
-	/** Before the first round: everyone picks an agent for AgentSelectTime, then the first round starts. */
+	/** 첫 라운드 전: AgentSelectTime 동안 모두 요원을 고른 뒤 첫 라운드를 시작한다. */
 	void StartAgentSelect();
 	void EndAgentSelect();
-	/** Server: a random agent for every player on a team who has none, as CanChooseAgent allows. */
+	/** 서버. 팀에 속하고 요원이 없는 플레이어에게 CanChooseAgent가 허용하는 범위에서 무작위 요원을 준다. */
 	void AssignAgents();
-	/** A random agent Player may choose; DefaultAgent without a roster. */
+	/** Player가 고를 수 있는 무작위 요원. 명단이 없으면 DefaultAgent. */
 	const UWDAgentDefinition* PickAgentFor(const AWDPlayerState& Player) const;
 
-	/** The buy phase is over. */
+	/** 구매 단계가 끝났다. */
 	void BeginCombat();
 	void HandleRoundTimeUp();
-	/** The result has shown: the next round, or the end of the match. */
+	/** 결과 표시가 끝났다: 다음 라운드 또는 매치 종료. */
 	void HandleRoundEndOver();
 
-	/** The team attacking in round Number, from 1: FirstAttackers, then the sides swap after each half and every round of overtime. */
+	/** 1부터 센 라운드 Number의 공격 팀. FirstAttackers에서 시작해 하프마다, 연장전은 매 라운드 진영을 바꾼다. */
 	int32 GetAttackingTeam(int32 Number) const;
-	/** The team defending this round. */
 	int32 GetDefendingTeam() const;
-	/** The other side from Team. */
 	static int32 GetOpponent(int32 Team) { return (Team + 1) % NumTeams; }
 
-	/** Why Character cannot buy or sell now, unset when it can; OutTrader is its PlayerState. */
+	/** Character가 지금 사고팔 수 없는 이유. 가능하면 비어 있다. OutTrader는 그 PlayerState. */
 	TOptional<EWDBuyResult> CheckTrader(const AWDCharacter& Character, AWDPlayerState*& OutTrader) const;
 
-	/** Ends the round when a team has players but none of them alive. Safe to call any time. */
+	/** 플레이어가 있는데 살아 있는 사람이 없는 팀이 있으면 라운드를 끝낸다. 아무 때나 호출해도 안전하다. */
 	void CheckElimination();
 
-	/** A new bomb for the round, carried by a random living attacker. */
+	/** 라운드용 새 폭탄을 무작위 살아 있는 공격 팀에게 들려준다. */
 	void SpawnBomb();
 
-	/** Server: puts the abilities of the player's agent in Character's ability slots, with the charges kept from before. */
+	/** 서버. 플레이어 요원의 능력을 Character의 능력 슬롯에 넣고 전에 쓰던 충전량은 유지한다. */
 	void GiveAbilities(AWDCharacter& Character);
 
-	/** Server: tops up the living soldier's abilities to their charges per round for a new round. */
+	/** 서버. 새 라운드를 위해 살아 있는 병사의 능력을 라운드당 충전량까지 채운다. */
 	void GrantRoundAbilityCharges(AWDCharacter& Character);
 
-	/** Server: Player earns Points toward their agent's ultimate, up to its cost; reaching the cost charges it. */
+	/** 서버. Player가 요원의 궁극기 비용까지 Points를 얻는다. 비용에 닿으면 충전된다. */
 	void AddUltimatePoints(AWDPlayerState* Player, int32 Points);
-	/** Server: gives the ultimate of Player's living soldier its charge once Player has the points for it. */
+	/** 서버. Player의 살아 있는 병사의 궁극기를 점수가 찼을 때 충전한다. */
 	void ChargeUltimate(AWDPlayerState& Player);
 
-	/** Pays every player their team's round win or loss and keeps count of each team's losses in a row. */
+	/** 모든 플레이어에게 팀의 라운드 승패 보상을 지급하고 팀별 연패를 센다. */
 	void PayRoundIncome(int32 Winner);
 
-	/** Picks the team with the fewest players, bots aside as they make room; ties go to the lowest team index. */
+	/** 인원이 가장 적은 팀을 고른다. 자리를 내주는 봇은 제외하고 같으면 팀 번호가 낮은 쪽. */
 	uint8 ChooseTeamFor(const AWDPlayerState* PlayerState) const;
 
 	/**
-	 * While a team has more than MaxTeamImbalance players more than another, moves players from the largest team to
-	 * the smallest: only ones without a soldier alive, so nobody is taken out of a fight; the rest move as they die.
-	 * Among them, Preferred first, then the latest to join.
+	 * 어떤 팀이 다른 팀보다 MaxTeamImbalance명 넘게 많으면 가장 큰 팀에서 가장 작은 팀으로 옮긴다.
+	 * 살아 있는 병사가 없는 플레이어만 옮겨 전투 중인 사람은 건드리지 않고, 나머지는 죽을 때 옮긴다.
+	 * 그중 Preferred가 먼저, 그다음 나중에 들어온 순.
 	 */
 	void BalanceTeams(const AController* Preferred = nullptr);
 
-	/** Adds or removes bots so each team has BotFillTeamSize, or none while no player plays. Leaving no longer counts. */
+	/** 각 팀이 BotFillTeamSize가 되도록 봇을 넣고 빼며, 플레이어가 없으면 모두 뺀다. Leaving은 세지 않는다. */
 	void UpdateBots(const AController* Leaving = nullptr);
 	void AddBot(uint8 Team);
 	void RemoveBot(AWDBotController* Bot);
 
-	/** What killed with DamageCauser, and the weapon's name when it was a weapon. */
+	/** DamageCauser로 죽인 원인. 무기면 무기 이름도. */
 	static EWDDeathCause ClassifyDamageCauser(const AActor* DamageCauser, FText& OutWeaponName);
 
-	/** Players watching LostPlayer move on to another teammate. */
+	/** LostPlayer를 관전하던 플레이어를 다른 팀원으로 옮긴다. */
 	void NotifySpectatorsOfLoss(const AWDPlayerState* LostPlayer);
 
-	/** Hands the weapon catalog to the game state. */
 	void LoadWeaponCatalog();
 	void LoadAgents();
 
-	/** Two sides, attack and defense. */
+	/** 공격과 수비 두 진영. */
 	static constexpr int32 NumTeams = 2;
 
-	/** Named rule sets; the match uses the one the URL option Rules names, otherwise DefaultRules. */
+	/** 이름 붙은 규칙 묶음. 매치는 URL 옵션 Rules가 가리키는 것을, 없으면 DefaultRules를 쓴다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Rules")
 	TMap<FName, FWDRoundRules> RulesPresets;
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Rules")
 	FName DefaultRules = TEXT("Test");
 
-	/** The most players a team takes, bots included. The game takes as many players as all teams together. */
+	/** 한 팀의 최대 인원 (봇 포함). 게임은 모든 팀을 합친 수까지 받는다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "1"))
 	int32 MaxTeamSize = 5;
 
-	/** Bots top every team up to this many members, at most MaxTeamSize; 0 for no bots. */
+	/** 봇이 각 팀을 이 인원까지 채운다 (최대 MaxTeamSize). 0이면 봇 없음. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bots", meta = (ClampMin = "0"))
 	int32 BotFillTeamSize = 5;
 
-	/** A team may have this many players more than the smallest; bots do not count. */
+	/** 팀 인원이 가장 작은 팀보다 이만큼까지 많을 수 있다. 봇은 세지 않는다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "1"))
 	int32 MaxTeamImbalance = 1;
 
-	/** Seconds a player waits between team changes of their own. */
+	/** 플레이어가 스스로 팀을 바꾼 뒤 다시 바꿀 수 있기까지의 시간. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "0", Units = "s"))
 	float TeamChangeCooldown = 30.f;
 
-	/** Seconds a team's surrender vote stays open. */
+	/** 팀 항복 투표가 열려 있는 시간. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "1", Units = "s"))
 	float SurrenderVoteTime = 30.f;
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bots")
 	TSubclassOf<AWDBotController> BotControllerClass;
 
-	/** Weapons every character spawns with, free. The rest is bought (BuyWeapon). */
+	/** 모든 캐릭터가 무료로 들고 스폰하는 무기. 나머지는 산다 (BuyWeapon). */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDLoadout> DefaultLoadout;
 
-	/** The agent players get when there are no Agents to pick from. */
+	/** 고를 Agents가 없을 때 플레이어가 받는 요원. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDAgentDefinition> DefaultAgent;
 
-	/** The agents players pick from, handed to the game state. */
+	/** 플레이어가 고르는 요원. 게임 상태에 전달한다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TArray<TSoftObjectPtr<UWDAgentDefinition>> Agents;
 
-	/** Ultimate points for a kill, for dying, and for planting or defusing the bomb. */
+	/** 킬, 사망, 폭탄 설치·해체에 주는 궁극기 점수. */
 	UPROPERTY(EditDefaultsOnly, Category = "Agents", meta = (ClampMin = "0"))
 	int32 UltimatePointsPerKill = 1;
 
@@ -333,76 +327,76 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Agents", meta = (ClampMin = "0"))
 	int32 UltimatePointsPerBombObjective = 1;
 
-	/** Weapons for sale in the buy phase. Shared with clients through the game state for the buy menu. */
+	/** 구매 단계에 파는 무기. 구매 메뉴용으로 게임 상태를 통해 클라이언트와 공유한다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDWeaponCatalog> WeaponCatalog;
 
-	/** The match waits for this many players before the warmup starts. */
+	/** 워밍업 시작 전 이 인원이 모일 때까지 매치가 기다린다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "1"))
 	int32 MinPlayersToStart = 1;
 
-	/** Seconds between enough players joining and the match starting. */
+	/** 인원이 모인 뒤 매치가 시작될 때까지의 시간. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
 	float WarmupTime = 5.f;
 
-	/** Seconds the result stays on screen before the level restarts. */
+	/** 레벨이 다시 시작하기 전 결과를 화면에 보여주는 시간. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
 	float PostMatchDuration = 10.f;
 
-	/** A start counts as taken while a living pawn stands this close to it. */
+	/** 산 폰이 이 거리 안에 서 있으면 스타트 지점이 사용 중으로 친다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "0", Units = "cm"))
 	float SpawnClearRadius = 150.f;
 
-	/** Rewards stop adding up past this. */
+	/** 보상은 이 값을 넘게 쌓이지 않는다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 MaxMoney = 9000;
 
-	/** Paid to everyone on the team that wins a round. */
+	/** 라운드를 이긴 팀 전원에게 지급. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 RoundWinReward = 3000;
 
-	/** Paid to everyone on the team that loses a round, plus LossStreakBonus for each loss in a row before it. */
+	/** 라운드를 진 팀 전원에게 지급. 직전까지의 연패 한 번마다 LossStreakBonus를 더한다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 RoundLossReward = 1900;
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 LossStreakBonus = 500;
 
-	/** Losses in a row past this add nothing more. */
+	/** 연패가 이 값을 넘어도 더 늘지 않는다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 MaxLossStreakBonuses = 2;
 
-	/** Paid for killing an enemy; teamkills and suicides pay nothing. */
+	/** 적 처치 보상. 팀킬과 자살은 없다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 KillReward = 200;
 
-	/** Paid to every attacker when the bomb is planted. */
+	/** 폭탄 설치 시 모든 공격 팀에게 지급. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Economy", meta = (ClampMin = "0"))
 	int32 BombPlantReward = 300;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb")
 	TSubclassOf<AWDBomb> BombClass;
 
-	// Experience, earned for the same things as money and kept in the player's profile
+	// 경험치. 돈과 같은 사유로 얻으며 플레이어 프로필에 저장된다
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
 	int32 KillExperience = 100;
 
-	/** For everyone on a team when the match ends, win or lose. */
+	/** 매치가 끝날 때 팀 전원이 받는다. 승패 무관. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
 	int32 MatchExperience = 200;
 
-	/** On top of MatchExperience for the winning team. */
+	/** 이긴 팀은 MatchExperience에 더해 받는다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Progression", meta = (ClampMin = "0"))
 	int32 VictoryExperience = 300;
 
 private:
-	/** The preset this match plays by. */
+	/** 이번 매치가 따르는 프리셋. */
 	FWDRoundRules Rules;
 
 	FTimerHandle RoundTimer;
 
-	/** A team's open surrender vote: who has voted, and the timer that ends it. */
+	/** 팀의 열린 항복 투표: 투표한 사람과 투표를 끝내는 타이머. */
 	struct FSurrenderVote
 	{
 		TArray<TWeakObjectPtr<AWDPlayerState>> Voters;
@@ -411,21 +405,21 @@ private:
 	FSurrenderVote SurrenderVotes[NumTeams];
 	void EndSurrenderVote(int32 Team);
 	FTimerHandle RestartTimer;
-	/** Started from the lobby (its FromLobby URL option), so the players go back there after. */
+	/** 로비에서 시작했다 (FromLobby URL 옵션). 끝나면 플레이어를 로비로 돌려보낸다. */
 	bool bFromLobby = false;
 
-	/** World time the warmup ends at, or negative while waiting for players. */
+	/** 워밍업이 끝나는 월드 시간. 플레이어를 기다리는 중이면 음수. */
 	double WarmupEndTime = -1.0;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AWDBotController>> Bots;
 
-	/** The number the next bot's name gets. */
+	/** 다음 봇 이름에 붙일 번호. */
 	int32 NextBotNumber = 1;
 
-	/** Rounds each team has lost in a row this half. */
+	/** 이번 하프에서 각 팀의 연패 수. */
 	int32 LossStreaks[NumTeams] = {};
 
-	/** The team attacking in the first round, picked as the match starts. */
+	/** 첫 라운드의 공격 팀. 매치 시작 때 정한다. */
 	int32 FirstAttackers = 0;
 };

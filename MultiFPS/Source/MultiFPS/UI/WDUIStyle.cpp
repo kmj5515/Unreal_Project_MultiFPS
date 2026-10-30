@@ -235,7 +235,7 @@ namespace WDUIStyle
 		const FVector2f Right = Center + FVector2f(Radius, 0.f);
 		const FVector2f Bottom = Center + FVector2f(0.f, Radius);
 		const FVector2f Left = Center - FVector2f(Radius, 0.f);
-		// The fill is a square turned a quarter of a right angle about its middle
+		// 채움은 중심을 기준으로 직각의 4분의 1(45도) 돌린 정사각형
 		const float Side = Radius * UE_SQRT_2;
 		FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Side), FSlateLayoutTransform(Center - FVector2f(Side * 0.5f)),
 			FSlateRenderTransform(FQuat2f(UE_PI * 0.25f)), FVector2f(0.5f)), FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")), ESlateDrawEffect::None,
@@ -265,7 +265,7 @@ namespace WDUIStyle
 
 	FText GetCompassDirection(int32 Octant)
 	{
-		// Map letters in every language, as on military maps
+		// 모든 언어에 지도 문자를 쓴다. 군사 지도처럼
 		static const FText Directions[] =
 		{
 			FText::AsCultureInvariant(TEXT("N")), FText::AsCultureInvariant(TEXT("NE")), FText::AsCultureInvariant(TEXT("E")), FText::AsCultureInvariant(TEXT("SE")),

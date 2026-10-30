@@ -5,32 +5,30 @@
 #include "CoreMinimal.h"
 #include "WDEconomyTypes.generated.h"
 
-/** Why a player was paid; the HUD names it next to the amount. */
+/** 돈을 받은 이유. HUD가 금액 옆에 표시한다. */
 UENUM(BlueprintType)
 enum class EWDRewardReason : uint8
 {
 	Kill,
-	/** Their team won the round. */
 	RoundWon,
-	/** Their team lost the round; more after each loss in a row. */
+	/** 라운드에서 졌다. 연패할수록 더 받는다. */
 	RoundLost,
-	/** Their team planted the bomb. */
 	BombPlanted,
 };
 
-/** How a purchase or sale in the buy menu went. */
+/** 구매 메뉴에서 구매·판매가 어떻게 끝났는지. */
 UENUM(BlueprintType)
 enum class EWDBuyResult : uint8
 {
 	Bought,
 	Sold,
-	/** Only in the buy phase. */
+	/** 구매 단계에서만 가능하다. */
 	NotBuyPhase,
 	NotAlive,
-	/** Not in the catalog. */
+	/** 상점 목록에 없다. */
 	NotForSale,
 	AlreadyOwned,
 	NotEnoughMoney,
-	/** Nothing there was bought this buy phase. */
+	/** 이번 구매 단계에 산 것이 없다. */
 	NothingToSell,
 };

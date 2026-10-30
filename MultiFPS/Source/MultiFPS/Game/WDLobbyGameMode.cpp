@@ -29,7 +29,7 @@ void AWDLobbyGameMode::InitGame(const FString& MapName, const FString& Options, 
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
 
-	// Whatever the URL asks for, no more than the team takes; the main menu hosts with the match's MaxPlayers
+	// URL이 요청한 값이되 팀 정원을 넘지 않게 한다. 메인 메뉴는 매치의 MaxPlayers로 호스팅한다
 	if (GameSession)
 	{
 		GameSession->MaxPlayers = FMath::Min(GameSession->MaxPlayers, MaxTeamSize);
@@ -40,7 +40,7 @@ void AWDLobbyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// Found on the local network from the main menu while the lobby is up; the match it starts hides it again
+	// 로비가 열려 있는 동안 메인 메뉴에서 로컬 네트워크로 찾을 수 있다. 매치를 시작하면 다시 숨긴다
 	if (GetNetMode() == NM_ListenServer || GetNetMode() == NM_DedicatedServer)
 	{
 		if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))
@@ -52,10 +52,10 @@ void AWDLobbyGameMode::BeginPlay()
 
 void AWDLobbyGameMode::GenericPlayerInitialization(AController* Controller)
 {
-	// Joining players and those back from a match alike
+	// 새로 들어온 플레이어와 매치에서 돌아온 플레이어 모두
 	Super::GenericPlayerInitialization(Controller);
 
-	// Those back from a match are on the team already, and wait for the leader rather than counting down again
+	// 매치에서 돌아온 플레이어는 이미 팀이 있고, 카운트다운 대신 방장을 기다린다
 	AWDLobbyPlayerState* LobbyPlayer = Controller ? Controller->GetPlayerState<AWDLobbyPlayerState>() : nullptr;
 	const bool bNewcomer = LobbyPlayer && LobbyPlayer->GetTeam() == INDEX_NONE;
 	if (LobbyPlayer)
@@ -167,7 +167,7 @@ void AWDLobbyGameMode::UpdateLeader(const APlayerState* Leaving)
 		return;
 	}
 
-	// PlayerArray keeps arrival order; a listen server's host arrives first
+	// PlayerArray는 도착 순서를 유지한다. 리슨 서버의 호스트가 먼저 도착한다
 	APlayerState* NewLeader = nullptr;
 	for (APlayerState* PlayerState : LobbyState->PlayerArray)
 	{

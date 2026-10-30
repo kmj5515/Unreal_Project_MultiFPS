@@ -19,7 +19,7 @@ class UVerticalBox;
 class UWidget;
 class UWidgetTree;
 
-/** Colours, sizes, widget builders and paint helpers the code-built layouts share. */
+/** 레이아웃들이 공유하는 색, 크기, 위젯 빌더, Paint 헬퍼. */
 namespace WDUIStyle
 {
 	inline const FLinearColor Text(0.95f, 0.95f, 0.95f);
@@ -36,16 +36,15 @@ namespace WDUIStyle
 	inline const FLinearColor ButtonPressed(0.15f, 0.35f, 0.2f, 1.f);
 	inline const FLinearColor ButtonDisabled(1.f, 1.f, 1.f, 0.08f);
 
-	// HUD
+	// HUD 색
 	inline const FLinearColor Health(0.85f, 0.85f, 0.85f);
 	inline const FLinearColor LowHealth(0.9f, 0.2f, 0.15f);
-	/** Armor. */
 	inline const FLinearColor Shield(0.45f, 0.75f, 0.95f);
 	inline const FLinearColor LowAmmo(1.f, 0.35f, 0.25f);
 	inline const FLinearColor Friendly(0.4f, 0.75f, 1.f);
 	inline const FLinearColor OwnMark(0.5f, 1.f, 0.6f);
 	inline const FLinearColor Damage(0.85f, 0.1f, 0.05f);
-	/** The bomb, its carrier and where it lies. */
+	/** 폭탄, 운반자, 놓인 위치. */
 	inline const FLinearColor BombMark(1.f, 0.55f, 0.1f);
 	inline const FLinearColor HUDPanel(0.f, 0.f, 0.f, 0.45f);
 	inline const FLinearColor HUDPanelSelected(1.f, 1.f, 1.f, 0.25f);
@@ -53,10 +52,10 @@ namespace WDUIStyle
 	inline const FLinearColor InputField(1.f, 1.f, 1.f, 0.1f);
 	inline const FLinearColor InputFieldFocused(1.f, 1.f, 1.f, 0.18f);
 
-	/** Gap between HUD panels and the screen edge, at the 1080p reference size. */
+	/** HUD 패널과 화면 가장자리의 간격. 1080p 기준 크기. */
 	constexpr float HUDMargin = 40.f;
 
-	/** The chat log and the chat box sit at the left edge with their bottom this far down the screen, this wide. */
+	/** 채팅 로그와 채팅 입력창은 왼쪽 가장자리에서 아래쪽이 화면 아래로 이만큼 떨어지고 이만큼 넓다. */
 	constexpr float ChatBottom = 0.72f;
 	constexpr float ChatWidth = 440.f;
 
@@ -66,69 +65,70 @@ namespace WDUIStyle
 
 	UTextBlock* MakeText(UWidgetTree& Tree, int32 FontSize, const FLinearColor& Color);
 
-	/** A flat button holding a centred Label. */
+	/** Label이 가운데 있는 플랫 버튼. */
 	UButton* MakeButton(UWidgetTree& Tree, const FText& Label, int32 FontSize = 12);
 
-	/** A dark field to type in, with light text. */
+	/** 밝은 글자의 어두운 입력 필드. */
 	UEditableTextBox* MakeTextBox(UWidgetTree& Tree, int32 FontSize = 12);
 
-	/** A flat bar filled with Color over a faint background. */
+	/** 옅은 배경 위에 Color로 채우는 플랫 바. */
 	UProgressBar* MakeBar(UWidgetTree& Tree, const FLinearColor& Color);
 
-	/** A dark box with Padding around its content. */
+	/** 내용 둘레에 Padding이 있는 어두운 박스. */
 	UBorder* MakePanel(UWidgetTree& Tree, const FLinearColor& Color = HUDPanel, float Padding = 10.f);
 
 	/**
-	 * The root of a menu layout: a Panel box PanelPadding in and Width wide, holding rows top to bottom; returns the rows.
-	 * With a BackdropColor the root covers the screen in it, centring the panel and catching clicks beside it; without one the panel is the root.
+	 * 메뉴 레이아웃의 루트: PanelPadding 안쪽에 Width 너비의 Panel 박스가 행들을 위에서 아래로 담는다. 행들을
+	 * 반환한다. BackdropColor가 있으면 루트가 그 색으로 화면을 덮고 패널을 가운데 두며 패널 바깥 클릭을 받는다.
+	 * 없으면 패널이 루트다.
 	 */
 	UVerticalBox* MakeMenuPanel(UWidgetTree& Tree, float Width, const TOptional<FLinearColor>& BackdropColor = Backdrop);
 
-	/** Adds Content to Rows at Height tall, RowSpacing from the rows around it. */
+	/** Content를 Rows에 Height 높이로 추가한다. 주변 행과 RowSpacing 간격. */
 	void AddButtonRow(UWidgetTree& Tree, UVerticalBox& Rows, UWidget* Content, float Height);
 
-	/** Enemies' colour, as the player picked it in the settings (UWDGameUserSettings::GetEnemyColor). */
+	/** 적 색. 플레이어가 설정에서 고른 것(UWDGameUserSettings::GetEnemyColor). */
 	FLinearColor GetEnemyColor();
 
-	/** Friendly for the local team, GetEnemyColor otherwise. */
+	/** 로컬 팀이면 Friendly, 아니면 GetEnemyColor. */
 	FLinearColor GetTeamColor(int32 Team, int32 LocalTeam);
 
-	/** GetEnemyColor for an enemy ping; the local player's own in OwnMark, teammates' Friendly. */
+	/** 적 핑이면 GetEnemyColor, 로컬 플레이어 본인 것은 OwnMark, 팀원 것은 Friendly. */
 	FLinearColor GetPingColor(const FWDPing& Ping, const AWDPlayerState* LocalPlayer);
 
-	/** What a ping marks, e.g. "ENEMY"; empty for a spot. */
+	/** 핑이 가리키는 것. 예: "ENEMY". 지점이면 빈 값. */
 	FText DescribePing(EWDPingKind Kind);
 
 	/**
-	 * A chat line, "[TEAM] Name: text", and its colour: the team's channel in Friendly,
-	 * everyone's in plain text from the local team and in Enemy from the others.
+	 * 채팅 한 줄, "[TEAM] Name: text"과 그 색: 팀 채널은 Friendly, 전체 채널은 로컬 팀의 것이면 일반
+	 * 글자색, 다른 팀의 것이면 Enemy.
 	 */
 	FText DescribeChatMessage(const FWDChatMessage& Message, int32 LocalTeam, FLinearColor& OutColor);
 
-	/** A chat line on a faint backing, wrapped at ChatWidth. */
+	/** 옅은 배경 위의 채팅 한 줄. ChatWidth에서 줄바꿈한다. */
 	UWidget* MakeChatLine(UWidgetTree& Tree, const FWDChatMessage& Message, int32 LocalTeam);
 
-	/** "ALL" or "TEAM". */
+	/** "ALL" 또는 "TEAM". */
 	FText GetChatChannelName(EWDChatChannel Channel);
 
-	// Paint helpers, in the widget's local units
+	// Paint 헬퍼. 위젯 로컬 단위
 
 	void DrawLine(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& From, const FVector2f& To, const FLinearColor& Color, float Thickness);
 	void DrawBox(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& TopLeft, const FVector2f& Size, const FLinearColor& Color);
-	/** A circle outline of Segments straight pieces. */
+	/** Segments개의 직선으로 그린 원 윤곽. */
 	void DrawCircle(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Color, float Thickness, int32 Segments = 24);
-	/** A square standing on a corner, the ping mark: filled faintly, outlined in Color. */
+	/** 꼭짓점으로 선 정사각형. 핑 표시. 옅게 채우고 Color로 윤곽을 그린다. */
 	void DrawDiamond(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Color);
-	/** Draws Text with the middle of its top edge at TopCenter; returns its size. */
+	/** Text를 윗변 중앙이 TopCenter에 오게 그리고 크기를 반환한다. */
 	FVector2f DrawCenteredText(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FText& Text, int32 FontSize, const FVector2f& TopCenter, const FLinearColor& Color);
 
-	// Numbers with their units, in the current culture's wording
-	/** A short distance mark, e.g. "120m". */
+	// 단위가 붙은 숫자, 현재 컬처의 표기
+	/** 짧은 거리 표기. 예: "120m". */
 	FText FormatDistance(int32 Meters);
 	FText FormatPercent(int32 Percent);
-	/** "N", "NE" ... for Octant 0 (north) to 7, clockwise. */
+	/** Octant 0(북)~7(시계 방향)에 해당하는 "N", "NE" ... */
 	FText GetCompassDirection(int32 Octant);
 
-	/** Adds Content to Box in a column Width wide. */
+	/** Content를 Width 너비의 열로 Box에 추가한다. */
 	void AddColumn(UWidgetTree& Tree, UHorizontalBox* Box, UWidget* Content, float Width);
 }

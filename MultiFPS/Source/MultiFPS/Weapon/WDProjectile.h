@@ -18,12 +18,11 @@ class USphereComponent;
 class UStaticMeshComponent;
 
 /**
- * A thrown grenade or a launched round. The server spawns it and simulates the flight; clients see the replicated
- * movement. It detonates when the fuse runs out, or on impact if bDetonateOnImpact; what that does is up to the
- * subclass: an explosion, smoke, a flash.
+ * 던진 수류탄이나 발사된 탄. 서버가 스폰하고 비행을 시뮬레이션하며, 클라이언트는 복제된 이동을 본다.
+ * 퓨즈가 다하거나 bDetonateOnImpact면 충돌 시 터진다. 터진 뒤 동작은 하위 클래스가 정한다(폭발, 연막, 섬광).
  *
- * The Blueprint subclass (Content/Blueprints/Weapons) sets the mesh, trail, effects, and the flight on the
- * ProjectileMovement component: bounces, gravity.
+ * 블루프린트 하위 클래스(Content/Blueprints/Weapons)에서 메시, 궤적, 이펙트와 ProjectileMovement 컴포넌트의
+ * 비행 설정(튕김, 중력)을 정한다.
  */
 UCLASS(Abstract)
 class MULTIFPS_API AWDProjectile : public AActor
@@ -37,28 +36,28 @@ public:
 	virtual void BeginPlay() override;
 	virtual void PostNetReceiveVelocity(const FVector& NewVelocity) override;
 
-	/** Server, between deferred spawn and FinishSpawning: who launched it, with what and how fast. */
+	/** 서버, 지연 스폰부터 FinishSpawning 사이: 누가, 무엇으로, 얼마나 빠르게 발사했는지. */
 	void InitLaunch(UAbilitySystemComponent* InSourceAbilitySystem, const AWDWeapon* InSourceWeapon, const FVector& Velocity);
 
-	/** The weapon it was launched from, which names it in the killfeed. */
+	/** 발사한 무기. 킬피드에 이 이름이 나온다. */
 	TSubclassOf<AWDWeapon> GetSourceWeaponClass() const { return SourceWeaponClass; }
 
-	/** Its flight, such as its gravity, for aiming a throw. */
+	/** 던질 곳을 조준하기 위한 비행 설정(중력 등). */
 	const UProjectileMovementComponent* GetProjectileMovement() const { return ProjectileMovement; }
 
-	/** Detonates this long after launch if nothing set it off before. */
+	/** 발사 후 이 시간이 지나면, 그 전에 터지지 않은 경우 폭발한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile", meta = (ClampMin = "0", Units = "s"))
 	float FuseTime = 3.5f;
 
-	/** Detonates on the first thing it hits, like a rocket, rather than bouncing until the fuse runs out. */
+	/** 로켓처럼 퓨즈가 다할 때까지 튕기지 않고 처음 닿은 것에서 폭발한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile")
 	bool bDetonateOnImpact = false;
 
-	/** Hits characters rather than passing through them. */
+	/** 캐릭터를 통과하지 않고 맞는다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile")
 	bool bHitCharacters = false;
 
-	/** Played where it detonates. */
+	/** 터지는 곳에서 재생. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Effects")
 	TObjectPtr<UParticleSystem> DetonationEffect;
 
@@ -68,29 +67,29 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Effects")
 	TObjectPtr<USoundBase> BounceSound;
 
-	/** Looped while it flies, e.g. a rocket motor. */
+	/** 날아가는 동안 반복 재생. 예: 로켓 엔진. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Effects")
 	TObjectPtr<USoundBase> FlightSound;
 
-	/** Bounces slower than this make no sound, so a rolling grenade is quiet. */
+	/** 이보다 느린 튕김은 소리가 없어, 구르는 수류탄은 조용하다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Effects", meta = (ClampMin = "0", Units = "cm/s"))
 	float MinBounceSoundSpeed = 150.f;
 
 protected:
-	/** Server, once, when the fuse runs out or on impact. */
+	/** 서버, 한 번: 퓨즈가 다하거나 충돌했을 때. */
 	virtual void Detonate() PURE_VIRTUAL(AWDProjectile::Detonate, );
 
-	/** Server: plays PlayDetonationEffects on every machine. */
+	/** 서버: 모든 머신에서 PlayDetonationEffects를 재생한다. */
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDetonated(FVector_NetQuantize Origin);
 
-	/** Every machine: stops the flight, trail and flight sound, hides the mesh and plays the detonation effect and sound. */
+	/** 모든 머신: 비행, 궤적, 비행 소리를 멈추고 메시를 숨기며 폭발 이펙트와 소리를 재생한다. */
 	virtual void PlayDetonationEffects(const FVector& Origin);
 
-	/** Server, for a projectile that is spent once it goes off: hides it and removes it once the multicast is out. */
+	/** 서버, 터지면 소모되는 투사체: 숨기고, 멀티캐스트가 나간 뒤 제거한다. */
 	void Retire();
 
-	/** The launcher's, on their PlayerState, so it outlives the launcher's pawn. */
+	/** 발사자의 것. 발사자 폰보다 오래 살도록 PlayerState에 있다. */
 	UAbilitySystemComponent* GetSourceAbilitySystem() const { return SourceAbilitySystem.Get(); }
 	FGenericTeamId GetSourceTeam() const { return SourceTeam; }
 
@@ -107,7 +106,7 @@ protected:
 	TObjectPtr<UProjectileMovementComponent> ProjectileMovement;
 
 private:
-	/** Server: runs Detonate once. */
+	/** 서버: Detonate를 한 번만 실행한다. */
 	void TriggerDetonation();
 
 	UFUNCTION()

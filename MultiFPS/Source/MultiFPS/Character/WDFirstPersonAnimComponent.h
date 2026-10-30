@@ -9,7 +9,7 @@
 class AWDCharacter;
 class AWDWeapon;
 
-/** Damped spring pulling Value back to zero. Used for kicks that settle on their own (recoil, landing). */
+/** Value를 0으로 끌어당기는 감쇠 스프링. 스스로 가라앉는 킥(반동, 착지)에 쓴다. */
 struct FWDSpringVector
 {
 	FVector Value = FVector::ZeroVector;
@@ -20,12 +20,12 @@ struct FWDSpringVector
 };
 
 /**
- * Procedural first-person motion. Each frame it places the character's first-person rig (arms and held weapon)
- * relative to the camera and sets the view FOV. No animation assets are used.
+ * 절차적 1인칭 모션. 매 프레임 1인칭 리그(팔과 든 무기)를 카메라 기준으로 배치하고 시야 FOV를 정한다.
+ * 애니메이션 에셋은 쓰지 않는다.
  *
- * Layers, summed: breathing, walk bob, look sway, jump and landing, aim, recoil, reload, weapon raise.
- * Runs only for the locally controlled character; nothing here is replicated. Everything is visual except the aim recoil,
- * which turns the control rotation and so where shots go.
+ * 합산하는 층: 호흡, 걷기 흔들림, 시점 스웨이, 점프 · 착지, 조준, 반동, 재장전, 무기 꺼내기.
+ * 로컬 제어 캐릭터에서만 돌며 복제되는 것은 없다. 조준 반동만 컨트롤 회전을 돌려 사격 방향에 영향을 주고,
+ * 나머지는 모두 시각 효과다.
  */
 UCLASS(ClassGroup = (MultiFPS), meta = (BlueprintSpawnableComponent))
 class MULTIFPS_API UWDFirstPersonAnimComponent : public UActorComponent
@@ -38,24 +38,24 @@ public:
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	/** 0 at the hip, 1 fully aimed. */
+	/** 0은 허리 사격, 1은 완전 조준. */
 	float GetAimAlpha() const { return AimAlpha; }
 
-	/** GetAimAlpha started moving after holding still; it moves until it reaches 0 or 1. */
+	/** 정지 후 GetAimAlpha가 움직이기 시작했다. 0 또는 1에 닿을 때까지 움직인다. */
 	FSimpleMulticastDelegate OnAimAlphaMoving;
 
-	/** Shakes the view, for a nearby explosion. Strength 1 is a blast at point blank; repeated shakes add up to that. */
+	/** 근처 폭발로 시점을 흔든다. Strength 1은 바로 옆 폭발이며, 반복되는 흔들림은 그 값까지 합산된다. */
 	void AddViewShake(float Strength);
 
-	/** Rotations are taken around this point of the rig instead of the eye, roughly where the weapon is held. */
+	/** 눈이 아니라 이 점을 중심으로 리그를 회전한다. 대략 무기를 쥔 위치. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person", meta = (Units = "cm"))
 	FVector RotationPivot = FVector(30.f, 12.f, -14.f);
 
-	/** Distance in front of the eye the weapon's sight sits when fully aimed. */
+	/** 완전 조준 시 눈 앞에서 무기 조준기까지의 거리. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Aim", meta = (Units = "cm"))
 	float AimSightDistance = 30.f;
 
-	/** How much of the bob, breathing and sway remains while aimed. */
+	/** 조준 중 남는 흔들림 · 호흡 · 스웨이의 비율. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Aim", meta = (ClampMin = "0", ClampMax = "1"))
 	float AimMotionScale = 0.2f;
 
@@ -68,29 +68,29 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Idle", meta = (Units = "Hz"))
 	float BreathFrequency = 0.3f;
 
-	/** Side to side bob at walking speed. Grows a little with speed. */
+	/** 걷는 속도에서의 좌우 흔들림. 속도에 따라 조금 커진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Movement", meta = (Units = "cm"))
 	float BobHorizontal = 0.6f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Movement", meta = (Units = "cm"))
 	float BobVertical = 0.4f;
 
-	/** Bob cycles per second at walking speed; faster movement bobs faster. */
+	/** 걷는 속도에서의 초당 흔들림 사이클. 빠르면 더 빨리 흔들린다. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Movement", meta = (Units = "Hz"))
 	float BobFrequency = 1.8f;
 
-	/** Weapon lag behind the view, in degrees per degree/s of look speed. */
+	/** 시점 회전 속도 1 degree/s당 무기가 뒤처지는 degree. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Sway")
 	float LookSwayScale = 0.012f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Sway", meta = (Units = "deg"))
 	float MaxLookSway = 4.f;
 
-	/** Weapon drop per cm/s of vertical speed while in the air. */
+	/** 공중에서 수직 속도 1 cm/s당 무기가 내려가는 양. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Jump")
 	float AirborneOffsetScale = 0.004f;
 
-	/** Downward kick speed on landing per cm/s of fall speed. */
+	/** 낙하 속도 1 cm/s당 착지 시 아래로 차는 속도. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Jump")
 	float LandingKickScale = 0.08f;
 
@@ -100,11 +100,11 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Reload")
 	FRotator ReloadRotation = FRotator(15.f, -10.f, -35.f);
 
-	/** Point of the reload, as a fraction of its length, where the new magazine goes in with a jolt. */
+	/** 재장전 길이 대비 비율로, 새 탄창이 덜컥 들어가는 시점. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Reload", meta = (ClampMin = "0", ClampMax = "1"))
 	float ReloadInsertTime = 0.6f;
 
-	/** Time to bring a newly selected weapon up from below the view. */
+	/** 새로 고른 무기를 시야 아래에서 올리는 시간. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Equip", meta = (ClampMin = "0.01", Units = "s"))
 	float EquipTime = 0.35f;
 
@@ -126,42 +126,42 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Springs")
 	float LandingDamping = 14.f;
 
-	/** How quickly each shot's aim kick is applied; higher is snappier. */
+	/** 발사마다 조준 킥이 적용되는 속도. 클수록 빠르다. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Aim Recoil", meta = (ClampMin = "1"))
 	float AimRecoilApplySpeed = 30.f;
 
-	/** The aim starts settling back this long after the last shot. */
+	/** 마지막 발사 후 이 시간이 지나면 조준이 내려오기 시작한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Aim Recoil", meta = (ClampMin = "0", Units = "s"))
 	float AimRecoilRecoveryDelay = 0.15f;
 
-	/** How quickly the raised aim settles back; higher is faster. */
+	/** 올라간 조준이 내려오는 속도. 클수록 빠르다. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Aim Recoil", meta = (ClampMin = "0"))
 	float AimRecoilRecoverySpeed = 6.f;
 
-	/** Largest view turn from a shake at full strength. */
+	/** 최대 강도의 흔들림이 만드는 최대 시점 회전. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|View Shake", meta = (ClampMin = "0", Units = "deg"))
 	float MaxViewShake = 6.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|View Shake", meta = (ClampMin = "0", Units = "Hz"))
 	float ViewShakeFrequency = 18.f;
 
-	/** Shake strength lost per second. */
+	/** 초당 줄어드는 흔들림 강도. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|View Shake", meta = (ClampMin = "0"))
 	float ViewShakeDecay = 0.8f;
 
 private:
-	/** Weapon switches, shots and reload progress for the current weapon. */
+	/** 현재 무기의 교체 · 발사 · 재장전 진행을 추적한다. */
 	void UpdateWeaponEvents(const AWDWeapon* Weapon, bool bReloading, float DeltaTime);
-	/** Turns the control rotation by the shots' aim kick, then settles it back. */
+	/** 발사 조준 킥만큼 컨트롤 회전을 돌린 뒤 서서히 되돌린다. */
 	void UpdateAimRecoil(float DeltaTime);
 	void UpdateViewShake(float DeltaTime);
-	/** Eases toward the sight while aiming; returns the eased blend, 0 at the hip and 1 on the sight. */
+	/** 조준 시 조준기 쪽으로 보간한다. 보간된 비율을 반환하며 0은 허리, 1은 조준기. */
 	float UpdateAim(const AWDCharacter& OwnerCharacter, const AWDWeapon* Weapon, bool bReloading, float DeltaTime);
-	/** Breathing and the walk bob, Scale strong. */
+	/** 호흡과 걷기 흔들림, Scale 비율. */
 	void AddBreathingAndBob(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FVector& Location, FRotator& Rotation);
-	/** The weapon trailing the view as it turns, Scale strong. */
+	/** 시점이 돌 때 무기가 뒤따르는 움직임, Scale 비율. */
 	void AddLookSway(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FRotator& Rotation);
-	/** The weapon lagging vertical speed in the air and dipping on landing, Scale strong. */
+	/** 공중 수직 속도에 따른 무기 처짐과 착지 시 내려앉음, Scale 비율. */
 	void AddJump(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FVector& Location, FRotator& Rotation);
 
 	TWeakObjectPtr<AWDCharacter> Character;
@@ -169,7 +169,7 @@ private:
 	float BaseFieldOfView = 90.f;
 	float Time = 0.f;
 	float BobPhase = 0.f;
-	/** Bob strength from movement speed, 0 when standing or in the air. */
+	/** 이동 속도에 따른 흔들림 강도. 서 있거나 공중이면 0. */
 	float BobWeight = 0.f;
 	float AimAlpha = 0.f;
 	bool bAimAlphaMoving = false;
@@ -182,9 +182,9 @@ private:
 	bool bWasFalling = false;
 	float LastVerticalSpeed = 0.f;
 
-	/** X back, Y side, Z up in rig space. */
+	/** 리그 공간에서 X 뒤, Y 옆, Z 위. */
 	FWDSpringVector RecoilLocation;
-	/** X pitch, Y yaw, Z roll in degrees. */
+	/** X 피치, Y 요, Z 롤. degree. */
 	FWDSpringVector RecoilRotation;
 	FWDSpringVector LandingKick;
 
@@ -194,11 +194,11 @@ private:
 	float ReloadElapsed = 0.f;
 	bool bReloadInsertDone = false;
 
-	/** Aim kick from shots not yet turned into the control rotation. X pitch, Y yaw. */
+	/** 아직 컨트롤 회전에 반영하지 않은 발사 조준 킥. X 피치, Y 요. */
 	FVector2D PendingAimRecoil = FVector2D::ZeroVector;
-	/** Pitch the shots raised the aim by that has not settled back or been pulled down by the player. */
+	/** 발사로 올라가 아직 내려오지 않았거나 플레이어가 내리지 않은 피치. */
 	float RaisedAimPitch = 0.f;
-	/** Control pitch after this component last turned it, to tell the player's own look input apart. */
+	/** 이 컴포넌트가 마지막으로 돌린 뒤의 컨트롤 피치. 플레이어 자신의 시점 입력과 구분하는 데 쓴다. */
 	float LastRecoilControlPitch = 0.f;
 	float ViewShakeStrength = 0.f;
 };

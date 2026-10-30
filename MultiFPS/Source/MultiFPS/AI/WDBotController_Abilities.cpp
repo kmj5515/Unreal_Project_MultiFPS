@@ -39,28 +39,28 @@
 
 namespace WDBot
 {
-	// Time an ability is held before use, for the draw
+	// 능력을 쓰기 전 꺼내는 데 드는 시간
 	constexpr double AbilityDrawTime = 0.4;
-	// Gives up on an ability that never came to hand
+	// 손에 들어오지 않는 능력은 포기한다
 	constexpr double AbilityGiveUpTime = 2.0;
-	// Time after a use before going back to the gun, for the throw or the device's recovery
+	// 사용 후 총으로 돌아가기까지의 시간. 던지는 동작이나 장치 회복용
 	constexpr double AbilityRecoveryTime = 1.0;
-	// Health fraction below which it heals
+	// 이 체력 비율 아래에서 치유한다
 	constexpr float HurtFraction = 0.6f;
-	// It throws a flash or smoke no nearer than this, and goes for a site with them from no farther
+	// 섬광이나 연막은 이보다 가까이 던지지 않으며, 이 이내에서만 지점으로 가서 쓴다
 	constexpr float MinThrowDistance = 700.f;
 	constexpr float SiteThrowDistance = 2500.f;
-	// How far past a site's middle, toward the defenders' side, the attackers' smoke goes
+	// 공격의 연막이 지점 중앙에서 수비 쪽으로 얼마나 더 넘어가는지
 	constexpr float SiteSmokeDepth = 800.f;
-	// A throw aims this high above the ground at its spot
+	// 던질 때 지점 위 지면에서 이만큼 높이 겨눈다
 	constexpr float ThrowSpotHeight = 60.f;
-	// It dashes onto a site or to the bomb from no farther than this, and speeds up from this far
+	// 이보다 가까울 때만 지점이나 폭탄으로 돌진하고, 이 거리부터 속도를 높인다
 	constexpr float DashDistance = 1500.f;
 	constexpr float BoostDistance = 3000.f;
-	// Looks away from its flash until this long after the fuse
+	// 섬광은 신관이 터진 뒤 이 시간까지 시선을 돌린다
 	constexpr double FlashLookAwayMargin = 0.3;
 
-	/** The ground under Location, raised by ThrowSpotHeight, or Location itself over nothing. */
+	/** Location 아래 지면에 ThrowSpotHeight를 더한 위치. 아래가 비어 있으면 Location 그대로. */
 	FVector GetThrowSpot(const UWorld& World, const FVector& Location)
 	{
 		FHitResult Ground;
@@ -88,7 +88,7 @@ bool AWDBotController::UpdateAbilities()
 
 	if (PendingAbility.IsSet())
 	{
-		// Aims a throw at its spot afresh each think, as it may be moving
+		// 움직일 수 있으므로 판단마다 던질 지점을 다시 겨눈다
 		const AWDProjectileWeapon* Thrown = Cast<AWDProjectileWeapon>(Held);
 		FVector AimPoint;
 		if (PendingAbilitySpot.IsSet() && Thrown && Held->Slot == PendingAbility.GetValue() && GetThrowAim(*Thrown, PendingAbilitySpot.GetValue(), AimPoint))
@@ -98,7 +98,7 @@ bool AWDBotController::UpdateAbilities()
 		}
 		if (!Held || Held->Slot != PendingAbility.GetValue())
 		{
-			// Not in hand yet
+			// 아직 손에 없다
 			if (Now - PendingAbilityTime > WDBot::AbilityGiveUpTime)
 			{
 				PendingAbility.Reset();
@@ -126,7 +126,7 @@ bool AWDBotController::UpdateAbilities()
 		return true;
 	}
 
-	// Turns its back on its own flash until it goes off, unless there is someone to shoot
+	// 쏠 대상이 없으면 자기 섬광이 터질 때까지 등을 돌린다
 	if (LookAwayEndTime >= 0.0)
 	{
 		if (Now >= LookAwayEndTime)
@@ -140,7 +140,7 @@ bool AWDBotController::UpdateAbilities()
 		}
 	}
 
-	// The last charge puts the ability away by itself; one with charges left stays in hand
+	// 마지막 충전은 능력이 스스로 집어넣고, 충전이 남은 것은 손에 든 채 둔다
 	if (ReturnToArmsTime >= 0.0 && Now >= ReturnToArmsTime)
 	{
 		ReturnToArmsTime = -1.0;
@@ -150,7 +150,7 @@ bool AWDBotController::UpdateAbilities()
 		}
 	}
 
-	// Nothing new once the round is decided: it would only be wasted
+	// 라운드가 결정된 뒤에는 쓰지 않는다. 낭비일 뿐이다
 	const AWDGameState* WDGameState = GetWDGameState();
 	const bool bCombat = WDGameState && WDGameState->GetRound().Phase == EWDRoundPhase::Combat;
 	if (!bCombat || !BotCharacter->CanUseWeapons() || Now < NextAbilityTime || ReturnToArmsTime >= 0.0)
@@ -163,7 +163,7 @@ bool AWDBotController::UpdateAbilities()
 		TOptional<FVector> Spot;
 		if (Ability && WDWeaponSlots::IsAbility(Ability->Slot) && Ability->GetAmmo() > 0 && WantsToUse(*Ability, Situation, Spot))
 		{
-			// One used at once stays out of the hands: no drawing, no going back to arms
+			// 즉시 사용 능력은 손에 들지 않는다. 꺼내기도 총으로 복귀도 없다
 			if (const AWDDeviceWeapon* AtOnce = Cast<AWDDeviceWeapon>(Ability); AtOnce && AtOnce->bUseAtOnce)
 			{
 				if (BotCharacter->UseDeviceAtOnce(*AtOnce))
@@ -229,10 +229,10 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 	{
 		if (WDBot::GetHealthFraction(*BotCharacter) < WDBot::HurtFraction)
 		{
-			// Not in the middle of a fight, unless it is the ultimate
+			// 전투 중에는 쓰지 않는다. 궁극기는 예외
 			return !TargetCharacter || Heal->Slot == EWDWeaponSlot::Ultimate;
 		}
-		// A heal for the team: when a teammate in reach is hurt
+		// 팀 치유: 범위 안의 팀원이 다쳤을 때
 		for (TActorIterator<AWDCharacter> It(GetWorld()); Heal->Radius > 0.f && It; ++It)
 		{
 			const AWDCharacter* Teammate = *It;
@@ -255,7 +255,7 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 		{
 			return true;
 		}
-		// Attackers before walking onto the site
+		// 공격이 지점에 들어서기 전
 		const AWDBombSite* Site = Situation.bAttacker ? GetAttackSite() : nullptr;
 		return Site && FVector::Dist(Site->GetActorLocation(), Situation.Location) <= Scan->Radius;
 	}
@@ -265,10 +265,10 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 	}
 	if (Cast<AWDShieldDevice>(&Device))
 	{
-		// Cover against what it holds the site against
+		// 지점을 지키는 상대에 대한 엄폐
 		return TargetCharacter && !Situation.bAttacker && TargetDistance >= 800.f;
 	}
-	// Onto the site, or to the bomb, along the way it goes: a boost from farther off than a dash
+	// 가는 길에 지점이나 폭탄으로 돌진한다. 대시보다 먼 거리에서 가속한다
 	const float MoveAbilityDistance = Cast<AWDBoostDevice>(&Device) ? WDBot::BoostDistance : Cast<AWDDashDevice>(&Device) ? WDBot::DashDistance : 0.f;
 	if (MoveAbilityDistance > 0.f)
 	{
@@ -280,7 +280,7 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 
 bool AWDBotController::WantsToThrow(const AWDProjectileWeapon& Thrown, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const
 {
-	// A frag at the target; a flash or smoke at it would blind the bot or hide the target
+	// 목표에 수류탄만 쓴다. 섬광이나 연막은 봇을 눈멀게 하거나 목표를 가린다
 	if (Thrown.ProjectileClass->IsChildOf<AWDExplosiveProjectile>())
 	{
 		return Situation.TargetCharacter && Situation.TargetDistance >= 700.f && Situation.TargetDistance <= 2000.f;
@@ -295,7 +295,7 @@ bool AWDBotController::WantsToThrow(const AWDProjectileWeapon& Thrown, const FAb
 	TOptional<FVector> Spot;
 	if (Thrown.ProjectileClass->IsChildOf<AWDFlashProjectile>())
 	{
-		// At an enemy it heard or was hurt by, or onto the site before stepping on
+		// 들었거나 피격당한 적, 또는 올라서기 전의 지점
 		if (HasAlert())
 		{
 			Spot = AlertLocation;
@@ -307,7 +307,7 @@ bool AWDBotController::WantsToThrow(const AWDProjectileWeapon& Thrown, const FAb
 	}
 	else if (Thrown.ProjectileClass->IsChildOf<AWDSmokeProjectile>())
 	{
-		// The site's far side, where defenders watch it from, or cover over the bomb to defuse it
+		// 수비가 지켜보는 지점의 먼 쪽, 또는 해체할 폭탄 위 엄폐
 		FVector DefendersCenter;
 		if (bSiteInReach && GetStartsCenter(AWDGameState::DefenseStartTag, DefendersCenter))
 		{
@@ -325,7 +325,7 @@ bool AWDBotController::WantsToThrow(const AWDProjectileWeapon& Thrown, const FAb
 	}
 	const FVector ThrowSpot = WDBot::GetThrowSpot(*GetWorld(), Spot.GetValue());
 	const UWDSmokeSubsystem* Smoke = GetWorld()->GetSubsystem<UWDSmokeSubsystem>();
-	// Not one already smoked
+	// 이미 연막이 있는 곳은 제외
 	if (FVector::Dist(Situation.Location, ThrowSpot) < WDBot::MinThrowDistance
 		|| (Thrown.ProjectileClass->IsChildOf<AWDSmokeProjectile>() && Smoke && Smoke->BlocksSight(ThrowSpot, ThrowSpot)))
 	{
@@ -350,7 +350,7 @@ bool AWDBotController::GetThrowAim(const AWDProjectileWeapon& Weapon, const FVec
 	}
 	const float GravityScale = Projectile->GetProjectileMovement() ? Projectile->GetProjectileMovement()->ProjectileGravityScale : 1.f;
 
-	// A flat throw when nothing is in the way, otherwise a lob over it
+	// 막는 것이 없으면 직선 투척, 있으면 포물선
 	UGameplayStatics::FSuggestProjectileVelocityParameters Params(this, BotPawn->GetPawnViewLocation(), Spot, Weapon.LaunchSpeed);
 	Params.OverrideGravityZ = GetWorld()->GetGravityZ() * GravityScale;
 	Params.CollisionRadius = 10.f;
@@ -367,7 +367,7 @@ bool AWDBotController::GetThrowAim(const AWDProjectileWeapon& Weapon, const FVec
 		return false;
 	}
 
-	// The launch lofts the aim by the weapon's angle, so aim that much lower
+	// 발사는 무기의 각도만큼 조준을 위로 올리므로 그만큼 낮춰 겨눈다
 	FRotator Aim = Velocity.Rotation();
 	Aim.Pitch -= Weapon.LaunchLoftAngle;
 	OutAimPoint = BotPawn->GetPawnViewLocation() + Aim.Vector() * 1000.f;

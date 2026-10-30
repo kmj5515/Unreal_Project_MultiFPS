@@ -5,22 +5,22 @@
 #include "CoreMinimal.h"
 #include "WDKillfeedEntry.generated.h"
 
-/** What a death came from. Who did it is the entry's killer; a suicide has none. */
+/** 죽음의 원인. 누가 했는지는 항목의 killer이며, 자살이면 없다. */
 UENUM()
 enum class EWDDeathCause : uint8
 {
-	/** A weapon, named by WeaponName: guns, melee, and the grenades and rockets they launched. */
+	/** WeaponName의 무기: 총, 근접, 그리고 그것이 발사한 수류탄·로켓. */
 	Weapon,
 	Unknown,
 };
 
-/** One line of the killfeed, sent by the game mode to every player. */
+/** 킬피드 한 줄. 게임 모드가 모든 플레이어에게 보낸다. */
 USTRUCT()
 struct FWDKillfeedEntry
 {
 	GENERATED_BODY()
 
-	/** Empty for a suicide or a death with no killer. */
+	/** 자살이거나 죽인 사람이 없으면 비어 있다. */
 	UPROPERTY()
 	FString KillerName;
 
@@ -30,11 +30,11 @@ struct FWDKillfeedEntry
 	UPROPERTY()
 	EWDDeathCause Cause = EWDDeathCause::Unknown;
 
-	/** The weapon's display name when Cause is Weapon. */
+	/** Cause가 Weapon일 때 무기 표시 이름. */
 	UPROPERTY()
 	FText WeaponName;
 
-	/** What the killfeed shows between the names. */
+	/** 킬피드에서 이름 사이에 표시하는 글. */
 	MULTIFPS_API FText GetCauseText() const;
 
 	UPROPERTY()
@@ -43,7 +43,7 @@ struct FWDKillfeedEntry
 	UPROPERTY()
 	int32 VictimTeam = INDEX_NONE;
 
-	/** The killing hit was a headshot. */
+	/** 치명타가 헤드샷이었다. */
 	UPROPERTY()
 	bool bHeadshot = false;
 };

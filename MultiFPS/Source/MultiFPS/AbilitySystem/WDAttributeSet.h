@@ -7,10 +7,10 @@
 #include "AbilitySystemComponent.h"
 #include "WDAttributeSet.generated.h"
 
-/** DamageInstigator is the attacker's ability system owner (its PlayerState for players), DamageCauser the attacking actor. */
+/** DamageInstigator는 공격자의 어빌리티 시스템 소유자(플레이어면 PlayerState), DamageCauser는 공격한 액터. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnOutOfHealth, AActor* /*DamageInstigator*/, AActor* /*DamageCauser*/);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWDOnDamaged, AActor* /*DamageInstigator*/, AActor* /*DamageCauser*/, float /*Damage*/);
-/** Context holds where it came from: the hit (bullets, impacts) or the origin (explosions). */
+/** Context에 출처가 있다: 피격(총알, 충격) 또는 원점(폭발). */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnDamageReceived, const FGameplayEffectContextHandle& /*Context*/, float /*Damage*/);
 
 #define WD_ATTRIBUTE_ACCESSORS(ClassName, PropertyName) \
@@ -20,8 +20,8 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnDamageReceived, const FGameplayEffectC
 	GAMEPLAYATTRIBUTE_VALUE_INITTER(PropertyName)
 
 /**
- * Core survival attributes shared by every player: health and armor. Damage comes in through IncomingDamage, and
- * armor takes it before health does.
+ * 모든 플레이어가 공유하는 기본 생존 속성: 체력과 방어구. 피해는 IncomingDamage로 들어오며
+ * 방어구가 체력보다 먼저 받는다.
  */
 UCLASS()
 class MULTIFPS_API UWDAttributeSet : public UAttributeSet
@@ -33,18 +33,18 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
-	// Periodic and instant effects change the base value, so it needs the same clamp
+	// 주기 · 즉시 효과는 기본값을 바꾸므로 같은 클램프가 필요하다
 	virtual void PreAttributeBaseChange(const FGameplayAttribute& Attribute, float& NewValue) const override;
 	virtual void PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue) override;
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 
-	/** Server: an effect brought Health to 0. Fires once until Health is above 0 again. */
+	/** 서버: 효과가 Health를 0으로 만들었다. Health가 다시 0을 넘을 때까지 한 번만 발생한다. */
 	FWDOnOutOfHealth OnOutOfHealth;
 
-	/** Server: damage came in, Damage the whole of it, armor's share included. Broadcast before OnOutOfHealth. */
+	/** 서버: 피해가 들어왔다. Damage는 방어구 몫까지 포함한 전체. OnOutOfHealth보다 먼저 방송한다. */
 	FWDOnDamaged OnDamaged;
 
-	/** Server: the same as OnDamaged, with the whole effect context. */
+	/** 서버: OnDamaged와 같지만 효과 컨텍스트 전체를 넘긴다. */
 	FWDOnDamageReceived OnDamageReceived;
 
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Health, Category = "Attributes|Health")
@@ -55,23 +55,23 @@ public:
 	FGameplayAttributeData MaxHealth;
 	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, MaxHealth)
 
-	/** Takes damage before Health does, until used up. Bought in the buy phase; kept by those who live through a round. */
+	/** 다 쓸 때까지 Health보다 먼저 피해를 받는다. 구매 시간에 사며, 라운드를 살아남으면 유지된다. */
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Armor, Category = "Attributes|Armor")
 	FGameplayAttributeData Armor;
 	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, Armor)
 
-	/** The armor bought: what Armor started at. */
+	/** 구매한 방어구: Armor의 시작 값. */
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxArmor, Category = "Attributes|Armor")
 	FGameplayAttributeData MaxArmor;
 	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, MaxArmor)
 
-	/** Meta attribute, server only: damage an effect deals (UWDGameplayEffect_Damage), spread over Armor and Health. */
+	/** 메타 속성, 서버 전용: 효과가 주는 피해(UWDGameplayEffect_Damage). Armor와 Health에 나눠 적용된다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Attributes|Damage")
 	FGameplayAttributeData IncomingDamage;
 	WD_ATTRIBUTE_ACCESSORS(UWDAttributeSet, IncomingDamage)
 
 protected:
-	/** Keeps Health inside [0, MaxHealth] and Armor inside [0, MaxArmor]. */
+	/** Health는 [0, MaxHealth], Armor는 [0, MaxArmor] 안에 둔다. */
 	void ClampAttribute(const FGameplayAttribute& Attribute, float& NewValue) const;
 
 	UFUNCTION()

@@ -11,9 +11,9 @@
 
 namespace WDPickup
 {
-	/** Seconds the dropper cannot take it back by walking over it. */
+	/** 버린 사람이 그 위를 걸어도 다시 줍지 못하는 시간(초). */
 	constexpr double DropperGrace = 1.5;
-	/** Lifts the mesh off the ground so it does not sink in. */
+	/** 메시가 바닥에 파묻히지 않도록 띄운다. */
 	constexpr float GroundLift = 4.f;
 }
 
@@ -68,7 +68,7 @@ AWDWeaponPickup* AWDWeaponPickup::Drop(AWDCharacter& Character, EWDWeaponSlot Sl
 	const FRotator Facing(0.f, Character.GetActorRotation().Yaw, 0.f);
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	// Filled before it begins play, so its overlaps already know the weapon and the dropper
+	// BeginPlay 전에 채워, 겹침 판정이 무기와 버린 사람을 이미 알게 한다
 	AWDWeaponPickup* Pickup = World->SpawnActorDeferred<AWDWeaponPickup>(StaticClass(), FTransform(Facing, Spot), nullptr, nullptr, SpawnParams.SpawnCollisionHandlingOverride);
 	if (!Pickup)
 	{
@@ -112,7 +112,7 @@ void AWDWeaponPickup::OnPickupOverlap(UPrimitiveComponent* OverlappedComponent, 
 	{
 		return;
 	}
-	// Only into a free slot: nobody loses the weapon they carry by walking past
+	// 빈 슬롯에만 줍는다. 지나가다가 지닌 무기를 잃지 않게 한다
 	if (!Character->GetEquipment()->GetWeapon(GetDefault<AWDWeapon>(WeaponClass)->Slot))
 	{
 		GiveTo(*Character);
@@ -133,7 +133,7 @@ void AWDWeaponPickup::ApplyMesh()
 		return;
 	}
 	Mesh->SetSkeletalMeshAsset(TemplateMesh->GetSkeletalMeshAsset());
-	// As held, then laid on its side
+	// 든 모습 그대로, 옆으로 눕힌다
 	const FQuat Held = TemplateMesh->GetRelativeRotation().Quaternion();
 	Mesh->SetRelativeRotation(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(90.f)) * Held);
 	Mesh->SetRelativeScale3D(TemplateMesh->GetRelativeScale3D());

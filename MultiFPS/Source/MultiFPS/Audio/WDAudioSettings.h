@@ -9,30 +9,30 @@
 class USoundClass;
 class USoundMix;
 
-/** A kind of sound the player sets the volume of on its own, such as effects or the interface. */
+/** 플레이어가 따로 음량을 정하는 소리 종류 (효과음, 인터페이스 등). */
 USTRUCT()
 struct FWDVolumeCategory
 {
 	GENERATED_BODY()
 
-	/** Key the player's volume is saved under in GameUserSettings.ini; keep it once players have saved it. */
+	/** GameUserSettings.ini에 플레이어 음량을 저장하는 키. 한번 저장된 뒤에는 바꾸지 않는다. */
 	UPROPERTY(EditAnywhere, Category = "Volume")
 	FName Name;
 
-	/** Shown in the settings screen's sound page. */
+	/** 설정 화면 소리 페이지에 표시. */
 	UPROPERTY(EditAnywhere, Category = "Volume")
 	FText DisplayName;
 
-	/** Sounds of this class and its child classes follow the volume. */
+	/** 이 사운드 클래스와 자식 클래스의 소리가 음량을 따른다. */
 	UPROPERTY(EditAnywhere, Category = "Volume")
 	TSoftObjectPtr<USoundClass> SoundClass;
 };
 
 /**
- * The volume categories the settings screen offers, under Project Settings > Game > MultiFPS Audio and saved to
- * DefaultGame.ini. Each is a sound class; UWDGameUserSettings sets the player's volume for it as a class override in
- * VolumeMix, kept pushed on every audio device. Sounds with no class of their own play in the engine's default
- * sound class (Audio > Default Sound Class), which should be one of these.
+ * 설정 화면이 제공하는 음량 분류. 프로젝트 세팅 > Game > MultiFPS Audio에 있고 DefaultGame.ini에 저장된다.
+ * 각 항목은 사운드 클래스이며, UWDGameUserSettings가 플레이어 음량을 VolumeMix의 클래스 오버라이드로 설정해
+ * 모든 오디오 디바이스에 계속 반영한다. 자기 클래스가 없는 소리는 엔진 기본 사운드 클래스
+ * (Audio > Default Sound Class)로 재생되므로 이 중 하나여야 한다.
  */
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "MultiFPS Audio"))
 class MULTIFPS_API UWDAudioSettings : public UDeveloperSettings
@@ -42,11 +42,11 @@ class MULTIFPS_API UWDAudioSettings : public UDeveloperSettings
 public:
 	virtual FName GetCategoryName() const override { return TEXT("Game"); }
 
-	/** Carries the categories' volumes; its own adjusters are left empty. */
+	/** 분류별 음량을 싣는다. 자체 조정값은 비워 둔다. */
 	UPROPERTY(Config, EditAnywhere, Category = "Volume")
 	TSoftObjectPtr<USoundMix> VolumeMix;
 
-	/** In the order the sound page lists them, under the master volume. */
+	/** 소리 페이지에서 마스터 음량 아래에 나열하는 순서. */
 	UPROPERTY(Config, EditAnywhere, Category = "Volume")
 	TArray<FWDVolumeCategory> VolumeCategories;
 };

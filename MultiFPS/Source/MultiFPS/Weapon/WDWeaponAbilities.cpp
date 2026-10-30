@@ -28,16 +28,16 @@ namespace WDWeaponAbilities
 
 	constexpr float RangeTolerance = 100.f;
 
-	// Projectiles start this far in front of the eye, or short of a wall closer than that
+	// 투사체는 눈 앞 이 거리에서 시작하고, 그보다 가까운 벽이 있으면 벽 앞에서 시작한다
 	constexpr float LaunchSpawnDistance = 40.f;
 
-	/** The hits of Data the server takes: one per bullet the weapon fires, however many the client sent. */
+	/** 서버가 받아들이는 Data의 명중: 클라이언트가 몇 개를 보내든 무기가 쏘는 탄당 하나. */
 	int32 GetNumHits(const FGameplayAbilityTargetDataHandle& Data, const AWDWeapon* Weapon)
 	{
 		return FMath::Min(Data.Num(), Weapon->BulletsPerShot);
 	}
 
-	/** The hits as a shot, for other machines to trace again for impacts and tracers. */
+	/** 다른 머신이 착탄 이펙트와 예광을 다시 추적하도록 명중을 사격 형태로 만든다. */
 	FWDShot MakeShot(const FGameplayAbilityTargetDataHandle& Data, const AWDWeapon* Weapon)
 	{
 		FWDShot Shot;
@@ -116,7 +116,7 @@ void UWDGameplayAbility_FireWeapon::ActivateAbility(const FGameplayAbilitySpecHa
 	}
 	else
 	{
-		// The client's hits may have arrived before this activation
+		// 클라이언트의 명중이 이 활성화보다 먼저 도착했을 수 있다
 		AbilitySystem->CallReplicatedTargetDataDelegatesIfSet(Handle, ActivationInfo.GetActivationPredictionKey());
 	}
 }
@@ -172,7 +172,7 @@ void UWDGameplayAbility_FireWeapon::OnTargetDataReady(const FGameplayAbilityTarg
 	UAbilitySystemComponent* AbilitySystem = CurrentActorInfo->AbilitySystemComponent.Get();
 	FScopedPredictionWindow ScopedPrediction(AbilitySystem);
 
-	// Keep our own copy; the received data is consumed below
+	// 받은 데이터는 아래에서 소비되므로 사본을 보관한다
 	const FGameplayAbilityTargetDataHandle LocalData = Data;
 
 	if (CurrentActorInfo->IsLocallyControlled() && !CurrentActorInfo->IsNetAuthority())
@@ -181,15 +181,15 @@ void UWDGameplayAbility_FireWeapon::OnTargetDataReady(const FGameplayAbilityTarg
 			LocalData, ApplicationTag, AbilitySystem->ScopedPredictionKey);
 	}
 
-	// The weapon can be switched while the server waits for the shot
+	// 서버가 사격을 기다리는 동안 무기를 바꿀 수 있다
 	AWDWeapon* Weapon = GetWeapon();
 	AWDCharacter* Character = GetCharacter(CurrentActorInfo);
 	if (Weapon && Weapon->CanFire(GetWorld()->GetTimeSeconds(), CurrentActorInfo->IsNetAuthority() && !CurrentActorInfo->IsLocallyControlled()))
 	{
-		// The owning client spends the round too, so its magazine is right before the server's count arrives
+		// 소유 클라이언트도 탄을 소모해, 서버의 값이 오기 전에 탄창이 맞게 보이게 한다
 		Weapon->RecordShot(GetWorld()->GetTimeSeconds());
 
-		// The multicast plays them everywhere else, the server's bots included
+		// 멀티캐스트가 그 외 모든 곳에서 재생한다. 서버의 봇도 포함
 		if (Weapon->IsHeldByLocalPlayer())
 		{
 			Weapon->PlayFireEffects();
@@ -250,7 +250,7 @@ float UWDGameplayAbility_FireWeapon::GetHitDamageScale(const FHitResult& Hit) co
 		return 0.f;
 	}
 
-	// Through no more level geometry, from where the server has the shooter, than the weapon goes through
+	// 서버가 아는 사수 위치에서, 무기가 관통하는 수준까지만 레벨 지오메트리를 통과한다
 	float Thickness = 0.f;
 	if (!WDWeaponHits::MeasureWalls(*GetWorld(), Character, Hit.GetActor(), Eye, Hit.ImpactPoint, Weapon->PenetrationDepth, Thickness))
 	{
@@ -290,7 +290,7 @@ void UWDGameplayAbility_LaunchProjectile::ActivateAbility(const FGameplayAbility
 	}
 
 	AWDProjectileWeapon* Weapon = Cast<AWDProjectileWeapon>(GetWeapon());
-	// Spread grows with the shot, so read it first
+	// 산포는 사격에 따라 커지므로 먼저 읽는다
 	const float SpreadAngle = Weapon->GetCurrentSpreadAngle();
 	Weapon->RecordShot(GetWorld()->GetTimeSeconds());
 
@@ -322,9 +322,9 @@ void UWDGameplayAbility_LaunchProjectile::ActivateAbility(const FGameplayAbility
 
 void UWDGameplayAbility_LaunchProjectile::SpawnProjectile(AWDCharacter* Character, const AWDProjectileWeapon* Weapon, float SpreadAngle)
 {
-	// Base aim rotation, not the camera's: on the server the camera of a remote player is not turned to its view
+	// 카메라가 아니라 기본 조준 회전을 쓴다. 서버에서는 원격 플레이어의 카메라가 시점대로 돌아가 있지 않다
 	FRotator AimRotation = Character->GetBaseAimRotation();
-	// A remote player's pitch arrives as 0-360: looking down would read as steeply up
+	// 원격 플레이어의 pitch는 0~360으로 오므로, 아래를 보면 크게 위로 읽힌다
 	AimRotation.Pitch = FMath::Min(FRotator::NormalizeAxis(AimRotation.Pitch) + Weapon->LaunchLoftAngle, 89.f);
 	const FVector Direction = FMath::VRandCone(AimRotation.Vector(), FMath::DegreesToRadians(SpreadAngle));
 	const FRotator LaunchRotation = Direction.Rotation();
@@ -345,12 +345,12 @@ void UWDGameplayAbility_LaunchProjectile::SpawnProjectile(AWDCharacter* Characte
 		return;
 	}
 
-	// Never hits the one who launched it, rather than bouncing off the inside
+	// 발사한 본인은 맞지 않는다. 안쪽에서 튕기는 일이 없도록
 	if (UPrimitiveComponent* ProjectileRoot = Cast<UPrimitiveComponent>(Projectile->GetRootComponent()))
 	{
 		ProjectileRoot->IgnoreActorWhenMoving(Character, true);
 	}
-	// Launched from a moving body, the projectile keeps its speed
+	// 움직이는 몸에서 발사하면 투사체가 그 속도를 이어받는다
 	Projectile->InitLaunch(GetAbilitySystemComponentFromActorInfo(), Weapon, Direction * Weapon->LaunchSpeed + Character->GetVelocity());
 	Projectile->FinishSpawning(FTransform(LaunchRotation, SpawnLocation));
 }
@@ -408,7 +408,7 @@ void UWDGameplayAbility_UseDevice::ActivateAbility(const FGameplayAbilitySpecHan
 	{
 		Weapon->PlayFireEffects();
 	}
-	// A listen server's own player uses it once, for real
+	// 리슨 서버의 자기 플레이어는 실제 사용을 한 번만 한다
 	if (ActorInfo->IsNetAuthority())
 	{
 		Weapon->Use(*Character, true);
@@ -487,7 +487,7 @@ void UWDGameplayAbility_Reload::ActivateAbility(const FGameplayAbilitySpecHandle
 
 void UWDGameplayAbility_Reload::OnReloadFinished()
 {
-	// Both sides refill; the owning client's copy is overwritten by the server's count when it arrives
+	// 양쪽 모두 채운다. 소유 클라이언트 값은 서버의 개수가 도착하면 덮어쓴다
 	if (AWDWeapon* Weapon = GetWeapon())
 	{
 		Weapon->Reload();

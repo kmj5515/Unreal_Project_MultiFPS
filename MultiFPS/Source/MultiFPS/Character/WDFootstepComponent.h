@@ -11,11 +11,11 @@ class USoundAttenuation;
 class USoundBase;
 
 /**
- * Footsteps of the character it sits on. Only running is heard: walking (slow walk) and crouching are silent, which
- * the speed alone tells on every machine. A step falls every StrideLength of ground covered, and a landing is always
- * one. Every machine plays the steps it sees; the server also reports them to bots' hearing (NoiseRange).
+ * 붙어 있는 캐릭터의 발소리. 달리기만 들린다: 걷기(느린 걷기)와 웅크림은 조용하며, 이는 속도만으로
+ * 모든 머신에서 판단한다. StrideLength만큼 이동할 때마다 한 걸음이며 착지는 항상 한 걸음이다.
+ * 모든 머신이 보이는 걸음을 재생하고, 서버는 봇의 청각에도(NoiseRange) 알린다.
  *
- * Speed is a continuous value, so it is sampled on a low-rate timer rather than every frame.
+ * 속도는 연속값이라 매 프레임이 아닌 저빈도 타이머로 샘플링한다.
  */
 UCLASS(ClassGroup = (MultiFPS), meta = (BlueprintSpawnableComponent))
 class MULTIFPS_API UWDFootstepComponent : public UActorComponent
@@ -28,31 +28,31 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** One is picked at random for each step, never the same twice in a row. None: steps are silent but still heard by bots. */
+	/** 걸음마다 무작위로 하나를 고르며 연속으로 같은 것은 없다. None이면 소리는 없지만 봇에게는 들린다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Footsteps")
 	TArray<TObjectPtr<USoundBase>> Sounds;
 
-	/** How far steps carry for players. None: the sounds' own. */
+	/** 플레이어에게 발소리가 닿는 거리. None이면 사운드 자체 값. */
 	UPROPERTY(EditDefaultsOnly, Category = "Footsteps")
 	TObjectPtr<USoundAttenuation> Attenuation;
 
-	/** Ground speed above which steps are heard, between the slow walk and the run. */
+	/** 이 지상 속도를 넘으면 발소리가 난다. 느린 걷기와 달리기 사이 값. */
 	UPROPERTY(EditDefaultsOnly, Category = "Footsteps", meta = (ClampMin = "0", Units = "cm/s"))
 	float AudibleSpeed = 380.f;
 
-	/** Ground covered per step. */
+	/** 한 걸음당 이동 거리. */
 	UPROPERTY(EditDefaultsOnly, Category = "Footsteps", meta = (ClampMin = "1", Units = "cm"))
 	float StrideLength = 190.f;
 
-	/** How far bots hear a step. */
+	/** 봇이 발소리를 듣는 거리. */
 	UPROPERTY(EditDefaultsOnly, Category = "Footsteps", meta = (ClampMin = "0", Units = "cm"))
 	float NoiseRange = 2500.f;
 
-	/** Volume of your own steps. */
+	/** 자기 발소리 음량. */
 	UPROPERTY(EditDefaultsOnly, Category = "Footsteps", meta = (ClampMin = "0"))
 	float OwnVolume = 0.5f;
 
-	/** Seconds between speed samples. */
+	/** 속도 샘플링 간격(초). */
 	UPROPERTY(EditDefaultsOnly, Category = "Footsteps", meta = (ClampMin = "0.02", Units = "s"))
 	float SampleInterval = 0.1f;
 
@@ -65,7 +65,7 @@ private:
 
 	TWeakObjectPtr<ACharacter> Character;
 	FTimerHandle SampleTimer;
-	/** Ground covered since the last step. */
+	/** 마지막 걸음 이후 이동한 거리. */
 	float Stride = 0.f;
 	int32 LastSound = INDEX_NONE;
 };

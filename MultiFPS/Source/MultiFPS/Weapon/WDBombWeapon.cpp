@@ -20,11 +20,11 @@ AWDBombWeapon::AWDBombWeapon()
 	AirSpreadAngle = 0.f;
 	NoiseRange = 0.f;
 
-	// Held low in front, facing +Y like the other weapon meshes
+	// 앞쪽 낮게 들고, 다른 무기 메시처럼 +Y를 향한다
 	FirstPersonMesh->SetRelativeLocationAndRotation(FVector(32.f, 12.f, -14.f), FRotator(0.f, -90.f, 0.f));
 	ThirdPersonMesh->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
 
-	// The same stand-in shape as AWDBomb until the bomb has a model of its own, in front of the grip
+	// 폭탄 모델이 생기기 전까지 AWDBomb과 같은 임시 모양, 그립 앞에 둔다
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	const FVector BombOffset(0.f, 8.f, -3.f);
 	const FVector BombScale(0.14f, 0.14f, 0.08f);

@@ -9,50 +9,50 @@
 
 class UTexture2D;
 
-/** What an agent is for in a team. */
+/** 팀 안에서 요원이 맡는 역할. */
 UENUM(BlueprintType)
 enum class EWDAgentRole : uint8
 {
-	/** First through the door: moves fast and fights up close. */
+	/** 선봉: 빠르게 움직이며 근접전을 한다. */
 	Entry,
-	/** Finds the enemy before the team walks into them. */
+	/** 팀이 적과 마주치기 전에 적을 찾는다. */
 	Recon,
-	/** Cuts the map up with smoke and flashes for the team to take ground. */
+	/** 연막과 섬광으로 맵을 갈라 팀이 진출하게 한다. */
 	Strategist,
-	/** Holds ground and keeps the team standing. */
+	/** 자리를 지키며 팀이 버티게 한다. */
 	Guardian,
 };
 
-/** One of an agent's abilities: a weapon carried in an ability slot whose magazine counts the charges. */
+/** 요원 능력 하나: 능력 슬롯에 든 무기이며, 탄창 수가 충전 횟수다. */
 USTRUCT(BlueprintType)
 struct FWDAgentAbility
 {
 	GENERATED_BODY()
 
-	/** Used from its slot (AWDWeapon::Slot, one of the ability slots). Its MagazineSize is the most charges carried. */
+	/** 이 슬롯(AWDWeapon::Slot, 능력 슬롯 중 하나)으로 쓴다. MagazineSize가 최대 보유 충전 횟수다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability")
 	TSubclassOf<AWDWeapon> WeaponClass;
 
-	/** Charges every living agent has at least of when a round starts. Abilities are never bought. */
+	/** 라운드 시작 시 살아 있는 모든 요원이 최소로 가지는 충전 횟수. 능력은 구매하지 않는다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability", meta = (ClampMin = "0"))
 	int32 ChargesPerRound = 1;
 
-	/** Seconds for a spent charge to come back during the round, up to ChargesPerRound. 0 waits for the next round. */
+	/** 소모한 충전이 라운드 중 ChargesPerRound까지 돌아오는 데 걸리는 초. 0이면 다음 라운드까지 기다린다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability", meta = (ClampMin = "0", Units = "s"))
 	float RechargeTime = 0.f;
 
 	/**
-	 * Ultimate points it takes (AWDPlayerState::GetUltimatePoints): the ability charges when the player has this
-	 * many, rather than each round, and using it spends them all. 0 for an ordinary ability.
+	 * 필요한 궁극기 포인트(AWDPlayerState::GetUltimatePoints): 매 라운드가 아니라 플레이어가 이 만큼 모았을 때
+	 * 충전되고, 사용하면 전부 소모한다. 일반 능력은 0.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability", meta = (ClampMin = "0"))
 	int32 UltimateCost = 0;
 };
 
 /**
- * A playable agent: a name, a role and the abilities carried in the ability slots. Each round tops the charges up
- * to ChargesPerRound; charges left over carry into the next round, through death too. The ultimate charges from
- * ultimate points instead. The game mode gives every soldier its player's agent (AWDPlayerState::GetAgent).
+ * 플레이 가능한 요원: 이름, 역할, 능력 슬롯에 든 능력. 라운드마다 충전 횟수를 ChargesPerRound까지 채우고,
+ * 남은 충전은 죽어도 다음 라운드로 이어진다. 궁극기는 대신 궁극기 포인트로 충전된다.
+ * 게임 모드가 모든 병사에게 소유 플레이어의 요원을 준다(AWDPlayerState::GetAgent).
  */
 UCLASS(BlueprintType)
 class MULTIFPS_API UWDAgentDefinition : public UPrimaryDataAsset
@@ -63,24 +63,24 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Agent")
 	FText DisplayName;
 
-	/** A line on how the agent plays, for the agent select screen. */
+	/** 요원 선택 화면용 플레이 스타일 한 줄 설명. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Agent")
 	FText Description;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Agent")
 	EWDAgentRole Role = EWDAgentRole::Strategist;
 
-	/** Square picture for the agent select screen and the scoreboard. */
+	/** 요원 선택 화면과 점수판에 쓰는 정사각형 이미지. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Agent")
 	TSoftObjectPtr<UTexture2D> Portrait;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Agent")
 	TArray<FWDAgentAbility> Abilities;
 
-	/** The ability carried in Slot; null when the agent has none there. */
+	/** Slot에 든 능력. 그 슬롯에 없으면 null. */
 	const FWDAgentAbility* FindAbility(EWDWeaponSlot Slot) const;
 
-	/** The ultimate's points to charge; 0 without one. */
+	/** 궁극기 충전에 필요한 포인트. 궁극기가 없으면 0. */
 	int32 GetUltimateCost() const;
 
 	static FText GetRoleName(EWDAgentRole Role);

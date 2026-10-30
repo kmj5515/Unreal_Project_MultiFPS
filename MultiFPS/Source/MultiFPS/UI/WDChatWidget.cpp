@@ -135,7 +135,7 @@ UWidget* UWDChatWidget::NativeGetDesiredFocusTarget() const
 
 FReply UWDChatWidget::NativeOnPreviewKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
-	// Ahead of the line, which would take Tab for focus and Escape for itself
+	// 입력줄보다 먼저 받는다. 입력줄은 Tab을 포커스에, Escape를 자기 것으로 가져간다
 	if (InKeyEvent.GetKey() == EKeys::Tab)
 	{
 		Channel = static_cast<EWDChatChannel>((static_cast<uint8>(Channel) + 1) % (static_cast<uint8>(EWDChatChannel::Team) + 1));

@@ -11,9 +11,9 @@ class AWDCharacter;
 class UStaticMeshComponent;
 
 /**
- * An agent ability that does its work the moment it is used rather than firing rounds: a dash, a heal, a shield
- * wall, a scan. Used by UWDGameplayAbility_UseDevice; the magazine counts the charges. Subclasses do the work in Use;
- * Blueprint subclasses (Content/Blueprints/Abilities) pick the slot, the name and the numbers.
+ * 발사 대신 사용하는 즉시 효과를 내는 요원 능력(대시, 치료, 방어벽, 스캔 등). UWDGameplayAbility_UseDevice가 사용하며,
+ * 탄창이 충전 횟수를 센다. 하위 클래스는 Use에서 동작하고, 슬롯 · 이름 · 수치는
+ * 블루프린트 하위 클래스(Content/Blueprints/Abilities)에서 정한다.
  */
 UCLASS(Abstract)
 class MULTIFPS_API AWDDeviceWeapon : public AWDWeapon
@@ -23,42 +23,42 @@ class MULTIFPS_API AWDDeviceWeapon : public AWDWeapon
 public:
 	AWDDeviceWeapon();
 
-	/** Whether User can use it now. Checked on the owning client and again on the server. */
+	/** User가 지금 쓸 수 있는지. 소유 클라이언트와 서버에서 각각 확인한다. */
 	virtual bool CanUse(const AWDCharacter& User) const { return true; }
 
 	/**
-	 * Does what the device does, once a charge is spent. Called on the owning client with bAuthority false, to show
-	 * at once what it can predict, such as its own movement, and on the server with bAuthority true. A listen server's
-	 * own player gets only the second call.
+	 * 충전을 소모한 뒤 실제 효과를 낸다. 소유 클라이언트에서는 bAuthority false로 호출해 자기 이동처럼
+	 * 예측 가능한 것을 바로 보여 주고, 서버에서는 bAuthority true로 호출한다.
+	 * 리슨 서버의 자기 플레이어는 뒤의 호출만 받는다.
 	 */
 	virtual void Use(AWDCharacter& User, bool bAuthority) {}
 
-	/** Time after a use before the device can be put away or used again. */
+	/** 사용 후 집어넣거나 다시 쓸 수 있을 때까지의 시간. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
 	float UseRecoveryTime = 0.3f;
 
 	/**
-	 * Used the moment its key is pressed, never taken out: the weapon in hand stays (AWDCharacter::UseDeviceAtOnce).
-	 * For what needs no aim, such as a speed boost or a dash.
+	 * 키를 누르는 즉시 사용하고 손에 들지 않는다. 들고 있던 무기가 유지된다(AWDCharacter::UseDeviceAtOnce).
+	 * 조준이 필요 없는 속도 증가나 대시 같은 것.
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device")
 	bool bUseAtOnce = false;
 
 protected:
-	/** Server: one that is used at once gives its owner the ability to use it (UWDGameplayAbility_UseDeviceAtOnce) while it exists. */
+	/** 서버: 즉시 사용형은 존재하는 동안 소유자에게 사용 어빌리티(UWDGameplayAbility_UseDeviceAtOnce)를 준다. */
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Just off where the server's aim from User's eye meets the world within Range, or Range along it. */
+	/** 서버 조준이 User의 눈에서 Range 안에 세계와 만나는 지점, 없으면 Range만큼 간 지점에서 약간 띄운 곳. */
 	FVector TraceAim(const AWDCharacter& User, float Range) const;
 
-	/** The device in hand. A stand-in shape, carried by the weapon's skeletal meshes, which are left empty. */
+	/** 손에 든 장치. 임시 모양이며 무기 스켈레탈 메시는 비워 두고 여기에 붙인다. */
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<UStaticMeshComponent> FirstPersonDeviceMesh;
 
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<UStaticMeshComponent> ThirdPersonDeviceMesh;
 
-	/** Server: the ability BeginPlay gave, taken back in EndPlay. */
+	/** 서버: BeginPlay가 준 어빌리티. EndPlay에서 회수한다. */
 	FGameplayAbilitySpecHandle AtOnceAbility;
 };

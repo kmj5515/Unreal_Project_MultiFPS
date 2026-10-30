@@ -20,10 +20,10 @@ namespace WDWeaponHits
 {
 	const FName ImpenetrableTag(TEXT("WDImpenetrable"));
 
-	// How far a claimed hit on anything but a character may sit from where the server has it; only characters are rewound
+	// 캐릭터가 아닌 것에 대한 명중이 서버 위치에서 벗어날 수 있는 거리. 캐릭터만 되감는다
 	constexpr float MaxHitDistanceFromTarget = 300.f;
 
-	// A bullet starts again this far past a wall's far side, so it does not strike the same face
+	// 벽 반대쪽 면에서 이만큼 지난 곳에서 탄을 다시 시작해, 같은 면에 다시 맞지 않게 한다
 	constexpr float ExitNudge = 0.5f;
 
 	bool FindWallExit(UPrimitiveComponent& Wall, const FVector& Entry, const FVector& Direction, float MaxThickness, FVector& OutExit)
@@ -32,7 +32,7 @@ namespace WDWeaponHits
 		{
 			return false;
 		}
-		// Back from the deepest point a bullet could reach; a start inside the wall finds no face, so it is too thick
+		// 탄이 닿을 수 있는 가장 깊은 지점에서 되짚는다. 벽 안에서 시작하면 면을 못 찾으므로 너무 두껍다고 본다
 		FHitResult Exit;
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(WDWallExit), true);
 		if (!Wall.LineTraceComponent(Exit, Entry + Direction * MaxThickness, Entry, Params))
@@ -59,7 +59,7 @@ namespace WDWeaponHits
 				: World.LineTraceSingleByChannel(Hit, From, End, WD_TRACE_CHANNEL_WEAPON, Params);
 			if (!bHit)
 			{
-				// Misses go along too, so other machines can trace them again
+				// 빗나감도 보내, 다른 머신이 다시 추적할 수 있게 한다
 				Hit = FHitResult(nullptr, nullptr, End, Direction);
 				break;
 			}
@@ -114,7 +114,7 @@ namespace WDWeaponHits
 			return false;
 		}
 
-		// A character has to have been there as the shooter saw it, one round trip ago
+		// 캐릭터는 사수가 본 대로, 즉 왕복 1회 전에 그 자리에 있었어야 한다
 		if (const AWDCharacter* TargetCharacter = Cast<AWDCharacter>(Target))
 		{
 			const UWDLagCompensation* LagCompensation = Shooter->GetWorld()->GetSubsystem<UWDLagCompensation>();
@@ -123,7 +123,7 @@ namespace WDWeaponHits
 			return !LagCompensation || LagCompensation->IsPointOnTarget(TargetCharacter, Hit.ImpactPoint, PingSeconds);
 		}
 
-		// Anything else roughly where the server has it
+		// 그 외에는 서버 위치와 대략 맞으면 된다
 		FVector TargetOrigin;
 		FVector TargetExtent;
 		Target->GetActorBounds(true, TargetOrigin, TargetExtent);

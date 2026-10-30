@@ -33,19 +33,19 @@
 
 namespace WDPlayerInput
 {
-	// Above the pawn contexts, which use 0
+	// 폰 컨텍스트(0)보다 위
 	constexpr int32 MappingPriority = 1;
 }
 
 namespace WDFlash
 {
-	// The last part of a flash, over which the view and the sound come back
+	// 섬광의 마지막 구간. 이 동안 시야와 소리가 돌아온다
 	constexpr float RecoverFraction = 0.5f;
 }
 
 AWDPlayerController::AWDPlayerController()
 {
-	// Test commands such as WDDamageSelf, where cheats are allowed
+	// WDDamageSelf 같은 테스트 명령. 치트가 허용될 때만
 	CheatClass = UWDCheatManager::StaticClass();
 	PlayerCameraManagerClass = AWDPlayerCameraManager::StaticClass();
 
@@ -64,8 +64,8 @@ void AWDPlayerController::GetPlayerViewPoint(FVector& OutLocation, FRotator& Out
 {
 	Super::GetPlayerViewPoint(OutLocation, OutRotation);
 
-	// Replication decides what this player gets from where it looks from; a remote spectator's camera is near
-	// the watched teammate, whom the server places exactly
+	// 복제는 시점 위치를 기준으로 이 플레이어에게 보낼 것을 정한다. 원격 관전자의 카메라는
+	// 서버가 정확히 배치하는 관전 대상 팀원 근처에 있다
 	if (!IsLocalController())
 	{
 		if (const APawn* Watched = GetSpectatedPawn())
@@ -106,7 +106,7 @@ void AWDPlayerController::BeginSpectating()
 
 void AWDPlayerController::HandleSpectatedPlayerLost()
 {
-	// A leaving teammate still has a pawn now
+	// 떠나는 팀원도 이 시점에는 폰이 남아 있다
 	SetSpectatedPlayer(FindSpectateTarget(SpectatedPlayer, 1, SpectatedPlayer));
 }
 
@@ -119,7 +119,7 @@ AWDPlayerState* AWDPlayerController::FindSpectateTarget(const AWDPlayerState* Fr
 		return nullptr;
 	}
 
-	// Living teammates by name, so the order holds from one call to the next
+	// 호출 사이에 순서가 유지되도록 이름순으로 살아 있는 팀원을 모은다
 	TArray<AWDPlayerState*> Candidates;
 	for (APlayerState* Other : GameState->PlayerArray)
 	{
@@ -141,7 +141,7 @@ AWDPlayerState* AWDPlayerController::FindSpectateTarget(const AWDPlayerState* Fr
 		return A.GetPlayerName() < B.GetPlayerName();
 	});
 
-	// A From that is no longer in the list starts again from the top
+	// 목록에서 사라진 From이면 처음부터 다시 시작한다
 	const int32 Current = Candidates.IndexOfByKey(From);
 	const int32 Next = Current == INDEX_NONE ? (Direction >= 0 ? 0 : Candidates.Num() - 1) : (Current + Direction + Candidates.Num()) % Candidates.Num();
 	return Candidates[Next];
@@ -177,7 +177,7 @@ void AWDPlayerController::SetupInputComponent()
 		return;
 	}
 
-	// The engine sets up input only for local players, so remote controllers on the server never load the config
+	// 엔진은 로컬 플레이어에게만 입력을 설정하므로 서버의 원격 컨트롤러는 설정을 불러오지 않는다
 	const UWDPlayerInputConfig* Config = LoadInputConfig();
 	if (!Config)
 	{
@@ -200,7 +200,7 @@ void AWDPlayerController::SetupInputComponent()
 		EnhancedInput->BindAction(Config->SlotActions[Slot], ETriggerEvent::Started, this, &ThisClass::Input_SlotKey, Slot);
 	}
 
-	// The keys the player rebound, for every context this player will use
+	// 이 플레이어가 쓸 모든 컨텍스트에 대해 플레이어가 재설정한 키
 	WDInput::RegisterPlayerMappableKeys(GetLocalPlayer());
 	if (UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
@@ -218,7 +218,7 @@ void AWDPlayerController::OnPossess(APawn* InPawn)
 		OwnedCharacter = OnFootCharacter;
 	}
 
-	// Back in the fight
+	// 전투 복귀
 	if (!IsOutOfPlay())
 	{
 		SetSpectatedPlayer(nullptr);
@@ -240,7 +240,7 @@ void AWDPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// A listen server's or standalone player's PlayerState is there from the start
+	// 리슨 서버나 스탠드얼론 플레이어는 PlayerState가 처음부터 있다
 	SendProfile();
 }
 
@@ -278,12 +278,12 @@ void AWDPlayerController::ServerStartBombAction_Implementation(bool bPlant)
 	{
 		return;
 	}
-	// The bomb is planted from the hands
+	// 폭탄은 손에 든 상태에서 설치한다
 	const AWDWeapon* Held = Soldier->GetEquipment()->GetCurrentWeapon();
 	const bool bStarted = bPlant ? Held && Held->Slot == EWDWeaponSlot::Bomb && Bomb->StartPlant(*Soldier) : Bomb->StartDefuse(*Soldier);
 	if (bStarted)
 	{
-		// Planting and defusing take both hands
+		// 설치와 해체는 두 손을 쓴다
 		Soldier->StopFiring();
 	}
 }
@@ -389,7 +389,7 @@ void AWDPlayerController::ServerSetProfile_Implementation(const FString& Name, i
 	{
 		return;
 	}
-	// Kept on the player's machine, so taken as it comes; only kept in range
+	// 플레이어 컴퓨터에 저장되므로 받은 값을 그대로 쓴다. 범위만 제한한다
 	WDPlayerState->SetProfileExperience(Experience);
 	const FString CleanName = WDProgression::SanitizeName(Name);
 	AGameModeBase* GameMode = GetWorld()->GetAuthGameMode();
@@ -450,7 +450,7 @@ void AWDPlayerController::Input_ToggleMap()
 
 void AWDPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// The local player and its input subsystem outlive this controller across travel
+	// 로컬 플레이어와 입력 서브시스템은 이동 중에도 이 컨트롤러보다 오래 산다
 	if (UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
 		InputSubsystem->ControlMappingsRebuiltDelegate.RemoveDynamic(this, &ThisClass::HandleControlMappingsRebuilt);
@@ -481,7 +481,7 @@ void AWDPlayerController::Input_OpenChat()
 
 void AWDPlayerController::Input_ToggleDebugStats()
 {
-	// Remembered with the other settings, so the overlay stays as left
+	// 다른 설정과 함께 기억되어 오버레이가 마지막 상태로 남는다
 	if (UWDGameUserSettings* Settings = UWDGameUserSettings::Get())
 	{
 		Settings->SetDebugStatsShown(!Settings->IsDebugStatsShown());
@@ -502,15 +502,15 @@ void AWDPlayerController::ChatTeam(const FString& Text)
 
 void AWDPlayerController::Input_SlotKey(int32 Slot)
 {
-	// The possessed pawn is known on the owning client, unlike OwnedCharacter
+	// 소유 클라이언트에서는 OwnedCharacter와 달리 빙의한 폰을 알 수 있다
 	AWDCharacter* OnFootCharacter = Cast<AWDCharacter>(GetPawn());
 	if (!OnFootCharacter)
 	{
 		return;
 	}
-	// The key of the ability or bomb in hand puts it away again
+	// 손에 든 능력이나 폭탄의 키를 다시 누르면 집어넣는다
 	UWDEquipmentComponent* Equipment = OnFootCharacter->GetEquipment();
-	// One used at once is used, not taken out
+	// 즉시 사용 능력은 꺼내지 않고 바로 쓴다
 	if (const AWDDeviceWeapon* Device = Cast<AWDDeviceWeapon>(Equipment->GetWeapon(static_cast<EWDWeaponSlot>(Slot))); Device && Device->bUseAtOnce)
 	{
 		OnFootCharacter->UseDeviceAtOnce(*Device);
@@ -544,7 +544,7 @@ void AWDPlayerController::ClientFlashed_Implementation(float Duration)
 	}
 	FlashEndTime = Now + Duration;
 
-	// Fully white first, then the view and the sound come back together
+	// 먼저 완전한 흰색, 이후 시야와 소리가 함께 돌아온다
 	const float RecoverTime = Duration * WDFlash::RecoverFraction;
 	PlayerCameraManager->StartCameraFade(1.f, 1.f, Duration - RecoverTime, FLinearColor::White, true, true);
 	GetWorldTimerManager().SetTimer(FlashRecoverTimer, FTimerDelegate::CreateWeakLambda(this, [this, RecoverTime]()
@@ -583,7 +583,7 @@ void AWDPlayerController::ServerRequestTeamChange_Implementation(uint8 Team)
 {
 	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
 	const EWDTeamChangeResult Result = GameMode ? GameMode->RequestTeamChange(this, Team) : EWDTeamChangeResult::NoSuchTeam;
-	// A change is reported by the move itself
+	// 변경은 이동 자체가 알린다
 	if (Result != EWDTeamChangeResult::Changed)
 	{
 		ClientTeamChangeResult(Result, Team);

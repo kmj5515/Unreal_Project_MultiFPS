@@ -21,7 +21,7 @@ namespace WDProgression
 	int32 GetLevelExperience(int32 Level)
 	{
 		const UWDProgressionSettings* Settings = GetDefault<UWDProgressionSettings>();
-		// Sum of First + Step * (k - 1) for k = 1 .. Level - 1
+		// k = 1 .. Level - 1에 대한 First + Step * (k - 1)의 합
 		const int64 Steps = FMath::Clamp(Level, 1, GetMaxLevel()) - 1;
 		const int64 Total = Steps * Settings->FirstLevelExperience + Settings->LevelExperienceStep * Steps * (Steps - 1) / 2;
 		return static_cast<int32>(FMath::Min<int64>(Total, MAX_int32));

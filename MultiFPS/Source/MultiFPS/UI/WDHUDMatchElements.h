@@ -14,8 +14,7 @@ class UHorizontalBox;
 class UVerticalBox;
 
 /**
- * Time left in the round phase, rounds won with progress to the win and players alive per team, and the round with the
- * local side. Top centre.
+ * 라운드 단계의 남은 시간, 팀별 승리 라운드와 승리까지의 진행, 팀별 생존자 수, 로컬 진영과 라운드 번호. 상단 중앙.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMatchStatusWidget : public UWDHUDElementWidget
@@ -35,14 +34,14 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TimeText;
 
-	/** Gets one box per team, the local team first. */
+	/** 팀마다 박스 하나, 로컬 팀이 먼저. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UHorizontalBox> TeamBox;
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> RoundPanel;
 
-	/** The round number, the local team's side and the buy phase. */
+	/** 라운드 번호, 로컬 팀의 진영, 구매 단계. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> RoundText;
 
@@ -54,7 +53,7 @@ private:
 		TWeakObjectPtr<UTextBlock> Name;
 		TWeakObjectPtr<UTextBlock> Score;
 		TWeakObjectPtr<UProgressBar> Bar;
-		/** A mark per player, those alive first. */
+		/** 플레이어마다 표시 하나, 생존자가 먼저. */
 		TWeakObjectPtr<UHorizontalBox> AliveBox;
 		int32 ShownMembers = INDEX_NONE;
 		int32 ShownAlive = INDEX_NONE;
@@ -67,7 +66,7 @@ private:
 	UFUNCTION()
 	void HandleTeamChanged(AWDPlayerState* ChangedPlayerState, FGenericTeamId NewTeamId);
 
-	/** Follows whether each player is alive and on which team. */
+	/** 플레이어의 생존 여부와 소속 팀을 따라간다. */
 	void BindPlayers();
 	void UnbindPlayers();
 
@@ -75,7 +74,7 @@ private:
 	void RefreshScores();
 	void RefreshRound();
 	void RefreshAlive();
-	/** The countdown, on ClockTimer while the match runs. */
+	/** 카운트다운. 매치가 진행되는 동안 ClockTimer로 돈다. */
 	void RefreshClock();
 
 	TArray<FTeamCells> TeamCells;
@@ -83,7 +82,7 @@ private:
 	FTimerHandle ClockTimer;
 };
 
-/** The warmup countdown, the buy phase, each round's result and the match's. Upper centre. */
+/** 워밍업 카운트다운, 구매 단계, 라운드별 결과와 매치 결과. 상단 중앙 위쪽. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMatchBannerWidget : public UWDHUDElementWidget
 {
@@ -104,22 +103,22 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> SubtitleText;
 
-	/** After the match: the experience it earned the local player and their level. */
+	/** 매치 후: 로컬 플레이어가 얻은 경험치와 레벨. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> ExperienceText;
 
 private:
 	void HandlePhaseChanged(AWDGameState* ChangedGameState);
-	/** Shows the banner for the phase, and counts down on a timer while it is up. */
+	/** 단계에 맞는 배너를 보여주고, 표시 중에는 타이머로 카운트다운한다. */
 	void Refresh();
 
 	FTimerHandle CountdownTimer;
 };
 
 /**
- * Teams and their players, best first, the local player marked: level, agent, ultimate points, credits (teammates'
- * only), kills, deaths and assists; below them the rounds so far, and after the match the local player's summary.
- * Up while held and after the match.
+ * 팀과 소속 플레이어를 점수순으로, 로컬 플레이어를 표시한다: 레벨, 에이전트, 궁극기 포인트, 크레딧(팀원 것만), 킬,
+ * 데스, 어시스트. 아래에 지금까지의 라운드, 매치 후에는 로컬 플레이어 요약을 보여준다. 누르고 있는 동안과 매치 후에
+ * 표시된다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDScoreboardWidget : public UWDHUDElementWidget
@@ -139,12 +138,12 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> BoardPanel;
 
-	/** Gets the header, then a row per team followed by its players. */
+	/** 헤더를 만들고, 팀마다 행과 이어서 그 팀 플레이어들을 만든다. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UVerticalBox> RowBox;
 
 private:
-	/** Listens to the game state and every player while shown, and to nothing while hidden. */
+	/** 보이는 동안 게임 상태와 모든 플레이어를 듣고, 숨겨진 동안은 아무것도 듣지 않는다. */
 	void UpdateBindings();
 	void BindPlayers();
 	void UnbindPlayers();
@@ -154,7 +153,6 @@ private:
 	UFUNCTION()
 	void HandleTeamChanged(AWDPlayerState* ChangedPlayerState, FGenericTeamId NewTeamId);
 
-	/** The columns of a row. */
 	struct FScoreRow
 	{
 		FText Level;
@@ -169,7 +167,7 @@ private:
 
 	void Rebuild();
 	void AddRow(const FScoreRow& Columns, const FLinearColor& Color, const FLinearColor& Background);
-	/** A square per round played, in the winner's colour, marked with how it was won. */
+	/** 플레이한 라운드마다 승자의 색으로 칸 하나, 승리 방식을 표시한다. */
 	void AddRoundHistory(const AWDGameState& WDGameState, int32 LocalTeam);
 
 	TArray<TWeakObjectPtr<AWDPlayerState>> BoundPlayers;
@@ -178,9 +176,8 @@ private:
 };
 
 /**
- * While the local player is dead: whom they watch, that they are out until the next round (with its countdown once
- * the round is decided), and the keys to switch teammates and open the map. The countdown runs on a timer while it
- * counts; the rest follows whom the controller spectates and the round phase.
+ * 로컬 플레이어가 죽어 있는 동안: 관전 중인 대상, 다음 라운드까지 탈락 상태(라운드가 결정되면 카운트다운), 팀원 전환과
+ * 지도 열기 키를 보여준다. 카운트다운은 세는 동안만 타이머로 돈다. 나머지는 컨트롤러의 관전 대상과 라운드 단계를 따라간다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDSpectateWidget : public UWDHUDElementWidget
@@ -202,11 +199,10 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TitleText;
 
-	/** The watched teammate's name. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> NameText;
 
-	/** Out until the next round, or its countdown. */
+	/** 다음 라운드까지 탈락, 또는 그 카운트다운. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StatusText;
 
@@ -218,13 +214,13 @@ private:
 	void HandlePhaseChanged(AWDGameState* ChangedGameState);
 
 	void Refresh();
-	/** The keys from the player's mappings, so rebound keys show. */
+	/** 플레이어의 매핑에서 가져온 키라서 키를 바꾸면 반영된다. */
 	FText MakeHint() const;
 
 	FTimerHandle CountdownTimer;
 };
 
-/** The bomb: how far the local player's plant or defuse is, and what they can do with it now. Lower centre. */
+/** 폭탄: 로컬 플레이어의 설치/해체 진행도와 지금 할 수 있는 행동. 하단 중앙. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDBombWidget : public UWDHUDElementWidget
 {
@@ -237,7 +233,7 @@ protected:
 	virtual void OnLocalTeamChanged() override;
 	virtual void NativeDestruct() override;
 
-	/** Up while the local player plants or defuses. */
+	/** 로컬 플레이어가 설치하거나 해체하는 동안 보인다. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> ActionPanel;
 
@@ -247,7 +243,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UProgressBar> ActionBar;
 
-	/** What the local player can do with the bomb: plant it, pick it up, defuse it. */
+	/** 로컬 플레이어가 폭탄으로 할 수 있는 것: 설치, 줍기, 해체. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> HintText;
 
@@ -255,7 +251,7 @@ private:
 	void HandleGameStateEvent(AWDGameState* ChangedGameState);
 	void HandleCharacterDied(AWDCharacter* DeadCharacter);
 	void Refresh();
-	/** The bar, on ProgressTimer while a plant or defuse is under way. */
+	/** 설치/해체가 진행되는 동안 ProgressTimer로 도는 바. */
 	void RefreshProgress();
 	FText MakeHint() const;
 

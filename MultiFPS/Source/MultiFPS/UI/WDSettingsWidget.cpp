@@ -40,7 +40,7 @@ namespace WDSettingsStyle
 	constexpr float ButtonGap = 4.f;
 	constexpr int32 RowFontSize = 13;
 
-	/** A row: Label in a fixed column, the control filling the rest. */
+	/** 행: 고정 열의 Label, 나머지를 채우는 컨트롤. */
 	UHorizontalBox* MakeRow(UWidgetTree& Tree, UTextBlock*& OutLabel)
 	{
 		UHorizontalBox* RowBox = Tree.ConstructWidget<UHorizontalBox>();
@@ -59,7 +59,7 @@ namespace WDSettingsStyle
 		}
 	}
 
-	/** What Key shows as on a binding button. */
+	/** 바인딩 버튼에 Key가 표시되는 모양. */
 	FText DescribeKey(const FKey& Key)
 	{
 		return Key.IsValid() ? Key.GetDisplayName(false) : LOCTEXT("Unbound", "-");
@@ -67,7 +67,7 @@ namespace WDSettingsStyle
 
 	int32 FindLanguageIndex(const TArray<FString>& Languages, const FString& Current)
 	{
-		// The current culture may be regional ("ko-KR") while the game has the language ("ko")
+		// 현재 컬처가 지역 표기("ko-KR")여도 게임에는 언어("ko")만 있을 수 있다
 		int32 Best = INDEX_NONE;
 		for (int32 Index = 0; Index < Languages.Num(); ++Index)
 		{
@@ -84,7 +84,7 @@ namespace WDSettingsStyle
 	}
 }
 
-// ---- Choice
+// ---- 선택 항목
 
 void UWDSettingChoiceWidget::NativeOnInitialized()
 {
@@ -129,7 +129,7 @@ void UWDSettingChoiceWidget::Setup(const FText& Label, const TArray<FText>& InOp
 	if (LabelText)
 	{
 		LabelText->SetText(Label);
-		// Without a label its column goes too
+		// 라벨이 없으면 그 열도 뺀다
 		UWidget* LabelColumn = LabelText;
 		if (USizeBox* Column = Cast<USizeBox>(LabelText->GetParent()))
 		{
@@ -170,7 +170,7 @@ void UWDSettingChoiceWidget::Step(int32 Delta)
 	OnChanged.ExecuteIfBound(Selected);
 }
 
-// ---- Slider
+// ---- 슬라이더
 
 void UWDSettingSliderWidget::NativeOnInitialized()
 {
@@ -258,7 +258,7 @@ void UWDSettingSliderWidget::ShowValue(float Value)
 	}
 }
 
-// ---- Key binding
+// ---- 키 설정
 
 void UWDKeyBindingWidget::NativeOnInitialized()
 {
@@ -331,7 +331,7 @@ void UWDKeyBindingWidget::HandleSecondaryClicked()
 	OnSlotClicked.ExecuteIfBound(MappingName, EPlayerMappableKeySlot::Second);
 }
 
-// ---- Settings
+// ---- 설정 화면
 
 UWDSettingsWidget::UWDSettingsWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -340,7 +340,7 @@ UWDSettingsWidget::UWDSettingsWidget(const FObjectInitializer& ObjectInitializer
 	SliderClass = UWDSettingSliderWidget::StaticClass();
 	KeyBindingClass = UWDKeyBindingWidget::StaticClass();
 	FrameRateLimits = { 30, 60, 120, 144, 240, 0 };
-	// The engine's upscaling presets: native, quality, balanced, performance
+	// 엔진 업스케일링 프리셋: 네이티브, 품질, 균형, 성능
 	RenderScales = { 0.f, 100.f, 66.662f, 58.328f, 50.f };
 }
 
@@ -374,7 +374,7 @@ void UWDSettingsWidget::BuildDefaultLayout()
 	CloseHintText = MakeText(*WidgetTree, 11, DimText);
 	Rows->AddChildToVerticalBox(CloseHintText);
 
-	// A button per page, in EPage order
+	// 페이지마다 버튼, EPage 순서
 	UHorizontalBox* Pages = WidgetTree->ConstructWidget<UHorizontalBox>();
 	if (UVerticalBoxSlot* PagesSlot = Rows->AddChildToVerticalBox(Pages))
 	{
@@ -403,7 +403,7 @@ void UWDSettingsWidget::BuildDefaultLayout()
 	PageButtons[2]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleVideoPageClicked);
 	PageButtons[3]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAudioPageClicked);
 
-	// The pages, each scrolling on its own
+	// 페이지는 각자 스크롤한다
 	USizeBox* Height = WidgetTree->ConstructWidget<USizeBox>();
 	Height->SetHeightOverride(PageHeight);
 	if (UVerticalBoxSlot* PageSlot = Rows->AddChildToVerticalBox(Height))
@@ -445,7 +445,7 @@ void UWDSettingsWidget::BuildDefaultLayout()
 
 void UWDSettingsWidget::NativeOnActivated()
 {
-	// The keys of contexts not in use yet, and in the main menu all of them
+	// 아직 안 쓰는 컨텍스트의 키, 메인 메뉴에서는 전부
 	WDInput::RegisterPlayerMappableKeys(GetOwningLocalPlayer());
 
 	BuildRows();
@@ -503,7 +503,7 @@ FReply UWDSettingsWidget::NativeOnPreviewKeyDown(const FGeometry& InGeometry, co
 	{
 		FinishKeyCapture(Key);
 	}
-	// Whatever it was, the menu's own keys must not act on it
+	// 무엇이었든 메뉴 자신의 키가 거기에 동작하면 안 된다
 	return FReply::Handled();
 }
 
@@ -528,7 +528,7 @@ void UWDSettingsWidget::BuildRows()
 	const FText Off = LOCTEXT("Off", "Off");
 	const FText On = LOCTEXT("On", "On");
 
-	// General
+	// 일반
 	Languages = WDLanguage::GetAvailableLanguages();
 	TArray<FText> LanguageNames;
 	for (const FString& Culture : Languages)
@@ -552,7 +552,7 @@ void UWDSettingsWidget::BuildRows()
 		});
 	}
 
-	// Controls: look, then the keys
+	// 조작: 시점, 이어서 키
 	AddHeader(ControlsList, LOCTEXT("LookHeader", "Look"));
 	LookSlider = AddSlider(ControlsList, LOCTEXT("LookSensitivity", "Mouse sensitivity"), UWDGameUserSettings::MinSensitivity, UWDGameUserSettings::MaxSensitivity, 0.05f, EWDSettingValueFormat::Multiplier);
 	if (LookSlider)
@@ -589,7 +589,7 @@ void UWDSettingsWidget::BuildRows()
 	}
 	BuildKeyRows();
 
-	// Video
+	// 비디오
 	FieldOfViewSlider = AddSlider(VideoList, LOCTEXT("FieldOfView", "Field of view"),
 		UWDGameUserSettings::MinFieldOfView, UWDGameUserSettings::MaxFieldOfView, 1.f, EWDSettingValueFormat::Degrees);
 	if (FieldOfViewSlider)
@@ -657,7 +657,7 @@ void UWDSettingsWidget::BuildRows()
 		FrameRateChoice->OnChanged.BindUObject(this, &ThisClass::HandleFrameRateChanged);
 	}
 
-	// Audio
+	// 오디오
 	VolumeSlider = AddSlider(AudioList, LOCTEXT("MasterVolume", "Master volume"), 0.f, 1.f, 0.05f, EWDSettingValueFormat::Percent);
 	if (VolumeSlider)
 	{
@@ -694,7 +694,7 @@ void UWDSettingsWidget::BuildKeyRows()
 		return;
 	}
 
-	// The rebindable mappings in the contexts' order, a row per mapping name, grouped by category
+	// 재설정 가능한 매핑을 컨텍스트 순서로, 매핑 이름마다 행, 카테고리별로 묶는다
 	TArray<FText> Categories;
 	TMap<FString, TArray<TPair<FName, FText>>> RowsByCategory;
 	TSet<FName> Seen;
@@ -771,7 +771,7 @@ void UWDSettingsWidget::RefreshRows()
 		}
 		if (QualityChoice)
 		{
-			// Custom levels, mixed by hand, show as the nearest
+			// 손으로 섞은 커스텀 수준은 가장 가까운 것으로 표시
 			QualityChoice->SetSelected(FMath::Clamp(Settings->GetGraphicsQuality(), 0, 3));
 		}
 		if (RenderScaleChoice)
@@ -815,7 +815,7 @@ void UWDSettingsWidget::RefreshKeyRows()
 	const UEnhancedInputUserSettings* InputSettings = GetInputUserSettings();
 	for (UWDKeyBindingWidget* KeyRow : KeyRows)
 	{
-		// Most controls have no second key, so look through the row rather than asking for each slot
+		// 대부분의 조작은 두 번째 키가 없어서 슬롯별로 묻지 않고 행 전체를 본다
 		const FName MappingName = KeyRow->GetMappingName();
 		FKey Primary;
 		FKey Secondary;
@@ -913,7 +913,7 @@ void UWDSettingsWidget::HandleResetClicked()
 	switch (CurrentPage)
 	{
 	case EPage::General:
-		// The system's language when the game has it, as on first start
+		// 게임에 있으면 시스템 언어, 첫 시작과 같다
 		if (!WDLanguage::SetLanguage(FInternationalization::Get().GetDefaultLanguage()->GetTwoLetterISOLanguageName()))
 		{
 			WDLanguage::SetLanguage(TEXT("en"));
@@ -1010,7 +1010,7 @@ void UWDSettingsWidget::FinishKeyCapture(const FKey& Key)
 		return;
 	}
 
-	// Other controls on the same key still work, which may be wanted; name them so it is seen
+	// 같은 키의 다른 조작도 계속 동작한다. 의도일 수 있으니 이름을 알려 눈에 띄게 한다
 	TArray<FText> Others;
 	const UEnhancedPlayerMappableKeyProfile* Profile = Key.IsValid() ? InputSettings->GetActiveKeyProfile() : nullptr;
 	TArray<FName> SharingNames;

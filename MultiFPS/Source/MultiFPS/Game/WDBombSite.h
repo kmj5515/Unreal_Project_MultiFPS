@@ -9,8 +9,8 @@
 class UBoxComponent;
 
 /**
- * Where attackers may plant the bomb (AWDBomb): the volume of a box placed in the level. Every machine loads it with
- * the level, so nothing about it replicates.
+ * 공격 팀이 폭탄(AWDBomb)을 설치할 수 있는 구역. 레벨에 놓인 박스 볼륨이며, 모든 머신이 레벨과 함께
+ * 로드하므로 복제하지 않는다.
  */
 UCLASS()
 class MULTIFPS_API AWDBombSite : public AActor
@@ -20,20 +20,19 @@ class MULTIFPS_API AWDBombSite : public AActor
 public:
 	AWDBombSite();
 
-	/** The site's name players see, such as A or B. */
+	/** 플레이어에게 보이는 지점 이름 (A, B 등). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bomb Site")
 	FText SiteName;
 
-	/** Whether Location is inside the site's box. */
 	bool Contains(const FVector& Location) const;
 
-	/** The site Location is in, or null. */
+	/** Location이 속한 지점. 없으면 null. */
 	static AWDBombSite* FindAt(const UWorld* World, const FVector& Location);
 
-	/** The level's sites in a fixed order, by name, the same on every machine. */
+	/** 레벨의 모든 지점. 이름순 고정 순서라 모든 머신에서 같다. */
 	static TArray<AWDBombSite*> GetAll(const UWorld* World);
 
-	/** Whether the level has any site; without one there is no bomb. */
+	/** 레벨에 지점이 하나라도 있는지. 없으면 폭탄도 없다. */
 	static bool HasAny(const UWorld* World);
 
 private:

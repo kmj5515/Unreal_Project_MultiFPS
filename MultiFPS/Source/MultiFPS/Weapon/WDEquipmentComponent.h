@@ -14,8 +14,8 @@ enum class EWDWeaponSlot : uint8;
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnWeaponChanged, AWDWeapon* /*NewWeapon*/, AWDWeapon* /*OldWeapon*/);
 
 /**
- * A character's weapon slots. The server spawns the loadout it is given and owns which weapon is held; the owning
- * client switches immediately and tells the server.
+ * 캐릭터의 무기 슬롯. 서버가 받은 로드아웃을 스폰하고 들고 있는 무기를 소유한다.
+ * 소유 클라이언트는 즉시 전환하고 서버에 알린다.
  */
 UCLASS(ClassGroup = (MultiFPS), meta = (BlueprintSpawnableComponent))
 class MULTIFPS_API UWDEquipmentComponent : public UActorComponent
@@ -29,28 +29,27 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Server: replaces whatever is carried with Loadout's weapons and holds the first that can be held. */
+	/** 서버: 지닌 것을 Loadout의 무기로 바꾸고 들 수 있는 첫 무기를 든다. */
 	void GiveLoadout(const UWDLoadout* Loadout);
 
-	/** Server: replaces whatever is carried with Weapons, one per slot, and holds the first that can be held. */
+	/** 서버: 지닌 것을 Weapons(슬롯당 하나)로 바꾸고 들 수 있는 첫 무기를 든다. */
 	void GiveWeapons(TConstArrayView<TSubclassOf<AWDWeapon>> WeaponClasses);
 
-	/** Server: puts a new weapon of WeaponClass in its slot in place of what was there, and holds it when bEquip. */
+	/** 서버: 슬롯의 기존 무기 대신 WeaponClass의 새 무기를 넣고, bEquip이면 든다. */
 	AWDWeapon* GiveWeapon(TSubclassOf<AWDWeapon> WeaponClass, bool bEquip = true);
 
-	/** Server: takes the weapon out of Slot, holding another if it was held. */
+	/** 서버: Slot의 무기를 빼고, 들고 있었다면 다른 무기를 든다. */
 	void RemoveWeapon(EWDWeaponSlot Slot);
 
-	/** The weapon carried in Slot, if any. */
 	AWDWeapon* GetWeapon(EWDWeaponSlot Slot) const;
 
-	/** Owning client or server: holds the weapon in Slot (an EWDWeaponSlot). Ignored if the slot is empty, out of ammo or already held. */
+	/** 소유 클라이언트 또는 서버: Slot(EWDWeaponSlot)의 무기를 든다. 슬롯이 비었거나 탄이 없거나 이미 들고 있으면 무시. */
 	void EquipSlot(int32 Slot);
 
-	/** Owning client or server: holds the next (+1) or previous (-1) armament that can be held, wrapping around. */
+	/** 소유 클라이언트 또는 서버: 들 수 있는 다음(+1)/이전(-1) 무장을 든다. 끝에서 순환. */
 	void CycleWeapon(int32 Direction);
 
-	/** Owning client or server: goes back to the armament held last, or the first one that can be held. */
+	/** 소유 클라이언트 또는 서버: 마지막에 들었던 무장으로, 없으면 들 수 있는 첫 무장으로 돌아간다. */
 	void EquipPreviousWeapon();
 
 	AWDWeapon* GetCurrentWeapon() const { return CurrentWeapon; }
@@ -58,7 +57,7 @@ public:
 
 	FWDOnWeaponChanged OnWeaponChanged;
 
-	/** What is carried changed. Fires on the server and on clients. */
+	/** 지닌 것이 바뀌었다. 서버와 클라이언트 모두에서 발생. */
 	FSimpleMulticastDelegate OnWeaponsChanged;
 
 protected:
@@ -73,22 +72,22 @@ protected:
 
 	void SetCurrentWeapon(AWDWeapon* NewWeapon);
 
-	/** Shows the held weapon, hides the rest and stops a reload of the old one. Runs on every machine. */
+	/** 든 무기를 보이고 나머지를 숨기며 이전 무기의 재장전을 멈춘다. 모든 머신에서 실행. */
 	void ApplyCurrentWeapon(AWDWeapon* OldWeapon);
 
 	AWDCharacter* GetCharacter() const;
 
-	/** True if Slot holds a weapon other than the current one that has ammo left. */
+	/** Slot에 현재 무기가 아닌, 탄이 남은 무기가 있으면 true. */
 	bool CanEquip(int32 Slot) const;
 
-	/** Server: destroys the weapon in Slot, letting go of it first if it is held. */
+	/** 서버: Slot의 무기를 파괴한다. 들고 있으면 먼저 놓는다. */
 	void ClearSlot(int32 Slot);
 
-	/** One entry per EWDWeaponSlot, null where nothing is carried. */
+	/** EWDWeaponSlot마다 하나, 지닌 게 없으면 null. */
 	UPROPERTY(ReplicatedUsing = OnRep_Weapons)
 	TArray<TObjectPtr<AWDWeapon>> Weapons;
 
-	/** The armament (WDWeaponSlots::IsArmament) held last, on this machine. */
+	/** 이 머신에서 마지막에 든 무장(WDWeaponSlots::IsArmament). */
 	TWeakObjectPtr<AWDWeapon> PreviousWeapon;
 
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentWeapon)

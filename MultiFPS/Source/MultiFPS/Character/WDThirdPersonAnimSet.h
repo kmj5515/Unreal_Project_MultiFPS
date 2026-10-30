@@ -8,7 +8,7 @@
 
 class UAnimSequence;
 
-/** One stepping cycle in each direction relative to where the body faces. */
+/** 몸이 향한 방향 기준 각 방향의 걷기 사이클 하나. */
 USTRUCT(BlueprintType)
 struct FWDDirectionalClips
 {
@@ -30,11 +30,11 @@ struct FWDDirectionalClips
 };
 
 /**
- * How other players see the body move while holding a kind of weapon. Each weapon names a set; weapons without one
- * are held with a posed grip over the character's unarmed clips (UWDCharacterAnimInstance).
+ * 무기를 든 동안 다른 플레이어가 보는 몸 움직임. 무기마다 세트를 지정하며, 세트가 없는 무기는
+ * 캐릭터의 맨손 클립 위에 포즈한 쥐기로 든다(UWDCharacterAnimInstance).
  *
- * The stepping clips carry root motion: the forward clip's speed sets how far one cycle travels, so the feet keep
- * pace with the character at any speed. The aim, reload and equip clips play over the upper body.
+ * 걷기 클립은 루트 모션을 가진다: 전방 클립 속도가 한 사이클의 이동 거리를 정해 어떤 속도에서도
+ * 발이 캐릭터와 맞는다. 조준 · 재장전 · 장착 클립은 상체에 재생한다.
  */
 UCLASS(BlueprintType)
 class MULTIFPS_API UWDThirdPersonAnimSet : public UPrimaryDataAsset
@@ -45,7 +45,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stand")
 	TObjectPtr<UAnimSequence> Idle;
 
-	/** The upper body takes this pose while aiming down the sight. */
+	/** 조준기를 보는 동안 상체가 이 포즈를 취한다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stand")
 	TObjectPtr<UAnimSequence> AimIdle;
 
@@ -64,38 +64,38 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Air")
 	TObjectPtr<UAnimSequence> Fall;
 
-	/** Each shot. A mesh-space additive clip adds its kick to the current pose; any other plays over the upper body. */
+	/** 발사마다. 메시 공간 가산 클립은 현재 포즈에 킥을 더하고, 그 외는 상체에 재생한다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
 	TObjectPtr<UAnimSequence> Fire;
 
-	/** The fire clip moves the hands itself, as a swing or a throw does: while it plays the weapon follows the clip, not the view. */
+	/** 발사 클립이 휘두르기나 던지기처럼 손을 직접 움직인다: 재생 중 무기는 시점이 아니라 클립을 따른다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
 	bool bFireMovesHands = false;
 
-	/** Stretched to the weapon's reload time. */
+	/** 무기 재장전 시간에 맞춰 늘린다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
 	TObjectPtr<UAnimSequence> Reload;
 
-	/** Bringing the weapon out. */
+	/** 무기를 꺼내는 동작. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
 	TObjectPtr<UAnimSequence> Equip;
 
 	/**
-	 * Moves the held weapon this far from where the clips put the right hand: forward along the aim, right, up. The
-	 * clips were made on a slimmer body, so without it the arms sink into a bulky chest. The arms reach after it.
+	 * 클립이 정한 오른손 위치에서 든 무기를 이만큼 옮긴다: 전방, 오른쪽, 위. 클립이 더 마른 몸으로
+	 * 만들어져 이것이 없으면 두꺼운 가슴에 팔이 파묻힌다. 팔은 그 뒤를 따라간다.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hold", meta = (Units = "cm"))
 	FVector HoldOffset = FVector(10.f, 3.f, 0.f);
 
-	/** True when there is a clip for standing, walking and running, which the rest falls back on. */
+	/** 서기 · 걷기 · 달리기 클립이 있으면 true이며, 나머지는 이를 대체로 쓴다. */
 	bool CanAnimate() const { return Idle && Walk.IsComplete() && Run.IsComplete(); }
 	bool CanCrouch() const { return CrouchIdle && CrouchWalk.IsComplete(); }
 
-	/** Distance one cycle of a gait's forward clip travels, from its root motion. Game thread only. */
+	/** 걷기 방식의 전방 클립 한 사이클이 이동하는 거리. 루트 모션 기준. 게임 스레드 전용. */
 	float GetWalkCycleLength() const { CacheCycleLengths(); return WalkCycleLength; }
 	float GetRunCycleLength() const { CacheCycleLengths(); return RunCycleLength; }
 	float GetCrouchCycleLength() const { CacheCycleLengths(); return CrouchCycleLength; }
-	/** Speed of a gait's forward clip. */
+	/** 걷기 방식의 전방 클립 속도. */
 	float GetWalkSpeed() const { CacheCycleLengths(); return WalkSpeed; }
 	float GetRunSpeed() const { CacheCycleLengths(); return RunSpeed; }
 

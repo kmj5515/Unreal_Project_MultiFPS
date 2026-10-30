@@ -19,7 +19,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChanged, AWDPlayerState*, 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnPlayerInfoChanged, AWDPlayerState* /*PlayerState*/);
 
 /**
- * Owns the player's AbilitySystemComponent so abilities and attributes survive pawn death and respawn.
+ * 폰이 죽고 리스폰해도 어빌리티와 어트리뷰트가 유지되도록 플레이어의 AbilitySystemComponent를 소유한다.
  */
 UCLASS()
 class MULTIFPS_API AWDPlayerState : public APlayerState, public IAbilitySystemInterface, public IGenericTeamAgentInterface
@@ -33,10 +33,8 @@ public:
 	virtual void CopyProperties(APlayerState* PlayerState) override;
 	virtual void OnRep_PlayerName() override;
 
-	// IAbilitySystemInterface
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
-	// IGenericTeamAgentInterface
 	virtual void SetGenericTeamId(const FGenericTeamId& NewTeamId) override;
 	virtual FGenericTeamId GetGenericTeamId() const override { return TeamId; }
 
@@ -48,39 +46,39 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Team")
 	FWDOnTeamChanged OnTeamChanged;
 
-	/** Server: refills health for a new round. Armor stays. */
+	/** 서버: 새 라운드를 위해 체력을 채운다. 방어구는 유지된다. */
 	void ResetVitals();
 
-	/** Server: sets armor to Amount, out of MaxAmount: the armor bought. */
+	/** 서버: 방어구를 MaxAmount 중 Amount로 설정한다. 구매한 방어구다. */
 	void SetArmor(float Amount, float MaxAmount);
 	float GetArmor() const;
 	float GetMaxArmor() const;
 
 	/**
-	 * Server: the catalog's Armors[Index] was bought this buy phase over the armor there was, which selling it gives
-	 * back (UndoArmorPurchase). INDEX_NONE once it can no longer be sold.
+	 * 서버: 이번 구매 시간에 원래 방어구 위에 카탈로그의 Armors[Index]를 샀다. 되팔면 원래 것이
+	 * 돌아온다(UndoArmorPurchase). 더 이상 되팔 수 없으면 INDEX_NONE.
 	 */
 	void SetArmorPurchase(int32 Index, float ArmorBefore = 0.f, float MaxArmorBefore = 0.f);
-	/** The catalog armor bought this buy phase, INDEX_NONE for none. Known to the owner. */
+	/** 이번 구매 시간에 산 카탈로그 방어구. 없으면 INDEX_NONE. 소유자가 안다. */
 	int32 GetPurchasedArmorIndex() const { return PurchasedArmorIndex; }
-	/** Server: gives back the armor there was before the purchase this buy phase, which is then over. */
+	/** 서버: 이번 구매 시간 구매 전의 방어구로 되돌린다. 이후 되팔 수 없다. */
 	void UndoArmorPurchase();
 
-	/** The armor bought this buy phase changed. Fires on the server and the owning client. */
+	/** 이번 구매 시간에 산 방어구가 바뀌었다. 서버와 소유 클라이언트에서 발생한다. */
 	FWDOnPlayerInfoChanged OnArmorPurchaseChanged;
 
-	/** Whether the player has a living soldier. Known to everyone, unlike the soldier, who may be out of reach. */
+	/** 살아 있는 병사가 있는지. 병사는 관련성 범위 밖일 수 있지만 이 값은 모두가 안다. */
 	bool IsAlive() const { return bAlive; }
-	/** Server: the player's soldier spawned (true) or died (false). */
+	/** 서버: 플레이어의 병사가 스폰(true)되거나 죽었다(false). */
 	void SetAlive(bool bNewAlive);
 
-	/** IsAlive changed. Fires on every machine. */
+	/** IsAlive가 바뀌었다. 모든 머신에서 발생한다. */
 	FWDOnPlayerInfoChanged OnAliveChanged;
 
-	/** The name, kills, deaths or assists changed. Fires on every machine. */
+	/** 이름, 킬, 데스, 어시스트가 바뀌었다. 모든 머신에서 발생한다. */
 	FWDOnPlayerInfoChanged OnInfoChanged;
 
-	/** Server: match stats. Not carried over by seamless travel. */
+	/** 서버: 매치 통계. 심리스 트래블로 이어지지 않는다. */
 	void AddKill(bool bHeadshot = false);
 	void AddDeath();
 	void AddAssist();
@@ -91,61 +89,61 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Stats")
 	int32 GetDeaths() const { return Deaths; }
 
-	/** Kills of someone else's that the player had hurt the victim for. */
+	/** 다른 사람이 죽인 상대에게 피해를 준 횟수. */
 	UFUNCTION(BlueprintPure, Category = "Stats")
 	int32 GetAssists() const { return Assists; }
 
-	/** Kills whose last hit was a headshot. */
+	/** 마지막 타격이 헤드샷이었던 킬 수. */
 	UFUNCTION(BlueprintPure, Category = "Stats")
 	int32 GetHeadshotKills() const { return HeadshotKills; }
 
-	/** Server: the experience the owning player's profile had on joining (UWDProfileSubsystem). */
+	/** 서버: 접속 당시 소유 플레이어 프로필이 가진 경험치(UWDProfileSubsystem). */
 	void SetProfileExperience(int32 Experience);
 
-	/** Server: adds what the player earned; the level follows the experience. */
+	/** 서버: 플레이어가 번 것을 더한다. 레벨은 경험치를 따른다. */
 	void AddMatchProgress(const FWDMatchProgress& Gained);
 
-	/** This match's experience and counts so far. Only known to the server and the owning player. */
+	/** 이번 매치의 경험치와 횟수. 서버와 소유 플레이어만 안다. */
 	const FWDMatchProgress& GetMatchProgress() const { return MatchProgress; }
 
-	/** From the profile's experience and this match's. Known to everyone. */
+	/** 프로필 경험치와 이번 매치 경험치로 계산한다. 모두가 안다. */
 	UFUNCTION(BlueprintPure, Category = "Stats")
 	int32 GetPlayerLevel() const { return PlayerLevel; }
 
-	/** Server: the profile's experience and this match's. */
+	/** 서버: 프로필 경험치와 이번 매치 경험치. */
 	int32 GetTotalExperience() const { return ProfileExperience + MatchProgress.Experience; }
 
-	/** Server: sets the balance, never below 0. The game mode decides the amounts and the cap. */
+	/** 서버: 잔액을 설정한다. 0 미만은 안 된다. 금액과 상한은 게임 모드가 정한다. */
 	void SetMoney(int32 NewMoney);
 
-	/** Known to everyone, for the scoreboard, which shows only teammates'. */
+	/** 모두가 안다. 점수판이 아군 것만 보여주기 위함이다. */
 	UFUNCTION(BlueprintPure, Category = "Economy")
 	int32 GetMoney() const { return Money; }
 
-	/** The balance changed. Fires on every machine. */
+	/** 잔액이 바뀌었다. 모든 머신에서 발생한다. */
 	FWDOnPlayerInfoChanged OnMoneyChanged;
 
-	/** Points toward the agent's ultimate (FWDAgentAbility::UltimateCost), from kills, deaths and the bomb. Everyone sees them. */
+	/** 요원 궁극기(FWDAgentAbility::UltimateCost)를 향한 포인트. 킬, 데스, 폭탄으로 쌓인다. 모두가 본다. */
 	int32 GetUltimatePoints() const { return UltimatePoints; }
-	/** Server: the game mode decides the amounts and the cap. */
+	/** 서버: 금액과 상한은 게임 모드가 정한다. */
 	void SetUltimatePoints(int32 Points);
 
-	/** The ultimate points changed. Fires on every machine. */
+	/** 궁극기 포인트가 바뀌었다. 모든 머신에서 발생한다. */
 	FWDOnPlayerInfoChanged OnUltimatePointsChanged;
 
-	/** The agent this player plays; null until they choose one or the game mode picks one. Known to everyone. */
+	/** 이 플레이어가 쓰는 요원. 선택하거나 게임 모드가 정하기 전에는 null. 모두가 안다. */
 	const UWDAgentDefinition* GetAgent() const { return Agent; }
-	/** Server. */
+	/** 서버. */
 	void SetAgent(const UWDAgentDefinition* NewAgent);
 
-	/** Server: the ability charges a soldier of this player had when it died, for the next one. 0 for slots without. */
+	/** 서버: 이 플레이어의 병사가 죽을 때 갖고 있던 능력 충전 수. 다음 병사에게 이어진다. 능력이 없는 슬롯은 0. */
 	int32 GetSavedAbilityCharges(EWDWeaponSlot Slot) const;
-	/** Server: keeps the charges of the abilities Equipment carries. */
+	/** 서버: Equipment가 가진 능력의 충전 수를 보관한다. */
 	void SaveAbilityCharges(const UWDEquipmentComponent& Equipment);
-	/** Server: forgets all charges, for a new half. */
+	/** 서버: 새 하프를 위해 모든 충전 수를 잊는다. */
 	void ResetAbilityCharges() { SavedAbilityCharges.Reset(); }
 
-	/** Server: world time of the player's last team change of their own, for the game mode's cooldown; negative before any. */
+	/** 서버: 플레이어가 직접 한 마지막 팀 이동의 월드 시간. 게임 모드의 쿨다운용이며 없으면 음수. */
 	void SetTeamChangeTime(double Time) { TeamChangeTime = Time; }
 	double GetTeamChangeTime() const { return TeamChangeTime; }
 
@@ -183,18 +181,18 @@ protected:
 	UFUNCTION()
 	void OnRep_MatchProgress();
 
-	/** Owning client: hands the progress to the profile and tells the player about a new level. */
+	/** 소유 클라이언트: 진행도를 프로필에 넘기고 새 레벨을 알린다. */
 	void RecordLocalProgress();
 
 	void UpdateLevel();
 
-	/** Server only. Carried over by seamless travel with this match's experience added. */
+	/** 서버 전용. 심리스 트래블로 이어지며 이번 매치 경험치가 더해진다. */
 	int32 ProfileExperience = 0;
 
 	UPROPERTY(ReplicatedUsing = OnRep_PlayerLevel)
 	int32 PlayerLevel = 1;
 
-	/** Not carried over by seamless travel. */
+	/** 심리스 트래블로 이어지지 않는다. */
 	UPROPERTY(ReplicatedUsing = OnRep_MatchProgress)
 	FWDMatchProgress MatchProgress;
 
@@ -206,7 +204,7 @@ protected:
 
 	double TeamChangeTime = -1.0;
 
-	/** Not carried over by seamless travel; the game mode hands out starting money to every arriving player. */
+	/** 심리스 트래블로 이어지지 않는다. 게임 모드가 도착하는 모든 플레이어에게 시작 자금을 준다. */
 	UPROPERTY(ReplicatedUsing = OnRep_Money)
 	int32 Money = 0;
 
@@ -231,10 +229,10 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_PurchasedArmorIndex)
 	int32 PurchasedArmorIndex = INDEX_NONE;
 
-	/** Server only: the armor there was before PurchasedArmorIndex was bought. */
+	/** 서버 전용: PurchasedArmorIndex를 사기 전의 방어구. */
 	float ArmorBeforePurchase = 0.f;
 	float MaxArmorBeforePurchase = 0.f;
 
-	/** Server only. */
+	/** 서버 전용. */
 	TMap<EWDWeaponSlot, int32> SavedAbilityCharges;
 };

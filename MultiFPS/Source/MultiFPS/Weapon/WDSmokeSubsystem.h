@@ -9,8 +9,8 @@
 class AWDSmokeProjectile;
 
 /**
- * The smoke clouds in the world, each a sphere that grows and thins over its life, so sight tests can be blocked by
- * them. Players are hidden by the particles themselves; bots test through AWDCharacter::CanBeSeenFrom.
+ * 월드의 연막 구름. 각각 수명 동안 커지고 옅어지는 구로, 시야 판정을 막는다.
+ * 플레이어는 파티클 자체로 가려지고, 봇은 AWDCharacter::CanBeSeenFrom으로 판정한다.
  */
 UCLASS()
 class MULTIFPS_API UWDSmokeSubsystem : public UWorldSubsystem
@@ -21,7 +21,7 @@ public:
 	void Register(AWDSmokeProjectile* Smoke);
 	void Unregister(AWDSmokeProjectile* Smoke);
 
-	/** True if the line from From to To passes through a cloud, or starts or ends inside one. */
+	/** From에서 To로 가는 선이 구름을 지나거나 구름 안에서 시작·끝나면 true. */
 	bool BlocksSight(const FVector& From, const FVector& To) const;
 
 private:

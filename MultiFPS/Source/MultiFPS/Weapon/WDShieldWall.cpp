@@ -16,7 +16,7 @@ AWDShieldWall::AWDShieldWall()
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 
-	// The engine's 1 m cube, centred on its origin, stretched to Size
+	// 엔진 기본 1m 큐브(원점이 중심)를 Size로 늘린다
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(RootComponent);

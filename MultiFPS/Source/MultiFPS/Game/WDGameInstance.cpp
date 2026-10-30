@@ -44,7 +44,7 @@ bool UWDGameInstance::IsOwnFailure(const UWorld* World, const UNetDriver* NetDri
 	{
 		return World->GetGameInstance() == this;
 	}
-	// A connection that failed before any world of its own: match the pending one
+	// 자기 월드가 생기기 전에 실패한 접속: 대기 중인 월드와 맞춘다
 	const FWorldContext* Context = GetWorldContext();
 	return Context && Context->PendingNetGame && NetDriver && Context->PendingNetGame->NetDriver == NetDriver;
 }
@@ -55,7 +55,7 @@ void UWDGameInstance::HandleNetworkFailure(UWorld* World, UNetDriver* NetDriver,
 	{
 		return;
 	}
-	// Engine wording; the reason itself is not translated
+	// 엔진이 만든 문구라 이유 자체는 번역하지 않는다
 	UE_LOGF(LogMultiFPS, Warning, "Network failure %ls: %ls", ENetworkFailure::ToString(FailureType), *ErrorString);
 	LastError = FText::Format(LOCTEXT("Disconnected", "Disconnected: {0}"), FText::AsCultureInvariant(ErrorString));
 }

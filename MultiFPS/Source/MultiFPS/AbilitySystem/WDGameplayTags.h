@@ -11,7 +11,7 @@ namespace WDGameplayTags
 	MULTIFPS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Launch);
 	MULTIFPS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Use);
 
-	/** Owned while a reload is in progress; blocks firing. */
+	/** 재장전 중에 갖고 있으며 발사를 막는다. */
 	MULTIFPS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Reloading);
 	MULTIFPS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Blinded);
 }

@@ -202,7 +202,7 @@ void UWDEquipmentComponent::EquipSlot(int32 Slot)
 
 void UWDEquipmentComponent::CycleWeapon(int32 Direction)
 {
-	// Only the arms: the bomb and the abilities have keys of their own
+	// 무장만 대상. 폭탄과 능력은 전용 키가 있다
 	const int32 NumSlots = FMath::Min(Weapons.Num(), static_cast<int32>(EWDWeaponSlot::Melee) + 1);
 	const int32 HeldSlot = Weapons.IndexOfByKey(CurrentWeapon);
 	const int32 CurrentSlot = HeldSlot >= 0 && HeldSlot < NumSlots ? HeldSlot : 0;
@@ -239,7 +239,7 @@ void UWDEquipmentComponent::EquipPreviousWeapon()
 bool UWDEquipmentComponent::CanEquip(int32 Slot) const
 {
 	const AWDWeapon* Weapon = Weapons.IsValidIndex(Slot) ? Weapons[Slot].Get() : nullptr;
-	// One used at once is never in hand
+	// 즉시 사용하는 능력은 손에 들리지 않는다
 	const AWDDeviceWeapon* Device = Cast<AWDDeviceWeapon>(Weapon);
 	return Weapon && Weapon != CurrentWeapon && Weapon->HasAnyAmmo() && !(Device && Device->bUseAtOnce);
 }
@@ -251,7 +251,7 @@ void UWDEquipmentComponent::ServerEquipSlot_Implementation(int32 Slot)
 
 void UWDEquipmentComponent::OnRep_Weapons()
 {
-	// Weapons can arrive after the character; attach them as they do
+	// 무기가 캐릭터보다 늦게 도착할 수 있으므로 도착하는 대로 부착한다
 	if (AWDCharacter* Character = GetCharacter())
 	{
 		for (AWDWeapon* Weapon : Weapons)
@@ -302,7 +302,7 @@ void UWDEquipmentComponent::ApplyCurrentWeapon(AWDWeapon* OldWeapon)
 		CurrentWeapon->SetEquipped(true);
 	}
 
-	// A reload belongs to the weapon being put away
+	// 재장전은 집어넣는 무기의 것이다
 	if (UAbilitySystemComponent* AbilitySystem = GetCharacter() ? GetCharacter()->GetAbilitySystemComponent() : nullptr)
 	{
 		const FGameplayTagContainer ReloadTags(WDGameplayTags::Ability_Weapon_Reload);

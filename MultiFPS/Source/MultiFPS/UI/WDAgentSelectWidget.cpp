@@ -31,11 +31,11 @@ namespace WDAgentSelectStyle
 	constexpr float CardWidth = 200.f;
 	constexpr float PortraitSize = 150.f;
 	constexpr float DetailsWidth = 640.f;
-	// Agents the team leaves no room for
+	// 팀에 자리가 없는 에이전트
 	const FLinearColor Unavailable(0.3f, 0.3f, 0.3f, 1.f);
 	const FLinearColor Chosen(1.f, 0.85f, 0.4f, 1.f);
 
-	/** Stands in for a missing portrait. */
+	/** 초상화가 없을 때 대신 쓴다. */
 	FLinearColor GetRoleColor(EWDAgentRole Role)
 	{
 		switch (Role)
@@ -49,13 +49,13 @@ namespace WDAgentSelectStyle
 	}
 }
 
-// ---- Card
+// ---- 요원 카드
 
 void UWDAgentCardWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	// A Blueprint subclass with its own layout already has a root
+	// 블루프린트 서브클래스가 자체 레이아웃을 쓰면 이미 루트가 있다
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
 		BuildDefaultLayout();
@@ -148,13 +148,13 @@ void UWDAgentCardWidget::HandleUnhovered()
 	OnUnhovered.ExecuteIfBound();
 }
 
-// ---- Screen
+// ---- 화면
 
 UWDAgentSelectWidget::UWDAgentSelectWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
 	CardClass = UWDAgentCardWidget::StaticClass();
-	// Stays up for the whole phase
+	// 단계 내내 유지된다
 	CloseKeys.Reset();
 }
 
@@ -162,7 +162,7 @@ void UWDAgentSelectWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	// A Blueprint subclass with its own layout already has a root
+	// 블루프린트 서브클래스가 자체 레이아웃을 쓰면 이미 루트가 있다
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
 		BuildDefaultLayout();
@@ -173,10 +173,10 @@ void UWDAgentSelectWidget::BuildDefaultLayout()
 {
 	using namespace WDAgentSelectStyle;
 
-	// Hides the empty game behind
+	// 뒤의 빈 게임을 가린다
 	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth, FLinearColor(0.f, 0.f, 0.f, 0.8f));
 
-	// Title and time left
+	// 제목과 남은 시간
 	UHorizontalBox* Header = WidgetTree->ConstructWidget<UHorizontalBox>();
 	UTextBlock* Title = MakeText(*WidgetTree, 22, Text);
 	Title->SetText(LOCTEXT("Title", "CHOOSE YOUR AGENT"));
@@ -205,7 +205,7 @@ void UWDAgentSelectWidget::BuildDefaultLayout()
 	}
 	CardList = CardRow;
 
-	// The agent's details on the left, the team's picks on the right
+	// 왼쪽에 에이전트 상세, 오른쪽에 팀원들의 선택
 	UHorizontalBox* Lower = WidgetTree->ConstructWidget<UHorizontalBox>();
 	Rows->AddChildToVerticalBox(Lower);
 
@@ -242,7 +242,7 @@ void UWDAgentSelectWidget::BuildDefaultLayout()
 
 void UWDAgentSelectWidget::NativeOnActivated()
 {
-	// Set up before activating, which moves focus to NativeGetDesiredFocusTarget
+	// 활성화 전에 구성한다. 활성화가 NativeGetDesiredFocusTarget으로 포커스를 옮긴다
 	if (!bBound)
 	{
 		bBound = true;
@@ -293,7 +293,7 @@ void UWDAgentSelectWidget::HandleAgentsChanged(AWDGameState* InGameState)
 
 void UWDAgentSelectWidget::HandlePhaseChanged(AWDGameState* InGameState)
 {
-	// The first round is starting: out of the way
+	// 첫 라운드가 시작된다: 비켜난다
 	if (!InGameState || !InGameState->IsAgentSelectPhase())
 	{
 		DeactivateWidget();

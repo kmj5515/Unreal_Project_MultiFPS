@@ -8,17 +8,17 @@ public class MultiFPS : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		// Allow includes relative to the module root, e.g. "Player/WDPlayerState.h"
+		// 모듈 루트 기준 include 허용 (예: "Player/WDPlayerState.h")
 		PublicIncludePaths.Add(ModuleDirectory);
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "NavigationSystem", "PhysicsCore", "AnimationCore", "UMG", "CommonUI", "DeveloperSettings", "Niagara" });
 
 		PrivateDependencyModuleNames.AddRange(new string[] { "NetCore", "Slate", "SlateCore", "CommonInput", "RenderCore", "RHI", "Chaos", "GeometryCollectionEngine", "FieldSystemEngine" });
 
-		// Replicates through Iris (net.Iris.UseIrisReplication in DefaultEngine.ini)
+		// Iris로 복제한다 (DefaultEngine.ini의 net.Iris.UseIrisReplication)
 		SetupIrisSupport(Target);
 		
-		// Sessions for the games on the local network (OnlineSubsystemNull, DefaultEngine.ini)
+		// 로컬 네트워크 게임용 세션 (OnlineSubsystemNull, DefaultEngine.ini)
 		PrivateDependencyModuleNames.AddRange(new string[] { "OnlineSubsystem", "OnlineSubsystemUtils" });
 	}
 }

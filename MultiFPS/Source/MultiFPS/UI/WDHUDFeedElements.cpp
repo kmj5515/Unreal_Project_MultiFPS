@@ -50,7 +50,7 @@
 
 #define LOCTEXT_NAMESPACE "WDHUD"
 
-// --- Killfeed ---
+// ---- 킬피드
 
 void UWDKillfeedWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -105,7 +105,7 @@ UWidget* UWDKillfeedWidget::MakeRow(const FWDKillfeedEntry& Entry)
 	const AWDPlayerState* WDPlayerState = GetWDPlayerState();
 	const FString LocalName = WDPlayerState ? WDPlayerState->GetPlayerName() : FString();
 	const int32 LocalTeam = GetLocalTeam();
-	// Rows involving the local player stand out
+	// 로컬 플레이어가 관련된 행은 강조한다
 	const bool bInvolvesLocal = !LocalName.IsEmpty() && (Entry.KillerName == LocalName || Entry.VictimName == LocalName);
 
 	UBorder* Frame = WDUIStyle::MakePanel(*WidgetTree, FLinearColor(0.f, 0.f, 0.f, bInvolvesLocal ? 0.7f : 0.4f), 0.f);
@@ -151,7 +151,7 @@ void UWDKillfeedWidget::UpdateEntries()
 			Entries.RemoveAt(Index);
 			continue;
 		}
-		// Fades over the last second
+		// 마지막 1초 동안 페이드한다
 		Row->SetRenderOpacity(FMath::Clamp(Remaining, 0.f, 1.f));
 	}
 
@@ -161,7 +161,7 @@ void UWDKillfeedWidget::UpdateEntries()
 	}
 }
 
-// --- Chat log ---
+// ---- 채팅 기록
 
 void UWDChatLogWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -236,7 +236,7 @@ void UWDChatLogWidget::UpdateLines()
 			Lines.RemoveAt(Index);
 			continue;
 		}
-		// Fades over the last second
+		// 마지막 1초 동안 페이드한다
 		Row->SetRenderOpacity(FMath::Clamp(Remaining, 0.f, 1.f));
 	}
 
@@ -246,7 +246,7 @@ void UWDChatLogWidget::UpdateLines()
 	}
 }
 
-// --- Debug stats ---
+// ---- 디버그 통계
 
 void UWDDebugStatsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -254,7 +254,7 @@ void UWDDebugStatsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 
 	UBorder* Backing = MakePanel(*WidgetTree, HUDPanel, 8.f);
 	StatsPanel = Backing;
-	// To the right of the minimap, out of the way of the match status in the middle
+	// 미니맵 오른쪽, 가운데 매치 상태를 가리지 않게
 	constexpr float MinimapSize = 220.f;
 	AddToCanvas(Root, Backing, FVector2D(0.f, 0.f), FVector2D(0.f, 0.f), FVector2D(HUDMargin + MinimapSize + RowPadding * 2.f, HUDMargin));
 
@@ -294,7 +294,7 @@ void UWDDebugStatsWidget::HandleDebugStatsToggled()
 	SetVisible(StatsPanel, bShown);
 	if (bShown)
 	{
-		// The first reading starts the average
+		// 첫 측정이 평균의 시작이 된다
 		LastRefreshTime = 0.0;
 		Refresh();
 		StartTimer(UpdateTimer, this, &ThisClass::Refresh, UpdateInterval);
@@ -307,7 +307,7 @@ void UWDDebugStatsWidget::HandleDebugStatsToggled()
 
 void UWDDebugStatsWidget::Refresh()
 {
-	// Frames counted over the real time since the last reading, so a hitch shows however short
+	// 마지막 측정 이후 실제 경과 시간으로 프레임을 센다. 짧은 끊김도 드러난다
 	const double Now = FPlatformTime::Seconds();
 	const uint64 Frame = GFrameCounter;
 	const double Elapsed = Now - LastRefreshTime;
@@ -334,7 +334,7 @@ void UWDDebugStatsWidget::Refresh()
 		FText::AsNumber(WDPlayerState ? FMath::RoundToInt(WDPlayerState->GetPingInMilliseconds()) : 0)));
 }
 
-// ---- Notice
+// ---- 알림
 
 void UWDNoticeWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -371,7 +371,7 @@ void UWDNoticeWidget::HandleNotice(const FText& Message)
 	}
 	NoticeText->SetText(Message);
 	NoticeText->SetVisibility(ESlateVisibility::HitTestInvisible);
-	// A new message restarts the time
+	// 새 메시지는 시간을 다시 시작한다
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().SetTimer(HideTimer, this, &ThisClass::HideNotice, NoticeDuration, false);

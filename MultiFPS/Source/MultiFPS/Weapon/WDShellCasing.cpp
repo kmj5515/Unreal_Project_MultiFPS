@@ -7,7 +7,7 @@
 
 namespace WDShellCasing
 {
-	/** Turns a mesh lying along Z to lie along X. */
+	/** Z축으로 누운 메시를 X축으로 눕힌다. */
 	const FRotator MeshRotation(90.f, 0.f, 0.f);
 
 	constexpr float MassKg = 0.02f;
@@ -43,7 +43,7 @@ void AWDShellCasing::Eject(UStaticMesh* InMesh, const FVector& Velocity, const F
 	Mesh->SetStaticMesh(InMesh);
 	if (InMesh)
 	{
-		// Centre the mesh on the box and fit the box around it
+		// 메시를 박스 중심에 두고 박스를 메시에 맞춘다
 		const FBoxSphereBounds Bounds = InMesh->GetBounds();
 		Mesh->SetRelativeLocation(-WDShellCasing::MeshRotation.RotateVector(Bounds.Origin));
 		Collision->SetBoxExtent(FVector(Bounds.BoxExtent.Z, Bounds.BoxExtent.X, Bounds.BoxExtent.Y));

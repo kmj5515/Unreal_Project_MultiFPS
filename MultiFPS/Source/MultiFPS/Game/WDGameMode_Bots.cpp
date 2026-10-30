@@ -29,7 +29,7 @@
 
 uint8 AWDGameMode::ChooseTeamFor(const AWDPlayerState* PlayerState) const
 {
-	// Joining a match from the lobby means joining its players against the bots
+	// 로비에서 온 매치에 들어온다는 것은 그 플레이어들이 봇에 맞서 들어온다는 뜻이다
 	if (bFromLobby)
 	{
 		return static_cast<uint8>(AWDLobbyGameMode::PlayersTeam);
@@ -110,7 +110,7 @@ void AWDGameMode::UpdateBots(const AController* Leaving)
 		RemoveBot(Stray);
 	}
 
-	// Bots keep players company; with nobody playing they would only hold the match open
+	// 봇은 플레이어의 상대를 채운다. 플레이어가 없으면 매치만 붙잡고 있게 된다
 	for (int32 Team = 0; Team < NumTeams; ++Team)
 	{
 		const int32 Wanted = bAnyPlayer ? FMath::Max(0, FMath::Min(BotFillTeamSize, MaxTeamSize) - PlayerCounts[Team]) : 0;
@@ -125,7 +125,7 @@ void AWDGameMode::UpdateBots(const AController* Leaving)
 		}
 	}
 
-	// A bot that left may have been its team's last one alive
+	// 나간 봇이 팀의 마지막 생존자였을 수 있다
 	CheckElimination();
 }
 
@@ -153,7 +153,7 @@ void AWDGameMode::AddBot(uint8 Team)
 	BotState->SetGenericTeamId(FGenericTeamId(Team));
 	UE_LOGF(LogMultiFPS, Log, "Added %ls to team %d", *BotState->GetPlayerName(), Team);
 
-	// Like a player, it joins in a buy phase or waits for the next round
+	// 플레이어처럼 구매 단계면 바로 들어오고 아니면 다음 라운드를 기다린다
 	if (const AWDGameState* WDGameState = GetWDGameState(); WDGameState && WDGameState->IsBuyPhase())
 	{
 		RestartPlayer(Bot);
@@ -173,6 +173,6 @@ void AWDGameMode::RemoveBot(AWDBotController* Bot)
 		Bot->UnPossess();
 		BotPawn->Destroy();
 	}
-	// Logs the bot out, which takes it out of the game state
+	// 봇을 로그아웃시켜 게임 상태에서도 뺀다
 	Bot->Destroy();
 }

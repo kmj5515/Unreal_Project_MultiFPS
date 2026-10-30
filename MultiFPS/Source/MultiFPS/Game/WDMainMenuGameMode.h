@@ -6,7 +6,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "WDMainMenuGameMode.generated.h"
 
-/** The main menu (UWDMapSettings::MainMenuMap): no pawn, only the menu (AWDMainMenuHUD). */
+/** 메인 메뉴 (UWDMapSettings::MainMenuMap). 폰 없이 메뉴(AWDMainMenuHUD)만 있다. */
 UCLASS()
 class MULTIFPS_API AWDMainMenuGameMode : public AGameModeBase
 {

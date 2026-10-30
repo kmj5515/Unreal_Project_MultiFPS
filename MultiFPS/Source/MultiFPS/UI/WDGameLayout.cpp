@@ -10,7 +10,7 @@
 UWDGameLayout::UWDGameLayout(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	// AWDHUD activates it once it is on screen
+	// 화면에 올라오면 AWDHUD가 활성화한다
 	bAutoActivate = false;
 }
 
@@ -18,7 +18,7 @@ void UWDGameLayout::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	// A Blueprint subclass with its own layout already has a root
+	// 블루프린트 서브클래스가 자체 레이아웃을 쓰면 이미 루트가 있다
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
 		BuildDefaultLayout();
@@ -30,7 +30,7 @@ void UWDGameLayout::BuildDefaultLayout()
 	UOverlay* Root = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass(), TEXT("Root"));
 	WidgetTree->RootWidget = Root;
 
-	// Each layer covers the screen; layers added later draw on top
+	// 레이어마다 화면을 덮고, 나중에 추가한 레이어가 위에 그려진다
 	auto AddLayer = [this, Root](const TCHAR* Name)
 	{
 		UCommonActivatableWidgetStack* Stack = WidgetTree->ConstructWidget<UCommonActivatableWidgetStack>(UCommonActivatableWidgetStack::StaticClass(), Name);
@@ -77,7 +77,7 @@ UCommonActivatableWidget* UWDGameLayout::FindWidget(TSubclassOf<UCommonActivatab
 		}
 		for (UCommonActivatableWidget* Widget : Stack->GetWidgetList())
 		{
-			// A closed screen stays in the list until its stack has transitioned away from it
+			// 닫힌 화면은 스택이 전환을 마칠 때까지 목록에 남는다
 			if (Widget && Widget->IsActivated() && Widget->IsA(WidgetClass))
 			{
 				return Widget;
@@ -89,6 +89,6 @@ UCommonActivatableWidget* UWDGameLayout::FindWidget(TSubclassOf<UCommonActivatab
 
 TOptional<FUIInputConfig> UWDGameLayout::GetDesiredInputConfig() const
 {
-	// Mouse look: captured from the first click, cursor hidden and locked to the viewport, as in DefaultInput.ini
+	// 마우스 시점: 첫 클릭부터 캡처하고 커서는 숨겨 뷰포트에 고정한다. DefaultInput.ini와 같다
 	return FUIInputConfig(ECommonInputMode::Game, EMouseCaptureMode::CapturePermanently_IncludingInitialMouseDown, EMouseLockMode::LockOnCapture);
 }

@@ -62,7 +62,7 @@ EWDBuyResult AWDGameMode::BuyWeapon(AWDCharacter& Character, TSubclassOf<AWDWeap
 	{
 		return EWDBuyResult::AlreadyOwned;
 	}
-	// A weapon bought this buy phase is paid back, and what it replaced stays the one a sale gives back
+	// 이번 구매 단계에 산 무기는 환불하고, 그것이 대체한 무기는 되팔 때 돌려받는 무기로 남긴다
 	const int32 Refund = Carried ? Carried->GetRefundPrice() : 0;
 	const TSubclassOf<AWDWeapon> Replaced = !Carried ? nullptr : Refund > 0 ? Carried->GetReplacedClass() : TSubclassOf<AWDWeapon>(Carried->GetClass());
 	if (Buyer->GetMoney() + Refund < Item->Price)
@@ -120,7 +120,7 @@ EWDBuyResult AWDGameMode::BuyArmor(AWDCharacter& Character, int32 Index)
 	}
 	const FWDArmorShopItem& Item = Catalog->Armors[Index];
 
-	// Armor bought this buy phase is paid back, and the armor before it stays the one a sale gives back
+	// 이번 구매 단계에 산 방어구는 환불하고, 그 전의 방어구는 되팔 때 돌려받는 방어구로 남긴다
 	if (Buyer->GetPurchasedArmorIndex() != INDEX_NONE)
 	{
 		const int32 Purchased = Buyer->GetPurchasedArmorIndex();
@@ -207,7 +207,7 @@ void AWDGameMode::PayPlayer(AWDPlayerState* Player, EWDRewardReason Reason, int3
 		return;
 	}
 
-	// Counted and worth experience past the money cap too
+	// 돈 한도를 넘어도 횟수와 경험치는 센다
 	const FWDMatchProgress Progress = GetRewardProgress(Reason);
 	Player->AddMatchProgress(Progress);
 
@@ -247,7 +247,7 @@ FWDMatchProgress AWDGameMode::GetRewardProgress(EWDRewardReason Reason) const
 	switch (Reason)
 	{
 	case EWDRewardReason::Kill:
-		// Kills are counted on the player state
+		// 킬은 PlayerState에 센다
 		Progress.Experience = KillExperience;
 		break;
 	default:

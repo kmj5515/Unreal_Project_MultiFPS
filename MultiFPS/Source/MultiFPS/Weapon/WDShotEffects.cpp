@@ -29,7 +29,7 @@ void UWDShotEffects::Deinitialize()
 
 ETickableTickType UWDShotEffects::GetTickableTickType() const
 {
-	// SpawnTracer switches it on
+	// SpawnTracer가 켠다
 	return ETickableTickType::Never;
 }
 
@@ -47,7 +47,7 @@ void UWDShotEffects::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	// Each tracer covers the time since its last step, none in the frame it was spawned
+	// 각 예광은 마지막 갱신 이후 시간만큼 이동한다. 스폰된 프레임에는 이동하지 않는다
 	const double Now = GetWorld()->GetTimeSeconds();
 	for (int32 Index = Tracers.Num() - 1; Index >= 0; --Index)
 	{
@@ -138,7 +138,7 @@ bool UWDShotEffects::StepTracer(FTracerFlight& Flight, float DeltaSeconds)
 		return false;
 	}
 
-	// Shown at its end for a frame before it goes
+	// 사라지기 전에 끝점에서 한 프레임 보인다
 	if (Flight.Flown >= Flight.Length)
 	{
 		Tracer->Destroy();

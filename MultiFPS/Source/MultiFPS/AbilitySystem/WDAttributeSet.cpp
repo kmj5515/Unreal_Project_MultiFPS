@@ -60,7 +60,7 @@ void UWDAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallback
 		return;
 	}
 
-	// Armor first, the rest to health
+	// 방어구가 먼저, 나머지는 체력
 	const float Absorbed = FMath::Min(GetArmor(), Damage);
 	SetArmor(GetArmor() - Absorbed);
 	SetHealth(FMath::Clamp(GetHealth() - (Damage - Absorbed), 0.f, GetMaxHealth()));

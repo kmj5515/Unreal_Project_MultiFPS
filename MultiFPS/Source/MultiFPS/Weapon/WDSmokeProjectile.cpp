@@ -13,9 +13,9 @@
 
 namespace WDSmoke
 {
-	// A late arrival does not hear the pop of a cloud that has been going this long
+	// 이 정도 지속된 구름의 터지는 소리는 늦게 온 사람에게 들리지 않는다
 	constexpr double MaxAgeForPop = 1.0;
-	// Removed this long after the cloud ends, for the last particles to die out
+	// 구름이 끝난 뒤 남은 파티클이 사라지도록 이만큼 뒤에 제거한다
 	constexpr float LingerAfterCloud = 5.f;
 }
 
@@ -101,7 +101,7 @@ double AWDSmokeProjectile::GetCloudAge() const
 	{
 		return -1.0;
 	}
-	// A client's estimate of the server clock can trail the start a little
+	// 클라이언트의 서버 시계 추정값은 시작보다 조금 뒤처질 수 있다
 	const AGameStateBase* GameState = GetWorld()->GetGameState();
 	return FMath::Max((GameState ? GameState->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds()) - SmokeStartTime, 0.0);
 }

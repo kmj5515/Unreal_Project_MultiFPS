@@ -10,11 +10,11 @@ class UButton;
 class UCommonActivatableWidget;
 
 /**
- * The game menu, opened in a match with the menu key (Escape) on AWDHUD's menu layer: back to the game, the
- * settings screen (opened over it), leaving the match for the main menu, and quitting. The match goes on meanwhile.
+ * 게임 메뉴. 매치 중 AWDHUD의 메뉴 레이어에서 메뉴 키(Escape)로 열며, 게임으로 돌아가기, 설정 화면(위에
+ * 열림), 메인 메뉴로 나가기, 종료를 제공한다. 그동안 매치는 계속된다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDGameMenuWidget : public UWDMenuWidget
@@ -29,7 +29,7 @@ protected:
 	virtual UWidget* NativeGetDesiredFocusTarget() const override;
 	virtual const UInputAction* GetToggleAction(const UWDPlayerInputConfig& Config) const override;
 
-	/** Opened over this menu by the settings button. */
+	/** 설정 버튼이 이 메뉴 위에 연다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Menu")
 	TSubclassOf<UCommonActivatableWidget> SettingsClass;
 
@@ -39,7 +39,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> SettingsButton;
 
-	/** Votes for the team to give the match up. */
+	/** 팀이 매치를 포기하도록 투표한다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> SurrenderButton;
 

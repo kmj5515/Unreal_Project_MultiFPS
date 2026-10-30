@@ -8,7 +8,7 @@
 
 class AWDWeapon;
 
-/** One weapon the buy menu offers, with what it costs. */
+/** 구매 메뉴가 제시하는 무기 하나와 가격. */
 USTRUCT(BlueprintType)
 struct FWDWeaponShopItem
 {
@@ -17,12 +17,12 @@ struct FWDWeaponShopItem
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop")
 	TSubclassOf<AWDWeapon> WeaponClass;
 
-	/** 0 for free weapons. */
+	/** 무료 무기는 0. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0"))
 	int32 Price = 0;
 };
 
-/** One armor the buy menu offers. Buying it sets the buyer's armor to Armor (UWDAttributeSet::Armor). */
+/** 구매 메뉴가 제시하는 방어구 하나. 사면 구매자의 방어구가 Armor(UWDAttributeSet::Armor)가 된다. */
 USTRUCT(BlueprintType)
 struct FWDArmorShopItem
 {
@@ -39,9 +39,8 @@ struct FWDArmorShopItem
 };
 
 /**
- * What players can buy in the buy phase: weapons (AWDGameMode::BuyWeapon), each in its slot (AWDWeapon::Slot), and
- * armor (AWDGameMode::BuyArmor). The game mode names the catalog and shares it with clients through the game state
- * for the buy menu.
+ * 구매 단계에 살 수 있는 것: 슬롯(AWDWeapon::Slot)별 무기(AWDGameMode::BuyWeapon)와 방어구(AWDGameMode::BuyArmor).
+ * 게임 모드가 카탈로그를 지정하고, 구매 메뉴를 위해 게임 스테이트로 클라이언트와 공유한다.
  */
 UCLASS(BlueprintType, Const)
 class MULTIFPS_API UWDWeaponCatalog : public UPrimaryDataAsset
@@ -54,7 +53,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop")
 	TArray<FWDWeaponShopItem> Items;
 
-	/** From the least armor to the most. */
+	/** 방어구가 가장 적은 것부터 많은 순. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop")
 	TArray<FWDArmorShopItem> Armors;
 };

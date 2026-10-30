@@ -12,10 +12,10 @@ namespace WDProfileSave
 {
 	const TCHAR* SlotName = TEXT("Profile");
 	constexpr int32 UserIndex = 0;
-	/** Changes during a match are saved together after this. */
+	/** 매치 중 변경은 이 시간 뒤에 모아서 저장한다. */
 	constexpr float SaveDelay = 10.f;
 
-	/** The profile in a save game slot on this machine. */
+	/** 이 머신의 세이브 슬롯에 있는 프로필. */
 	class FLocalStore final : public IWDProfileStore
 	{
 	public:
@@ -62,7 +62,7 @@ void UWDProfileSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	// Each PIE window keeps a profile of its own, so clients side by side do not overwrite each other
+	// PIE 창마다 자기 프로필을 가지므로 나란히 띄운 클라이언트가 서로 덮어쓰지 않는다
 	FString Slot = WDProfileSave::SlotName;
 	const FWorldContext* Context = GetGameInstance()->GetWorldContext();
 	if (Context && Context->PIEInstance > 0)
@@ -101,7 +101,7 @@ void UWDProfileSubsystem::SetDisplayName(const FString& Name)
 
 void UWDProfileSubsystem::RecordMatchProgress(const AWDPlayerState& PlayerState)
 {
-	// A new match, or a new game: nothing of it added yet
+	// 새 매치나 새 게임: 아직 더해진 것이 없다
 	if (RecordedState.Get() != &PlayerState)
 	{
 		RecordedState = &PlayerState;
@@ -119,7 +119,7 @@ void UWDProfileSubsystem::RecordMatchProgress(const AWDPlayerState& PlayerState)
 		return;
 	}
 
-	// Counts only go up within a match
+	// 횟수는 매치 안에서 증가만 한다
 	Profile.Experience += FMath::Max(Progress.Experience - RecordedProgress.Experience, 0);
 	Profile.Kills += FMath::Max(Kills - RecordedKills, 0);
 	Profile.Deaths += FMath::Max(Deaths - RecordedDeaths, 0);

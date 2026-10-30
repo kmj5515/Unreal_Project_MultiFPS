@@ -9,9 +9,8 @@
 class AWDProjectile;
 
 /**
- * A weapon whose rounds are projectiles the server spawns, such as thrown grenades, fired by
- * UWDGameplayAbility_LaunchProjectile. Rounds leave from in front of the eye along the aim, scattered by the
- * weapon's spread. The Blueprint subclass (Content/Blueprints/Weapons) sets the projectile.
+ * 서버가 스폰하는 투사체를 쏘는 무기(예: 수류탄 투척). UWDGameplayAbility_LaunchProjectile이 발사한다.
+ * 눈 앞에서 조준 방향으로 나가며 무기 산포만큼 퍼진다. 투사체는 블루프린트 하위 클래스(Content/Blueprints/Weapons)에서 정한다.
  */
 UCLASS()
 class MULTIFPS_API AWDProjectileWeapon : public AWDWeapon
@@ -24,15 +23,15 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Projectile")
 	TSubclassOf<AWDProjectile> ProjectileClass;
 
-	/** Speed the projectile leaves at, on top of the launcher's own velocity. */
+	/** 발사체가 나가는 속도. 발사자 자신의 속도에 더해진다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Projectile", meta = (ClampMin = "0", Units = "cm/s"))
 	float LaunchSpeed = 1500.f;
 
-	/** Launches go this far above the aim, so a throw at the horizon still arcs. */
+	/** 조준보다 이만큼 위로 발사해, 지평선을 향해 던져도 호를 그린다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Projectile", meta = (Units = "deg"))
 	float LaunchLoftAngle = 0.f;
 
-	/** Time after a launch before the weapon can be put away or fired again, such as a throw's follow-through. */
+	/** 발사 후 집어넣거나 다시 쓸 수 있을 때까지의 시간. 던진 뒤의 마무리 동작. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Projectile", meta = (ClampMin = "0", Units = "s"))
 	float LaunchRecoveryTime = 0.f;
 };

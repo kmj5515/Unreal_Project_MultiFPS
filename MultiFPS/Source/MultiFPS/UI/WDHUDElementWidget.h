@@ -17,16 +17,15 @@ class UProgressBar;
 class UTextBlock;
 
 /**
- * One part of the local player's HUD, such as the vitals or the killfeed. UWDPlayerHUDWidget places it over the
- * whole screen and hands it the local player's context as it arrives and changes: the game state, the PlayerState
- * and the character the player controls on foot (null while driving or before spawning).
+ * 로컬 플레이어 HUD의 한 부분(예: 생명력, 킬피드). UWDPlayerHUDWidget이 화면 전체에 올리고 로컬
+ * 플레이어의 컨텍스트가 도착하거나 바뀔 때 넘겨준다: 게임 상태, PlayerState, 플레이어가 걸어서 조종하는 캐릭터(탑승
+ * 중이거나 스폰 전이면 null).
  *
- * Elements do not tick. They bind to the events of their context in the On...Changed hooks, unbinding from the old
- * one, and update from those. Timers cover what runs on a clock, such as countdowns and fades, and run only while
- * there is something to count or fade.
+ * 요소는 Tick하지 않는다. On...Changed 훅에서 컨텍스트의 이벤트에 바인딩하고(이전 것은 해제) 그 이벤트로
+ * 갱신한다. 카운트다운, 페이드처럼 시간에 따라 도는 것은 타이머로 처리하며, 세거나 페이드할 것이 있을 때만 돈다.
  *
- * Without a designer layout the element builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind the BindWidgetOptional widgets by name.
+ * 디자이너 레이아웃이 없으면 요소가 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스가 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다.
  */
 UCLASS(Abstract, meta = (DisableNativeTick))
 class MULTIFPS_API UWDHUDElementWidget : public UUserWidget
@@ -34,12 +33,12 @@ class MULTIFPS_API UWDHUDElementWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	/** Called by UWDPlayerHUDWidget; null clears. Each change unbinds from the old object and binds to the new one. */
+	/** UWDPlayerHUDWidget이 호출한다. null이면 해제. 바뀔 때마다 이전 객체에서 해제하고 새 객체에 바인딩한다. */
 	void SetGameState(AWDGameState* NewGameState);
 	void SetPlayerState(AWDPlayerState* NewPlayerState);
 	void SetCharacter(AWDCharacter* NewCharacter);
 	void SetScoreboardShown(bool bShown);
-	/** The local player's team changed while its PlayerState stayed the same. */
+	/** PlayerState는 그대로인 채 로컬 플레이어의 팀이 바뀌었다. */
 	void NotifyLocalTeamChanged() { OnLocalTeamChanged(); }
 
 protected:
@@ -47,10 +46,10 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 
-	/** Fills the full-screen Root with this element's default layout. */
+	/** 화면 전체 Root를 이 요소의 기본 레이아웃으로 채운다. */
 	virtual void BuildDefaultLayout(UCanvasPanel& Root) {}
 
-	/** The owning controller's events, bound while the element is on screen. */
+	/** 소유 컨트롤러의 이벤트. 요소가 화면에 있는 동안 바인딩된다. */
 	virtual void BindController(AWDPlayerController& Controller) {}
 	virtual void UnbindController(AWDPlayerController& Controller) {}
 
@@ -66,11 +65,11 @@ protected:
 	AWDPlayerController* GetWDController() const;
 	bool IsScoreboardShown() const { return bScoreboardShown; }
 
-	/** The local player's team, or INDEX_NONE. */
+	/** 로컬 플레이어의 팀. 없으면 INDEX_NONE. */
 	int32 GetLocalTeam() const;
 	double GetWorldTime() const;
 
-	/** Runs Method every Interval seconds until StopTimer, unless Handle already runs. */
+	/** Handle이 이미 돌고 있지 않으면 StopTimer까지 Interval초마다 Method를 실행한다. */
 	template <typename UserClass>
 	void StartTimer(FTimerHandle& Handle, UserClass* Object, void (UserClass::*Method)(), float Interval)
 	{
@@ -82,13 +81,13 @@ protected:
 	}
 	void StopTimer(FTimerHandle& Handle);
 
-	// Helpers for building the default layout
+	// 기본 레이아웃을 만드는 헬퍼
 	UTextBlock* MakeText(int32 FontSize, const FLinearColor& Color);
 	UProgressBar* MakeBar(const FLinearColor& Color);
-	/** Adds Content to Root at Anchor, its Alignment point Offset from there, sized to its content. */
+	/** Content를 Anchor 위치의 Root에 추가한다. Alignment 지점이 Offset만큼 떨어지고 크기는 내용에 맞춘다. */
 	static UCanvasPanelSlot* AddToCanvas(UCanvasPanel& Root, UWidget* Content, const FVector2D& Anchor, const FVector2D& Alignment, const FVector2D& Offset);
 
-	/** Sets Text only when it differs from the shown text, so unchanged readouts do no layout work. */
+	/** Text가 표시된 글과 다를 때만 바꿔서, 그대로인 표시는 레이아웃 작업을 하지 않게 한다. */
 	static void SetTextIfChanged(UTextBlock* TextBlock, const FText& NewText);
 	static void SetVisible(UWidget* Widget, bool bVisible);
 

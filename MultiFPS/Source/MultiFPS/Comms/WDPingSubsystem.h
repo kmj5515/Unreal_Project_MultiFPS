@@ -10,9 +10,9 @@
 class AWDPlayerState;
 
 /**
- * Server: the pings in play, one per player. Decides what a ping marks, holds back spam, and sends each ping to the
- * pinger's team (UWDPingComponent::ClientReceivePing). Players ping through their controller's UWDPingComponent;
- * bots call out the enemies they find (PingEnemy).
+ * 서버: 진행 중인 핑, 플레이어당 하나. 핑이 무엇을 가리키는지 정하고, 도배를 막고, 각 핑을 핑 찍은 사람의
+ * 팀에 보낸다(UWDPingComponent::ClientReceivePing). 플레이어는 컨트롤러의 UWDPingComponent로 핑을 찍고,
+ * 봇은 찾은 적을 알린다(PingEnemy).
  */
 UCLASS()
 class MULTIFPS_API UWDPingSubsystem : public UWorldSubsystem
@@ -21,15 +21,15 @@ class MULTIFPS_API UWDPingSubsystem : public UWorldSubsystem
 
 public:
 	/**
-	 * Pinger marks Location, on HitActor when it hit one, seen from ViewLocation. An enemy the view does
-	 * not reach is marked as a spot. Pinging their own spot again takes it down. False when held back as spam.
+	 * Pinger가 ViewLocation에서 본 Location을 표시한다. HitActor를 맞혔으면 그 대상에 건다. 시점이 닿지
+	 * 않는 적은 지점으로 표시한다. 자기 지점에 다시 찍으면 내린다. 도배로 막히면 false.
 	 */
 	bool Ping(AWDPlayerState* Pinger, const FVector& ViewLocation, const FVector& Location, AActor* HitActor);
 
-	/** Pinger, a bot, calls out Enemy unless someone in its team already marks them or it called out one lately. */
+	/** 봇 Pinger가 Enemy를 알린다. 팀의 누군가 이미 표시했거나 최근에 하나를 알렸으면 하지 않는다. */
 	void PingEnemy(AWDPlayerState* Pinger, AActor* Enemy);
 
-	/** The farthest a player can ping. */
+	/** 플레이어가 핑을 찍을 수 있는 최대 거리. */
 	static constexpr float MaxDistance = 100000.f;
 
 private:
@@ -37,26 +37,26 @@ private:
 	{
 		FWDPing Ping;
 		double ExpireTime = 0.0;
-		/** When this player's last few pings went out, for the spam limit. */
+		/** 도배 제한용으로, 이 플레이어의 최근 핑이 나간 시각. */
 		TArray<double, TInlineAllocator<4>> RecentTimes;
 	};
 
-	/** Pinger's entry, made on first use; drops entries of players who left. */
+	/** Pinger의 항목. 처음 쓸 때 만들고 나간 플레이어의 항목은 지운다. */
 	FActivePing& FindOrAddEntry(AWDPlayerState* Pinger);
-	/** Under the spam limit at Now; records the ping when it is. */
+	/** Now 시점에 도배 제한 안이면 true. 그러면 핑을 기록한다. */
 	static bool ConsumeAllowance(FActivePing& Entry, double Now);
 
-	/** Sends Ping to the pinger's team; null takes the pinger's ping down. */
+	/** Ping을 핑 찍은 사람의 팀에 보낸다. null이면 그 사람의 핑을 내린다. */
 	void Broadcast(AWDPlayerState& Pinger, const FWDPing* Ping) const;
 
-	/** What a ping hitting HitActor at Location marks for Pinger, and the soldier or bomb to follow; null OutTarget for a spot. */
+	/** HitActor의 Location을 맞힌 핑이 Pinger에게 표시하는 것과 따라갈 병사나 폭탄. 지점이면 OutTarget은 null. */
 	EWDPingKind Classify(AActor* HitActor, const FVector& Location, const AWDPlayerState& Pinger, AActor*& OutTarget) const;
 
-	/** Nothing but Target, or the pinger's own pawn, stands between ViewLocation and Location. */
+	/** ViewLocation과 Location 사이에 Target이나 핑 찍은 사람의 폰 외에는 아무것도 없다. */
 	bool CanSee(const AWDPlayerState& Pinger, const FVector& ViewLocation, const FVector& Location, const AActor& Target) const;
 
 	TMap<TWeakObjectPtr<AWDPlayerState>, FActivePing> Pings;
 
-	/** When each team's bots last called out an enemy. */
+	/** 각 팀의 봇이 마지막으로 적을 알린 시각. */
 	TMap<int32, double> LastBotCalloutTimes;
 };

@@ -15,7 +15,7 @@ class UHorizontalBox;
 class UVerticalBox;
 struct FOnAttributeChangeData;
 
-/** Health and armor bars, the balance and the rewards that just came in. Bottom left. */
+/** 생명력과 방어구 바, 잔액, 방금 들어온 보상. 좌하단. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDVitalsWidget : public UWDHUDElementWidget
 {
@@ -27,7 +27,7 @@ protected:
 	virtual void UnbindController(AWDPlayerController& Controller) override;
 	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
 
-	/** Seconds a reward stays above the balance; another of the same kind meanwhile adds to it. */
+	/** 보상이 잔액 위에 머무는 초. 그동안 같은 종류가 또 들어오면 합쳐진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
 	float RewardLifetime = 2.5f;
 
@@ -37,18 +37,18 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UProgressBar> HealthBar;
 
-	/** Hidden while there is no armor. */
+	/** 방어구가 없으면 숨긴다. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> ArmorText;
 
-	/** Hidden while there is no armor. */
+	/** 방어구가 없으면 숨긴다. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UProgressBar> ArmorBar;
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> MoneyText;
 
-	/** Gets one line per recent reward, newest last. */
+	/** 최근 보상마다 한 줄, 최신이 아래. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UVerticalBox> RewardBox;
 
@@ -65,9 +65,9 @@ private:
 	void HandleAttributeChanged(const FOnAttributeChangeData& Data);
 	void HandleMoneyChanged(AWDPlayerState* ChangedPlayerState);
 	void HandleRewardReceived(EWDRewardReason Reason, int32 Amount, int32 Experience);
-	/** Adds a line with the rewards that fades the same way. */
+	/** 같은 방식으로 페이드되는 보상 줄을 추가한다. */
 	UTextBlock* AddLine(const FLinearColor& Color);
-	/** Fades and removes rewards on RewardTimer. */
+	/** RewardTimer로 보상을 페이드하고 지운다. */
 	void UpdateRewards();
 
 	void RefreshVitals();
@@ -83,7 +83,7 @@ private:
 	int32 ShownMoney = INDEX_NONE;
 };
 
-/** Weapon name, magazine, reserve and reload state while the local player holds a weapon on foot. Bottom right. */
+/** 로컬 플레이어가 걸어서 무기를 든 동안 무기 이름, 탄창, 예비 탄, 재장전 상태. 우하단. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDWeaponInfoWidget : public UWDHUDElementWidget
 {
@@ -103,7 +103,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> AmmoText;
 
-	/** " / reserve", and "RELOADING" while a reload runs. */
+	/** `" / reserve"` 형식이며 재장전 중에는 "RELOADING". */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> ReserveText;
 
@@ -123,9 +123,9 @@ private:
 };
 
 /**
- * The keys and charges of the agent's abilities, and the bomb while carried: a card for each thing the soldier carries
- * in the bomb and ability slots, lit while in hand, with the seconds until a spent charge comes back and, for an
- * uncharged ultimate, its points. Bottom middle. Counts down on a timer only while a charge is on its way.
+ * 에이전트 능력의 키와 충전 수, 들고 있으면 폭탄: 병사가 폭탄/능력 슬롯에 가진 것마다 카드를 두고, 손에 든 것은 밝게,
+ * 소모된 충전이 돌아올 때까지 남은 초, 충전 안 된 궁극기는 포인트를 표시한다. 하단 중앙. 충전이 돌아오는 중일 때만
+ * 타이머로 카운트다운한다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDAbilitiesWidget : public UWDHUDElementWidget
@@ -138,7 +138,7 @@ protected:
 	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
 	virtual void NativeDestruct() override;
 
-	/** Gets a card per carried ability and the bomb. */
+	/** 든 능력과 폭탄마다 카드를 만든다. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UHorizontalBox> CardRow;
 
@@ -157,7 +157,7 @@ private:
 	void HandleAmmoChanged(AWDWeapon* Weapon);
 	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
 	void HandleUltimatePointsChanged(AWDPlayerState* PlayerState);
-	/** A card for each carried thing outside the arms' slots, following its charges. */
+	/** 무기 슬롯 밖에서 든 것마다 카드를 두고 충전 수를 따라간다. */
 	void RebuildCards();
 	void UnbindCards();
 	void Refresh();
@@ -167,9 +167,8 @@ private:
 };
 
 /**
- * Crosshair that opens with the weapon's spread and fades as the sight comes up, a dot for weapons without spread,
- * and hit markers. Drawn in paint. The spread and aim are read on a timer only while they change: after a shot
- * until the bloom has recovered, and while the aim moves.
+ * 무기의 탄퍼짐에 따라 벌어지고 조준하면 사라지는 조준선. 퍼짐이 없는 무기는 점, 그리고 히트 마커. Paint에서 그린다.
+ * 퍼짐과 조준은 변하는 동안만 타이머로 읽는다: 발사 후 블룸이 회복될 때까지와 조준이 움직이는 동안.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDCrosshairWidget : public UWDHUDElementWidget
@@ -188,7 +187,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
 	float HitMarkerLifetime = 0.25f;
 
-	/** How often the spread is read while it changes. */
+	/** 퍼짐이 변하는 동안 읽는 주기. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.005", Units = "s"))
 	float SpreadUpdateInterval = 1.f / 60.f;
 
@@ -200,7 +199,7 @@ private:
 	void HandleShotFired(AWDWeapon* Weapon);
 	void HandleHitConfirmed(bool bKilled);
 
-	/** Reads the spread, view angle and aim; stops the timer once neither the bloom nor the aim moves. */
+	/** 퍼짐, 시야각, 조준을 읽는다. 블룸도 조준도 움직이지 않으면 타이머를 멈춘다. */
 	void UpdateSpread();
 
 	TWeakObjectPtr<AWDWeapon> BoundWeapon;
@@ -217,7 +216,7 @@ private:
 	bool bLastHitKilled = false;
 };
 
-/** Arcs around the crosshair pointing where damage came from, turning with the view. Drawn in paint. */
+/** 조준선 둘레에서 피해가 온 방향을 가리키는 호. 시야에 따라 돈다. Paint에서 그린다. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDDamageIndicatorWidget : public UWDHUDElementWidget
 {
@@ -242,7 +241,7 @@ private:
 	};
 
 	void HandleDamageTaken(const FVector& SourceLocation, float Damage);
-	/** Drops expired indicators and hides the widget once none are left. */
+	/** 만료된 표시를 지우고, 남은 것이 없으면 위젯을 숨긴다. */
 	void PruneIndicators();
 
 	TArray<FIndicator> Indicators;

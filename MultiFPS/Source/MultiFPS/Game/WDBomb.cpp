@@ -28,7 +28,7 @@ AWDBomb::AWDBomb()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	bReplicates = true;
-	// Everyone follows the round's bomb, wherever it is
+	// 폭탄이 어디 있든 모두가 본다
 	bAlwaysRelevant = true;
 	SetReplicatingMovement(true);
 
@@ -41,7 +41,7 @@ AWDBomb::AWDBomb()
 	PickupArea->OnComponentBeginOverlap.AddDynamic(this, &ThisClass::OnPickupOverlap);
 	RootComponent = PickupArea;
 
-	// A stand-in shape until the bomb has a model of its own
+	// 폭탄 전용 모델이 생기기 전까지 쓰는 임시 모양
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(PickupArea);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -62,7 +62,7 @@ AWDBomb::AWDBomb()
 	BlinkLight->SetCastShadows(false);
 	BlinkLight->SetVisibility(false);
 
-	// Heard across a site and the ways into it, fading with distance
+	// 지점과 그 진입로 전체에서 들리고 거리에 따라 작아진다
 	BeepAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("BeepAudio"));
 	BeepAudio->SetupAttachment(PickupArea);
 	BeepAudio->bAutoActivate = false;
@@ -94,7 +94,7 @@ AWDBomb::AWDBomb()
 
 void AWDBomb::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// A new round's bomb replaces this one; the carrier keeps only that one
+	// 새 라운드의 폭탄이 이 폭탄을 대체한다. 든 사람은 새 것만 가진다
 	if (HasAuthority())
 	{
 		ReleaseCarrier();
@@ -167,7 +167,7 @@ bool AWDBomb::StartAction(AWDCharacter& Character)
 
 void AWDBomb::BeginAction(AWDCharacter& Character, float Duration, float StartFraction)
 {
-	// Started as if it had begun earlier, so the progress reads on from StartFraction
+	// 더 일찍 시작한 것처럼 잡아 진행도가 StartFraction부터 이어지게 한다
 	const double Now = GetServerTime();
 	const float Remaining = Duration * (1.f - StartFraction);
 	ActionCharacter = &Character;
@@ -311,7 +311,7 @@ void AWDBomb::Detonate()
 	State = EWDBombState::Detonated;
 	NotifyChanged();
 
-	// The round is decided first, so the blast's deaths cannot decide it another way
+	// 라운드 결정이 먼저다. 폭발로 죽은 사람이 결과를 바꾸지 못하게 한다
 	if (AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>())
 	{
 		GameMode->HandleBombDetonated(*this);
@@ -419,7 +419,7 @@ void AWDBomb::Beep()
 	BlinkLight->SetVisibility(true);
 	GetWorldTimerManager().SetTimer(BlinkTimer, this, &ThisClass::EndBlink, FMath::Max(BlinkTime, KINDA_SMALL_NUMBER), false);
 
-	// Quicker as the fuse burns down, and quickest once a defuse could no longer finish in time
+	// 도화선이 탈수록 빨라지고, 해체가 더 이상 끝날 수 없게 되면 가장 빠르다
 	const float Remaining = static_cast<float>(DetonateTime - GetServerTime());
 	const float Interval = Remaining <= DefuseTime
 		? LastBeepInterval

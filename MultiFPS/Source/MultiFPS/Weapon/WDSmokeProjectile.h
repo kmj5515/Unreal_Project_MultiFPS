@@ -9,9 +9,9 @@
 class UNiagaraComponent;
 
 /**
- * A smoke grenade. When the fuse runs out it lies where it is and pours out smoke for CloudDuration: a cloud that
- * grows to CloudRadius, then thins out over CloudFadeTime. Bots cannot see through it (UWDSmokeSubsystem).
- * The start is replicated, so a player who comes into range later still sees the cloud as it is.
+ * 연막탄. 퓨즈가 다하면 그 자리에 놓여 CloudDuration 동안 연기를 뿜는다. 구름은 CloudRadius까지 커졌다가
+ * CloudFadeTime에 걸쳐 옅어진다. 봇은 이를 통과해 볼 수 없다(UWDSmokeSubsystem).
+ * 시작 시각이 복제되므로 나중에 범위에 들어온 플레이어도 현재 상태의 구름을 본다.
  */
 UCLASS()
 class MULTIFPS_API AWDSmokeProjectile : public AWDProjectile
@@ -24,52 +24,52 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Radius of the cloud now, on any machine: growing, full, then thinning out; 0 before and after. */
+	/** 지금 구름의 반경(모든 머신): 커짐, 최대, 옅어짐 순이며 전후는 0. */
 	float GetCloudRadius() const;
 
 	FVector GetCloudCentre() const;
 
-	/** How long it pours out smoke, the fade included. */
+	/** 연기를 뿜는 시간. 옅어지는 시간 포함. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke", meta = (ClampMin = "1", Units = "s"))
 	float CloudDuration = 25.f;
 
-	/** Radius that blocks bots' sight once the cloud is full. Match the SmokeEmitter's look. */
+	/** 구름이 가득 찼을 때 봇의 시야를 막는 반경. SmokeEmitter의 모양에 맞출 것. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke", meta = (ClampMin = "0", Units = "cm"))
 	float CloudRadius = 500.f;
 
-	/** The cloud's centre is this far above the grenade, as smoke sits on the ground. */
+	/** 연기는 바닥에 깔리므로 구름 중심은 수류탄보다 이만큼 위에 있다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke", meta = (Units = "cm"))
 	float CloudHeight = 150.f;
 
-	/** Time to grow from nothing to CloudRadius. */
+	/** 0에서 CloudRadius까지 커지는 시간. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke", meta = (ClampMin = "0", Units = "s"))
 	float CloudGrowTime = 3.f;
 
-	/** The last part of CloudDuration, over which the emitter stops and the cloud shrinks away. */
+	/** CloudDuration의 마지막 구간. 이 동안 이미터가 멈추고 구름이 줄어든다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke", meta = (ClampMin = "0", Units = "s"))
 	float CloudFadeTime = 5.f;
 
 protected:
 	virtual void Detonate() override;
 
-	/** The smoke, off until it goes off. Not turned with the grenade, so the plume rises straight. The Blueprint sets its system. */
+	/** 연기. 터지기 전에는 꺼 둔다. 수류탄과 함께 회전하지 않아 연기가 곧게 오른다. 시스템은 블루프린트에서 정한다. */
 	UPROPERTY(VisibleAnywhere, Category = "Projectile")
 	TObjectPtr<UNiagaraComponent> SmokeEmitter;
 
 private:
-	/** Every machine: starts the cloud from SmokeStartTime. */
+	/** 모든 머신: SmokeStartTime부터 구름을 시작한다. */
 	void StartSmoke();
 
-	/** Every machine, CloudFadeTime before the end: stops making new smoke. */
+	/** 모든 머신, 끝나기 CloudFadeTime 전: 새 연기 생성을 멈춘다. */
 	void StopEmitting();
 
 	UFUNCTION()
 	void OnRep_SmokeStartTime();
 
-	/** Seconds the cloud has been going, on the server clock; negative before it starts. */
+	/** 구름이 지속된 초(서버 시계 기준). 시작 전에는 음수. */
 	double GetCloudAge() const;
 
-	/** Server clock when the smoke started; negative before. */
+	/** 연기가 시작된 서버 시계. 시작 전에는 음수. */
 	UPROPERTY(ReplicatedUsing = OnRep_SmokeStartTime)
 	double SmokeStartTime = -1.0;
 

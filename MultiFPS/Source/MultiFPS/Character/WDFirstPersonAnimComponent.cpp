@@ -14,9 +14,9 @@
 
 namespace WDFirstPersonAnim
 {
-	// Springs are stepped at no more than this, so a long frame cannot make them blow up
+	// 스프링은 이 값 이하의 단위로 진행해, 긴 프레임에도 발산하지 않게 한다
 	constexpr float MaxSpringStep = 1.f / 120.f;
-	// Long hitches are not caught up on; the motion just continues
+	// 긴 끊김은 따라잡지 않고 모션이 그대로 이어진다
 	constexpr float MaxDeltaTime = 0.1f;
 
 	FRotator ToRotator(const FVector& PitchYawRoll)
@@ -39,7 +39,7 @@ void FWDSpringVector::Update(float DeltaTime, float Stiffness, float Damping)
 UWDFirstPersonAnimComponent::UWDFirstPersonAnimComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
-	// After movement, so velocity and landing are this frame's
+	// 이동 뒤에 해서 속도와 착지가 이번 프레임 값이 되게 한다
 	PrimaryComponentTick.TickGroup = TG_PostPhysics;
 	SetIsReplicatedByDefault(false);
 }
@@ -86,7 +86,7 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	AddLookSway(*OwnerCharacter, DeltaTime, MotionScale, Rotation);
 	AddJump(*OwnerCharacter, DeltaTime, FMath::Lerp(1.f, 0.5f, AimBlend), Location, Rotation);
 
-	// Poses
+	// 포즈
 	Location += ReloadOffset * ReloadWeight;
 	Rotation += ReloadRotation * ReloadWeight;
 
@@ -94,14 +94,14 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	Location += LoweredOffset * Lowered;
 	Rotation += LoweredRotation * Lowered;
 
-	// Recoil
+	// 반동
 	RecoilLocation.Update(DeltaTime, RecoilStiffness, RecoilDamping);
 	RecoilRotation.Update(DeltaTime, RecoilStiffness, RecoilDamping);
 	const float RecoilScale = FMath::Lerp(1.f, AimRecoilScale, AimBlend);
 	Location += RecoilLocation.Value * RecoilScale;
 	Rotation += WDFirstPersonAnim::ToRotator(RecoilRotation.Value) * RecoilScale;
 
-	// Aim moves the weapon's sight onto the view axis; rotations then turn around the sight, so it stays put
+	// 조준하면 무기 조준기가 시점 축에 놓이고, 회전은 조준기를 중심으로 돌아 제자리에 머문다
 	const FVector Sight = Weapon ? Weapon->SightLocation : RotationPivot;
 	const FVector AimOffset = FVector(AimSightDistance - Sight.X, -Sight.Y, -Sight.Z) * AimBlend;
 	const FVector Pivot = FMath::Lerp(RotationPivot, FVector(AimSightDistance, 0.f, 0.f), AimBlend);
@@ -116,7 +116,7 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 
 float UWDFirstPersonAnimComponent::UpdateAim(const AWDCharacter& OwnerCharacter, const AWDWeapon* Weapon, bool bReloading, float DeltaTime)
 {
-	// Eased so the sight settles into place
+	// 조준기가 부드럽게 자리 잡도록 보간한다
 	const bool bAiming = Weapon && OwnerCharacter.IsAiming() && !bReloading && EquipAlpha >= 1.f;
 	const float AimRate = 1.f / FMath::Max(Weapon ? Weapon->AimTime : 0.2f, 0.01f);
 	const float OldAimAlpha = AimAlpha;
@@ -139,7 +139,7 @@ void UWDFirstPersonAnimComponent::AddBreathingAndBob(const AWDCharacter& OwnerCh
 	Location.Z += Breath * BreathAmplitude * Scale;
 	Rotation.Pitch += Breath * BreathAmplitude * 0.5f * Scale;
 
-	// Walk bob: a figure eight, side to side once and up and down twice per cycle
+	// 걷기 흔들림: 8자 모양으로, 한 사이클에 좌우 한 번 · 상하 두 번
 	const UWDCharacterMovementComponent* Movement = OwnerCharacter.GetWDMovement();
 	const float SpeedRatio = Movement->MaxWalkSpeed > 0.f ? OwnerCharacter.GetVelocity().Size2D() / Movement->MaxWalkSpeed : 0.f;
 	const float TargetBobWeight = Movement->IsMovingOnGround() ? FMath::Min(SpeedRatio, 2.f) : 0.f;
@@ -200,14 +200,14 @@ void UWDFirstPersonAnimComponent::UpdateAimRecoil(float DeltaTime)
 	FRotator ControlRotation = Controller->GetControlRotation();
 	const float ControlPitch = FRotator::NormalizeAxis(ControlRotation.Pitch);
 
-	// Pulling down against the climb uses up that much of what would settle back, so the view never drops below where the player put it
+	// 오르는 것을 거스르는 만큼 내려올 양에서 빼서, 시점이 플레이어가 둔 곳 아래로 내려가지 않게 한다
 	const float PlayerPitchInput = FRotator::NormalizeAxis(ControlPitch - LastRecoilControlPitch);
 	if (PlayerPitchInput < 0.f)
 	{
 		RaisedAimPitch = FMath::Max(RaisedAimPitch + PlayerPitchInput, 0.f);
 	}
 
-	// Spread each shot's kick over a few frames
+	// 발사마다의 킥을 몇 프레임에 나눠 준다
 	const FVector2D Applied = PendingAimRecoil * FMath::Min(DeltaTime * AimRecoilApplySpeed, 1.f);
 	PendingAimRecoil -= Applied;
 	RaisedAimPitch += Applied.X;
@@ -236,7 +236,7 @@ void UWDFirstPersonAnimComponent::UpdateViewShake(float DeltaTime)
 {
 	ViewShakeStrength = FMath::Max(ViewShakeStrength - ViewShakeDecay * DeltaTime, 0.f);
 
-	// Squared, so small shakes stay small and big ones die away quickly at first. Perlin noise rarely leaves +-0.5, hence the doubling
+	// 제곱해서 작은 흔들림은 작게, 큰 흔들림은 처음에 빨리 사라지게 한다. 퍼린 노이즈는 거의 +-0.5를 넘지 않아 두 배로 한다
 	const float Amount = FMath::Square(ViewShakeStrength) * MaxViewShake * 2.f;
 	const float Phase = Time * ViewShakeFrequency;
 	UWDFirstPersonCameraComponent* Camera = Cast<UWDFirstPersonCameraComponent>(Character->GetFirstPersonCamera());
@@ -252,7 +252,7 @@ void UWDFirstPersonAnimComponent::UpdateViewShake(float DeltaTime)
 
 void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bool bReloading, float DeltaTime)
 {
-	// A new weapon is raised from below the view
+	// 새 무기는 시야 아래에서 올라온다
 	if (Weapon != LastWeapon.Get())
 	{
 		LastWeapon = Weapon;
@@ -271,19 +271,19 @@ void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bo
 		return;
 	}
 
-	// Each shot kicks the springs back, up and a little to a random side
+	// 발사마다 스프링이 뒤, 위, 약간 무작위 옆으로 찬다
 	if (Weapon->GetLastFireTime() != LastFireTime)
 	{
 		LastFireTime = Weapon->GetLastFireTime();
 		RecoilLocation.Velocity += FVector(-Weapon->RecoilKickBack, FMath::FRandRange(-0.2f, 0.2f) * Weapon->RecoilKickBack, 0.f);
 		RecoilRotation.Velocity += FVector(Weapon->RecoilPitch, FMath::FRandRange(-1.f, 1.f) * Weapon->RecoilYaw, FMath::FRandRange(-1.f, 1.f) * Weapon->RecoilYaw);
 
-		// And raise the aim itself, less when aimed
+		// 조준 자체도 올리며, 조준 중이면 덜 올린다
 		const float AimScale = FMath::Lerp(1.f, AimRecoilScale, FMath::SmoothStep(0.f, 1.f, AimAlpha));
 		PendingAimRecoil += Weapon->GetSprayKick(Weapon->GetSprayShotIndex()) * AimScale;
 	}
 
-	// Reload: tilt the weapon in, jolt when the magazine goes in, bring it back up at the end
+	// 재장전: 무기를 안쪽으로 기울이고, 탄창이 들어갈 때 덜컥하고, 끝에 다시 올린다
 	if (bReloading && !bWasReloading)
 	{
 		ReloadElapsed = 0.f;

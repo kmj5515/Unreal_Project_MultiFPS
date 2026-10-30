@@ -36,7 +36,7 @@ void UWDLagCompensation::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 
-	// Only the server judges hits
+	// 서버만 피격을 판정한다
 	if (InWorld.GetNetMode() != NM_Client)
 	{
 		InWorld.GetTimerManager().SetTimer(SampleTimer, this, &ThisClass::RecordSamples, 1.f / FMath::Max(WDLagCompensation::SampleRate, 1.f), true);
@@ -77,7 +77,7 @@ float UWDLagCompensation::GetRewindTime(float PingSeconds)
 void UWDLagCompensation::RecordSamples()
 {
 	const double Now = GetWorld()->GetTimeSeconds();
-	// Kept a little past the furthest a rewind and its slack reach
+	// 되감기와 여유가 닿는 최대 범위보다 조금 더 보관한다
 	const double Oldest = Now - WDLagCompensation::MaxRewind - WDLagCompensation::TimeSlack - 0.1;
 
 	for (int32 Index = Histories.Num() - 1; Index >= 0; --Index)
@@ -91,7 +91,7 @@ void UWDLagCompensation::RecordSamples()
 		}
 
 		History.Samples.Add(SampleCharacter(*Character, Now));
-		// One sample older than the window stays, so a rewind to its edge can interpolate
+		// 창보다 오래된 샘플 하나를 남겨 창 경계로 되감아도 보간할 수 있게 한다
 		int32 FirstKept = 0;
 		while (FirstKept + 1 < History.Samples.Num() && History.Samples[FirstKept + 1].Time < Oldest)
 		{
@@ -114,7 +114,7 @@ bool UWDLagCompensation::IsPointOnTarget(const AWDCharacter* Target, const FVect
 	const double Now = GetWorld()->GetTimeSeconds();
 	const FHistory* History = Histories.FindByPredicate([Target](const FHistory& Entry) { return Entry.Character.Get() == Target; });
 
-	// Where it is now counts too: the newest stretch of the window, between the last sample and now
+	// 현재 위치도 포함한다. 마지막 샘플부터 지금까지가 창의 가장 최근 구간이다
 	float BestDistance = DistanceToCapsule(SampleCharacter(*Target, Now), Point);
 	if (History && !History->Samples.IsEmpty())
 	{
@@ -147,7 +147,7 @@ UWDLagCompensation::FCapsuleSample UWDLagCompensation::SampleCharacter(const AWD
 
 float UWDLagCompensation::DistanceToCapsule(const FCapsuleSample& Sample, const FVector& Point)
 {
-	// Capsules stay upright, so the core is a vertical segment
+	// 캡슐은 서 있으므로 중심 코어는 수직 선분이다
 	const float SegmentHalf = FMath::Max(Sample.HalfHeight - Sample.Radius, 0.f);
 	const FVector Bottom = Sample.Center - FVector(0.f, 0.f, SegmentHalf);
 	const FVector Top = Sample.Center + FVector(0.f, 0.f, SegmentHalf);

@@ -8,7 +8,7 @@
 
 namespace WDFlash
 {
-	// Facing the flash within this cosine (60° off the view) blinds fully
+	// 섬광을 이 코사인 안(시선에서 60°)으로 바라보면 완전히 실명한다
 	constexpr float FullFacingCosine = 0.5f;
 }
 

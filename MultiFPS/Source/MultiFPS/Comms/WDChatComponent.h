@@ -11,9 +11,9 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnChatReceived, const FWDChatMessage& /*M
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnChatInputOpenChanged, bool /*bOpen*/);
 
 /**
- * On AWDPlayerController. The local player sends text chat through it (Send); the server checks the message, holds
- * back spam and passes it to everyone on its channel (ClientReceiveChat), whose controllers keep the latest
- * messages here for the HUD. Also tracks whether the local player is typing, so the HUD can make way for the chat box.
+ * AWDPlayerController에 붙는다. 로컬 플레이어가 이걸로 텍스트 채팅을 보낸다(Send). 서버가 메시지를 검사하고
+ * 도배를 막은 뒤 해당 채널의 모두에게 전달한다(ClientReceiveChat). 받은 컨트롤러는 HUD용으로 최근 메시지를
+ * 여기에 보관한다. 로컬 플레이어가 입력 중인지도 추적하여 HUD가 채팅창에 자리를 내주게 한다.
  */
 UCLASS(ClassGroup = (MultiFPS), meta = (BlueprintSpawnableComponent))
 class MULTIFPS_API UWDChatComponent : public UActorComponent
@@ -23,31 +23,31 @@ class MULTIFPS_API UWDChatComponent : public UActorComponent
 public:
 	UWDChatComponent();
 
-	/** Local: sends Text on Channel. Empty text sends nothing; too many messages in a row are held back with a notice. */
+	/** 로컬: Channel로 Text를 보낸다. 빈 글은 보내지 않고, 연달아 너무 많이 보내면 알림과 함께 막힌다. */
 	void Send(EWDChatChannel Channel, const FString& Text);
 
-	/** A message on a channel this player is on. */
+	/** 이 플레이어가 속한 채널의 메시지. */
 	UFUNCTION(Client, Reliable)
 	void ClientReceiveChat(const FWDChatMessage& Message);
 
 	struct FReceivedMessage
 	{
 		FWDChatMessage Message;
-		/** On this machine's clock. */
+		/** 이 머신의 시계 기준. */
 		double Time = 0.0;
 	};
 
-	/** The latest messages, oldest first, up to MaxHistory. */
+	/** 최근 메시지. 오래된 것부터, 최대 MaxHistory개. */
 	const TArray<FReceivedMessage>& GetHistory() const { return History; }
 
-	/** Local: the chat box opened or closed. */
+	/** 로컬: 채팅창이 열리거나 닫혔다. */
 	void SetInputOpen(bool bOpen);
 	bool IsInputOpen() const { return bInputOpen; }
 
-	/** The channel the local player sent on last, which the chat box opens on. */
+	/** 로컬 플레이어가 마지막으로 보낸 채널. 채팅창이 이 채널로 열린다. */
 	EWDChatChannel GetLastChannel() const { return LastChannel; }
 
-	/** Text this long is cut. */
+	/** 이 길이를 넘는 글은 잘린다. */
 	static constexpr int32 MaxLength = 150;
 
 	FWDOnChatReceived OnChatReceived;
@@ -61,16 +61,16 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSend(EWDChatChannel Channel, const FString& Text);
 
-	/** Text as it may be shown: no control characters, trimmed, at most MaxLength. */
+	/** 표시할 수 있게 만든 글. 제어 문자를 없애고 다듬어 최대 MaxLength로 자른다. */
 	static FString Sanitize(const FString& Text);
-	/** Under the spam limit at Now; records the message when it is. */
+	/** Now 시점에 도배 제한 안이면 true. 그러면 메시지를 기록한다. */
 	static bool ConsumeAllowance(TArray<double, TInlineAllocator<8>>& RecentTimes, double Now);
 
 	TArray<FReceivedMessage> History;
 	bool bInputOpen = false;
 	EWDChatChannel LastChannel = EWDChatChannel::Team;
 
-	/** Kept apart, as on a listen server the local player's messages pass both checks on this one component. */
+	/** 리슨 서버에서는 로컬 플레이어의 메시지가 이 컴포넌트 하나에서 두 검사를 모두 거치므로 따로 둔다. */
 	TArray<double, TInlineAllocator<8>> LocalSendTimes;
 	TArray<double, TInlineAllocator<8>> ServerSendTimes;
 };

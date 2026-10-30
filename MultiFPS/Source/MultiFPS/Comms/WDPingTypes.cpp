@@ -6,7 +6,7 @@
 
 namespace WDPing
 {
-	// Above the marked spot or the top of the target, so the marker does not sink into it
+	// 표시한 지점이나 대상 꼭대기 위에 두어 마커가 파묻히지 않게 한다
 	constexpr float MarkerLift = 40.f;
 }
 
@@ -22,7 +22,7 @@ bool FWDPing::GetShownLocation(FVector& OutLocation) const
 	{
 		return false;
 	}
-	// Picked up: the mark would give its carrier away
+	// 주워졌다. 표시하면 소지자의 위치가 드러난다
 	if (const AWDBomb* Bomb = Cast<AWDBomb>(Marked); Bomb && Bomb->GetCarrier())
 	{
 		return false;

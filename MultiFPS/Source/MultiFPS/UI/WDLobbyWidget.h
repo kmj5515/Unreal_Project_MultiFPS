@@ -15,14 +15,13 @@ class UTextBlock;
 class UWDSettingChoiceWidget;
 
 /**
- * The lobby screen: the players' team and the bots they face, the map (the leader picks it), what the lobby waits for
- * or how long until a full team's match starts, and the buttons to start the match (leader), open the settings and
- * leave for the main menu. Bots take the players' empty places in the match.
- * Follows AWDLobbyGameState::OnLobbyChanged; only the countdown ticks, a few times a second while it runs.
- * Stays open; Escape does not close it.
+ * 로비 화면: 플레이어 팀과 상대할 봇, 맵(리더가 고름), 로비가 기다리는 것이나 꽉 찬 팀의 매치 시작까지 남은 시간, 매치
+ * 시작(리더)·설정 열기·메인 메뉴로 나가기 버튼. 매치에서는 봇이 플레이어의 빈자리를 채운다.
+ * AWDLobbyGameState::OnLobbyChanged를 따라가며, 카운트다운만 실행되는 동안 초당 몇 번 갱신한다.
+ * 계속 열려 있으며 Escape로 닫히지 않는다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name; a text per player goes into PlayerList.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다. 플레이어별 텍스트는 PlayerList에 들어간다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDLobbyWidget : public UWDMenuWidget
@@ -41,7 +40,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Lobby")
 	TSubclassOf<UWDSettingChoiceWidget> ChoiceClass;
 
-	/** Opened over the lobby by the settings button. */
+	/** 설정 버튼이 로비 위에 연다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Lobby")
 	TSubclassOf<UCommonActivatableWidget> SettingsClass;
 
@@ -51,7 +50,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
 	TObjectPtr<UPanelWidget> PlayerList;
 
-	/** What the lobby waits for, the countdown, or that the match is starting. */
+	/** 로비가 기다리는 것, 카운트다운, 또는 매치 시작 중임을 표시한다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StatusText;
 
@@ -66,7 +65,7 @@ protected:
 
 private:
 	void BuildDefaultLayout();
-	/** Follows the lobby state, which a client may only get after the screen opens. */
+	/** 로비 상태를 따라간다. 클라이언트는 화면이 열린 뒤에 받을 수도 있다. */
 	void WatchGameState(AGameStateBase* NewGameState);
 	void Refresh();
 	void RefreshStatus();
@@ -84,6 +83,6 @@ private:
 
 	TWeakObjectPtr<AWDLobbyGameState> LobbyState;
 	FDelegateHandle GameStateSetHandle;
-	/** Updates the status while the countdown runs. */
+	/** 카운트다운 중 상태를 갱신한다. */
 	FTimerHandle CountdownTimer;
 };

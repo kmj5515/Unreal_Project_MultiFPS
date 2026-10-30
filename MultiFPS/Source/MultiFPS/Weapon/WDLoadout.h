@@ -9,8 +9,8 @@
 class AWDWeapon;
 
 /**
- * The weapons a character spawns with. Each goes in its own slot (AWDWeapon::Slot); a second weapon for a slot
- * already filled is left out. The game mode hands one to every character it spawns.
+ * 캐릭터가 스폰 때 갖는 무기. 각각 자기 슬롯(AWDWeapon::Slot)에 들어가며, 이미 찬 슬롯의 두 번째 무기는 제외한다.
+ * 게임 모드가 스폰하는 모든 캐릭터에게 하나씩 준다.
  */
 UCLASS(BlueprintType)
 class MULTIFPS_API UWDLoadout : public UPrimaryDataAsset

@@ -12,27 +12,27 @@
 
 namespace WDPing
 {
-	// A spot stays until the team has had time to act on it; an enemy moves, so their mark is short
+	// 지점 핑은 팀이 행동할 시간 동안 유지된다. 적은 움직이므로 표시를 짧게 한다
 	constexpr float LocationLifetime = 12.f;
 	constexpr float EnemyLifetime = 6.f;
 
-	// At most SpamCount pings in SpamWindow seconds per player
+	// 플레이어당 SpamWindow초 동안 최대 SpamCount개의 핑
 	constexpr int32 SpamCount = 3;
 	constexpr double SpamWindow = 3.0;
 
-	// Pinging this close to one's own spot takes it down
+	// 자기 지점 근처에 다시 찍으면 그 핑을 내린다
 	constexpr float CancelRadius = 300.f;
 
-	// The client traces from its camera, a little away from the pawn's eyes the server checks from
+	// 클라이언트는 서버가 검사하는 폰 눈 위치에서 조금 떨어진 카메라에서 트레이스한다
 	constexpr float ViewTolerance = 1000.f;
 
-	// A bot calls out no more often than this, its team's bots together no more often than BotTeamCalloutInterval,
-	// and not an enemy this close to one the team already marks
+	// 봇은 이 간격보다 자주 알리지 않고, 같은 팀 봇 전체로는 BotTeamCalloutInterval보다 자주 알리지 않는다.
+	// 팀이 이미 표시한 적과 이 거리 안에 있는 적도 알리지 않는다
 	constexpr double BotCalloutInterval = 15.0;
 	constexpr double BotTeamCalloutInterval = 5.0;
 	constexpr float BotCalloutSpacing = 1500.f;
 
-	// A ping this close to the dropped or planted bomb marks it
+	// 떨어졌거나 설치된 폭탄에 이만큼 가까운 핑은 폭탄을 가리킨다
 	constexpr float BombRadius = 200.f;
 
 	float GetLifetime(EWDPingKind Kind)
@@ -64,14 +64,14 @@ bool UWDPingSubsystem::Ping(AWDPlayerState* Pinger, const FVector& ViewLocation,
 
 	AActor* Target = nullptr;
 	EWDPingKind Kind = Classify(HitActor, Location, *Pinger, Target);
-	// Only what the pinger sees gets followed; anything else is marked where the ping landed
+	// 핑을 찍은 사람이 보는 대상만 따라간다. 그렇지 않으면 핑이 닿은 자리에 표시한다
 	if (Target && !CanSee(*Pinger, ViewLocation, Location, *Target))
 	{
 		Kind = EWDPingKind::Location;
 		Target = nullptr;
 	}
 
-	// Pinging their own spot again takes it down; pinging the same target again moves the mark to where it is now
+	// 자기 지점에 다시 찍으면 내리고, 같은 대상에 다시 찍으면 표시를 현재 위치로 옮긴다
 	const bool bLive = Entry.ExpireTime > Now;
 	if (bLive && !Target && !Entry.Ping.Target.IsValid() && FVector::DistSquared(Entry.Ping.Location, Location) < FMath::Square(WDPing::CancelRadius))
 	{
@@ -184,7 +184,7 @@ EWDPingKind UWDPingSubsystem::Classify(AActor* HitActor, const FVector& Location
 	OutTarget = nullptr;
 	const FGenericTeamId PingerTeam = Pinger.GetGenericTeamId();
 
-	// The bomb is small: a ping that lands near it marks it. A carried bomb is marked as its carrier
+	// 폭탄은 작으므로 근처에 닿은 핑이 폭탄을 가리킨다. 들고 있는 폭탄은 소지자를 표시한다
 	if (AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>())
 	{
 		AWDBomb* Bomb = WDGameState->GetBomb();
@@ -195,7 +195,7 @@ EWDPingKind UWDPingSubsystem::Classify(AActor* HitActor, const FVector& Location
 		}
 	}
 
-	// A hit on a weapon or other attachment counts for the soldier carrying it
+	// 무기 등 부착물을 맞힌 것은 들고 있는 병사에게 친 것으로 센다
 	for (AActor* Actor = HitActor; Actor; Actor = Actor->GetAttachParentActor())
 	{
 		if (const AWDCharacter* Character = Cast<AWDCharacter>(Actor))
@@ -221,7 +221,7 @@ bool UWDPingSubsystem::CanSee(const AWDPlayerState& Pinger, const FVector& ViewL
 		Params.AddIgnoredActor(Pawn->GetAttachParentActor());
 	}
 
-	// Stops short of the spot on the target's surface, so the target itself need not block the trace
+	// 대상 표면의 지점 앞에서 멈춰 대상 자체가 트레이스를 막지 않게 한다
 	constexpr float ShortOfSurface = 30.f;
 	const FVector End = Location - (Location - ViewLocation).GetSafeNormal() * ShortOfSurface;
 	FHitResult Hit;

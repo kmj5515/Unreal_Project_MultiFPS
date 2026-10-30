@@ -9,8 +9,8 @@
 class AWDCharacter;
 
 /**
- * Console commands for testing, available where cheats are (PIE and development builds). They change server state
- * directly, so they work in standalone and on a listen server's own player, not from a remote client.
+ * 테스트용 콘솔 명령. 치트가 허용되는 곳(PIE, 개발 빌드)에서만 쓴다. 서버 상태를 직접 바꾸므로
+ * 스탠드얼론과 리슨 서버 자신의 플레이어에서만 동작하고 원격 클라이언트에서는 안 된다.
  */
 UCLASS()
 class MULTIFPS_API UWDCheatManager : public UCheatManager
@@ -18,79 +18,79 @@ class MULTIFPS_API UWDCheatManager : public UCheatManager
 	GENERATED_BODY()
 
 public:
-	/** Damages the local player's character as a weapon would. */
+	/** 로컬 플레이어의 캐릭터에 무기처럼 피해를 준다. */
 	UFUNCTION(Exec)
 	void WDDamageSelf(float Amount = 1000.f);
 
-	/** Adds Amount to the local player's balance; negative takes it away. */
+	/** 로컬 플레이어의 잔액에 Amount를 더한다. 음수면 뺀다. */
 	UFUNCTION(Exec)
 	void WDAddMoney(int32 Amount);
 
-	/** Adds Amount experience to the local player's match, as earning it would. */
+	/** 로컬 플레이어의 이번 매치 경험치에 Amount를 더한다. */
 	UFUNCTION(Exec)
 	void WDAddExperience(int32 Amount);
 
-	/** Ends the match with Team (0-based) winning; -1 for a draw. */
+	/** Team(0부터)이 이긴 것으로 매치를 끝낸다. -1이면 무승부. */
 	UFUNCTION(Exec)
 	void WDEndMatch(int32 Team = 0);
 
-	/** Moves the local player to team Number, from 1, however uneven that leaves the teams, to test balancing. Server only. */
+	/** 팀 인원이 얼마나 치우치든 로컬 플레이어를 Number(1부터)번 팀으로 옮긴다. 균형 테스트용. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDForceTeam(int32 Number);
 
 	/**
-	 * Turns the local player to the nearest enemy in sight and fires one shot of the held weapon, as the fire input
-	 * does. Only input, so it works on a client too, for testing hits without a mouse. With TargetName, only enemies
-	 * whose name contains it. With none in sight it fires where the player looks, as for using an ability.
+	 * 시야 안에서 가장 가까운 적을 향해 돌아서 든 무기를 한 발 쏜다. 발사 입력과 같다.
+	 * 입력만 쓰므로 클라이언트에서도 되며, 마우스 없이 명중 테스트를 할 때 쓴다. TargetName이 있으면 이름에 그 글자가
+	 * 든 적만 대상으로 한다. 시야에 적이 없으면 능력을 쓸 때처럼 보는 방향으로 쏜다.
 	 */
 	UFUNCTION(Exec)
 	void WDShoot(const FString& TargetName = TEXT(""));
 
 	/**
-	 * Gives the local player the catalog weapon whose class name contains Name, e.g. Shotgun, in place of
-	 * what its slot holds, and holds it. Server only.
+	 * 클래스 이름에 Name(예: Shotgun)이 들어간 카탈로그 무기를 해당 슬롯의 무기 대신 지급하고 든다.
+	 * 서버 전용.
 	 */
 	UFUNCTION(Exec)
 	void WDGiveWeapon(const FString& Name);
 
-	/** Fills every ability of the local player's soldier to the most charges it carries. Server only. */
+	/** 로컬 플레이어 요원의 모든 능력을 최대 충전 수로 채운다. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDFillAbilities();
 
 	/**
-	 * Makes the local player play the agent whose name or asset name contains Name, e.g. Volt or Entry, at once and
-	 * with every ability full, whatever the phase and the team's picks. Server only.
+	 * 이름이나 에셋 이름에 Name(예: Volt, Entry)이 들어간 요원으로 즉시 바꿔 모든 능력을 채운다.
+	 * 페이즈나 팀의 선택과 상관없다. 서버 전용.
 	 */
 	UFUNCTION(Exec)
 	void WDAgent(const FString& Name);
 
-	/** Hands the round's bomb to the local player, wherever it is. Server only. */
+	/** 라운드의 폭탄을 위치와 상관없이 로컬 플레이어에게 준다. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDGiveBomb();
 
-	/** Moves the local player to the middle of the bomb site named Name, or the first one. Server only. */
+	/** 로컬 플레이어를 Name이라는 폭탄 지점의 중앙으로 옮긴다. 이름이 없으면 첫 지점. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDGoToBombSite(const FString& Name = TEXT(""));
 
-	/** Starts planting or defusing, whichever can be done here, and keeps on until done. Server only. */
+	/** 지금 가능한 설치 또는 해체를 시작해 끝날 때까지 이어간다. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDBombAction();
 
 	/**
-	 * Has every bot take out what slot Slot holds (0-7, as SelectSlot) and, with bUse, use it once, to watch how others
-	 * see it held and used; where it cannot be used, as in the buy phase, only the use's effects play. They keep
-	 * thinking, so they may put it away again. Listen server or standalone, where the effects show.
+	 * 모든 봇이 Slot번 슬롯(0-7, SelectSlot과 같음)의 것을 꺼내고, bUse면 한 번 사용한다. 다른 플레이어에게
+	 * 어떻게 보이는지 확인하는 용도다. 구매 시간처럼 쓸 수 없는 곳에서는 사용 효과만 재생된다. 봇은 계속
+	 * 판단하므로 다시 집어넣을 수 있다. 효과가 보이는 리슨 서버나 스탠드얼론에서만 쓴다.
 	 */
 	UFUNCTION(Exec)
 	void WDBotsHold(int32 Slot, bool bUse = false);
 
-	/** Turns the local player to the living character whose name or player name contains Name, friend or foe; the nearest without one. */
+	/** 이름이나 플레이어 이름에 Name이 들어간 살아 있는 캐릭터(아군 포함)를 바라본다. 이름이 없으면 가장 가까운 캐릭터. */
 	UFUNCTION(Exec)
 	void WDLookAt(const FString& Name = TEXT(""));
 
 private:
 	AWDCharacter* GetLocalCharacter() const;
-	/** False on a client, where the server's state cannot be changed from here. */
+	/** 클라이언트에서는 서버 상태를 바꿀 수 없으므로 false. */
 	bool HasServerAuthority() const;
 	static void ApplyDamage(AWDCharacter& Target, float Amount);
 };

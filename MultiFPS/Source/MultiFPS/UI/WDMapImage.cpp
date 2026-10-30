@@ -25,7 +25,7 @@ void FWDMapImage::Init(const UWorld* World)
 	}
 	else
 	{
-		// Without an image, a field around everything there is to mark
+		// 이미지가 없으면 표시할 모든 것 주위의 영역
 		FBox Bounds(ForceInit);
 		for (TActorIterator<APlayerStart> It(World); It; ++It)
 		{
@@ -48,6 +48,6 @@ void FWDMapImage::Init(const UWorld* World)
 
 FVector2D FWDMapImage::ToImage(const FVector& Location) const
 {
-	// +X up, +Y right
+	// +X 위, +Y 오른쪽
 	return FVector2D((Location.Y - Center.Y) / Extent + 0.5, 0.5 - (Location.X - Center.X) / Extent);
 }

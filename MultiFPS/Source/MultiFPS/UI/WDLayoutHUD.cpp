@@ -6,7 +6,7 @@
 
 namespace WDLayoutHUDStyle
 {
-	// Over the HUD
+	// HUD 위에
 	constexpr int32 GameLayoutZOrder = 10;
 }
 

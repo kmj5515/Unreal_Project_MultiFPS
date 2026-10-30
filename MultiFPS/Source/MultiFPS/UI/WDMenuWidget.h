@@ -11,12 +11,11 @@ class UTextBlock;
 class UWDPlayerInputConfig;
 
 /**
- * Base of the screens opened on AWDHUD's menu layer, such as the buy menu. Takes the cursor and stops game input
- * while open. Game input being off, the key that opened the menu reaches the menu and not the controller, so the
- * menu closes itself on that key's mappings and on CloseKeys, and names them in CloseHintText.
+ * 매치 HUD(AWDHUD) 메뉴 레이어에 열리는 화면들의 베이스(예: 구매 메뉴). 열려 있는 동안 커서를 쓰고 게임 입력을
+ * 막는다. 게임 입력이 꺼지면 메뉴를 연 키가 컨트롤러가 아니라 메뉴에 전달되므로, 메뉴가 그 키의 매핑과 CloseKeys로
+ * 스스로 닫히며 CloseHintText에 그 키를 표시한다.
  *
- * Clicks beside the panel are swallowed so they cannot move focus to the game viewport, where the close keys
- * would stop reaching the menu.
+ * 패널 바깥 클릭은 삼켜서 포커스가 게임 뷰포트로 넘어가지 않게 한다. 넘어가면 닫기 키가 메뉴에 닿지 않는다.
  */
 UCLASS(Abstract, meta = (DisableNativeTick))
 class MULTIFPS_API UWDMenuWidget : public UCommonActivatableWidget
@@ -29,24 +28,24 @@ public:
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
 protected:
-	/** Subclasses set up their content first, then call this, which moves focus to NativeGetDesiredFocusTarget. */
+	/** 서브클래스가 내용을 먼저 구성한 뒤 이것을 호출하면 NativeGetDesiredFocusTarget으로 포커스를 옮긴다. */
 	virtual void NativeOnActivated() override;
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
-	/** The action whose key opens this menu; its keys close it too. */
+	/** 이 메뉴를 여는 키의 액션. 그 키로 닫기도 한다. */
 	virtual const UInputAction* GetToggleAction(const UWDPlayerInputConfig& Config) const { return nullptr; }
 
-	/** Close the menu, besides the keys mapped to the toggle action. */
+	/** 토글 액션에 매핑된 키 외에 메뉴를 닫는 키. */
 	UPROPERTY(EditDefaultsOnly, Category = "Menu")
 	TArray<FKey> CloseKeys;
 
-	/** Names the keys that close the menu. */
+	/** 메뉴를 닫는 키를 표시한다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> CloseHintText;
 
 private:
-	/** The toggle action's keys and CloseKeys, named in CloseHintText. */
+	/** 토글 액션의 키와 CloseKeys. CloseHintText에 표시된다. */
 	void GatherCloseKeys();
 
 	TArray<FKey> ActiveCloseKeys;

@@ -46,7 +46,7 @@ AWDGameMode::AWDGameMode()
 	}
 	BombClass = AWDBomb::StaticClass();
 
-	// A short match to try things out, and the full one
+	// 시험용 짧은 매치와 정식 매치
 	FWDRoundRules Test;
 	Test.RoundsToWin = 2;
 	Test.RoundsPerHalf = 1;
@@ -54,12 +54,12 @@ AWDGameMode::AWDGameMode()
 	Test.AgentSelectTime = 10.f;
 	Test.BuyTime = 15.f;
 	Test.RoundEndTime = 5.f;
-	// Every round starts a half here; enough to buy a rifle each time
+	// 매 라운드가 하프 시작이다. 매번 소총 한 자루를 살 수 있는 돈
 	Test.StartingMoney = 4000;
 	RulesPresets.Add(TEXT("Test"), Test);
 	RulesPresets.Add(TEXT("Full"), FWDRoundRules());
 
-	// The lobby's match against bots: sides by coin toss, three rounds each, six in all
+	// 로비의 봇전 매치: 진영은 동전 던지기, 한 진영당 3라운드, 총 6라운드
 	FWDRoundRules Quick;
 	Quick.RoundsToWin = 4;
 	Quick.RoundsPerHalf = 3;
@@ -79,7 +79,7 @@ void AWDGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 		return;
 	}
 
-	// The free weapons; the rest is bought in the buy phase
+	// 무료 무기. 나머지는 구매 단계에 산다
 	const UWDLoadout* Loadout = DefaultLoadout.LoadSynchronous();
 	if (!Loadout)
 	{
@@ -99,7 +99,7 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 
 	bFromLobby = UGameplayStatics::HasOption(Options, AWDLobbyGameMode::FromLobbyOption);
 
-	// Whatever the URL asks for, no more than the teams take; from the lobby, no more than the players' team
+	// URL이 요청한 값이되 팀 정원을 넘지 않게 한다. 로비에서 왔으면 플레이어 팀 정원까지만
 	if (GameSession)
 	{
 		GameSession->MaxPlayers = FMath::Min(GameSession->MaxPlayers, bFromLobby ? MaxTeamSize : MaxTeamSize * NumTeams);
@@ -149,7 +149,6 @@ void AWDGameMode::LoadWeaponCatalog()
 
 namespace
 {
-	/** Controller's soldier: the character it controls. */
 	AWDCharacter* GetSoldierOf(const AController& Controller)
 	{
 		return Cast<AWDCharacter>(Controller.GetPawn());
@@ -158,8 +157,8 @@ namespace
 
 void AWDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)
 {
-	// Runs for fresh logins and for players arriving by seamless travel, unlike PostLogin.
-	// Assign the team before the pawn spawns so it is valid from the first possession.
+	// 새 로그인과 심리스 트래블로 오는 플레이어 모두에게 실행된다 (PostLogin과 다르다).
+	// 폰이 스폰되기 전에 팀을 정해 첫 빙의부터 유효하게 한다.
 	if (AWDPlayerState* WDPlayerState = NewPlayer ? NewPlayer->GetPlayerState<AWDPlayerState>() : nullptr)
 	{
 		if (WDPlayerState->GetGenericTeamId() == FGenericTeamId::NoTeam)
@@ -169,7 +168,7 @@ void AWDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 			UE_LOGF(LogMultiFPS, Log, "Assigned %ls to team %d", *WDPlayerState->GetPlayerName(), TeamIndex);
 		}
 
-		// Money is not carried over by seamless travel, so every match starts from here
+		// 돈은 심리스 트래블로 넘어오지 않으므로 매 매치를 여기서 시작한다
 		WDPlayerState->SetMoney(Rules.StartingMoney);
 	}
 
@@ -195,7 +194,7 @@ void AWDGameMode::Logout(AController* Exiting)
 	Super::Logout(Exiting);
 	UpdateBots(Exiting);
 
-	// The leaver and their soldier count until they go, after this
+	// 나가는 사람과 그 병사는 이 다음에 사라질 때까지 센다
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]()
 	{
 		BalanceTeams();
@@ -238,7 +237,7 @@ void AWDGameMode::MoveToTeam(AController& Controller, int32 Team, bool bBalancin
 	}
 	const int32 OldTeam = WDPlayerState->GetTeamIndex();
 
-	// A living soldier leaves without a death; a dead one stays a body until the round ends
+	// 살아 있는 병사는 사망 없이 빠지고, 죽은 병사는 라운드가 끝날 때까지 시체로 남는다
 	AWDCharacter* Soldier = GetSoldierOf(Controller);
 	if (Soldier && !Soldier->IsDead())
 	{
@@ -246,14 +245,14 @@ void AWDGameMode::MoveToTeam(AController& Controller, int32 Team, bool bBalancin
 		Soldier->Destroy();
 	}
 
-	// Whoever watched them is on the old team
+	// 그 사람을 관전하던 사람은 옛 팀 소속이다
 	NotifySpectatorsOfLoss(WDPlayerState);
 
 	WDPlayerState->SetGenericTeamId(FGenericTeamId(static_cast<uint8>(Team)));
 
 	if (AWDPlayerController* PlayerController = Cast<AWDPlayerController>(&Controller))
 	{
-		// A teammate of the old team
+		// 옛 팀의 팀원
 		if (PlayerController->GetSpectatedPlayer())
 		{
 			PlayerController->HandleSpectatedPlayerLost();
@@ -262,7 +261,7 @@ void AWDGameMode::MoveToTeam(AController& Controller, int32 Team, bool bBalancin
 	}
 	UE_LOGF(LogMultiFPS, Log, "%ls moved from team %d to team %d%ls", *WDPlayerState->GetPlayerName(), OldTeam, Team, bBalancing ? TEXT(" to even the teams") : TEXT(""));
 
-	// In the buy phase they play this round on their new side
+	// 구매 단계면 이번 라운드를 새 진영에서 플레이한다
 	APlayerController* PlayerController = Cast<APlayerController>(&Controller);
 	if (!Controller.GetPawn() && (PlayerController ? PlayerCanRestart(PlayerController) : GetWDGameState() && GetWDGameState()->IsBuyPhase()))
 	{
@@ -276,12 +275,12 @@ void AWDGameMode::MoveToTeam(AController& Controller, int32 Team, bool bBalancin
 void AWDGameMode::BalanceTeams(const AController* Preferred)
 {
 	const AWDGameState* WDGameState = GetWDGameState();
-	// The lobby's teams stay as they are; bots even them
+	// 로비의 팀은 그대로 두고 봇이 인원을 맞춘다
 	if (!WDGameState || HasMatchEnded() || bFromLobby)
 	{
 		return;
 	}
-	// One player a pass; every pass narrows the gap, so this ends
+	// 한 번에 한 명씩 옮긴다. 매번 차이가 줄어 반드시 끝난다
 	while (true)
 	{
 		const TArray<int32> Counts = WDGameState->GetTeamPlayerCounts();
@@ -332,7 +331,7 @@ void AWDGameMode::GetSeamlessTravelActorList(bool bToTransition, TArray<AActor*>
 {
 	Super::GetSeamlessTravelActorList(bToTransition, ActorList);
 
-	// Bots are made fresh for every match, and their PlayerStates would arrive without a controller
+	// 봇은 매치마다 새로 만들어 PlayerState가 컨트롤러 없이 도착하므로 제외한다
 	ActorList.RemoveAll([](const AActor* Actor)
 	{
 		const APlayerState* PlayerState = Cast<APlayerState>(Actor);
@@ -342,7 +341,7 @@ void AWDGameMode::GetSeamlessTravelActorList(bool bToTransition, TArray<AActor*>
 
 bool AWDGameMode::ShouldSpawnAtStartSpot(AController* Player)
 {
-	// The default reuses the controller's first start spot, which would put every respawn in the same place
+	// 기본 구현은 컨트롤러의 첫 스타트 지점을 재사용해 모든 리스폰이 같은 자리가 된다
 	return false;
 }
 
@@ -355,7 +354,7 @@ AActor* AWDGameMode::ChoosePlayerStart_Implementation(AController* Player)
 		return Super::ChoosePlayerStart_Implementation(Player);
 	}
 
-	// Free when no living pawn stands on it
+	// 산 폰이 서 있지 않으면 비어 있다
 	const auto IsOccupied = [this](const APlayerStart* Start)
 	{
 		for (TActorIterator<APawn> PawnIt(GetWorld()); PawnIt; ++PawnIt)
@@ -398,7 +397,7 @@ AActor* AWDGameMode::ChoosePlayerStart_Implementation(AController* Player)
 
 bool AWDGameMode::PlayerCanRestart_Implementation(APlayerController* Player)
 {
-	// Within a round only from its buy phase; StartRound spawns everyone else
+	// 라운드 중에는 구매 단계에만. 나머지는 StartRound가 스폰한다
 	const AWDGameState* WDGameState = GetWDGameState();
 	return Super::PlayerCanRestart_Implementation(Player) && !(IsMatchInProgress() && !(WDGameState && WDGameState->IsBuyPhase()));
 }
@@ -435,7 +434,7 @@ bool AWDGameMode::ReadyToStartMatch_Implementation()
 
 void AWDGameMode::HandleMatchIsWaitingToStart()
 {
-	// Super can already ask ReadyToStartMatch, which starts the warmup
+	// Super가 이미 ReadyToStartMatch를 물어 워밍업을 시작할 수 있다
 	WarmupEndTime = -1.0;
 	Super::HandleMatchIsWaitingToStart();
 
@@ -448,7 +447,7 @@ void AWDGameMode::HandleMatchIsWaitingToStart()
 
 void AWDGameMode::HandleMatchHasStarted()
 {
-	// Everyone has arrived and nobody has a soldier yet, so anyone may move
+	// 모두 도착했고 아직 병사가 없으므로 누구든 옮길 수 있다
 	BalanceTeams();
 	FirstAttackers = Rules.bRandomFirstAttackers ? FMath::RandRange(0, NumTeams - 1) : 0;
 	if (AWDGameState* WDGameState = GetWDGameState())
@@ -456,8 +455,8 @@ void AWDGameMode::HandleMatchHasStarted()
 		WDGameState->ResetScores(NumTeams, Rules.RoundsToWin);
 	}
 
-	// Spawns nobody, as there is no round yet (PlayerCanRestart); the first round does. The game state learns the
-	// match is in progress only after this returns, and buying checks it, so the round starts on the next tick.
+	// 라운드가 아직 없어 아무도 스폰하지 않는다 (PlayerCanRestart). 첫 라운드가 스폰한다.
+	// 게임 상태는 이 함수가 끝난 뒤에야 매치 진행 중임을 알고 구매가 그것을 검사하므로 라운드는 다음 틱에 시작한다.
 	Super::HandleMatchHasStarted();
 	GetWorldTimerManager().SetTimerForNextTick(this, &ThisClass::StartAgentSelect);
 }
@@ -471,7 +470,7 @@ void AWDGameMode::HandleMatchHasEnded()
 
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
-		// Everyone on a team gets the result and its experience, bots aside
+		// 팀에 속한 모두(봇 제외)가 결과와 경험치를 받는다
 		const int32 WinningTeam = WDGameState->GetWinningTeam();
 		for (APlayerState* Player : WDGameState->PlayerArray)
 		{
@@ -549,11 +548,11 @@ void AWDGameMode::StartRound()
 	Next.Number = Previous.Number + 1;
 	Next.AttackingTeam = GetAttackingTeam(Next.Number);
 	Next.bOvertime = Rules.bOvertime && Next.Number > 2 * Rules.RoundsPerHalf;
-	// Set first: the spawns below go by the new sides, and PlayerCanRestart by the buy phase
+	// 먼저 설정한다. 아래 스폰은 새 진영을 따르고 PlayerCanRestart는 구매 단계를 따른다
 	const double Now = GetWorld()->GetTimeSeconds();
 	WDGameState->SetRound(Next, Now + Rules.BuyTime);
 
-	// Weapons carry over within a half; on a side swap everyone starts afresh, with the half's money
+	// 하프 안에서는 무기를 가져간다. 진영을 바꾸면 모두 하프의 돈으로 새로 시작한다
 	const bool bFreshStart = Previous.Number == 0 || Next.AttackingTeam != Previous.AttackingTeam;
 	if (bFreshStart)
 	{
@@ -588,7 +587,7 @@ void AWDGameMode::StartRound()
 		It->Destroy();
 	}
 
-	// The last round's bodies go, with any soldier that does not carry over
+	// 지난 라운드의 시체와 이어받지 않는 병사를 치운다
 	for (AController* Controller : Fighters)
 	{
 		APawn* Pawn = Controller->GetPawn();
@@ -625,7 +624,7 @@ void AWDGameMode::StartRound()
 			RestartPlayer(Controller);
 			continue;
 		}
-		// Back to the side's spawn, facing the way it faces
+		// 진영 스폰으로 되돌리고 스폰이 바라보는 방향을 보게 한다
 		if (const AActor* Start = ChoosePlayerStart(Controller))
 		{
 			const FRotator Facing(0.f, Start->GetActorRotation().Yaw, 0.f);
@@ -663,7 +662,7 @@ void AWDGameMode::BeginCombat()
 	{
 		return;
 	}
-	// Bought weapons and armor can only be sold back while buying
+	// 산 무기와 방어구는 구매 중에만 되팔 수 있다
 	for (TActorIterator<AWDWeapon> It(GetWorld()); It; ++It)
 	{
 		It->SetPurchase(0, nullptr);
@@ -681,7 +680,7 @@ void AWDGameMode::BeginCombat()
 	WDGameState->SetRound(Next, GetWorld()->GetTimeSeconds() + Rules.RoundTime);
 	GetWorldTimerManager().SetTimer(RoundTimer, this, &ThisClass::HandleRoundTimeUp, Rules.RoundTime, false);
 
-	// A team may have emptied out while buying
+	// 구매하는 사이 팀이 비었을 수 있다
 	CheckElimination();
 }
 
@@ -720,8 +719,8 @@ void AWDGameMode::CheckElimination()
 		}
 	}
 
-	// A team nobody plays on cannot lose by elimination; when both go down together the defenders hold.
-	// After a plant the defenders still have to defuse, however many attackers are left.
+	// 플레이어가 없는 팀은 전멸로 지지 않는다. 동시에 전멸하면 수비 팀이 이긴다.
+	// 설치 뒤에는 공격 팀이 몇 명 남았든 수비 팀이 해체해야 한다.
 	const int32 Defenders = GetDefendingTeam();
 	const int32 Attackers = GetOpponent(Defenders);
 	const bool bAttackersOut = Members[Attackers] > 0 && Living[Attackers] == 0 && !WDGameState->GetRound().bBombPlanted;
@@ -751,7 +750,7 @@ void AWDGameMode::EndRound(int32 Winner, EWDRoundEndReason Reason)
 	WDGameState->AddRoundRecord({ Winner, Reason });
 	WDGameState->AddTeamScore(Winner, 1);
 	PayRoundIncome(Winner);
-	// Both one round short: the match goes on until a team leads by two
+	// 둘 다 1라운드 모자란 경우: 한 팀이 2라운드 앞설 때까지 이어진다
 	if (Rules.bOvertime)
 	{
 		const int32 Lower = FMath::Min(WDGameState->GetTeamScore(0), WDGameState->GetTeamScore(1));
@@ -814,7 +813,7 @@ void AWDGameMode::HandleBombPlanted(AWDBomb& Bomb, AWDCharacter& Planter)
 		return;
 	}
 
-	// The fuse takes over from the round time
+	// 도화선이 라운드 시간을 대신한다
 	FWDRoundInfo Next = WDGameState->GetRound();
 	Next.bBombPlanted = true;
 	WDGameState->SetRound(Next, Bomb.GetDetonateTime());
@@ -892,7 +891,7 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	}
 
 	AWDPlayerState* VictimState = Victim->GetPlayerState<AWDPlayerState>();
-	// The bomb's blast is nobody's kill
+	// 폭탄 폭발은 누구의 킬도 아니다
 	const bool bBomb = Cast<AWDBomb>(DamageCauser) != nullptr;
 	AWDPlayerState* KillerState = bBomb ? nullptr : Cast<AWDPlayerState>(DamageInstigator);
 	if (!KillerState && !bBomb)
@@ -907,19 +906,19 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	{
 		VictimState->AddDeath();
 		VictimState->SetAlive(false);
-		// Ability charges are kept for the next soldier; armor is lost with the body
+		// 능력 충전량은 다음 병사에게 이어지고, 방어구는 시체와 함께 사라진다
 		VictimState->SaveAbilityCharges(*Victim->GetEquipment());
 		VictimState->SetArmorPurchase(INDEX_NONE);
 		VictimState->SetArmor(0.f, 0.f);
 	}
-	// The best of the body's weapons is left for anyone to take
+	// 시체의 무기 중 가장 좋은 것을 누구나 주울 수 있게 남긴다
 	if (!AWDWeaponPickup::Drop(*Victim, EWDWeaponSlot::Primary, false))
 	{
 		AWDWeaponPickup::Drop(*Victim, EWDWeaponSlot::Secondary, false);
 	}
 
 	const bool bHeadshot = !bBomb && Victim->WasLastHitHeadshot();
-	// No credit for suicide or a teamkill
+	// 자살과 팀킬은 킬로 치지 않는다
 	const bool bCountsAsKill = KillerState && KillerState != VictimState
 		&& (!VictimState || KillerState->GetGenericTeamId() != VictimState->GetGenericTeamId());
 	if (bCountsAsKill)
@@ -928,7 +927,7 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		RewardPlayer(KillerState, EWDRewardReason::Kill);
 		AddUltimatePoints(KillerState, UltimatePointsPerKill);
 	}
-	// An assist for every other enemy who hurt the victim
+	// 피해를 준 다른 적에게는 모두 어시스트
 	for (const TWeakObjectPtr<AWDPlayerState>& Attacker : Victim->GetAttackers())
 	{
 		AWDPlayerState* AttackerState = Attacker.Get();
@@ -967,12 +966,12 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		NotifySpectatorsOfLoss(VictimState);
 	}
 
-	// The dead watch a living teammate until the round is over
+	// 죽은 사람은 라운드가 끝날 때까지 살아 있는 팀원을 관전한다
 	AController* Controller = Victim->GetController();
 	if (AWDPlayerController* PlayerController = Cast<AWDPlayerController>(Controller))
 	{
 		PlayerController->BeginSpectating();
-		// Uneven teams wait for a player of the largest one to die
+		// 인원이 고르지 않으면 가장 큰 팀 플레이어가 죽기를 기다린다
 		BalanceTeams(Controller);
 	}
 
@@ -999,7 +998,7 @@ EWDDeathCause AWDGameMode::ClassifyDamageCauser(const AActor* DamageCauser, FTex
 		OutWeaponName = Bomb->DisplayName;
 		return EWDDeathCause::Weapon;
 	}
-	// Grenades are named after what threw them
+	// 수류탄은 던진 무기의 이름으로 부른다
 	if (const AWDProjectile* Projectile = Cast<AWDProjectile>(DamageCauser))
 	{
 		const TSubclassOf<AWDWeapon> WeaponClass = Projectile->GetSourceWeaponClass();
@@ -1010,7 +1009,7 @@ EWDDeathCause AWDGameMode::ClassifyDamageCauser(const AActor* DamageCauser, FTex
 		OutWeaponName = GetDefault<AWDWeapon>(WeaponClass)->DisplayName;
 		return EWDDeathCause::Weapon;
 	}
-	// Bullets and melee name the attacker's pawn as the causer; it still holds the weapon
+	// 총알과 근접은 공격자의 폰을 causer로 지정한다. 폰이 여전히 그 무기를 들고 있다
 	const AWDWeapon* Weapon = Cast<AWDWeapon>(DamageCauser);
 	if (const AWDCharacter* Character = Cast<AWDCharacter>(DamageCauser))
 	{

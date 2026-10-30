@@ -15,11 +15,11 @@ class UTextBlock;
 class UWDAgentDefinition;
 
 /**
- * An agent's card on the agent select screen: portrait, name and role on a button. UWDAgentSelectWidget makes one per
- * agent and listens to OnClicked and OnHovered.
+ * 에이전트 선택 화면의 에이전트 카드: 버튼 위에 초상화, 이름, 역할을 보여준다. UWDAgentSelectWidget이
+ * 에이전트마다 하나씩 만들고 OnClicked와 OnHovered를 받는다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDAgentCardWidget : public UUserWidget
@@ -28,7 +28,7 @@ class MULTIFPS_API UWDAgentCardWidget : public UUserWidget
 
 public:
 	void SetAgent(const UWDAgentDefinition& Agent);
-	/** The local player's pick stands out; agents the team leaves no room for are greyed and cannot be clicked. */
+	/** 로컬 플레이어가 고른 카드는 강조하고, 팀에 자리가 없는 에이전트는 회색으로 두며 클릭할 수 없다. */
 	void SetState(bool bChosen, bool bAvailable);
 
 	FSimpleDelegate OnClicked;
@@ -62,16 +62,16 @@ private:
 };
 
 /**
- * The agent select screen, before the first round (AWDGameState::IsAgentSelectPhase): a card per agent, the time
- * left, the hovered or chosen agent's role, description and abilities, and the teammates' picks. Clicking a card
- * picks that agent (AWDPlayerController::ServerChooseAgent) while the team leaves room for it; the pick can change
- * until the time runs out, when the game mode picks for everyone without one.
+ * 첫 라운드 전의 에이전트 선택 화면(AWDGameState::IsAgentSelectPhase): 에이전트별 카드, 남은
+ * 시간, 가리키거나 고른 에이전트의 역할·설명·능력, 팀원들의 선택을 보여준다. 팀에 자리가 있으면 카드 클릭으로
+ * 선택하며(AWDPlayerController::ServerChooseAgent), 시간이 끝날 때까지 바꿀 수 있다. 끝나면
+ * 게임 모드가 고르지 않은 모두의 에이전트를 대신 고른다.
  *
- * AWDHUD opens it when the phase starts; it closes itself when the phase ends and has no close keys.
+ * AWDHUD가 단계 시작 때 열고, 단계가 끝나면 스스로 닫힌다. 닫기 키는 없다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name; cards go into CardList, teammates into
- * TeamList.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다. 카드는 CardList, 팀원은 TeamList에
+ * 들어간다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDAgentSelectWidget : public UWDMenuWidget
@@ -86,7 +86,7 @@ protected:
 	virtual void NativeOnActivated() override;
 	virtual void NativeOnDeactivated() override;
 
-	/** Created for every agent. */
+	/** 에이전트마다 만든다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Agent")
 	TSubclassOf<UWDAgentCardWidget> CardClass;
 
@@ -102,11 +102,11 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> DescriptionText;
 
-	/** A line per ability: key, name, and the points for the ultimate. */
+	/** 능력마다 한 줄: 키, 이름, 궁극기는 포인트. */
 	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> AbilitiesText;
 
-	/** Gets a line per teammate with their pick. */
+	/** 팀원마다 선택을 담은 한 줄을 만든다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
 	TObjectPtr<UPanelWidget> TeamList;
 
@@ -122,12 +122,12 @@ private:
 	void HandleAgentsChanged(AWDGameState* InGameState);
 	void HandlePhaseChanged(AWDGameState* InGameState);
 
-	/** A card per agent when the roster differs from the one shown. */
+	/** 명단이 표시된 것과 다르면 에이전트마다 카드를 만든다. */
 	void RebuildCards();
-	/** The cards' states, the details and the teammates' picks. */
+	/** 카드 상태, 상세 정보, 팀원들의 선택을 갱신한다. */
 	void Refresh();
 	void UpdateTime();
-	/** Agent's details, or the local player's pick's for null. */
+	/** 에이전트의 상세 정보. null이면 로컬 플레이어가 고른 에이전트의 것. */
 	void ShowDetails(const UWDAgentDefinition* Agent);
 
 	void Choose(const UWDAgentDefinition* Agent);

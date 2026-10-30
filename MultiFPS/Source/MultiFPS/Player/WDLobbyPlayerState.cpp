@@ -17,7 +17,7 @@ void AWDLobbyPlayerState::CopyProperties(APlayerState* PlayerState)
 {
 	Super::CopyProperties(PlayerState);
 
-	// Into the match on the team picked here
+	// 여기서 고른 팀으로 매치에 들어간다
 	if (AWDPlayerState* MatchPlayer = Cast<AWDPlayerState>(PlayerState); MatchPlayer && Team != INDEX_NONE)
 	{
 		MatchPlayer->SetGenericTeamId(FGenericTeamId(static_cast<uint8>(Team)));

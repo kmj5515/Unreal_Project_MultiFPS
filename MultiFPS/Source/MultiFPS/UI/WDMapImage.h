@@ -10,31 +10,30 @@
 class UTexture2D;
 
 /**
- * The level seen from above, as the map screen and the minimap draw it: the image from the level's AWDMapInfo and
- * the square of world it covers, or without one a plain field around the spawns and zones. +X is up, +Y right.
+ * 위에서 본 레벨. 지도 화면과 미니맵이 그리는 대로: 레벨 AWDMapInfo의 이미지와 그것이 덮는 월드의 정사각 영역,
+ * 없으면 스폰과 구역 주위의 단색 영역. +X가 위, +Y가 오른쪽.
  */
 USTRUCT()
 struct MULTIFPS_API FWDMapImage
 {
 	GENERATED_BODY()
 
-	/** Reads the level's map info, or sizes the plain field to its spawns and zones. */
+	/** 레벨의 맵 정보를 읽거나, 없으면 단색 영역을 스폰과 구역에 맞춘다. */
 	void Init(const UWorld* World);
 
-	/** Where Location falls on the image: 0 to 1 from the left and from the top. */
+	/** Location이 이미지에서 놓이는 위치: 왼쪽과 위에서 0~1. */
 	FVector2D ToImage(const FVector& Location) const;
 
-	/** Null when the level has no image. */
+	/** 레벨에 이미지가 없으면 null. */
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> Texture;
 
-	/** Draws Texture. */
 	FSlateBrush Brush;
 
-	/** World area the image shows: centre and side length. */
+	/** 이미지가 보여주는 월드 영역: 중심과 한 변 길이. */
 	FVector2D Center = FVector2D::ZeroVector;
 	double Extent = 100000.0;
 
-	/** The level's named areas (AWDMapInfo::Callouts). */
+	/** 레벨의 이름 붙은 구역(AWDMapInfo::Callouts). */
 	TArray<FWDMapCallout> Callouts;
 };

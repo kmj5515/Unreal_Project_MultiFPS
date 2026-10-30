@@ -10,7 +10,7 @@
 
 UWDGameUserSettings::UWDGameUserSettings()
 {
-	// The config values, when there are any, load over these
+	// 설정 값이 있으면 이 값 위에 덮어 불러온다
 	LookSensitivity = 1.f;
 	AimSensitivity = 1.f;
 	bInvertLook = false;
@@ -51,7 +51,7 @@ void UWDGameUserSettings::SetToDefaults()
 
 namespace WDEnemyColors
 {
-	// Red, then two that stay apart from the teammates' blue for the common kinds of colour blindness
+	// 빨강, 그리고 흔한 색각 이상에서도 아군의 파랑과 구분되는 두 색
 	const FLinearColor Colors[] = { FLinearColor(1.f, 0.4f, 0.3f), FLinearColor(1.f, 0.9f, 0.1f), FLinearColor(0.9f, 0.3f, 1.f) };
 }
 
@@ -93,7 +93,7 @@ void UWDGameUserSettings::SetOverallScalabilityLevel(int32 Value)
 
 int32 UWDGameUserSettings::GetGraphicsQuality() const
 {
-	// The engine's own overall level counts a changed render scale as mixed
+	// 엔진의 전체 레벨은 렌더 스케일이 바뀐 것을 혼합으로 센다
 	const Scalability::FQualityLevels& Levels = ScalabilityQuality;
 	const int32 Level = Levels.ViewDistanceQuality;
 	const bool bShared = Levels.AntiAliasingQuality == Level && Levels.ShadowQuality == Level && Levels.GlobalIlluminationQuality == Level
@@ -111,7 +111,7 @@ void UWDGameUserSettings::SetRenderScale(float Percent)
 	}
 	else if (const int32 Level = GetGraphicsQuality(); Level != INDEX_NONE)
 	{
-		// Back to the scale that comes with the level
+		// 레벨에 딸린 스케일로 되돌린다
 		Super::SetOverallScalabilityLevel(Level);
 	}
 }
@@ -139,7 +139,7 @@ void UWDGameUserSettings::SetFieldOfView(float Degrees)
 
 float UWDGameUserSettings::ScaleFieldOfView(float DesignFieldOfView) const
 {
-	// The view's width on a plane in front of it grows with the tangent of half the angle
+	// 앞 평면에서 시야의 너비는 반각의 탄젠트에 비례한다
 	const double Widening = FMath::Tan(FMath::DegreesToRadians(FieldOfView * 0.5)) / FMath::Tan(FMath::DegreesToRadians(DefaultFieldOfView * 0.5));
 	return FMath::RadiansToDegrees(2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(DesignFieldOfView * 0.5)) * Widening));
 }
@@ -207,7 +207,7 @@ void UWDGameUserSettings::ApplyVolumes(FAudioDevice& Device, bool bPushMix)
 	{
 		Device.SetSoundMixClassOverride(VolumeMix, Category.Value, GetCategoryVolume(Category.Key), 1.f, 0.f, true);
 	}
-	// Pushed once and never popped; a retrigger takes in the changed overrides without counting another push
+	// 한 번 push하고 pop하지 않는다. 다시 트리거하면 push를 더 세지 않고 바뀐 오버라이드를 반영한다
 	Device.PushSoundMixModifier(VolumeMix, false, !bPushMix);
 }
 

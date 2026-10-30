@@ -12,10 +12,9 @@ class UCanvasPanel;
 class UWDHUDElementWidget;
 
 /**
- * The local player's HUD, put on screen by AWDHUD. Stacks the ElementClasses over the whole screen and keeps them
- * up to date with the local player's context: the game state (which can replicate after the HUD exists), the
- * PlayerState (which arrives with the local team), the character controlled on foot, and whether the scoreboard
- * is up (held, or always after the match).
+ * AWDHUD가 화면에 올리는 로컬 플레이어의 HUD. ElementClasses를 화면 전체에 쌓고 로컬 플레이어의 컨텍스트에
+ * 맞춰 갱신한다: 게임 상태(HUD보다 늦게 복제될 수 있음), PlayerState(로컬 팀과 함께 도착함), 걸어서 조종하는
+ * 캐릭터, 점수판이 떠 있는지(누르는 동안, 매치 후에는 항상).
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDPlayerHUDWidget : public UUserWidget
@@ -30,12 +29,12 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 
-	/** Created in order; later ones draw over earlier ones. */
+	/** 순서대로 만든다. 나중 것이 앞 것 위에 그려진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD")
 	TArray<TSubclassOf<UWDHUDElementWidget>> ElementClasses;
 
 private:
-	/** Hands the elements the current game state, PlayerState and character. */
+	/** 요소에 현재 게임 상태, PlayerState, 캐릭터를 넘긴다. */
 	void RefreshContext();
 	void RefreshScoreboard();
 

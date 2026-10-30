@@ -65,7 +65,7 @@ namespace WDHUD
 		return AWDGameState::GetTeamName(Team);
 	}
 
-	/** The local team first, then the others in order. */
+	/** 로컬 팀이 먼저, 나머지는 순서대로. */
 	TArray<int32> GetTeamDisplayOrder(const AWDGameState& GameState, int32 LocalTeam)
 	{
 		TArray<int32> Teams;
@@ -84,7 +84,7 @@ namespace WDHUD
 	}
 }
 
-// --- Match status ---
+// ---- 경기 상태
 
 void UWDMatchStatusWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -315,7 +315,7 @@ void UWDMatchStatusWidget::RefreshAlive()
 		Cells.ShownMembers = Members;
 		Cells.ShownAlive = Alive;
 
-		// The living first, in the team's colour; the fallen after them, dimmed
+		// 산 사람은 팀 색으로 먼저, 쓰러진 사람은 뒤에 어둡게
 		AliveBox->ClearChildren();
 		const FLinearColor Color = GetTeamColor(Cells.Team, LocalTeam);
 		for (int32 Index = 0; Index < Members; ++Index)
@@ -336,7 +336,7 @@ void UWDMatchStatusWidget::RefreshScores()
 	{
 		return;
 	}
-	// The game mode sets the number of teams when the match resets
+	// 게임 모드가 매치를 리셋할 때 팀 수를 정한다
 	if (TeamBox && TeamCells.Num() != WDGameState->GetNumTeams())
 	{
 		RebuildTeams();
@@ -395,7 +395,7 @@ void UWDMatchStatusWidget::RefreshClock()
 		SetTextIfChanged(TimeText, WDHUD::FormatTime(TimeLeft));
 		if (TimeText)
 		{
-			// The buy phase and the bomb's fuse count down in their own colours
+			// 구매 단계와 폭탄 신관은 각자의 색으로 카운트다운한다
 			const FWDRoundInfo& Round = WDGameState->GetRound();
 			const FLinearColor ClockColor = WDGameState->IsBuyPhase() ? WDUIStyle::Warning
 				: Round.Phase == EWDRoundPhase::Combat && Round.bBombPlanted ? WDUIStyle::Bad : WDUIStyle::Text;
@@ -413,7 +413,7 @@ void UWDMatchStatusWidget::RefreshClock()
 	}
 }
 
-// --- Match banner ---
+// ---- 경기 배너
 
 void UWDMatchBannerWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -554,7 +554,7 @@ void UWDMatchBannerWidget::Refresh()
 			{
 				SubtitleParts.Add(FText::Format(LOCTEXT("NextMatchIn", "Next match in {0}"), FText::AsNumber(FMath::CeilToInt(TimeLeft))));
 			}
-			// The result's experience arrives with the player state, picked up by the countdown's refresh
+			// 결과의 경험치는 플레이어 상태와 함께 도착하며 카운트다운의 갱신이 가져간다
 			const AWDPlayerState* LocalState = GetWDPlayerState();
 			if (LocalState && LocalState->GetMatchProgress().Result != EWDMatchResult::None)
 			{
@@ -585,7 +585,7 @@ void UWDMatchBannerWidget::Refresh()
 	}
 }
 
-// --- Scoreboard ---
+// ---- 점수판
 
 void UWDScoreboardWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
@@ -601,7 +601,7 @@ void UWDScoreboardWidget::BuildDefaultLayout(UCanvasPanel& Root)
 void UWDScoreboardWidget::NativeDestruct()
 {
 	Super::NativeDestruct();
-	// Context is cleared by now; this drops what UpdateBindings held
+	// 이 시점에 컨텍스트는 이미 비워졌다. UpdateBindings가 잡고 있던 것을 여기서 놓는다
 	UpdateBindings();
 }
 
@@ -715,7 +715,7 @@ void UWDScoreboardWidget::Rebuild()
 	}
 	RowBox->ClearChildren();
 
-	// Below the result banner after the match
+	// 매치 후에는 결과 배너 아래
 	if (UCanvasPanelSlot* PanelSlot = BoardSlot.Get())
 	{
 		const float Top = WDGameState->GetMatchState() == MatchState::WaitingPostMatch ? 0.36f : 0.2f;
@@ -730,7 +730,7 @@ void UWDScoreboardWidget::Rebuild()
 
 	for (const int32 Team : WDHUD::GetTeamDisplayOrder(*WDGameState, LocalTeam))
 	{
-		// Players of the team, best first
+		// 팀의 플레이어, 점수순
 		TArray<const AWDPlayerState*> Roster;
 		for (const APlayerState* Other : WDGameState->PlayerArray)
 		{
@@ -763,7 +763,7 @@ void UWDScoreboardWidget::Rebuild()
 						: FText::Format(LOCTEXT("ScoreUltimatePoints", "{0}/{1}"), FText::AsNumber(Player->GetUltimatePoints()), FText::AsNumber(UltimateCost));
 				}
 			}
-			// What the other team can spend stays hidden
+			// 상대 팀이 쓸 수 있는 금액은 숨긴다
 			if (Team == LocalTeam)
 			{
 				PlayerRow.Credits = FText::AsNumber(Player->GetMoney());
@@ -777,7 +777,7 @@ void UWDScoreboardWidget::Rebuild()
 
 	AddRoundHistory(*WDGameState, LocalTeam);
 
-	// After the match: how the local player did
+	// 매치 후: 로컬 플레이어의 성과
 	const AWDPlayerState* LocalWDState = GetWDPlayerState();
 	if (LocalWDState && WDGameState->GetMatchState() == MatchState::WaitingPostMatch)
 	{
@@ -919,7 +919,7 @@ void UWDSpectateWidget::NativeDestruct()
 void UWDSpectateWidget::BindController(AWDPlayerController& Controller)
 {
 	Controller.OnSpectateChanged.AddUObject(this, &ThisClass::Refresh);
-	// The hint names the keys
+	// 힌트에 키 이름을 표시한다
 	Controller.OnKeyBindingsChanged.AddUObject(this, &ThisClass::Refresh);
 	Refresh();
 }
@@ -991,7 +991,7 @@ void UWDSpectateWidget::Refresh()
 		SetTextIfChanged(NameText, FText::FromString(Watched->GetPlayerName()));
 	}
 
-	// Out until the next round; its countdown runs once this one is decided
+	// 다음 라운드까지 탈락. 카운트다운은 이 라운드가 결정된 뒤에 시작
 	const AWDGameState* WDGameState = GetWDGameState();
 	const bool bRoundOver = WDGameState && WDGameState->GetRound().Phase == EWDRoundPhase::RoundEnd;
 	const float TimeLeft = WDGameState ? WDGameState->GetPhaseTimeRemaining() : -1.f;
@@ -1020,11 +1020,11 @@ FText UWDSpectateWidget::MakeHint() const
 	return FText::Format(LOCTEXT("SpectateHint", "[{0}] / [{1}]  Switch teammate      [{2}]  Map"), NextKey, PreviousKey, MapKey);
 }
 
-// ---- Bomb
+// ---- 폭탄
 
 namespace WDHUD
 {
-	// The plant and defuse bars fill over seconds; this keeps them smooth
+	// 설치/해체 바는 몇 초에 걸쳐 차오르며, 타이머로 부드럽게 유지한다
 	constexpr float BombProgressInterval = 0.05f;
 }
 

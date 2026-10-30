@@ -51,21 +51,21 @@
 
 namespace WDHUD
 {
-	/** The local team's pings, or null without a controller to hold them. */
+	/** 로컬 팀의 핑. 보관할 컨트롤러가 없으면 null. */
 	const UWDPingComponent* GetPings(const APlayerController* Controller)
 	{
 		const AWDPlayerController* WDController = Cast<AWDPlayerController>(Controller);
 		return WDController ? WDController->GetPingComponent() : nullptr;
 	}
 
-	/** A ping fades out over its last second. */
+	/** 핑은 마지막 1초 동안 페이드한다. */
 	float GetPingOpacity(const UWDPingComponent::FShownPing& Shown, double Now)
 	{
 		return FMath::Clamp(static_cast<float>(Shown.ExpireTime - Now), 0.f, 1.f);
 	}
 }
 
-// --- World markers ---
+// ---- 월드 표시
 
 void UWDWorldMarkersWidget::NativeConstruct()
 {
@@ -116,7 +116,7 @@ void UWDWorldMarkersWidget::PaintTeammates(const APlayerController& Controller, 
 	{
 		return;
 	}
-	// Not the one the camera is in: the player's own soldier, or the teammate they watch
+	// 카메라가 붙은 대상은 제외한다: 플레이어 본인의 병사, 또는 관전 중인 팀원
 	const AActor* Viewed = Controller.GetViewTarget();
 	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 11);
 	constexpr float Radius = 5.f;
@@ -163,7 +163,7 @@ int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 
 	PaintTeammates(*Controller, ViewLocation, ViewRotation, AllottedGeometry, OutDrawElements, LayerId);
 
-	// The team's pings: who placed it above, what it marks and how far below, kept on screen at the edge
+	// 팀 핑: 위에 찍은 사람, 아래에 가리키는 것과 거리. 가장자리에 걸쳐 화면 안에 유지한다
 	if (const UWDPingComponent* Pings = WDHUD::GetPings(Controller))
 	{
 		const double Now = GetWorldTime();
@@ -209,7 +209,7 @@ int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 bool UWDWorldMarkersWidget::PlaceMarker(const APlayerController& Controller, const FVector& ViewLocation, const FRotator& ViewRotation, const FVector& Location,
 	const FVector2f& Size, float Inset, FVector2f& OutCenter, FVector2f& OutDirection)
 {
-	// Clear of the compass along the bottom
+	// 하단 나침반을 피한다
 	constexpr float BottomReserve = 60.f;
 	const FVector2f Min(Inset, Inset);
 	const FVector2f Max = Size - FVector2f(Inset, Inset + BottomReserve);
@@ -225,8 +225,8 @@ bool UWDWorldMarkersWidget::PlaceMarker(const APlayerController& Controller, con
 		}
 	}
 
-	// Out of view: the way to it across the screen (right and down). Behind goes to the bottom, toward the side to
-	// turn to, so it never sits at the top looking like it is ahead
+	// 시야 밖: 화면을 가로지르는 방향(오른쪽 아래). 뒤쪽은 돌아야 할 쪽의 아래로 보내, 위쪽에 놓여 앞에 있는 것처럼 보이지
+	// 않게 한다
 	OutDirection = Local.X > 0.0
 		? FVector2f(static_cast<float>(Local.Y), static_cast<float>(-Local.Z)).GetSafeNormal()
 		: FVector2f(static_cast<float>(Local.Y), static_cast<float>(-Local.X)).GetSafeNormal();
@@ -234,7 +234,7 @@ bool UWDWorldMarkersWidget::PlaceMarker(const APlayerController& Controller, con
 	{
 		OutDirection = FVector2f(0.f, 1.f);
 	}
-	// From the middle out to the inset edge
+	// 중심에서 안쪽 가장자리까지
 	const FVector2f HalfSpan = (Max - Min) * 0.5f;
 	const float ToEdge = FMath::Min(
 		FMath::Abs(OutDirection.X) > UE_KINDA_SMALL_NUMBER ? HalfSpan.X / FMath::Abs(OutDirection.X) : UE_BIG_NUMBER,
@@ -254,11 +254,11 @@ void UWDWorldMarkersWidget::DrawEdgeArrow(FSlateWindowElementList& OutDrawElemen
 	WDUIStyle::DrawLine(OutDrawElements, LayerId, Geometry, Back - Across * (Length * 0.7f), Tip, Color, 3.f);
 }
 
-// --- Minimap ---
+// ---- 미니맵
 
 namespace WDHUD
 {
-	/** The local player's living pawn and the yaw they look along, or false while there is none. */
+	/** 로컬 플레이어의 살아 있는 폰과 시선 yaw. 없으면 false. */
 	bool GetLivingView(const APlayerController* Controller, FVector& OutLocation, float& OutYaw)
 	{
 		const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
@@ -304,7 +304,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	const float Yaw = FMath::DegreesToRadians(YawDegrees);
 	const float Cos = FMath::Cos(Yaw);
 	const float Sin = FMath::Sin(Yaw);
-	// The view points up: ahead goes up the minimap, right goes right
+	// 시야가 위를 향한다: 앞은 미니맵 위, 오른쪽은 오른쪽
 	const auto ToMinimap = [&Here, &Center, Scale, Cos, Sin](const FVector& Location)
 	{
 		const FVector Offset = Location - Here;
@@ -319,7 +319,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 
 	OutDrawElements.PushClip(FSlateClippingZone(AllottedGeometry.ToPaintGeometry(FVector2f(MinimapSize), FSlateLayoutTransform(Origin))));
 
-	// The ground, turned about the player
+	// 지면. 플레이어 기준으로 회전
 	DrawBox(OutDrawElements, LayerId, AllottedGeometry, Origin, FVector2f(MinimapSize), FLinearColor(0.12f, 0.14f, 0.11f, 0.85f));
 	if (Image.Texture)
 	{
@@ -333,7 +333,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 
 	const AWDGameState* WDGameState = GetWDGameState();
 	const int32 LocalTeam = GetLocalTeam();
-	// The local team's living players
+	// 로컬 팀의 살아 있는 플레이어
 	const AWDPlayerState* LocalState = GetWDPlayerState();
 	if (WDGameState && LocalTeam != INDEX_NONE)
 	{
@@ -354,7 +354,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			DrawBox(OutDrawElements, LayerId, AllottedGeometry, Point - FVector2f(3.f), FVector2f(6.f), Friendly);
 		}
 
-		// Enemies a scan shows, at the edge when out of range
+		// 스캔에 드러난 적. 범위 밖이면 가장자리에
 		for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
 		{
 			const AWDCharacter* Revealed = *It;
@@ -366,7 +366,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		}
 	}
 
-	// The bomb: attackers follow it wherever it is, and everyone knows where it is planted
+	// 폭탄: 공격팀은 위치와 무관하게 따라가고 설치된 위치는 모두가 안다
 	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
 	if (Bomb)
 	{
@@ -377,7 +377,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		switch (Bomb->GetState())
 		{
 		case EWDBombState::Carried:
-			// A ring round the carrier's mark; the local player is the arrow in the middle
+			// 운반자 표시 둘레의 링. 로컬 플레이어는 가운데 화살표
 			if (bAttacker && (!Carrier || Carrier->GetPlayerState() != LocalState))
 			{
 				DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Point, 6.f, BombMark, 2.f, 12);
@@ -397,7 +397,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		}
 	}
 
-	// The team's pings, kept at the edge when out of range
+	// 팀 핑. 범위 밖이면 가장자리에
 	if (const UWDPingComponent* Pings = WDHUD::GetPings(Controller))
 	{
 		const double Now = GetWorldTime();
@@ -414,11 +414,11 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 	LayerId += 2;
 
-	// North, on a circle near the edge
+	// 북쪽, 가장자리 근처의 원 위에
 	const FVector2f North = Center + FVector2f(-Sin, -Cos) * (Half - 12.f);
 	DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, GetCompassDirection(0), 12, North - FVector2f(0.f, 9.f), Warning);
 
-	// The player, pointing up
+	// 플레이어, 위를 향함
 	const FVector2f Tip = Center + FVector2f(0.f, -9.f);
 	FSlateDrawElement::MakeLines(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(),
 		TArray<FVector2f>{ Tip, Center + FVector2f(-6.f, 6.f), Center + FVector2f(6.f, 6.f), Tip }, ESlateDrawEffect::None, FLinearColor::White, true, 2.f);
@@ -432,7 +432,6 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		DrawLine(OutDrawElements, LayerId, AllottedGeometry, Corners[Corner], Corners[(Corner + 1) % 4], Frame, 1.f);
 	}
 
-	// Where the player is
 	if (const FWDMapCallout* Callout = FWDMapCallout::Find(Image.Callouts, Here))
 	{
 		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, Callout->Name, 13, FVector2f(Center.X, Origin.Y + MinimapSize + 4.f), Text);
@@ -440,7 +439,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	return LayerId + 1;
 }
 
-// --- Compass ---
+// ---- 나침반
 
 int32 UWDCompassWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
@@ -455,7 +454,7 @@ int32 UWDCompassWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		return LayerId;
 	}
 
-	// Yaw 0 looks along +X, which the map puts at the top: north
+	// Yaw 0은 +X를 보며 지도에서는 위, 즉 북쪽이다
 	const float Heading = FMath::Fmod(Yaw + 360.f, 360.f);
 	const FVector2f Size = AllottedGeometry.GetLocalSize();
 	const FVector2f Origin((Size.X - CompassWidth) * 0.5f, Size.Y - HUDMargin - CompassHeight);
@@ -466,7 +465,7 @@ int32 UWDCompassWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	DrawBox(OutDrawElements, LayerId, AllottedGeometry, Origin, FVector2f(CompassWidth, CompassHeight), HUDPanel);
 	++LayerId;
 
-	// A tick every 15 degrees: the eight directions named, the rest numbered, fading towards the ends
+	// 15도마다 눈금: 8방위는 이름, 나머지는 숫자. 양끝으로 갈수록 흐려진다
 	constexpr int32 Step = 15;
 	for (int32 Degrees = FMath::CeilToInt((Heading - HalfSpan) / Step) * Step; Degrees <= Heading + HalfSpan; Degrees += Step)
 	{
@@ -486,7 +485,7 @@ int32 UWDCompassWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, Label, bNamed ? 13 : 9, FVector2f(X, Origin.Y + (bNamed ? 11.f : 12.f)), Color);
 	}
 
-	// The team's pings along the bottom of the strip, held to the ends when behind
+	// 팀 핑은 띠 아래에. 뒤쪽이면 양끝에 붙인다
 	if (const UWDPingComponent* Pings = WDHUD::GetPings(GetOwningPlayer()))
 	{
 		const double Now = GetWorldTime();
@@ -508,7 +507,7 @@ int32 UWDCompassWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 	LayerId += 2;
 
-	// Where the view points, and its bearing under the strip
+	// 시선 방향과 띠 아래의 방위각
 	DrawLine(OutDrawElements, LayerId, AllottedGeometry, FVector2f(MiddleX, Origin.Y), FVector2f(MiddleX, Origin.Y + CompassHeight), FLinearColor::White, 2.f);
 	DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, FText::AsCultureInvariant(FString::Printf(TEXT("%03d"), FMath::RoundToInt(Heading) % 360)), 12,
 		FVector2f(MiddleX, Origin.Y + CompassHeight + 2.f), Text);

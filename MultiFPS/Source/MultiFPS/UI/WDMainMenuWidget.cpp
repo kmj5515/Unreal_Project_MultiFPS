@@ -41,7 +41,7 @@ UWDMainMenuWidget::UWDMainMenuWidget(const FObjectInitializer& ObjectInitializer
 {
 	SettingsClass = UWDSettingsWidget::StaticClass();
 	ChoiceClass = UWDSettingChoiceWidget::StaticClass();
-	// The root of the menu map; there is nothing behind it to go back to
+	// 메뉴 맵의 루트. 뒤에 돌아갈 곳이 없다
 	CloseKeys.Reset();
 }
 
@@ -113,7 +113,7 @@ void UWDMainMenuWidget::BuildDefaultLayout()
 	Root->SetVerticalAlignment(VAlign_Center);
 	WidgetTree->RootWidget = Root;
 
-	// The menu, and the profile to its right
+	// 메뉴, 오른쪽에 프로필
 	UHorizontalBox* Columns = WidgetTree->ConstructWidget<UHorizontalBox>();
 	Root->SetContent(Columns);
 
@@ -149,7 +149,7 @@ void UWDMainMenuWidget::BuildDefaultLayout()
 	HostButton = MakeButton(*WidgetTree, LOCTEXT("Host", "HOST GAME"), 14);
 	AddButtonRow(*WidgetTree, *Rows, HostButton, ButtonHeight);
 
-	// Address and join side by side
+	// 주소와 접속을 나란히
 	UHorizontalBox* JoinRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 	AddressBox = MakeTextBox(*WidgetTree, 14);
 	AddressBox->SetHintText(LOCTEXT("AddressHint", "Address, e.g. 192.168.0.10"));
@@ -163,7 +163,7 @@ void UWDMainMenuWidget::BuildDefaultLayout()
 	AddColumn(*WidgetTree, JoinRow, JoinButton, JoinButtonWidth);
 	AddButtonRow(*WidgetTree, *Rows, JoinRow, ButtonHeight);
 
-	// Games on the local network: search, then pick one and join it
+	// 로컬 네트워크 게임: 검색한 뒤 하나를 골라 접속
 	FindButton = MakeButton(*WidgetTree, LOCTEXT("Find", "FIND GAMES"), 14);
 	AddButtonRow(*WidgetTree, *Rows, FindButton, ButtonHeight);
 	UHorizontalBox* FoundRow = WidgetTree->ConstructWidget<UHorizontalBox>();
@@ -195,13 +195,13 @@ void UWDMainMenuWidget::NativeOnActivated()
 		}
 	}
 
-	// Out of the session of the game just left
+	// 방금 나온 게임의 세션에서 나왔다
 	if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))
 	{
 		Sessions->LeaveGame();
 	}
 
-	// Back here after a failed or lost connection
+	// 접속 실패나 끊김 후 여기로 돌아왔다
 	UWDGameInstance* GameInstance = Cast<UWDGameInstance>(GetGameInstance());
 	const FText Error = GameInstance ? GameInstance->TakeLastError() : FText::GetEmpty();
 	ShowMessage(Error, WDUIStyle::Bad);
@@ -309,7 +309,7 @@ void UWDMainMenuWidget::HandleGamesFound(bool bSucceeded)
 	}
 	if (GameRow)
 	{
-		// The default layout holds the row in a size box, which goes too
+		// 기본 레이아웃은 행을 SizeBox에 담는데 그것도 제거한다
 		UWidget* Shown = GameRow;
 		if (USizeBox* Holder = Cast<USizeBox>(GameRow->GetParent()))
 		{
@@ -318,7 +318,7 @@ void UWDMainMenuWidget::HandleGamesFound(bool bSucceeded)
 		Shown->SetVisibility(Games.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	}
 
-	// How the search the player started went
+	// 플레이어가 시작한 검색의 결과
 	if (bSearchStarted && Sessions && !Sessions->IsSearching())
 	{
 		bSearchStarted = false;

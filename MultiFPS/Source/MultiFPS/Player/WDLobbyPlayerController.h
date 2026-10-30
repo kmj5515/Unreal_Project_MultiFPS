@@ -6,22 +6,22 @@
 #include "GameFramework/PlayerController.h"
 #include "WDLobbyPlayerController.generated.h"
 
-/** A player in the lobby: passes their lobby screen's requests to AWDLobbyGameMode, which decides. */
+/** 로비의 플레이어. 로비 화면의 요청을 AWDLobbyGameMode에 넘기고 결정은 게임 모드가 한다. */
 UCLASS()
 class MULTIFPS_API AWDLobbyPlayerController : public APlayerController
 {
 	GENERATED_BODY()
 
 public:
-	/** Leader only. */
+	/** 리더 전용. */
 	UFUNCTION(Server, Reliable)
 	void ServerSelectMap(int32 Index);
 
-	/** Leader only; bots take the places nobody has. */
+	/** 리더 전용. 빈자리는 봇이 채운다. */
 	UFUNCTION(Server, Reliable)
 	void ServerStartMatch();
 
-	/** The name of this player's profile (UWDProfileSubsystem). Ignored when empty. */
+	/** 이 플레이어의 프로필 이름(UWDProfileSubsystem). 비어 있으면 무시한다. */
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerName(const FString& Name);
 
@@ -30,7 +30,7 @@ protected:
 	virtual void OnRep_PlayerState() override;
 
 private:
-	/** Local: hands the server the profile's name once the PlayerState is there. */
+	/** 로컬: PlayerState가 생기면 프로필 이름을 서버에 보낸다. */
 	void SendProfileName();
 	bool bSentProfileName = false;
 };

@@ -48,7 +48,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	// Movement and traces only: in the physics simulation the capsule would be an immovable wall that debris piles up on
+	// 이동과 트레이스 전용: 물리 시뮬레이션에서는 캡슐이 파편이 쌓이는 움직이지 않는 벽이 된다
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 
 	FirstPersonCamera = CreateDefaultSubobject<UWDFirstPersonCameraComponent>(TEXT("FirstPersonCamera"));
@@ -73,7 +73,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	FirstPersonMesh->SetOnlyOwnerSee(true);
 	FirstPersonMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FirstPersonMesh->CastShadow = false;
-	// Only the owner sees the arms, so nobody else needs them posed
+	// 팔은 소유자만 보므로 다른 사람에게는 포즈를 잡을 필요가 없다
 	FirstPersonMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 
 	FirstPersonSleeves = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FirstPersonSleeves"));
@@ -83,7 +83,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	FirstPersonSleeves->CastShadow = false;
 	FirstPersonSleeves->SetLeaderPoseComponent(FirstPersonMesh);
 
-	// The Blueprint subclass sets the meshes and where they sit
+	// 메시와 그 위치는 블루프린트 서브클래스가 정한다
 	FirstPersonMesh->SetAnimInstanceClass(UWDFirstPersonArmsAnimInstance::StaticClass());
 
 	GetMesh()->SetOwnerNoSee(true);
@@ -96,7 +96,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_UseDevice::StaticClass(),
 		UWDGameplayAbility_Reload::StaticClass() };
 
-	// Bodies of the character's physics asset. Arms count as body; legs take a little less.
+	// 캐릭터 피직스 에셋의 바디. 팔은 몸통으로 치고 다리는 조금 덜 받는다.
 	BoneDamageMultipliers = {
 		{ TEXT("thigh_l"), 0.85f }, { TEXT("thigh_r"), 0.85f },
 	};
@@ -106,7 +106,7 @@ void AWDCharacter::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
-	// With a physics asset, bullets pass the capsule and hit the body's parts, for per-bone damage
+	// 피직스 에셋이 있으면 총알이 캡슐을 통과해 몸 부위에 맞아 본별 피해를 준다
 	USkeletalMeshComponent* Body = GetMesh();
 	if (Body->GetSkeletalMeshAsset() && Body->GetPhysicsAsset())
 	{
@@ -152,14 +152,14 @@ void AWDCharacter::BeginPlay()
 
 	CameraBaseLocation = FirstPersonCamera->GetRelativeLocation();
 
-	// Shots are judged against where the shooter saw this character
+	// 사격은 사수가 이 캐릭터를 본 위치 기준으로 판정한다
 	UWDLagCompensation* LagCompensation = GetWorld()->GetSubsystem<UWDLagCompensation>();
 	if (HasAuthority() && LagCompensation)
 	{
 		LagCompensation->Register(this);
 	}
 
-	// Who is an enemy depends on the local player's team and this character's, either of which can change
+	// 누가 적인지는 로컬 플레이어와 이 캐릭터의 팀에 달렸고, 둘 다 바뀔 수 있다
 	AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	if (GetNetMode() != NM_DedicatedServer && WDGameState)
 	{
@@ -184,7 +184,6 @@ void AWDCharacter::Tick(float DeltaSeconds)
 
 	UpdateCameraOffset(DeltaSeconds);
 
-	// Automatic weapons keep firing while the trigger is held
 	const AWDWeapon* Weapon = Equipment->GetCurrentWeapon();
 	if (bWantsToFire && IsLocallyControlled() && Weapon && Weapon->FireMode == EWDFireMode::Automatic)
 	{
@@ -196,7 +195,7 @@ void AWDCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 
-	// Server
+	// 서버
 	InitAbilitySystem();
 	GrantDefaultAbilities();
 	UpdateTeamHighlight();
@@ -206,26 +205,26 @@ void AWDCharacter::OnRep_PlayerState()
 {
 	Super::OnRep_PlayerState();
 
-	// Owning client and simulated proxies
+	// 소유 클라이언트와 시뮬레이션 프록시
 	InitAbilitySystem();
 	UpdateTeamHighlight();
 }
 
 void AWDCharacter::NotifyControllerChanged()
 {
-	// Super overwrites PreviousController, so keep it for moving the mapping context
+	// Super가 PreviousController를 덮어쓰므로 매핑 컨텍스트를 옮기려고 보관한다
 	const AController* OldController = PreviousController;
 	Super::NotifyControllerChanged();
 
 	bWantsToFire = false;
 
-	// A character that was locally controlled loaded its config then, so its context can still come off the old controller
+	// 로컬 제어였던 캐릭터는 그때 설정을 불러왔으므로 컨텍스트를 이전 컨트롤러에서 뗄 수 있다
 	const bool bLocalPlayer = IsLocallyControlled() && IsPlayerControlled();
 	const UWDCharacterInputConfig* Config = bLocalPlayer ? LoadInputConfig() : LoadedInputConfig.Get();
-	// Taken off the old controller too, so it does not stay active on a controller that no longer has this pawn
+	// 이 폰을 더는 갖지 않는 컨트롤러에 컨텍스트가 활성으로 남지 않게 이전 컨트롤러에서도 뗀다
 	WDInput::MoveMappingContext(Config ? Config->MappingContext.Get() : nullptr, 0, OldController, Controller);
 
-	// The first-person animation is only seen by the player behind this camera
+	// 1인칭 애니메이션은 이 카메라를 보는 플레이어만 본다
 	FirstPersonAnim->SetComponentTickEnabled(bLocalPlayer);
 }
 
@@ -335,7 +334,7 @@ UCameraComponent* AWDCharacter::GetFirstPersonCamera() const
 
 FVector AWDCharacter::GetAimDirection() const
 {
-	// The camera only follows the control rotation while something views through it
+	// 무언가 이 카메라로 보고 있을 때만 컨트롤 회전을 따라간다
 	return IsPlayerControlled() ? FirstPersonCamera->GetForwardVector() : GetBaseAimRotation().Vector();
 }
 
@@ -444,7 +443,7 @@ void AWDCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
 
-	// Still the falling speed here; movement turns it to walking after
+	// 여기서는 아직 낙하 속도다. 이동이 이후에 걷기로 바꾼다
 	const float FallSpeed = -GetVelocity().Z;
 	const float Damage = (FallSpeed - FallDamageMinSpeed) * FallDamagePerSpeed;
 	UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();
@@ -453,7 +452,7 @@ void AWDCharacter::Landed(const FHitResult& Hit)
 		return;
 	}
 
-	// Hurting yourself: no killer, so a fatal fall counts as a suicide
+	// 자해: 킬러가 없어 치명적 낙하는 자살로 센다
 	FGameplayEffectContextHandle Context = AbilitySystem->MakeEffectContext();
 	Context.AddInstigator(this, this);
 	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UWDGameplayEffect_Damage::StaticClass(), 1.f, Context);
@@ -465,8 +464,8 @@ void AWDCharacter::Landed(const FHitResult& Hit)
 
 void AWDCharacter::AbsorbCrouchStep(float CapsuleStep)
 {
-	// On the ground the capsule keeps its feet in place, so its center moves; in the air it resizes in place.
-	// Simulated proxies get their location from the server and nobody looks through their camera.
+	// 지상에서는 캡슐이 발 위치를 유지하므로 중심이 움직이고, 공중에서는 제자리에서 크기가 바뀐다.
+	// 시뮬레이션 프록시는 서버에서 위치를 받고 아무도 그 카메라로 보지 않는다.
 	if (GetLocalRole() == ROLE_SimulatedProxy || !GetCharacterMovement()->bCrouchMaintainsBaseLocation)
 	{
 		return;
@@ -554,14 +553,13 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		return;
 	}
 
-	// The victim's controller, through its PlayerState
 	const AWDPlayerState* VictimState = GetWDPlayerState();
 	if (AWDPlayerController* VictimController = VictimState ? Cast<AWDPlayerController>(VictimState->GetPlayerController()) : nullptr)
 	{
 		VictimController->ClientReceivedDamage(DamageCauser ? DamageCauser->GetActorLocation() : GetActorLocation(), Damage);
 	}
 
-	// No hit marker for hurting yourself
+	// 자해에는 히트 마커가 없다
 	const AWDPlayerState* AttackerState = Cast<AWDPlayerState>(DamageInstigator);
 	AWDPlayerController* AttackerController = AttackerState ? Cast<AWDPlayerController>(AttackerState->GetPlayerController()) : nullptr;
 	if (AttackerController && AttackerState != VictimState)
@@ -575,7 +573,7 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		Attackers.AddUnique(Cast<AWDPlayerState>(DamageInstigator));
 	}
 
-	// Tells a bot who hurt it, reported for the attacker's pawn
+	// 피해를 준 사람을 봇에게 알린다(공격자 폰 기준)
 	APawn* AttackerPawn = AttackerState ? AttackerState->GetPawn() : nullptr;
 	if (HasAuthority() && AttackerPawn && AttackerState != VictimState)
 	{
@@ -586,7 +584,7 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 
 void AWDCharacter::HandleDamageReceived(const FGameplayEffectContextHandle& Context, float Damage)
 {
-	// Broadcast before OnOutOfHealth, so a killing hit is noted before the death
+	// 치명타가 사망보다 먼저 기록되도록 OnOutOfHealth보다 먼저 방송한다
 	const FHitResult* Hit = Context.GetHitResult();
 	bLastHitHeadshot = Hit && IsHeadBone(Hit->BoneName);
 }
@@ -603,7 +601,7 @@ void AWDCharacter::Die(AActor* DamageInstigator, AActor* DamageCauser)
 		return;
 	}
 
-	// The PlayerState's ability system outlives this pawn; the next pawn binds again
+	// PlayerState의 어빌리티 시스템은 이 폰보다 오래 살아 다음 폰이 다시 묶는다
 	UnbindHealthSet();
 	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
 	{
@@ -662,17 +660,17 @@ void AWDCharacter::ApplyDeath()
 		DeathCamera->Activate();
 	}
 
-	// Ragdolls when the mesh has a physics asset
+	// 메시에 피직스 에셋이 있으면 래그돌로 만든다
 	USkeletalMeshComponent* Body = GetMesh();
 	if (!Body->GetSkeletalMeshAsset() || !Body->GetPhysicsAsset())
 	{
 		return;
 	}
 
-	// The owner sees its own body too now that the view is third person
+	// 이제 3인칭 시점이므로 소유자도 자기 몸을 본다
 	Body->SetOwnerNoSee(false);
 	Body->SetCollisionProfileName(TEXT("Ragdoll"));
-	// Shots pass through bodies, and the death camera does not snap in front of its own body
+	// 총알이 몸을 통과하고, 사망 카메라가 자기 몸 앞으로 튀지 않게 한다
 	Body->SetCollisionResponseToChannel(WD_TRACE_CHANNEL_WEAPON, ECR_Ignore);
 	Body->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	Body->SetSimulatePhysics(true);
@@ -729,7 +727,7 @@ void AWDCharacter::Input_Jump()
 		return;
 	}
 
-	// Jump stands up first when crouched
+	// 웅크린 상태에서 점프하면 먼저 일어선다
 	if (bIsCrouched)
 	{
 		UnCrouch();
@@ -775,7 +773,7 @@ void AWDCharacter::StartFiring()
 
 	bWantsToFire = true;
 
-	// An empty magazine reloads instead
+	// 탄창이 비면 재장전한다
 	const AWDWeapon* Weapon = Equipment->GetCurrentWeapon();
 	if (Weapon && Weapon->bUsesAmmo && Weapon->GetAmmo() <= 0)
 	{
@@ -801,7 +799,7 @@ void AWDCharacter::Reload()
 void AWDCharacter::Input_StartFire()
 {
 	AWDPlayerController* PlayerController = Cast<AWDPlayerController>(GetController());
-	// Dead: watches the next teammate
+	// 사망: 다음 팀원을 관전한다
 	if (IsDead())
 	{
 		if (PlayerController)
@@ -810,7 +808,7 @@ void AWDCharacter::Input_StartFire()
 		}
 		return;
 	}
-	// The bomb in hand is planted by holding the trigger
+	// 든 폭탄은 방아쇠를 누르고 있으면 설치된다
 	if (IsHoldingBomb())
 	{
 		if (PlayerController)
@@ -843,7 +841,7 @@ bool AWDCharacter::UseDeviceAtOnce(const AWDDeviceWeapon& Device)
 	{
 		return false;
 	}
-	// The device's own ability, given by the server and replicated
+	// 장치 고유 어빌리티. 서버가 주고 복제된다
 	for (const FGameplayAbilitySpec& Spec : AbilitySystem->GetActivatableAbilities())
 	{
 		if (Spec.SourceObject == &Device)
@@ -872,13 +870,13 @@ void AWDCharacter::Input_CycleWeapon(const FInputActionValue& Value)
 		return;
 	}
 
-	// Wheel up selects the previous slot, as in most shooters
+	// 휠 업은 이전 슬롯 선택(대부분의 슈터와 같다)
 	Equipment->CycleWeapon(Value.Get<float>() > 0.f ? -1 : 1);
 }
 
 void AWDCharacter::Input_StartAim()
 {
-	// Dead: watches the previous teammate
+	// 사망: 이전 팀원을 관전한다
 	if (AWDPlayerController* DeadPlayer = IsDead() ? Cast<AWDPlayerController>(GetController()) : nullptr)
 	{
 		DeadPlayer->CycleSpectate(-1);
@@ -911,7 +909,7 @@ UAISense_Sight::EVisibilityResult AWDCharacter::CanBeSeenFrom(const FCanBeSeenFr
 		return UAISense_Sight::EVisibilityResult::NotVisible;
 	}
 
-	// The engine's own test: seen unless something other than this character is in the way
+	// 엔진 기본 판정: 이 캐릭터 외의 것이 가로막지 않으면 보인다
 	FHitResult Hit;
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Context.ObserverLocation, TargetLocation,
 		GetDefault<UAISystem>()->DefaultSightCollisionChannel, FCollisionQueryParams(SCENE_QUERY_STAT(WDSightTarget), true, Context.IgnoreActor));

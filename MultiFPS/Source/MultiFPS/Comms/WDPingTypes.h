@@ -7,19 +7,19 @@
 
 class AWDPlayerState;
 
-/** What a ping marks, decided by the server from what it hit. */
+/** 핑이 가리키는 것. 서버가 맞힌 것을 보고 정한다. */
 UENUM()
 enum class EWDPingKind : uint8
 {
-	/** A spot on the ground or a wall: go here, look here. */
+	/** 바닥이나 벽의 한 지점. 여기로 가라, 여기를 봐라. */
 	Location,
-	/** An enemy soldier. The marker follows them while they reach this machine. */
+	/** 적 병사. 이 머신에 도달해 있는 동안 마커가 따라간다. */
 	Enemy,
-	/** The bomb, dropped or planted. The marker follows it. */
+	/** 떨어졌거나 설치된 폭탄. 마커가 따라간다. */
 	Bomb,
 };
 
-/** A ping one player put on the world, sent by the server to everyone in their team. */
+/** 한 플레이어가 월드에 찍은 핑. 서버가 같은 팀 모두에게 보낸다. */
 USTRUCT()
 struct FWDPing
 {
@@ -31,21 +31,21 @@ struct FWDPing
 	UPROPERTY()
 	EWDPingKind Kind = EWDPingKind::Location;
 
-	/** Where it was placed; an Enemy ping shows at its Target instead while the target is on this machine. */
+	/** 찍은 위치. Enemy 핑은 대상이 이 머신에 있는 동안 Target 위치에 표시한다. */
 	UPROPERTY()
 	FVector_NetQuantize Location = FVector::ZeroVector;
 
-	/** The enemy or bomb marked; null for a Location ping, or when the target does not reach this machine. */
+	/** 표시한 적이나 폭탄. Location 핑이거나 대상이 이 머신에 없으면 null. */
 	UPROPERTY()
 	TWeakObjectPtr<AActor> Target;
 
-	/** Seconds it stays up. */
+	/** 유지되는 시간(초). */
 	UPROPERTY()
 	float Lifetime = 0.f;
 
 	/**
-	 * Where to show it now: above its target while the target is on this machine, else where it was placed.
-	 * False once a marked enemy is dead, as there is nothing left to point at, or a marked bomb is picked up.
+	 * 지금 표시할 위치. 대상이 이 머신에 있으면 대상 위, 아니면 찍은 위치.
+	 * 표시한 적이 죽었거나 표시한 폭탄이 주워졌으면 가리킬 것이 없으므로 false.
 	 */
 	bool GetShownLocation(FVector& OutLocation) const;
 };

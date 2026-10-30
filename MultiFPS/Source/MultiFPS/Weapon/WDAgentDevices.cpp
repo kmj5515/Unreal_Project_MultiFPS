@@ -18,7 +18,7 @@
 
 namespace WDAgentDevices
 {
-	/** Living soldiers other than Self on Self's team (bTeammates) or the other ones. */
+	/** Self를 제외한 살아 있는 병사. bTeammates면 Self의 팀, 아니면 상대 팀이다. */
 	template <typename FunctionType>
 	void ForEachSoldier(UWorld& World, const AWDCharacter& Self, bool bTeammates, FunctionType&& Function)
 	{
@@ -44,13 +44,13 @@ AWDDashDevice::AWDDashDevice()
 
 void AWDDashDevice::Use(AWDCharacter& User, bool bAuthority)
 {
-	// The acceleration comes from the movement input on the owning client and from its moves on the server
+	// 가속 방향은 소유 클라이언트에서는 이동 입력, 서버에서는 해당 이동에서 가져온다
 	FVector Direction = User.GetCharacterMovement()->GetCurrentAcceleration().GetSafeNormal2D();
 	if (Direction.IsNearlyZero())
 	{
 		Direction = FRotator(0.f, User.GetControlRotation().Yaw, 0.f).Vector();
 	}
-	// Both sides launch, so the owning client's prediction matches the server's move
+	// 양쪽에서 모두 발사해 소유 클라이언트의 예측이 서버 이동과 맞는다
 	User.LaunchCharacter(Direction * DashSpeed + FVector::UpVector * DashLift, true, true);
 }
 
@@ -63,7 +63,7 @@ AWDBoostDevice::AWDBoostDevice()
 
 void AWDBoostDevice::Use(AWDCharacter& User, bool bAuthority)
 {
-	// Both sides start it, so the owning client's moves match the server's
+	// 양쪽에서 모두 시작해 소유 클라이언트의 이동이 서버와 맞는다
 	if (UWDCharacterMovementComponent* Movement = Cast<UWDCharacterMovementComponent>(User.GetCharacterMovement()))
 	{
 		Movement->StartSpeedBoost(SpeedScale, Duration);
@@ -78,7 +78,7 @@ AWDHealDevice::AWDHealDevice()
 
 bool AWDHealDevice::CanUse(const AWDCharacter& User) const
 {
-	// Not wasted on a user at full health with no one else to heal
+	// 체력이 가득하고 치료할 다른 사람도 없으면 소모하지 않는다
 	if (Radius > 0.f || ArmorAmount > 0.f)
 	{
 		return true;
@@ -147,7 +147,7 @@ void AWDShieldDevice::Use(AWDCharacter& User, bool bAuthority)
 		return;
 	}
 
-	// On the ground in front, or at the user's feet over a drop
+	// 앞쪽 바닥에, 낭떠러지면 사용자 발밑에
 	const FRotator Facing(0.f, User.GetControlRotation().Yaw, 0.f);
 	const FVector Feet = User.GetActorLocation() - FVector(0.f, 0.f, User.GetSimpleCollisionHalfHeight());
 	const FVector Ahead = Feet + Facing.Vector() * PlaceDistance;
@@ -248,7 +248,7 @@ void AWDBarrageDevice::DropShells(FVector Target)
 
 	for (int32 Index = 0; Index < Shells; ++Index)
 	{
-		// The first on the mark, the rest around it
+		// 첫 번째는 표시 지점에, 나머지는 그 주변에
 		const FVector2D Offset = Index == 0 ? FVector2D::ZeroVector : FVector2D(FMath::RandPointInCircle(SpreadRadius));
 		const FVector Below = Target + FVector(Offset, 50.f);
 		FVector Start = Below + FVector(0.f, 0.f, DropHeight);

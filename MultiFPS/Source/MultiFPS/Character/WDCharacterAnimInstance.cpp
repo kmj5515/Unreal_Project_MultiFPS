@@ -19,49 +19,49 @@
 
 namespace WDCharacterAnim
 {
-	// Speed of the walk and run clips' root motion; the clips play faster or slower to match the character
+	// 걷기 · 달리기 클립 루트 모션의 속도. 클립을 캐릭터에 맞춰 빠르게 또는 느리게 재생한다
 	constexpr float WalkSpeed = 240.f;
 	constexpr float RunSpeed = 532.f;
-	// Distance covered by one cycle of each clip
+	// 각 클립 한 사이클이 이동하는 거리
 	constexpr float WalkCycleLength = 656.f;
 	constexpr float RunCycleLength = 1010.f;
-	// Standing blends into walking up to this speed
+	// 서 있다가 이 속도까지 걷기로 섞인다
 	constexpr float MoveBlendSpeed = 150.f;
-	// Below this the legs face forward
+	// 이보다 느리면 다리가 앞을 향한다
 	constexpr float MinMoveSpeed = 10.f;
-	// Beyond this angle from forward the legs face backward and the clips run in reverse. The angle moves by the
-	// margin toward the current facing so moving near it does not flip the legs back and forth.
+	// 전방에서 이 각도를 넘으면 다리가 뒤를 향하고 클립이 거꾸로 돈다. 그 각도는 현재 방향 쪽으로
+	// 여유만큼 움직여, 경계 근처에서 움직여도 다리가 앞뒤로 튀지 않게 한다.
 	constexpr float BackwardAngle = 100.f;
 	constexpr float BackwardAngleMargin = 15.f;
 	constexpr float CrouchDepth = 35.f;
-	// The weapon pitches with the view around this point, relative to the feet: forward, right, up
+	// 무기는 발 기준 이 점을 중심으로 시점과 함께 피치한다: 전방, 오른쪽, 위
 	const FVector AimPivot(0.f, 10.f, 145.f);
-	// Aiming lifts the weapon to the eye and toward the body's center
+	// 조준하면 무기가 눈높이로, 몸 중심 쪽으로 올라간다
 	constexpr float AimRaise = 10.f;
 	constexpr float AimRightScale = 0.25f;
-	// Elbows point out to the side and down, knees forward
+	// 팔꿈치는 옆과 아래, 무릎은 앞을 향한다
 	constexpr float ElbowOut = 25.f;
 	constexpr float ElbowDown = 45.f;
 	constexpr float KneeForward = 50.f;
-	// Share of the aim pitch the spine takes; the neck and head take the rest
+	// 척추가 받는 조준 피치 비율. 나머지는 목과 머리가 받는다
 	constexpr float SpinePitchShare = 0.5f;
 	const FName WeaponSocketName(TEXT("Weapon"));
-	// How far each knuckle bends around the grip
+	// 그립 주위에서 각 마디가 굽는 정도
 	constexpr float FingerCurl = 45.f;
-	// A shot pushes the weapon back and up, settling over FireKickTime
+	// 발사하면 무기가 뒤와 위로 밀렸다가 FireKickTime에 걸쳐 가라앉는다
 	constexpr float FireKickBack = 5.f;
 	constexpr float FireKickPitch = 6.f;
 	constexpr float FireKickTime = 0.15f;
-	// Reloading tips the weapon down and in, and the left hand drops to the magazine
+	// 재장전하면 무기가 아래와 안쪽으로 기울고 왼손이 탄창으로 내려간다
 	constexpr float ReloadTilt = 25.f;
 	constexpr float ReloadBlendTime = 0.25f;
 	const FVector ReloadLeftHandGrip(0.f, 6.f, -12.f);
-	// Upper-body clips fade in and out over this long
+	// 상체 클립이 이 시간 동안 페이드 인 · 아웃한다
 	constexpr float ActionBlendTime = 0.2f;
-	// The direction of travel the stepping clips blend toward turns at this rate
+	// 걷기 클립이 섞이는 이동 방향이 이 속도로 돈다
 	constexpr float MoveDirectionInterpSpeed = 8.f;
 
-	/** Actor frame (forward, right, up) to the mesh's component space, which faces +Y with +X to the left. */
+	/** 액터 프레임(전방, 오른쪽, 위)을 메시 컴포넌트 공간으로: +Y를 향하고 +X가 왼쪽이다. */
 	FVector ToComponent(const FVector& ActorVector)
 	{
 		return FVector(-ActorVector.Y, ActorVector.X, ActorVector.Z);
@@ -78,7 +78,7 @@ namespace WDCharacterAnim
 		return MeshIndex == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
 	}
 
-	/** Turns a bone about its own position by a component-space rotation; its children follow. */
+	/** 본을 자기 위치 기준으로 컴포넌트 공간 회전만큼 돌린다. 자식이 따라온다. */
 	void RotateBone(FCSPose<FCompactPose>& Pose, FCompactPoseBoneIndex Bone, const FQuat& Rotation)
 	{
 		if (!Bone.IsValid())
@@ -91,7 +91,7 @@ namespace WDCharacterAnim
 		Pose.SafeSetCSBoneTransforms(MakeArrayView(&BoneTransform, 1));
 	}
 
-	/** Bends a limb of three bones so its end reaches EndLocation, pointing the middle joint at JointTarget. */
+	/** 세 본의 팔다리를 굽혀 끝이 EndLocation에 닿게 하며, 가운데 관절은 JointTarget을 향한다. */
 	void SolveLimb(FCSPose<FCompactPose>& Pose, FCompactPoseBoneIndex Root, FCompactPoseBoneIndex Joint, FCompactPoseBoneIndex End,
 		const FVector& EndLocation, const FQuat& EndRotation, const FVector& JointTarget)
 	{
@@ -115,7 +115,7 @@ namespace WDCharacterAnim
 		Clip->GetAnimationPose(PoseData, FAnimExtractContext(static_cast<double>(Time), false, {}, true));
 	}
 
-	/** Blends Other into Base by OtherWeight, leaving the result in Base. */
+	/** Other를 OtherWeight로 Base에 섞어 결과를 Base에 둔다. */
 	void BlendInto(FPoseContext& Base, FPoseContext& Other, float OtherWeight)
 	{
 		FAnimationPoseData BaseData(Base);
@@ -123,7 +123,7 @@ namespace WDCharacterAnim
 		FAnimationRuntime::BlendTwoPosesTogetherInPlace(BaseData, OtherData, 1.f - OtherWeight);
 	}
 
-	/** Blends Layer into Base by Weight from spine_01 up, in local space; the legs and hips keep Base. */
+	/** spine_01부터 위로 Layer를 Weight로 Base에 로컬 공간에서 섞는다. 다리와 엉덩이는 Base를 유지한다. */
 	void BlendUpperBody(FPoseContext& Base, const FPoseContext& Layer, float Weight)
 	{
 		const FBoneContainer& Bones = Base.Pose.GetBoneContainer();
@@ -133,7 +133,7 @@ namespace WDCharacterAnim
 			return;
 		}
 
-		// Parents come before their children, so each bone can look up whether its parent is in the upper body
+		// 부모가 자식보다 앞에 오므로, 각 본이 부모가 상체인지 찾아볼 수 있다
 		TArray<bool, TInlineAllocator<256>> InUpperBody;
 		InUpperBody.SetNumZeroed(Base.Pose.GetNumBones());
 		for (const FCompactPoseBoneIndex Bone : Base.Pose.ForEachBoneIndex())
@@ -147,7 +147,7 @@ namespace WDCharacterAnim
 		}
 	}
 
-	/** Weight of a clip Time into a play of Length: fading in at the start and out at the end, 0 outside it. */
+	/** 길이 Length의 재생에서 Time 시점 클립의 가중치: 처음에 페이드 인, 끝에 페이드 아웃, 범위 밖은 0. */
 	float ActionWeight(float Time, float Length)
 	{
 		if (Time < 0.f || Time >= Length)
@@ -158,8 +158,8 @@ namespace WDCharacterAnim
 	}
 
 	/**
-	 * Where the left hand grips a weapon held at Weapon (component space, turned only about the X axis): like a right
-	 * hand would, mirrored across the weapon. Mirrored left bones' axes are the right bones' turned half a turn about X.
+	 * Weapon 위치(컴포넌트 공간, X축으로만 돈 상태)에 든 무기를 왼손이 쥐는 곳: 오른손처럼 쥐되
+	 * 무기를 기준으로 좌우 반전한다. 반전된 왼쪽 본의 축은 오른쪽 본 축을 X 둘레로 반 바퀴 돌린 것이다.
 	 */
 	FTransform LeftHandOnWeapon(const FTransform& Weapon, const FTransform& SocketInverse, const FVector& Grip)
 	{
@@ -244,8 +244,8 @@ void FWDCharacterAnimInstanceProxy::Update(float DeltaSeconds)
 	const float PlanarSpeed = PlanarVelocity.Size();
 	Speed = FMath::FInterpTo(Speed, PlanarSpeed, DeltaSeconds, 10.f);
 
-	// Armed clips step in the direction of travel; otherwise the legs face the way the character moves, turning
-	// around rather than past the side when it backs up
+	// 무기를 든 클립은 이동 방향으로 걷는다. 아니면 다리는 캐릭터가 움직이는 쪽을 향하며,
+	// 뒤로 물러날 때는 옆을 지나지 않고 돌아선다
 	float TargetLegYaw = 0.f;
 	if (PlanarSpeed > MinMoveSpeed)
 	{
@@ -296,7 +296,7 @@ void FWDCharacterAnimInstanceProxy::Update(float DeltaSeconds)
 
 bool FWDCharacterAnimInstanceProxy::Evaluate(FPoseContext& Output)
 {
-	// A dead body is a ragdoll; physics poses it
+	// 죽은 몸은 래그돌이며 피직스가 포즈를 잡는다
 	if (Hold.AnimSet)
 	{
 		EvaluateArmedLocomotion(Output);
@@ -327,7 +327,7 @@ void FWDCharacterAnimInstanceProxy::EvaluateLocomotion(FPoseContext& Output) con
 		const float MoveAlpha = FMath::Clamp(Speed / MoveBlendSpeed, 0.f, 1.f);
 		if (MoveAlpha > KINDA_SMALL_NUMBER)
 		{
-			// Walk and run share one phase so their footfalls line up
+			// 걷기와 달리기는 한 위상을 공유해 발 디딤이 맞는다
 			FPoseContext Stride(Output);
 			Sample(WalkClip, StridePhase * WalkClip->GetPlayLength(), Stride);
 
@@ -353,7 +353,7 @@ void FWDCharacterAnimInstanceProxy::EvaluateLocomotion(FPoseContext& Output) con
 		BlendInto(Output, Fall, FallAlpha);
 	}
 
-	// The capsule carries the character; the clips' own travel would walk the body away from it
+	// 캐릭터는 캡슐이 옮기므로, 클립 자체의 이동이 몸을 캡슐에서 멀어지게 하지 않게 한다
 	Output.Pose[FCompactPoseBoneIndex(0)] = FTransform(AxisRotation(FVector::UpVector, LegYaw));
 }
 
@@ -387,7 +387,7 @@ float FWDCharacterAnimInstanceProxy::CrouchLegs(FCSPose<FCompactPose>& Pose) con
 {
 	using namespace WDCharacterAnim;
 
-	// Crouching lowers the hips and bends the legs to keep the feet where the clip put them
+	// 웅크리면 엉덩이를 낮추고 다리를 굽혀 발이 클립이 둔 자리에 있게 한다
 	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
 	const float CrouchDrop = CrouchDepth * CrouchAlpha;
 	const FCompactPoseBoneIndex Pelvis = FindBone(Bones, TEXT("pelvis"));
@@ -427,7 +427,7 @@ void FWDCharacterAnimInstanceProxy::TurnSpine(FCSPose<FCompactPose>& Pose) const
 {
 	using namespace WDCharacterAnim;
 
-	// The chest turns from the legs back to the view, and leans with the aim; the head looks straight along it
+	// 가슴은 다리에서 시점 쪽으로 돌아가며 조준에 맞춰 기울고, 머리는 그 방향을 똑바로 본다
 	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
 	const FQuat SpineYaw = AxisRotation(FVector::UpVector, (TorsoYaw - LegYaw) / 3.f);
 	const FQuat SpinePitch = AxisRotation(FVector::ForwardVector, AimPitch * SpinePitchShare / 3.f);
@@ -447,18 +447,18 @@ void FWDCharacterAnimInstanceProxy::PlaceHandsOnWeapon(FCSPose<FCompactPose>& Po
 
 	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
 
-	// Shots kick the weapon back and up; a reload tips it down toward the body for its duration
+	// 발사하면 무기가 뒤와 위로 차고, 재장전 동안은 몸 쪽 아래로 기운다
 	const float Kick = FMath::Max(0.f, 1.f - Hold.TimeSinceFire / FireKickTime);
 	const float ReloadAlpha = FMath::Clamp(FMath::Min(Hold.TimeSinceReload, Hold.ReloadTime - Hold.TimeSinceReload) / ReloadBlendTime, 0.f, 1.f);
 
-	// The weapon points along the view, swung about the shoulders; aiming raises it to the eye
+	// 무기는 시점 방향을 가리키며 어깨를 중심으로 휘둘리고, 조준하면 눈높이로 올라간다
 	FVector Grip = HoldLocation;
 	Grip.X -= FireKickBack * Kick;
 	Grip.Y *= FMath::Lerp(1.f, AimRightScale, AimAlpha);
 	Grip.Z += AimRaise * AimAlpha - CrouchDrop;
 	const FVector Pivot = ToComponent(AimPivot - FVector(0.f, 0.f, CrouchDrop));
 	const FQuat WeaponRotation = AxisRotation(FVector::ForwardVector, AimPitch + FireKickPitch * Kick - ReloadTilt * ReloadAlpha);
-	// The weapon mesh faces +Y with +Z up, the same as the body mesh
+	// 무기 메시는 몸 메시처럼 +Y를 향하고 +Z가 위다
 	const FTransform Weapon(WeaponRotation, Pivot + WeaponRotation.RotateVector(ToComponent(Grip) - Pivot));
 	const FTransform SocketInverse = WeaponSocket.Inverse();
 
@@ -523,7 +523,7 @@ void FWDCharacterAnimInstanceProxy::EvaluateArmedLocomotion(FPoseContext& Output
 		BlendInto(Output, Fall, FallAlpha);
 	}
 
-	// The capsule carries the character; the clips' own travel would walk the body away from it
+	// 캐릭터는 캡슐이 옮기므로, 클립 자체의 이동이 몸을 캡슐에서 멀어지게 하지 않게 한다
 	Output.Pose[FCompactPoseBoneIndex(0)] = FTransform::Identity;
 }
 
@@ -579,7 +579,7 @@ float FWDCharacterAnimInstanceProxy::ApplyArmedActions(FPoseContext& Output) con
 		ActionAlpha = EquipAlpha;
 	}
 
-	// The reload clip is stretched over the weapon's reload time
+	// 재장전 클립을 무기 재장전 시간에 맞춰 늘린다
 	const float ReloadAlpha = Set.Reload ? ActionWeight(Hold.TimeSinceReload, Hold.ReloadTime) : 0.f;
 	if (ReloadAlpha > 0.f)
 	{
@@ -620,25 +620,25 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 	FCSPose<FCompactPose> Pose;
 	Pose.InitPose(Output.Pose);
 
-	// The clips hold the weapon level; the chest takes the whole aim pitch so the arms and the head follow the view
+	// 클립은 무기를 수평으로 들고 있으므로, 팔과 머리가 시점을 따르도록 가슴이 조준 피치 전부를 받는다
 	const FQuat SpinePitch = AxisRotation(FVector::ForwardVector, AimPitch / 3.f);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_03")), SpinePitch);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_04")), SpinePitch);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_05")), SpinePitch);
 
-	// The clips were made for another weapon, so the right hand turns this one to point along the view and the left
-	// hand takes its grip, except while an action has the hands
+	// 클립은 다른 무기용이므로 오른손을 돌려 이 무기를 시점 방향으로 향하게 하고 왼손이 쥔다.
+	// 동작이 손을 차지하는 동안은 제외
 	const float HoldAlpha = 1.f - ActionAlpha;
 	const FCompactPoseBoneIndex HandR = FindBone(Bones, TEXT("hand_r"));
 	if (HoldAlpha > KINDA_SMALL_NUMBER && HandR.IsValid())
 	{
 		const float Kick = FMath::Max(0.f, 1.f - Hold.TimeSinceFire / FireKickTime);
-		// The weapon mesh faces +Y with +Z up, the same as the body mesh
+		// 무기 메시는 몸 메시처럼 +Y를 향하고 +Z가 위다
 		const FQuat AimRotation = AxisRotation(FVector::ForwardVector, AimPitch + FireKickPitch * Kick);
 		FTransform HandRTransform = Pose.GetComponentSpaceTransform(HandR);
 		const FQuat Correction = AimRotation * (WeaponSocket * HandRTransform).GetRotation().Inverse();
 		HandRTransform.SetRotation((FQuat::Slerp(FQuat::Identity, Correction, HoldAlpha) * HandRTransform.GetRotation()).GetNormalized());
-		// The weapon is held out from the chest, the arm reaching after it and bending as the clip bends it
+		// 무기는 가슴에서 떨어져 들리고, 팔은 그 뒤를 따라가며 클립이 굽히는 대로 굽는다
 		HandRTransform.AddToTranslation(AimRotation.RotateVector(ToComponent(Hold.HoldOffset)) * HoldAlpha);
 		const FCompactPoseBoneIndex UpperArmR = FindBone(Bones, TEXT("upperarm_r"));
 		const FCompactPoseBoneIndex LowerArmR = FindBone(Bones, TEXT("lowerarm_r"));
@@ -655,7 +655,7 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 		{
 			const FTransform Grip = LeftHandOnWeapon(WeaponSocket * HandRTransform, WeaponSocket.Inverse(), Hold.LeftHandGrip);
 			const FTransform Current = Pose.GetComponentSpaceTransform(HandL);
-			// The clip's elbow shows which way the arm bends
+			// 클립의 팔꿈치가 팔이 굽는 방향을 보여 준다
 			const FVector Elbow = Pose.GetComponentSpaceTransform(LowerArmL).GetLocation();
 			SolveLimb(Pose, UpperArmL, LowerArmL, HandL, FMath::Lerp(Current.GetLocation(), Grip.GetLocation(), HoldAlpha),
 				FQuat::Slerp(Current.GetRotation(), Grip.GetRotation(), HoldAlpha), Elbow);

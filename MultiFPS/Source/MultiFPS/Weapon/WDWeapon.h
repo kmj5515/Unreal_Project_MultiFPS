@@ -16,21 +16,20 @@ class USoundBase;
 class UStaticMesh;
 class UWDThirdPersonAnimSet;
 
-/** Trace channel for bullets. Defined as "Weapon" in DefaultEngine.ini, blocking by default. */
+/** 탄 트레이스 채널. DefaultEngine.ini에서 "Weapon"으로 정의되며 기본은 Block. */
 #define WD_TRACE_CHANNEL_WEAPON ECC_GameTraceChannel1
 
 UENUM(BlueprintType)
 enum class EWDFireMode : uint8
 {
-	/** Fires while the trigger is held. */
+	/** 방아쇠를 누르는 동안 발사. */
 	Automatic,
-	/** One shot per trigger press. */
+	/** 방아쇠를 누를 때마다 한 발. */
 	SemiAutomatic,
 };
 
 /**
- * The fixed slot a weapon is carried in. Keys 1 to 3 select the arms, 4 the bomb, and C, Q, E and X the agent's
- * abilities (UWDAgentDefinition), in this order.
+ * 무기를 지니는 고정 슬롯. 1~3키는 무장, 4는 폭탄, C · Q · E · X는 요원 능력(UWDAgentDefinition)이며 이 순서다.
  */
 UENUM(BlueprintType)
 enum class EWDWeaponSlot : uint8
@@ -38,11 +37,11 @@ enum class EWDWeaponSlot : uint8
 	Primary,
 	Secondary,
 	Melee,
-	/** The round's bomb, carried by one attacker (AWDBombWeapon). */
+	/** 라운드의 폭탄. 공격 측 한 명이 든다(AWDBombWeapon). */
 	Bomb,
 	Ability1,
 	Ability2,
-	/** The ability that comes back free each round. */
+	/** 매 라운드 무료로 돌아오는 능력. */
 	Signature,
 	Ultimate,
 	MAX UMETA(Hidden),
@@ -50,7 +49,7 @@ enum class EWDWeaponSlot : uint8
 
 namespace WDWeaponSlots
 {
-	/** Guns and the knife: the wheel cycles through these, and the hands go back to one after a throw or the bomb. */
+	/** 총과 칼. 휠이 이들을 순환하고, 투척이나 폭탄 뒤에는 손이 이 중 하나로 돌아간다. */
 	inline bool IsArmament(EWDWeaponSlot Slot) { return Slot <= EWDWeaponSlot::Melee; }
 	inline bool IsAbility(EWDWeaponSlot Slot) { return Slot >= EWDWeaponSlot::Ability1 && Slot < EWDWeaponSlot::MAX; }
 }
@@ -59,14 +58,13 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnAmmoChanged, AWDWeapon*);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnReloadStarted, AWDWeapon*);
 
 /**
- * A weapon owned by a character, carried in one fixed slot. The server owns ammo; the owning client also counts
- * its own shots so the magazine reads correctly before the server's value arrives.
+ * 캐릭터가 지닌 무기. 고정 슬롯 하나에 들어간다. 탄은 서버가 소유하고, 소유 클라이언트도
+ * 자기 사격을 세어 서버 값이 오기 전에 탄창이 맞게 보이게 한다.
  *
- * The fire input activates FireAbility, which reads the stats here: a shot by default
- * (UWDGameplayAbility_FireWeapon: hitscan bullets, traced the moment they are fired, or a short swept trace for
- * melee), or a projectile (UWDGameplayAbility_LaunchProjectile: grenades, launchers). Reloading is
- * UWDGameplayAbility_Reload.
- * Each weapon is a Blueprint subclass (Content/Blueprints/Weapons) that sets its stats, meshes, sounds and effects.
+ * 발사 입력은 이 클래스의 스탯을 읽는 FireAbility를 활성화한다. 기본은 사격(UWDGameplayAbility_FireWeapon:
+ * 발사 즉시 추적하는 히트스캔 탄, 근접은 짧은 스윕 추적)이고 투사체(UWDGameplayAbility_LaunchProjectile:
+ * 수류탄, 발사기)도 있다. 재장전은 UWDGameplayAbility_Reload.
+ * 각 무기는 스탯 · 메시 · 소리 · 이펙트를 정하는 블루프린트 하위 클래스(Content/Blueprints/Weapons)다.
  */
 UCLASS(Abstract)
 class MULTIFPS_API AWDWeapon : public AActor
@@ -79,49 +77,49 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
 
-	/** Places the meshes on Character's first-person rig and body. Runs on every machine. */
+	/** Character의 1인칭 리그와 몸에 메시를 배치한다. 모든 머신에서 실행. */
 	void AttachToCharacter(AWDCharacter* Character);
 	void SetEquipped(bool bEquipped);
 	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; }
 	USkeletalMeshComponent* GetThirdPersonMesh() const { return ThirdPersonMesh; }
 
-	/** True once the fire interval has passed and a round is loaded. The server allows shots to arrive bunched by network jitter. */
+	/** 발사 간격이 지났고 탄이 장전돼 있으면 true. 서버는 네트워크 지터로 뭉쳐 도착한 사격을 허용한다. */
 	bool CanFire(double Now, bool bServerCheck) const;
-	/** Starts the fire interval and spends a round. */
+	/** 발사 간격을 시작하고 탄 하나를 소모한다. */
 	void RecordShot(double Now);
 	bool CanReload() const { return bUsesAmmo && Ammo < MagazineSize && ReserveAmmo > 0; }
-	/** False once a weapon that uses ammo has none left anywhere; such a weapon cannot be selected. */
+	/** 탄을 쓰는 무기에 어디에도 탄이 없으면 false. 그런 무기는 선택할 수 없다. */
 	bool HasAnyAmmo() const { return !bUsesAmmo || Ammo > 0 || ReserveAmmo > 0; }
-	/** Moves rounds from the reserve into the magazine. */
+	/** 예비 탄을 탄창으로 옮긴다. */
 	void Reload();
-	/** Server: sets the rounds in the magazine, up to MagazineSize. Ability charges are counted this way. */
+	/** 서버: 탄창의 탄을 MagazineSize까지로 정한다. 능력 충전도 이렇게 센다. */
 	void SetAmmo(int32 NewAmmo);
-	/** Server: sets the rounds in reserve, as a weapon picked up from the ground keeps its own. */
+	/** 서버: 예비 탄을 정한다. 바닥에서 주운 무기가 자기 탄을 유지하기 위함. */
 	void SetReserveAmmo(int32 NewReserveAmmo);
 
 	/**
-	 * Server: an agent's ability brings a spent charge back Time after it is spent, while it has fewer than UpTo
-	 * (FWDAgentAbility::RechargeTime). A Time of 0 brings none back.
+	 * 서버: 요원 능력은 소모한 충전을 Time 뒤에 되돌려 주며, UpTo보다 적은 동안 계속된다
+	 * (FWDAgentAbility::RechargeTime). Time이 0이면 되돌려 주지 않는다.
 	 */
 	void SetRecharge(float Time, int32 UpTo);
-	/** Server world time the next charge comes back at; 0 while none is on its way. Seen by the owner only. */
+	/** 다음 충전이 돌아오는 서버 월드 시간. 오고 있는 게 없으면 0. 소유자만 본다. */
 	double GetRechargeEndTime() const { return RechargeEndTime; }
 
-	/** Muzzle flash, sound, weapon animation and casing on this machine. Nothing on a dedicated server. */
+	/** 이 머신의 총구 화염, 소리, 무기 애니메이션, 탄피. 데디케이티드 서버에서는 없다. */
 	void PlayFireEffects();
 	void PlayReloadEffects();
 
-	/** Where a bullet struck: impact particles and sound on this machine. Nothing on a dedicated server. */
+	/** 탄이 맞은 곳의 착탄 파티클과 소리(이 머신). 데디케이티드 서버에서는 없다. */
 	void PlayImpactEffects(const FHitResult& Hit) const;
 
 	/**
-	 * Plays a shot on every machine except the shooter's, which already played it: the fire effects, and the
-	 * bullets traced again for tracers and impacts. Shot has no bullets for a throw.
+	 * 사수 머신을 제외한 모든 머신에서 사격을 재생한다. 사수는 이미 재생했다. 발사 이펙트와
+	 * 예광 · 착탄을 위해 다시 추적한 탄. 투척은 Shot에 탄이 없다.
 	 */
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastFired(const FWDShot& Shot);
 
-	/** Where shots leave the mesh this machine sees, for tracers. */
+	/** 예광을 위해, 이 머신이 보는 메시에서 사격이 나가는 위치. */
 	FVector GetMuzzleLocation() const;
 
 	UFUNCTION(NetMulticast, Unreliable)
@@ -131,37 +129,37 @@ public:
 	int32 GetAmmo() const { return Ammo; }
 	int32 GetReserveAmmo() const { return ReserveAmmo; }
 
-	/** Half-angle bullets scatter in right now: grows with sustained fire, tightens as the holder aims. */
+	/** 지금 탄이 퍼지는 반각. 연사로 커지고 조준하면 줄어든다. */
 	float GetCurrentSpreadAngle() const;
-	/** Extra spread from recent shots at time Now, recovering since the last one. */
+	/** Now 시점의 최근 사격으로 인한 추가 산포. 마지막 사격 이후 회복된다. */
 	float GetSpreadBloom(double Now) const;
-	/** World time of the last shot on this machine, -1 before the first. */
+	/** 이 머신에서 마지막으로 쏜 월드 시간. 첫 발 전에는 -1. */
 	double GetLastFireTime() const { return LastFireTime; }
-	/** Which shot of the current spray the last one was, from 0. */
+	/** 마지막 사격이 현재 연사의 몇 번째 발인지(0부터). */
 	int32 GetSprayShotIndex() const { return SprayShotIndex; }
-	/** How far shot ShotIndex of a spray turns the aim, as (up, right) in degrees. */
+	/** 연사의 ShotIndex번째 발이 조준을 돌리는 양, (위, 오른쪽) deg. */
 	FVector2D GetSprayKick(int32 ShotIndex) const;
-	/** World times the fire and reload effects last played on this machine, -1 before the first. Bodies animate from these. */
+	/** 이 머신에서 발사와 재장전 이펙트가 마지막으로 재생된 월드 시간. 첫 재생 전에는 -1. 몸 애니메이션이 이를 쓴다. */
 	double GetLastFireEffectTime() const { return LastFireEffectTime; }
 	double GetLastReloadEffectTime() const { return LastReloadEffectTime; }
-	/** World time this weapon was last brought out on this machine, -1 before the first. */
+	/** 이 머신에서 이 무기를 마지막으로 꺼낸 월드 시간. 처음 전에는 -1. */
 	double GetLastEquipTime() const { return LastEquipTime; }
-	/** Damage of a bullet that hit Distance from the shooter, before the body part's multiplier. */
+	/** 사수에서 Distance 떨어진 곳에 맞은 탄의 피해. 부위 배율 적용 전. */
 	float GetDamageAtRange(float Distance) const;
 
 	FWDOnAmmoChanged OnAmmoChanged;
 
 	/**
-	 * Server: bought this buy phase for Price in place of a weapon of class Replaced (none when the slot was empty),
-	 * which selling it gives back. A Price of 0 makes it no longer sellable.
+	 * 서버: 이번 구매 단계에 Price를 주고, Replaced 클래스의 무기 대신 샀다(슬롯이 비었으면 없음).
+	 * 되팔면 그 무기를 돌려준다. Price가 0이면 더는 되팔 수 없다.
 	 */
 	void SetPurchase(int32 Price, TSubclassOf<AWDWeapon> Replaced);
-	/** What selling it gives back; 0 when it cannot be sold. Known to the owner. */
+	/** 되팔면 돌려받는 금액. 되팔 수 없으면 0. 소유자가 안다. */
 	int32 GetRefundPrice() const { return RefundPrice; }
-	/** Server: the weapon selling it gives back; none to leave the slot empty. */
+	/** 서버: 되팔면 돌려주는 무기. 없으면 슬롯을 비운다. */
 	TSubclassOf<AWDWeapon> GetReplacedClass() const { return ReplacedClass; }
 
-	/** A reload began; it takes ReloadTime. Fires wherever the reload effects play. */
+	/** 재장전이 시작됐다. ReloadTime이 걸린다. 재장전 이펙트가 재생되는 모든 곳에서 발생. */
 	FWDOnReloadStarted OnReloadStarted;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
@@ -170,7 +168,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	EWDWeaponSlot Slot = EWDWeaponSlot::Primary;
 
-	/** Activated by the fire input while this weapon is held. */
+	/** 이 무기를 들고 있는 동안 발사 입력으로 활성화된다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSubclassOf<UGameplayAbility> FireAbility;
 
@@ -180,151 +178,149 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
 	float RoundsPerMinute = 600.f;
 
-	/** Damage per bullet to the body. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
 	float Damage = 25.f;
 
-	/** Damage scale for a bullet to the head (AWDCharacter::HeadBone). */
+	/** 머리를 맞은 탄의 피해 배율(AWDCharacter::HeadBone). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
 	float HeadshotMultiplier = 3.f;
 
-	/** Damage starts falling off beyond this distance from the shooter, reaching MinRangeDamageScale at DamageFalloffEnd. */
+	/** 사수에서 이 거리를 넘으면 피해가 줄기 시작해 DamageFalloffEnd에서 MinRangeDamageScale이 된다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Range", meta = (ClampMin = "0", Units = "cm"))
 	float DamageFalloffStart = 5000.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Range", meta = (ClampMin = "0", Units = "cm"))
 	float DamageFalloffEnd = 5000.f;
 
-	/** Damage scale at DamageFalloffEnd and beyond. 1 keeps full damage at any range. */
+	/** DamageFalloffEnd 이상에서의 피해 배율. 1이면 어느 거리에서나 전체 피해. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Range", meta = (ClampMin = "0", ClampMax = "1"))
 	float MinRangeDamageScale = 1.f;
 
-	/** Bullets per shot; more than one for shotguns. */
+	/** 한 번에 나가는 탄 수. 샷건은 여러 발. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "1"))
 	int32 BulletsPerShot = 1;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
 	float MaxRange = 20000.f;
 
-	/** Half-angle of the cone bullets scatter in. */
+	/** 탄이 퍼지는 원뿔의 반각. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "deg"))
 	float SpreadAngle = 1.5f;
 
-	/** Spread added by each shot, recovering at SpreadRecoveryRate once firing stops. */
+	/** 발마다 더해지는 산포. 사격을 멈추면 SpreadRecoveryRate로 회복된다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "deg"))
 	float SpreadPerShot = 0.f;
 
-	/** Most spread sustained fire can add on top of SpreadAngle. */
+	/** 연사가 SpreadAngle에 더할 수 있는 최대 산포. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "deg"))
 	float MaxSpreadBloom = 0.f;
 
-	/** Degrees per second the added spread shrinks by. */
+	/** 추가 산포가 줄어드는 속도(deg/s). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
 	float SpreadRecoveryRate = 4.f;
 
-	/** Moving slower than this costs no accuracy, and walking (Shift) little, so shots stay near the aim. */
+	/** 이보다 느리게 움직이면 정확도 손실이 없고, 걷기(Shift)는 조금이라, 탄이 조준 근처에 모인다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0", Units = "cm/s"))
 	float AccurateMoveSpeed = 200.f;
 
-	/** Spread added when running at full speed, growing from AccurateMoveSpeed. */
+	/** AccurateMoveSpeed부터 늘어나, 최고 속도로 달릴 때 더해지는 산포. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0", Units = "deg"))
 	float MovingSpreadAngle = 2.5f;
 
-	/** Spread added while in the air. */
+	/** 공중에 있을 때 더해지는 산포. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0", Units = "deg"))
 	float AirSpreadAngle = 6.f;
 
-	/** Spread scale while crouched on the ground. */
+	/** 바닥에서 앉았을 때의 산포 배율. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0"))
 	float CrouchSpreadMultiplier = 0.8f;
 
-	/** Radius of the sphere each bullet sweeps, 0 for a line. Melee weapons sweep a sphere a short way. */
+	/** 탄이 쓸고 가는 구의 반경. 0이면 선. 근접 무기는 짧은 거리를 구로 쓴다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
 	float TraceRadius = 0.f;
 
 	/**
-	 * How much wall a bullet goes through, all walls on its way together (WDWeaponHits::MeasureWalls). 0 stops at the
-	 * first wall.
+	 * 탄이 통과하는 벽의 양(경로의 모든 벽 합계, WDWeaponHits::MeasureWalls). 0이면 첫 벽에서 멈춘다.
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Penetration", meta = (ClampMin = "0", Units = "cm"))
 	float PenetrationDepth = 0.f;
 
-	/** Damage scale after going through PenetrationDepth of wall; less wall takes off proportionally less. */
+	/** PenetrationDepth만큼 벽을 통과한 뒤의 피해 배율. 벽이 얇을수록 비례해서 덜 깎인다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Penetration", meta = (ClampMin = "0", ClampMax = "1"))
 	float PenetratedDamageScale = 0.5f;
 
-	/** Damage scale after going through Thickness of wall; 0 when that is more than PenetrationDepth. */
+	/** Thickness만큼 벽을 통과한 뒤의 피해 배율. PenetrationDepth보다 두꺼우면 0. */
 	float GetPenetrationDamageScale(float Thickness) const;
 
-	/** How fast a TracerMesh streak flies from the muzzle to where the bullet hit. Only a look; bullets hit at once. 0 shows none. */
+	/** TracerMesh 줄기가 총구에서 명중점까지 나는 속도. 연출일 뿐 탄은 즉시 맞는다. 0이면 표시 안 함. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Effects", meta = (ClampMin = "0", Units = "cm/s"))
 	float TracerSpeed = 90000.f;
 
-	/** How far bots hear a shot. 0 makes no noise. */
+	/** 봇이 사격 소리를 듣는 거리. 0이면 소리가 없다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0", Units = "cm"))
 	float NoiseRange = 10000.f;
 
-	/** Melee weapons never run out and do not reload. */
+	/** 근접 무기는 탄이 떨어지지 않고 재장전도 없다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Ammo")
 	bool bUsesAmmo = true;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Ammo", meta = (ClampMin = "1"))
 	int32 MagazineSize = 30;
 
-	/** Spare rounds carried on spawn. */
+	/** 스폰 때 지닌 예비 탄. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Ammo", meta = (ClampMin = "0"))
 	int32 StartingReserveAmmo = 90;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Ammo", meta = (ClampMin = "0", Units = "s"))
 	float ReloadTime = 2.f;
 
-	/** Melee and thrown weapons are not aimed down a sight. */
+	/** 근접과 투척 무기는 조준기로 조준하지 않는다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim")
 	bool bCanAim = true;
 
-	/** Where the line of sight crosses the weapon, relative to the first-person rig. Aiming brings this onto the view axis. */
+	/** 시선이 무기를 가로지르는 위치(1인칭 리그 기준). 조준하면 이것이 시점 축에 놓인다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (Units = "cm"))
 	FVector SightLocation = FVector(20.f, 12.f, -10.f);
 
-	/** Time to bring the sight up to the eye. */
+	/** 조준기를 눈까지 올리는 시간. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "0.01", Units = "s"))
 	float AimTime = 0.2f;
 
-	/** Field of view while fully aimed. */
+	/** 완전 조준 시 시야각. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "5", ClampMax = "170", Units = "deg"))
 	float AimFOV = 75.f;
 
-	/** SpreadAngle is scaled by this while fully aimed. */
+	/** 완전 조준 시 SpreadAngle에 곱한다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "0", ClampMax = "1"))
 	float AimSpreadMultiplier = 0.3f;
 
-	/** Where other players see the grip, relative to the feet: forward, right, up. The weapon pitches with the view. */
+	/** 다른 플레이어가 보는 그립 위치(발 기준): 앞, 오른쪽, 위. 무기는 시점을 따라 pitch한다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (Units = "cm"))
 	FVector ThirdPersonHoldLocation = FVector(25.f, 20.f, 115.f);
 
-	/** The left hand takes LeftHandGripLocation; otherwise it hangs free. */
+	/** 왼손이 LeftHandGripLocation을 잡는다. 아니면 늘어뜨린다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person")
 	bool bTwoHandedHold = false;
 
-	/** Where the left hand grips, in weapon mesh space. */
+	/** 왼손이 잡는 위치(무기 메시 공간). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (EditCondition = "bTwoHandedHold", Units = "cm"))
 	FVector LeftHandGripLocation = FVector::ZeroVector;
 
-	/** The torso turns this far right so the left hand reaches along a long weapon. */
+	/** 긴 무기를 왼손이 잡도록 상체를 오른쪽으로 이만큼 돌린다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (Units = "deg"))
 	float ThirdPersonTorsoYaw = 0.f;
 
 	/**
-	 * How the body moves while holding this weapon. The weapon follows the right hand of these clips and is turned
-	 * along the view, and the left hand takes LeftHandGripLocation when bTwoHandedHold. Without a set the grip is
-	 * posed from ThirdPersonHoldLocation and ThirdPersonTorsoYaw.
+	 * 이 무기를 들고 있을 때 몸의 움직임. 무기는 이 클립의 오른손을 따르고 시점 방향으로 돌며,
+	 * bTwoHandedHold면 왼손이 LeftHandGripLocation을 잡는다. 세트가 없으면 ThirdPersonHoldLocation과
+	 * ThirdPersonTorsoYaw로 그립 자세를 만든다.
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person")
 	TObjectPtr<UWDThirdPersonAnimSet> ThirdPersonAnims;
 
 	/**
-	 * First-person kick per shot, as speeds given to the weapon's recoil springs. Visual only.
-	 * Negative values thrust forward and swing down, for melee swings and throws.
+	 * 발마다 1인칭 킥. 무기 반동 스프링에 주는 속도다. 시각 효과만 있다.
+	 * 음수는 앞으로 찌르고 아래로 휘두른다. 근접 휘두르기와 투척용.
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil")
 	float RecoilKickBack = 80.f;
@@ -332,42 +328,42 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil")
 	float RecoilPitch = 120.f;
 
-	/** Largest random sideways kick. */
+	/** 무작위 옆 킥의 최댓값. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0"))
 	float RecoilYaw = 30.f;
 
 	/**
-	 * How far each shot of the climb raises the aim. The view settles back once firing stops, less whatever the player
-	 * pulled down. The kick follows a fixed spray pattern, the same every time, so it can be learned: see GetSprayKick.
+	 * 연사 상승 구간에서 발마다 조준이 올라가는 양. 사격을 멈추면 시점이 되돌아오되 플레이어가 끌어내린 만큼은 뺀다.
+	 * 킥은 매번 같은 고정 분사 패턴을 따라 익힐 수 있다. GetSprayKick 참고.
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0", Units = "deg"))
 	float RecoilAimPitch = 0.f;
 
-	/** Sideways turn of the aim per shot at the widest of the sway after the climb. It does not settle back. */
+	/** 상승 후 흔들림이 가장 클 때 발마다 조준이 옆으로 도는 양. 되돌아오지 않는다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0", Units = "deg"))
 	float RecoilAimYaw = 0.f;
 
-	/** Shots of a spray that climb straight up before the aim starts swaying sideways. */
+	/** 조준이 옆으로 흔들리기 전에 곧게 올라가는 연사 발 수. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0"))
 	int32 RecoilClimbShots = 6;
 
-	/** Share of RecoilAimPitch each shot keeps adding once the sway starts. */
+	/** 흔들림이 시작된 뒤 발마다 계속 더하는 RecoilAimPitch의 비율. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0"))
 	float RecoilSwayPitchScale = 0.2f;
 
-	/** Shots for the sway to go right, back across to the left and back again. */
+	/** 흔들림이 오른쪽으로 갔다가 왼쪽으로 가로질러 다시 돌아오는 데 걸리는 발 수. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "1"))
 	int32 RecoilSwayShots = 10;
 
-	/** Kick of each shot of a spray as (up, right), in degrees, replacing the climb and sway when set. The last repeats. */
+	/** 연사의 발마다 킥 (위, 오른쪽) deg. 설정하면 상승과 흔들림을 대신한다. 마지막 값이 반복된다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil")
 	TArray<FVector2D> RecoilPattern;
 
-	/** A pause in firing longer than this starts a new spray at the first shot of the pattern. */
+	/** 사격이 이보다 오래 멈추면 패턴의 첫 발부터 새 연사가 시작된다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Recoil", meta = (ClampMin = "0", Units = "s"))
 	float SprayResetTime = 0.3f;
 
-	/** Played on the weapon mesh. */
+	/** 무기 메시에서 재생. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<UAnimSequence> FireAnimation;
 
@@ -380,7 +376,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<USoundBase> ReloadSound;
 
-	/** Played when the weapon is drawn. */
+	/** 무기를 꺼낼 때 재생. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<USoundBase> EquipSound;
 
@@ -390,64 +386,64 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<USoundBase> ImpactPawnSound;
 
-	/** Attached to MuzzleSocket. */
+	/** MuzzleSocket에 붙인다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<UParticleSystem> MuzzleFlash;
 
-	/** Emitters of MuzzleFlash left off: all of its smoke, which hides the view. */
+	/** MuzzleFlash에서 꺼 둔 이미터: 시야를 가리는 연기 전부. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TArray<FName> HiddenMuzzleEmitters = { TEXT("Smoke Residual"), TEXT("Smoke"), TEXT("FlashCore Smoke"), TEXT("FlashCoreSmoke") };
 
-	/** Flies from the muzzle to where each bullet hit, lying along its X axis (UWDShotEffects). None for melee. */
+	/** 총구에서 각 탄이 맞은 곳까지 날며 X축을 따라 눕는다(UWDShotEffects). 근접은 없음. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<UStaticMesh> TracerMesh;
 
-	/** Spawned where a bullet strikes a surface, its Z axis out of the surface. */
+	/** 탄이 표면에 닿은 곳에 스폰. Z축이 표면 바깥을 향한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<UParticleSystem> ImpactEffect;
 
-	/** Spawned where a bullet strikes a character, its Z axis out of the body. */
+	/** 탄이 캐릭터에 닿은 곳에 스폰. Z축이 몸 바깥을 향한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<UParticleSystem> ImpactPawnEffect;
 
-	/** Socket on the weapon mesh where shots leave. The mesh's origin is used when it has none. */
+	/** 사격이 나가는 무기 메시의 소켓. 없으면 메시 원점. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	FName MuzzleSocket = TEXT("MuzzleFlash");
 
-	/** Thrown out of ShellEjectSocket on each shot, lying along its Z axis. None for weapons without casings. */
+	/** 발마다 ShellEjectSocket에서 던지는 탄피. Z축을 따라 눕는다. 탄피가 없는 무기는 없음. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<UStaticMesh> ShellMesh;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	FName ShellEjectSocket = TEXT("AmmoEject");
 
-	/** Direction casings leave in, in the weapon mesh's space: X along the barrel, Y to the right, Z up. */
+	/** 탄피가 나가는 방향(무기 메시 공간): X는 총열 방향, Y는 오른쪽, Z는 위. */
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	FVector ShellEjectDirection = FVector(-0.3f, 1.f, 0.6f);
 
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects", meta = (ClampMin = "0", Units = "cm/s"))
 	float ShellEjectSpeed = 300.f;
 
-	/** A player on this machine holds it and sees it in first person; the multicast effects skip this machine. */
+	/** 이 머신의 플레이어가 들고 1인칭으로 본다. 멀티캐스트 이펙트는 이 머신을 건너뛴다. */
 	bool IsHeldByLocalPlayer() const;
 
 protected:
 	UFUNCTION()
 	void OnRep_Ammo();
 
-	/** Tells the carrier's equipment, so the buy menu shows what can be sold back. */
+	/** 소지자의 장비에 알려, 구매 메뉴가 되팔 수 있는 것을 보여 준다. */
 	UFUNCTION()
 	void OnRep_RefundPrice();
 
-	/** The mesh this machine sees: first person for the local player, third person for everyone else. */
+	/** 이 머신이 보는 메시: 로컬 플레이어는 1인칭, 나머지는 3인칭. */
 	USkeletalMeshComponent* GetVisibleMesh() const;
 	void EjectShell(USkeletalMeshComponent* Mesh) const;
 
-	/** Seen by the owner, on the first-person rig. The grip sits at the component's origin. */
+	/** 소유자가 1인칭 리그에서 본다. 그립이 컴포넌트 원점에 있다. */
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<USkeletalMeshComponent> FirstPersonMesh;
 
-	/** Seen by everyone else, on the body. */
+	/** 다른 사람들이 몸에서 본다. */
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<USkeletalMeshComponent> ThirdPersonMesh;
 
@@ -464,7 +460,7 @@ protected:
 	int32 RechargeUpTo = 0;
 	FTimerHandle RechargeTimer;
 
-	/** Server: starts bringing a charge back when one is missing, or stops when none is. */
+	/** 서버: 충전이 부족하면 하나를 되돌리기 시작하고, 부족하지 않으면 멈춘다. */
 	void UpdateRecharge();
 	void FinishRecharge();
 
@@ -477,7 +473,7 @@ protected:
 private:
 	double LastFireTime = -1.0;
 	int32 SprayShotIndex = 0;
-	/** Bloom just after the last shot; GetSpreadBloom recovers it from there. */
+	/** 마지막 사격 직후의 산포. GetSpreadBloom이 여기서부터 회복시킨다. */
 	float SpreadBloomAtLastShot = 0.f;
 	double LastFireEffectTime = -1.0;
 	double LastReloadEffectTime = -1.0;

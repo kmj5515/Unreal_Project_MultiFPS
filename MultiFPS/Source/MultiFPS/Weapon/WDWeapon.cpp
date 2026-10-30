@@ -17,7 +17,7 @@
 
 namespace WDWeapon
 {
-	// Bullets that arrive at the server closer together than this fraction of the fire interval are rejected
+	// 발사 간격의 이 비율보다 촘촘하게 서버에 도착한 탄은 거부한다
 	constexpr float ServerFireIntervalTolerance = 0.5f;
 }
 
@@ -31,7 +31,7 @@ AWDWeapon::AWDWeapon()
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 
-	// Weapon meshes point along +Y with the grip at the origin; turned so the barrel points along +X
+	// 무기 메시는 +Y를 향하고 그립이 원점에 있다. 총열이 +X를 향하도록 돌린다
 	const FRotator MeshRotation(0.f, -90.f, 0.f);
 
 	FirstPersonMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FirstPersonMesh"));
@@ -39,7 +39,7 @@ AWDWeapon::AWDWeapon()
 	FirstPersonMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FirstPersonMesh->SetOnlyOwnerSee(true);
 	FirstPersonMesh->CastShadow = false;
-	// Held low and to the right of the view
+	// 시점의 오른쪽 아래에 든다
 	FirstPersonMesh->SetRelativeLocationAndRotation(FVector(20.f, 10.f, -26.f), MeshRotation);
 
 	ThirdPersonMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("ThirdPersonMesh"));
@@ -89,8 +89,8 @@ void AWDWeapon::AttachToCharacter(AWDCharacter* Character)
 {
 	AttachToComponent(Character->GetFirstPersonRig(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 
-	// Other players see it in the body's right hand. The hand socket is set up for meshes that face +Y with the grip
-	// at the origin, as these do.
+	// 다른 플레이어는 몸의 오른손에 든 모습을 본다. 손 소켓은 +Y를 향하고 그립이
+	// 원점에 있는 메시에 맞춰져 있고, 이 무기들이 그렇다.
 	ThirdPersonMesh->AttachToComponent(Character->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
 }
 
@@ -153,7 +153,7 @@ void AWDWeapon::RecordShot(double Now)
 	}
 	if (HasAuthority())
 	{
-		// Using the ultimate spends the points that charged it
+		// 궁극기를 쓰면 그것을 충전한 포인트를 소모한다
 		const APawn* OwnerPawn = Slot == EWDWeaponSlot::Ultimate ? Cast<APawn>(GetOwner()) : nullptr;
 		if (AWDPlayerState* OwnerState = OwnerPawn ? OwnerPawn->GetPlayerState<AWDPlayerState>() : nullptr)
 		{
@@ -200,7 +200,7 @@ void AWDWeapon::UpdateRecharge()
 
 void AWDWeapon::FinishRecharge()
 {
-	// Sets the next one going when still short
+	// 아직 부족하면 다음 충전을 시작한다
 	SetAmmo(Ammo + 1);
 }
 
@@ -220,13 +220,13 @@ void AWDWeapon::Reload()
 
 float AWDWeapon::GetCurrentSpreadAngle() const
 {
-	// Spread tightens as the sight comes up
+	// 조준기를 들수록 산포가 줄어든다
 	const AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
 	const UWDFirstPersonAnimComponent* FirstPersonAnim = Character ? Character->GetFirstPersonAnim() : nullptr;
 	const float AimAlpha = FirstPersonAnim ? FirstPersonAnim->GetAimAlpha() : (Character && Character->IsAiming() ? 1.f : 0.f);
 	float Spread = SpreadAngle + GetSpreadBloom(GetWorld()->GetTimeSeconds());
 
-	// Running and jumping throw shots wide; standing, walking and crouching keep them tight
+	// 달리기와 점프는 탄이 크게 퍼지고, 서기 · 걷기 · 앉기는 모인다
 	if (const UCharacterMovementComponent* Movement = Character ? Character->GetCharacterMovement() : nullptr)
 	{
 		if (Movement->IsFalling())
@@ -257,7 +257,7 @@ FVector2D AWDWeapon::GetSprayKick(int32 ShotIndex) const
 		return FVector2D(RecoilAimPitch, 0.f);
 	}
 
-	// Then right, back across to the left and back, a little higher each shot
+	// 그다음 오른쪽, 다시 왼쪽으로 가로질러 돌아오며 발마다 조금씩 올라간다
 	const float SwayPhase = static_cast<float>(ShotIndex - RecoilClimbShots) / RecoilSwayShots;
 	return FVector2D(RecoilAimPitch * RecoilSwayPitchScale, RecoilAimYaw * FMath::Cos(SwayPhase * UE_TWO_PI));
 }
@@ -308,7 +308,7 @@ void AWDWeapon::PlayImpactEffects(const FHitResult& Hit) const
 		return;
 	}
 
-	// Anything but a character counts as a surface
+	// 캐릭터가 아닌 것은 모두 표면으로 본다
 	const bool bHitCharacter = Hit.GetActor() && Hit.GetActor()->IsA<AWDCharacter>();
 	if (UParticleSystem* Effect = bHitCharacter ? ImpactPawnEffect : ImpactEffect)
 	{
@@ -380,7 +380,7 @@ void AWDWeapon::EjectShell(USkeletalMeshComponent* Mesh) const
 		return;
 	}
 
-	// Leaves along the barrel, so the casing's length follows the weapon
+	// 총열 방향으로 나가므로 탄피 길이가 무기를 따른다
 	const FTransform Socket = Mesh->GetSocketTransform(ShellEjectSocket);
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -393,7 +393,7 @@ void AWDWeapon::EjectShell(USkeletalMeshComponent* Mesh) const
 	const FVector Direction = FMath::VRandCone(Socket.TransformVectorNoScale(ShellEjectDirection.GetSafeNormal()), FMath::DegreesToRadians(15.f));
 	const FVector HolderVelocity = GetOwner() ? GetOwner()->GetVelocity() : FVector::ZeroVector;
 	const FVector Velocity = HolderVelocity + Direction * ShellEjectSpeed * FMath::FRandRange(0.8f, 1.2f);
-	// Tumbles end over end, mostly about the weapon's up axis
+	// 앞뒤로 구르며, 주로 무기의 위쪽 축을 중심으로 돈다
 	const FVector Spin = Socket.TransformVectorNoScale(FVector(FMath::FRandRange(-180.f, 180.f), FMath::FRandRange(-180.f, 180.f), FMath::FRandRange(720.f, 1440.f)));
 	Shell->Eject(ShellMesh, Velocity, Spin);
 }

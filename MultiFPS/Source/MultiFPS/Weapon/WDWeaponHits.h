@@ -11,45 +11,43 @@ class UPrimitiveComponent;
 class UWorld;
 struct FHitResult;
 
-/** Bullet and melee hits: tracing a bullet through walls, and the server's side of a hit the shooter reports. */
+/** 탄과 근접 명중: 벽을 관통하는 탄 추적과, 사수가 보고한 명중에 대한 서버 쪽 처리. */
 namespace WDWeaponHits
 {
-	/** Most walls one bullet goes through. */
+	/** 탄 하나가 통과하는 최대 벽 수. */
 	constexpr int32 MaxWalls = 3;
 
-	/** Component tag of walls no bullet goes through, however thin, such as a deployed shield. */
+	/** 아무리 얇아도 어떤 탄도 통과하지 못하는 벽의 컴포넌트 태그. 예: 설치된 방어벽. */
 	MULTIFPS_API extern const FName ImpenetrableTag;
 
 	/**
-	 * Where Wall's far side is along Direction from Entry, where a bullet struck it: false when it is thicker than
-	 * MaxThickness there, or impenetrable (ImpenetrableTag). Only Wall itself is traced.
+	 * 탄이 Entry에서 부딪힌 Wall의 Direction 쪽 반대면 위치. 그 자리 두께가 MaxThickness보다 크거나
+	 * 관통 불가(ImpenetrableTag)면 false. Wall 자체만 추적한다.
 	 */
 	bool FindWallExit(UPrimitiveComponent& Wall, const FVector& Entry, const FVector& Direction, float MaxThickness, FVector& OutExit);
 
 	/**
-	 * Owning client: traces one bullet of Weapon from Start along Direction, on through walls (anything but a pawn) up
-	 * to the weapon's PenetrationDepth. The hit is the first pawn, the wall that stopped it, or a miss at MaxRange;
-	 * its TraceStart and TraceEnd are always the whole bullet's, Start and MaxRange along Direction.
+	 * 소유 클라이언트: Weapon의 탄 하나를 Start에서 Direction으로 추적하며, 폰이 아닌 것은 무기의 PenetrationDepth까지 통과한다.
+	 * 명중은 처음 맞은 폰, 탄을 막은 벽, 또는 MaxRange에서의 빗나감이다.
+	 * TraceStart와 TraceEnd는 항상 탄 전체의 것이다(Start, Direction 방향 MaxRange).
 	 */
 	FHitResult TraceBullet(const UWorld& World, const AActor* Shooter, const AWDWeapon& Weapon, const FVector& Start, const FVector& Direction);
 
 	/**
-	 * Server: the total thickness of level geometry (static objects) between Start and End, Target aside, measured
-	 * as a bullet would go through it. False when a wall is thicker than MaxThickness allows, or there are more than
-	 * MaxWalls of them.
+	 * 서버: Start와 End 사이 레벨 지오메트리(스태틱 오브젝트)의 총 두께. Target은 제외하고, 탄이 지나갈 때처럼 잰다.
+	 * 벽 하나가 MaxThickness보다 두껍거나 MaxWalls보다 많으면 false.
 	 */
 	bool MeasureWalls(const UWorld& World, const AActor* Shooter, const AActor* Target, const FVector& Start, const FVector& End, float MaxThickness, float& OutThickness);
 
 	/**
-	 * Whether Hit's target was where the shooter saw it: a character rewound by the shooter's ping
-	 * (UWDLagCompensation), anything else roughly where the server has it, since only characters are rewound.
+	 * Hit의 대상이 사수가 본 곳에 있었는지. 캐릭터는 사수의 핑만큼 되감고(UWDLagCompensation),
+	 * 그 외는 되감지 않으므로 서버 위치와 대략 맞으면 된다.
 	 */
 	bool IsTargetWhereShooterSawIt(const AWDCharacter* Shooter, const FHitResult& Hit);
 
 	/**
-	 * Damages what Hit struck with Weapon's damage, scaled by the body part and by DamageScale (what walls on the way
-	 * left of it). Nothing for a dead character, an actor without an ability system, or a teammate unless the
-	 * weapon's fire ability allows friendly fire.
+	 * Hit이 맞힌 것에 Weapon의 피해를 준다. 부위와 DamageScale(중간 벽을 지나고 남은 비율)을 곱한다.
+	 * 죽은 캐릭터, 어빌리티 시스템이 없는 액터, 무기 발사 어빌리티가 팀킬을 허용하지 않을 때의 팀원에게는 주지 않는다.
 	 */
 	void ApplyHit(AWDCharacter* Shooter, const AWDWeapon* Weapon, const FHitResult& Hit, float DamageScale = 1.f);
 }

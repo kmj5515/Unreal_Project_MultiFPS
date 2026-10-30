@@ -21,11 +21,11 @@ class UWDWeaponCatalog;
 struct FOnAttributeChangeData;
 
 /**
- * A button with a name and a detail beside it, such as a weapon and its price. UWDBuyMenuWidget makes one per weapon
- * and listens to OnClicked.
+ * 이름과 옆에 세부 정보(예: 무기와 가격)가 있는 버튼. UWDBuyMenuWidget이 무기마다 하나씩 만들고
+ * OnClicked를 받는다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDBuyButtonWidget : public UUserWidget
@@ -34,7 +34,7 @@ class MULTIFPS_API UWDBuyButtonWidget : public UUserWidget
 
 public:
 	void SetLabel(const FText& Label, const FText& Detail);
-	/** Carried weapons are shown at full strength, the rest dimmed. */
+	/** 들고 있는 무기는 원래 밝기로, 나머지는 어둡게 보인다. */
 	void SetOwned(bool bOwned);
 	void SetDetailColor(const FLinearColor& Color);
 	void SetClickable(bool bClickable);
@@ -63,16 +63,16 @@ private:
 };
 
 /**
- * The buy menu: the game state's weapon catalog in a row per slot and its armor in a row of its own, the balance,
- * and what the soldier carries. Clicking a weapon buys it at once in place of the one in its slot
- * (AWDGameMode::BuyWeapon), and armor in place of the armor there is (AWDGameMode::BuyArmor); clicking either again
- * in the same buy phase sells it back. Buying is only open in the buy phase; outside it the menu shows the prices.
+ * 구매 메뉴: 게임 상태의 무기 카탈로그를 슬롯별 행으로, 방어구를 별도 행으로 보여주고 잔액과 병사가 든 것도 보여준다.
+ * 무기를 클릭하면 그 슬롯의 무기를 대체해 즉시 구매하고(AWDGameMode::BuyWeapon), 방어구는 기존 방어구를
+ * 대체해 구매한다(AWDGameMode::BuyArmor). 같은 구매 단계에서 다시 클릭하면 되판다. 구매는 구매 단계에만
+ * 열리며 그 밖에는 가격만 보여준다.
  *
- * Opened with the shop key, and closed by itself when the buy phase ends. Nothing here ticks: the screen follows
- * the catalog, the phase, the balance, the soldier's weapons and the armor through their events while open.
+ * 상점 키로 열고 구매 단계가 끝나면 스스로 닫는다. Tick은 쓰지 않는다. 열려 있는 동안 카탈로그, 단계, 잔액, 병사의
+ * 무기, 방어구 이벤트로 화면을 갱신한다.
  *
- * Without a designer layout the widget builds a default one in code. A Blueprint subclass can supply its own
- * layout instead and bind any of the BindWidgetOptional widgets by name; slot rows go into SlotList.
+ * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
+ * BindWidgetOptional 위젯을 이름으로 바인딩할 수 있다. 슬롯 행은 SlotList에 들어간다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDBuyMenuWidget : public UWDMenuWidget
@@ -89,18 +89,18 @@ protected:
 	virtual UWidget* NativeGetDesiredFocusTarget() const override;
 	virtual const UInputAction* GetToggleAction(const UWDPlayerInputConfig& Config) const override;
 
-	/** Created for every weapon. */
+	/** 무기마다 만든다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Buy")
 	TSubclassOf<UWDBuyButtonWidget> ButtonClass;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Buy", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> MoneyText;
 
-	/** Whether buying is open, and how selling works. */
+	/** 구매가 열려 있는지와 되팔기 방식. */
 	UPROPERTY(BlueprintReadOnly, Category = "Buy", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StatusText;
 
-	/** Gets a row per weapon slot with something for sale, then the armor row. */
+	/** 아이템이 있는 무기 슬롯마다 행을 만들고, 이어서 방어구 행을 만든다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Buy", meta = (BindWidgetOptional))
 	TObjectPtr<UPanelWidget> SlotList;
 
@@ -116,7 +116,7 @@ private:
 
 	void Bind();
 	void Unbind();
-	/** Follows the weapons of the soldier the player controls now. */
+	/** 현재 플레이어가 조종하는 병사의 무기를 따라간다. */
 	void BindEquipment();
 
 	void HandleCatalogChanged(AWDGameState* InGameState);
@@ -126,14 +126,14 @@ private:
 	void HandleArmorChanged(const FOnAttributeChangeData& Data);
 	void HandleArmorPurchaseChanged(AWDPlayerState* InPlayerState);
 
-	/** A row of weapon buttons per slot when the catalog differs from the one listed. */
+	/** 카탈로그가 현재 목록과 다르면 슬롯마다 무기 버튼 행을 만든다. */
 	void RebuildButtons();
-	/** Marks what is carried and prices the rest against the balance. */
+	/** 든 것을 표시하고 나머지는 잔액에 맞춰 가격을 표시한다. */
 	void Refresh();
 
-	/** Buys WeaponClass, or sells it back when it was bought this buy phase. */
+	/** WeaponClass를 구매하고, 이번 구매 단계에 산 것이면 되판다. */
 	void Click(TSubclassOf<AWDWeapon> WeaponClass);
-	/** Buys the catalog's Armors[Index], or sells it back when it was bought this buy phase. */
+	/** 카탈로그의 Armors[Index]를 구매하고, 이번 구매 단계에 산 것이면 되판다. */
 	void ClickArmor(int32 Index);
 
 	bool IsBuyOpen() const;
@@ -149,7 +149,7 @@ private:
 	FDelegateHandle ArmorHandle;
 
 	TArray<FWeaponButton> WeaponButtons;
-	/** One per catalog armor, by index. */
+	/** 카탈로그 방어구마다 하나, 인덱스 순. */
 	TArray<TWeakObjectPtr<UWDBuyButtonWidget>> ArmorButtons;
 	bool bBound = false;
 };

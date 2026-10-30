@@ -15,9 +15,9 @@ class USoundClass;
 DECLARE_MULTICAST_DELEGATE(FWDOnPingsChanged);
 
 /**
- * On AWDPlayerController. The local player pings what they look at (RequestPing); the server works out what that
- * marks (UWDPingSubsystem) and sends it to the team, whose controllers keep the team's pings here, one per teammate,
- * until each runs out. The HUD draws GetPings and listens to OnPingsChanged.
+ * AWDPlayerController에 붙는다. 로컬 플레이어가 바라보는 것에 핑을 찍으면(RequestPing) 서버가 그것이 무엇을
+ * 가리키는지 정해(UWDPingSubsystem) 팀에 보내고, 팀 컨트롤러는 팀원당 하나씩 핑을 여기에 보관하다가
+ * 각각 만료되면 지운다. HUD는 GetPings를 그리고 OnPingsChanged를 듣는다.
  */
 UCLASS(ClassGroup = (MultiFPS), meta = (BlueprintSpawnableComponent))
 class MULTIFPS_API UWDPingComponent : public UActorComponent
@@ -27,41 +27,41 @@ class MULTIFPS_API UWDPingComponent : public UActorComponent
 public:
 	UWDPingComponent();
 
-	/** Local: pings whatever the view points at, up to UWDPingSubsystem::MaxDistance away. */
+	/** 로컬: 시점이 가리키는 것에 핑을 찍는다. 최대 UWDPingSubsystem::MaxDistance까지. */
 	void RequestPing();
 
-	/** A teammate's ping, replacing their last one. */
+	/** 팀원의 핑. 그 사람의 이전 핑을 대체한다. */
 	UFUNCTION(Client, Reliable)
 	void ClientReceivePing(const FWDPing& Ping);
 
-	/** Pinger took their ping down. */
+	/** Pinger가 핑을 내렸다. */
 	UFUNCTION(Client, Reliable)
 	void ClientClearPing(AWDPlayerState* Pinger);
 
 	struct FShownPing
 	{
 		FWDPing Ping;
-		/** On this machine's clock. */
+		/** 이 머신의 시계 기준. */
 		double ExpireTime = 0.0;
 	};
 
-	/** The team's live pings, one per pinger. Pingers are weak; skip any that left. */
+	/** 팀의 유효한 핑. 핑 찍은 사람당 하나. Pinger는 약참조이므로 나간 사람은 건너뛴다. */
 	const TArray<FShownPing>& GetPings() const { return Pings; }
 
-	/** A ping was added, replaced or removed. */
+	/** 핑이 추가, 교체, 제거되었다. */
 	FWDOnPingsChanged OnPingsChanged;
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Played when a teammate's ping arrives; an enemy ping plays EnemyPingSound instead when set. */
+	/** 팀원의 핑이 도착할 때 재생한다. 적 핑은 EnemyPingSound가 있으면 그것을 재생한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Ping")
 	TObjectPtr<USoundBase> PingSound;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ping")
 	TObjectPtr<USoundBase> EnemyPingSound;
 
-	/** The ping sounds play in this class whatever their own, so they follow its volume (the interface's). */
+	/** 핑 소리는 자체 설정과 상관없이 이 클래스로 재생되어 그 볼륨(인터페이스 볼륨)을 따른다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Ping")
 	TObjectPtr<USoundClass> SoundClass;
 
@@ -69,7 +69,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerPing(FVector_NetQuantize Location, AActor* HitActor);
 
-	/** Drops pings that ran out, then waits for the next one to run out. */
+	/** 만료된 핑을 지우고 다음 만료까지 기다린다. */
 	void PruneExpired();
 
 	TArray<FShownPing> Pings;

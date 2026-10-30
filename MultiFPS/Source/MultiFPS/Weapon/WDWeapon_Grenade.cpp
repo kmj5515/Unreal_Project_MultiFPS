@@ -15,7 +15,7 @@ AWDWeapon_Grenade::AWDWeapon_Grenade()
 	LaunchLoftAngle = 8.f;
 	LaunchRecoveryTime = 0.4f;
 
-	// The grenade in hand; the Blueprint sets its mesh
+	// 손에 든 수류탄. 메시는 블루프린트에서 정한다
 	FirstPersonGrenadeMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FirstPersonGrenadeMesh"));
 	FirstPersonGrenadeMesh->SetupAttachment(FirstPersonMesh);
 	FirstPersonGrenadeMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);

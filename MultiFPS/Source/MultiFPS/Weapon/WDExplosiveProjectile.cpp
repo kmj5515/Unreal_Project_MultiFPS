@@ -17,7 +17,7 @@ void AWDExplosiveProjectile::PlayDetonationEffects(const FVector& Origin)
 {
 	Super::PlayDetonationEffects(Origin);
 
-	// Physics bodies are simulated on every machine, so each pushes its own
+	// 물리 바디는 모든 머신에서 시뮬레이션되므로 각자 민다
 	const FWDExplosionParams Params = GetExplosionParams();
 	WDExplosion::PushPhysicsBodies(GetWorld(), Origin, Params, this);
 

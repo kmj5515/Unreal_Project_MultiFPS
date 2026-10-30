@@ -31,7 +31,7 @@ class UWDFootstepComponent;
 class UWDFirstPersonCameraComponent;
 struct FInputActionValue;
 
-/** Replicated so every machine turns the body into a ragdoll falling the same way. */
+/** 복제되어 모든 머신에서 같은 방향으로 쓰러지는 래그돌이 된다. */
 USTRUCT()
 struct FWDDeathState
 {
@@ -40,7 +40,7 @@ struct FWDDeathState
 	UPROPERTY()
 	bool bIsDead = false;
 
-	/** Horizontal direction the body is pushed, away from the killer. */
+	/** 킬러에서 멀어지는 수평 방향으로 몸을 민다. */
 	UPROPERTY()
 	FVector_NetQuantizeNormal FallDirection = FVector::ZeroVector;
 };
@@ -48,10 +48,10 @@ struct FWDDeathState
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnCharacterStateChanged, AWDCharacter* /*Character*/);
 
 /**
- * Base player character. The AbilitySystemComponent lives on AWDPlayerState; this pawn is its avatar.
+ * 기본 플레이어 캐릭터. AbilitySystemComponent는 AWDPlayerState에 있고, 이 폰은 그 아바타다.
  *
- * View: the owner sees FirstPersonMesh through FirstPersonCamera, everyone else sees the body mesh.
- * The arms and held weapon hang off FirstPersonRig, which UWDFirstPersonAnimComponent moves procedurally.
+ * 시점: 소유자는 FirstPersonCamera로 FirstPersonMesh를 보고, 다른 사람은 몸 메시를 본다.
+ * 팔과 든 무기는 FirstPersonRig에 달리며, UWDFirstPersonAnimComponent가 절차적으로 움직인다.
  */
 UCLASS()
 class MULTIFPS_API AWDCharacter : public ACharacter, public IAbilitySystemInterface, public IGenericTeamAgentInterface,
@@ -71,92 +71,88 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
-	// IAbilitySystemInterface
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
-	// IGenericTeamAgentInterface
 	virtual FGenericTeamId GetGenericTeamId() const override;
 
-	// IAISightTargetInterface: as the default sight test, but smoke between hides this character from bots
+	// IAISightTargetInterface: 기본 시야 판정과 같지만 사이의 연막이 봇에게서 이 캐릭터를 가린다
 	virtual UAISense_Sight::EVisibilityResult CanBeSeenFrom(const FCanBeSeenFromContext& Context, FVector& OutSeenLocation,
 		int32& OutNumberOfLoSChecksPerformed, int32& OutNumberOfAsyncLosCheckRequested, float& OutSightStrength,
 		int32* UserData = nullptr, const FOnPendingVisibilityQueryProcessedDelegate* Delegate = nullptr) override;
 
-	/** Server: blinded by a flash for Duration. A bot picks no targets meanwhile; a player's view goes white. */
+	/** 서버: Duration 동안 섬광에 실명. 봇은 그동안 목표를 고르지 않고, 플레이어 화면은 하얘진다. */
 	void Blind(float Duration);
 
-	/** Blinded by a flash, on the server and the owning client. */
+	/** 섬광에 실명 상태인지. 서버와 소유 클라이언트에서 유효하다. */
 	bool IsBlinded() const;
 
-	/** This character's PlayerState. */
 	class AWDPlayerState* GetWDPlayerState() const;
 
 	UWDCharacterMovementComponent* GetWDMovement() const;
 	UWDEquipmentComponent* GetEquipment() const { return Equipment; }
 	UCameraComponent* GetFirstPersonCamera() const;
 
-	/** Third-person locomotion clips, played by UWDCharacterAnimInstance. */
+	/** 3인칭 이동 클립. UWDCharacterAnimInstance가 재생한다. */
 	const UAnimSequence* GetIdleClip() const { return IdleClip; }
 	const UAnimSequence* GetWalkClip() const { return WalkClip; }
 	const UAnimSequence* GetRunClip() const { return RunClip; }
 	const UAnimSequence* GetFallClip() const { return FallClip; }
-	/** Parent of the first-person arms and the held weapon. */
+	/** 1인칭 팔과 든 무기의 부모. */
 	USceneComponent* GetFirstPersonRig() const { return FirstPersonRig; }
 	UWDFirstPersonAnimComponent* GetFirstPersonAnim() const { return FirstPersonAnim; }
 
-	/** The character died. Fires on every machine. */
+	/** 캐릭터가 죽었다. 모든 머신에서 발생한다. */
 	FWDOnCharacterStateChanged OnDied;
 
-	/** Alive, not held in place, and past the buy phase. */
+	/** 살아 있고, 제자리에 묶이지 않았고, 구매 시간이 끝났다. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool CanUseWeapons() const;
 
-	/** Kept still with weapons down while planting or defusing the bomb. */
+	/** 폭탄 설치 · 해체 중에는 무기를 내리고 가만히 있는다. */
 	bool IsHeldInPlace() const;
 
-	/** Pulls the trigger: fires, or reloads an empty magazine. Automatic weapons keep firing until StopFiring. */
+	/** 방아쇠를 당긴다: 발사하거나 빈 탄창이면 재장전한다. 자동 무기는 StopFiring까지 계속 쏜다. */
 	void StartFiring();
 	void StopFiring();
 
-	/** Reloads the held weapon if it can. */
 	void Reload();
 
-	/** Uses a device with bUseAtOnce without taking it out. Locally controlled; false when it cannot be used now. */
+	/** 꺼내지 않고 bUseAtOnce 장치를 쓴다. 로컬 제어 전용이며 지금 쓸 수 없으면 false. */
 	bool UseDeviceAtOnce(const AWDDeviceWeapon& Device);
 
-	/** The round's bomb is out in this character's hands. */
+	/** 이 캐릭터가 라운드의 폭탄을 손에 들고 있다. */
 	bool IsHoldingBomb() const;
 
-	/** The ground where something this character drops lands: a little ahead (bInFront), short of walls, or at the feet. */
+	/** 이 캐릭터가 버린 물건이 떨어질 지면: 조금 앞(bInFront), 벽 앞까지, 또는 발밑. */
 	FVector FindDropSpot(bool bInFront) const;
 
-	/** Where shots go: the first-person camera's forward for players, the control rotation for bots, which have no view. */
+	/** 사격 방향: 플레이어는 1인칭 카메라 전방, 시점이 없는 봇은 컨트롤 회전. */
 	FVector GetAimDirection() const;
 
 	UFUNCTION(BlueprintPure, Category = "Health")
 	bool IsDead() const { return DeathState.bIsDead; }
 
-	/** Server: shows the soldier on its enemies' minimaps for Duration seconds, as a scan does. */
+	/** 서버: 스캔처럼 Duration초 동안 적 미니맵에 병사를 표시한다. */
 	void Reveal(float Duration);
-	/** Whether a scan shows the soldier to its enemies now. */
+	/** 지금 스캔으로 적에게 병사가 보이는지. */
 	bool IsRevealed() const;
 
-	/** Server: the players who have hurt this soldier, other than its own, for assists. */
+	/** 서버: 어시스트용으로, 이 병사를 해친 플레이어(자기 자신 제외). */
 	const TArray<TWeakObjectPtr<AWDPlayerState>>& GetAttackers() const { return Attackers; }
 
-	/** Aim input is held and nothing (death, the bomb) prevents aiming. */
+	/** 조준 입력이 눌려 있고 조준을 막는 것(사망, 폭탄)이 없다. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool IsAiming() const;
 
 	/**
-	 * Damage scale for a hit on Bone of the body: HeadshotMultiplier on the head or below it, else BoneDamageMultipliers of
-	 * the bone or its nearest listed parent, else 1.
+	 * 몸의 Bone에 맞은 피해 배율: 머리 또는 그 아래면 HeadshotMultiplier, 아니면 해당 본이나 가장 가까운
+	 * 상위 본의 BoneDamageMultipliers, 없으면 1.
 	 */
 	float GetBoneDamageMultiplier(FName Bone, float HeadshotMultiplier) const;
-	/** Whether a hit on Bone is a headshot: HeadBone or below it. */
+	/** Bone에 맞은 것이 헤드샷인지: HeadBone 또는 그 아래. */
 	bool IsHeadBone(FName Bone) const;
 
-	/** Server: whether the last hit that hurt the soldier was a headshot, for the killfeed. */
+	/** 서버: 병사를 해친 마지막 피격이 헤드샷이었는지. 킬피드용. */
 	bool WasLastHitHeadshot() const { return bLastHitHeadshot; }
 
 	virtual void PostInitializeComponents() override;
@@ -164,60 +160,60 @@ public:
 	virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
 	virtual void Landed(const FHitResult& Hit) override;
 
-	/** The input config this locally controlled character set up; null before then. */
+	/** 로컬 제어 캐릭터가 설정한 입력 설정. 그 전에는 null. */
 	const UWDCharacterInputConfig* GetInputConfig() const { return LoadedInputConfig; }
 
 protected:
-	/** Binds this pawn as the avatar of the PlayerState's AbilitySystemComponent. Runs on server and owning client. */
+	/** 이 폰을 PlayerState의 AbilitySystemComponent 아바타로 묶는다. 서버와 소유 클라이언트에서 실행된다. */
 	void InitAbilitySystem();
 
-	/** Server: gives the PlayerState's ability system the DefaultAbilities it does not have yet. */
+	/** 서버: PlayerState의 어빌리티 시스템에 아직 없는 DefaultAbilities를 준다. */
 	void GrantDefaultAbilities();
 
-	/** Activates the fire ability; it fails quietly until the weapon's fire interval has passed. */
+	/** 발사 어빌리티를 활성화한다. 무기 발사 간격이 지나기 전에는 조용히 실패한다. */
 	void TryFire();
 
-	/** Server: listens for the PlayerState's health reaching 0 while this pawn is its avatar. */
+	/** 서버: 이 폰이 아바타인 동안 PlayerState의 체력이 0이 되는 것을 감시한다. */
 	void BindHealthSet(UWDAttributeSet* HealthSet);
 	void UnbindHealthSet();
 	void HandleOutOfHealth(AActor* DamageInstigator, AActor* DamageCauser);
-	/** Server: tells the victim where the damage came from and the attacker that it landed. */
+	/** 서버: 피해자에게 피해 방향을, 공격자에게 명중을 알린다. */
 	void HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser, float Damage);
-	/** Server: notes whether the hit was a headshot. */
+	/** 서버: 헤드샷 여부를 기록한다. */
 	void HandleDamageReceived(const FGameplayEffectContextHandle& Context, float Damage);
 
 	UFUNCTION()
 	void OnRep_DeathState();
 
-	/** Stops the character and turns its body into a ragdoll. Runs on every machine. */
+	/** 캐릭터를 멈추고 몸을 래그돌로 바꾼다. 모든 머신에서 실행된다. */
 	void ApplyDeath();
 
-	/** Server: kills the character for good and tells the game mode. */
+	/** 서버: 캐릭터를 완전히 죽이고 게임 모드에 알린다. */
 	void Die(AActor* DamageInstigator, AActor* DamageCauser);
 
-	/** Owning client sets this and tells the server, which passes it on to everyone else. */
+	/** 소유 클라이언트가 설정해 서버에 알리고, 서버가 다른 모두에게 전달한다. */
 	void SetAiming(bool bNewAiming);
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetAiming(bool bNewAiming);
 
-	/** Places the camera, easing out the crouch height change. Runs on every machine. */
+	/** 카메라를 두며 웅크림 높이 변화를 부드럽게 한다. 모든 머신에서 실행된다. */
 	void UpdateCameraOffset(float DeltaSeconds);
 
-	/** Keeps the eye where it was when crouching moves the capsule; UpdateCameraOffset eases it to the new height. */
+	/** 웅크림으로 캡슐이 움직여도 눈 위치를 유지한다. UpdateCameraOffset이 새 높이로 서서히 옮긴다. */
 	void AbsorbCrouchStep(float CapsuleStep);
 
-	/** Loads the input config on first use; null when none is set up. */
+	/** 처음 쓸 때 입력 설정을 불러온다. 설정이 없으면 null. */
 	UWDCharacterInputConfig* LoadInputConfig();
 
 	void Input_Move(const FInputActionValue& Value);
 	void Input_Look(const FInputActionValue& Value);
 	void Input_Jump();
 	void Input_StopJumping();
-	/** Walks slowly and silently while the key is held. */
+	/** 키를 누르는 동안 느리고 조용하게 걷는다. */
 	void Input_StartWalk();
 	void Input_StopWalk();
-	/** Crouches while the key is held. */
+	/** 키를 누르는 동안 웅크린다. */
 	void Input_StartCrouch();
 	void Input_StopCrouch();
 	void Input_StartFire();
@@ -242,11 +238,11 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Third Person")
 	TObjectPtr<UAnimSequence> IdleClip;
 
-	/** Forward walk with root motion. Its speed sets the cycle length. */
+	/** 루트 모션이 있는 전방 걷기. 속도가 사이클 길이를 정한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Third Person")
 	TObjectPtr<UAnimSequence> WalkClip;
 
-	/** Forward run with root motion. */
+	/** 루트 모션이 있는 전방 달리기. */
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Third Person")
 	TObjectPtr<UAnimSequence> RunClip;
 
@@ -254,67 +250,67 @@ protected:
 	TObjectPtr<UAnimSequence> FallClip;
 
 	/**
-	 * Drawn over the body of living enemies of the local player, so they stand out from teammates. Its Color
-	 * parameter takes the enemy colour from the settings unless that is the first one, the material's own.
+	 * 로컬 플레이어의 살아 있는 적 몸 위에 덧그려 아군과 구분되게 한다. Color 파라미터에 설정의 적 색을
+	 * 넣으며, 첫 번째 색이면 머티리얼 자체 색을 쓴다.
 	 */
 	UPROPERTY(EditDefaultsOnly, Category = "Team")
 	TObjectPtr<UMaterialInterface> EnemyHighlightMaterial;
 
-	/** EnemyHighlightMaterial in another colour; made when first needed. */
+	/** 다른 색의 EnemyHighlightMaterial. 처음 필요할 때 만든다. */
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> EnemyHighlightInstance;
 
-	/** Rate the eye moves to its new height after crouching or standing up. */
+	/** 웅크리거나 일어선 뒤 눈이 새 높이로 움직이는 속도. */
 	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "0"))
 	float CrouchCameraSpeed = 12.f;
 
-	/** Third-person view of the body after death, until respawn. */
+	/** 사망 후 리스폰까지의 몸 3인칭 시점. */
 	UPROPERTY(VisibleAnywhere, Category = "Camera")
 	TObjectPtr<USpringArmComponent> DeathCameraArm;
 
 	UPROPERTY(VisibleAnywhere, Category = "Camera")
 	TObjectPtr<UCameraComponent> DeathCamera;
 
-	/** Speed the ragdoll is pushed away from the killer. */
+	/** 킬러에게서 래그돌을 밀어내는 속도. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	float DeathImpulse = 300.f;
 
-	/** Landing faster than this hurts: FallDamagePerSpeed per cm/s above it. The default starts at a fall of about 6 m. */
+	/** 이보다 빠르게 착지하면 피해: 초과한 cm/s당 FallDamagePerSpeed. 기본값은 약 6 m 낙하부터. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health|Fall", meta = (ClampMin = "0", Units = "cm/s"))
 	float FallDamageMinSpeed = 1100.f;
 
-	/** The default kills from full health at about 19 m. */
+	/** 기본값은 약 19 m 낙하에서 풀 체력을 죽인다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health|Fall", meta = (ClampMin = "0"))
 	float FallDamagePerSpeed = 0.12f;
 
-	/** Hits on this bone or below it are headshots, scaled by the weapon's AWDWeapon::HeadshotMultiplier. */
+	/** 이 본과 그 아래에 맞으면 헤드샷이며 무기의 AWDWeapon::HeadshotMultiplier가 곱해진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	FName HeadBone = TEXT("head");
 
-	/** Bullet and melee damage scale by the body part hit, below the head. A bone not listed takes its nearest listed parent's. */
+	/** 머리 아래 몸 부위별 총알 · 근접 피해 배율. 목록에 없는 본은 가장 가까운 상위 본 값을 쓴다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	TMap<FName, float> BoneDamageMultipliers;
 
-	/** Forearms and hands seen only by the owner. Their anim instance keeps the hands on the held weapon. */
+	/** 소유자에게만 보이는 팔뚝과 손. 애님 인스턴스가 손을 든 무기에 붙인다. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Mesh")
 	TObjectPtr<USkeletalMeshComponent> FirstPersonMesh;
 
-	/** The shirt's sleeves over the first-person upper arms, posed by FirstPersonMesh. */
+	/** FirstPersonMesh로 포즈를 잡는 1인칭 위팔 위의 셔츠 소매. */
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<USkeletalMeshComponent> FirstPersonSleeves;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment")
 	TObjectPtr<UWDEquipmentComponent> Equipment;
 
-	/** Abilities granted on first possession. They live on the PlayerState and act on whichever character is the avatar. */
+	/** 첫 빙의 때 주는 어빌리티. PlayerState에 있으며 아바타인 캐릭터에 작용한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Abilities")
 	TArray<TSubclassOf<UGameplayAbility>> DefaultAbilities;
 
-	/** Overrides the project's character input (UWDInputSettings::CharacterInput) when set. */
+	/** 설정하면 프로젝트 캐릭터 입력(UWDInputSettings::CharacterInput)을 덮어쓴다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TSoftObjectPtr<UWDCharacterInputConfig> InputConfig;
 
-	/** InputConfig once loaded by a locally controlled character. */
+	/** 로컬 제어 캐릭터가 불러온 InputConfig. */
 	UPROPERTY(Transient)
 	TObjectPtr<UWDCharacterInputConfig> LoadedInputConfig;
 
@@ -324,25 +320,25 @@ protected:
 	UPROPERTY(Replicated)
 	bool bWantsToAim = false;
 
-	/** Server: the players who have hurt this soldier, other than its own. */
+	/** 서버: 이 병사를 해친 플레이어(자기 자신 제외). */
 	TArray<TWeakObjectPtr<AWDPlayerState>> Attackers;
 
 	bool bLastHitHeadshot = false;
 
-	/** Server world time (AGameStateBase::GetServerWorldTimeSeconds) a scan shows the soldier until. */
+	/** 스캔이 병사를 보여 주는 서버 월드 시간(AGameStateBase::GetServerWorldTimeSeconds). */
 	UPROPERTY(Replicated)
 	double RevealedUntil = 0.0;
 
 private:
-	/** Puts EnemyHighlightMaterial on the body when the local player sees an enemy in it, and takes it off otherwise. */
+	/** 로컬 플레이어가 적을 볼 때 몸에 EnemyHighlightMaterial을 씌우고, 아니면 뗀다. */
 	void UpdateTeamHighlight();
 	void HandleTeamsChanged(AWDGameState* GameState);
 
 	TWeakObjectPtr<UWDAttributeSet> BoundHealthSet;
 	bool bWantsToFire = false;
-	/** The trigger went down with the bomb in hand, starting a plant, and has not come up yet. */
+	/** 폭탄을 든 채 방아쇠를 눌러 설치를 시작했고 아직 떼지 않았다. */
 	bool bPlantingFromTrigger = false;
 	FVector CameraBaseLocation = FVector::ZeroVector;
-	/** Height the camera is still off its place after the capsule moved for a crouch, easing to 0. */
+	/** 웅크림으로 캡슐이 움직인 뒤 카메라가 제자리에서 벗어난 높이. 0으로 서서히 줄어든다. */
 	float CrouchCameraOffset = 0.f;
 };

@@ -7,7 +7,7 @@
 #include "Animation/AnimInstanceProxy.h"
 #include "WDFirstPersonArmsAnimInstance.generated.h"
 
-/** Worker-thread side of UWDFirstPersonArmsAnimInstance. Puts the hands on the held weapon. */
+/** UWDFirstPersonArmsAnimInstance의 워커 스레드 쪽. 손을 든 무기에 얹는다. */
 struct FWDFirstPersonArmsAnimInstanceProxy : public FAnimInstanceProxy
 {
 	FWDFirstPersonArmsAnimInstanceProxy() = default;
@@ -17,19 +17,19 @@ struct FWDFirstPersonArmsAnimInstanceProxy : public FAnimInstanceProxy
 	virtual bool Evaluate(FPoseContext& Output) override;
 
 private:
-	// Game-thread state copied in PreUpdate
+	// PreUpdate에서 복사한 게임 스레드 상태
 	bool bHasWeapon = false;
 	bool bTwoHanded = false;
-	/** The weapon's first-person mesh in the arms' component space. */
+	/** 팔 컴포넌트 공간에서의 무기 1인칭 메시. */
 	FTransform Weapon = FTransform::Identity;
-	/** Where the left hand grips, in weapon mesh space. */
+	/** 왼손이 쥐는 곳. 무기 메시 공간. */
 	FVector LeftHandGrip = FVector::ZeroVector;
 	FTransform WeaponSocket = FTransform::Identity;
 };
 
 /**
- * First-person arms without an anim graph. The arms hang off the first-person rig with the weapon, so the rig's sway
- * and recoil move both; this only bends the arms so the hands stay on the grip.
+ * 애님 그래프 없는 1인칭 팔. 팔은 무기와 함께 1인칭 리그에 달려 있어 리그의 스웨이와 반동이 둘을 같이
+ * 움직이므로, 여기서는 손이 그립에 붙어 있도록 팔만 굽힌다.
  */
 UCLASS(Transient, NotBlueprintable)
 class MULTIFPS_API UWDFirstPersonArmsAnimInstance : public UAnimInstance
