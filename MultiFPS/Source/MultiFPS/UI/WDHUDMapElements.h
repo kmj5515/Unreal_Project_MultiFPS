@@ -74,27 +74,3 @@ private:
 	UPROPERTY(Transient)
 	FWDMapImage Image;
 };
-
-/**
- * 하단 중앙의 나침반 띠: 로컬 플레이어 시선 주변의 방위와 각도, 진행 방향, 팀 핑의 방향. Paint에서 그린다. 살아
- * 있는 폰이 없으면 비어 있다.
- */
-UCLASS(meta = (DisableNativeTick))
-class MULTIFPS_API UWDCompassWidget : public UWDHUDElementWidget
-{
-	GENERATED_BODY()
-
-protected:
-	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
-		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
-
-	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "100"))
-	float CompassWidth = 480.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "10"))
-	float CompassHeight = 34.f;
-
-	/** 띠가 보여주는 수평선 범위. */
-	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "30", ClampMax = "360", Units = "deg"))
-	float CompassSpan = 180.f;
-};

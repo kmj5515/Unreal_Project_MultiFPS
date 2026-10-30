@@ -22,7 +22,6 @@ UWDPlayerHUDWidget::UWDPlayerHUDWidget(const FObjectInitializer& ObjectInitializ
 	{
 		UWDWorldMarkersWidget::StaticClass(),
 		UWDMinimapWidget::StaticClass(),
-		UWDCompassWidget::StaticClass(),
 		UWDDamageIndicatorWidget::StaticClass(),
 		UWDVitalsWidget::StaticClass(),
 		UWDWeaponInfoWidget::StaticClass(),

@@ -48,13 +48,15 @@ AWDGameMode::AWDGameMode()
 
 	// 시험용 짧은 매치와 정식 매치
 	FWDRoundRules Test;
-	Test.RoundsToWin = 2;
-	Test.RoundsPerHalf = 1;
+	// 로비 봇전처럼 한 진영 3라운드씩 6라운드, 대기 시간만 짧게
+	Test.RoundsToWin = 4;
+	Test.RoundsPerHalf = 3;
+	Test.MaxRounds = 6;
 	Test.bOvertime = false;
 	Test.AgentSelectTime = 10.f;
 	Test.BuyTime = 15.f;
 	Test.RoundEndTime = 5.f;
-	// 매 라운드가 하프 시작이다. 매번 소총 한 자루를 살 수 있는 돈
+	// 하프 첫 라운드부터 소총 한 자루를 살 수 있는 돈
 	Test.StartingMoney = 4000;
 	RulesPresets.Add(TEXT("Test"), Test);
 	RulesPresets.Add(TEXT("Full"), FWDRoundRules());
