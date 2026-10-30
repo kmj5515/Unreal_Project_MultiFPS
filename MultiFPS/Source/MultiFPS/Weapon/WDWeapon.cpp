@@ -218,6 +218,16 @@ void AWDWeapon::Reload()
 	OnAmmoChanged.Broadcast(this);
 }
 
+float AWDWeapon::GetAimFieldOfView(float BaseFieldOfView) const
+{
+	if (!HasScope())
+	{
+		return AimFOV;
+	}
+	const float HalfTangent = FMath::Tan(FMath::DegreesToRadians(BaseFieldOfView * 0.5f)) / ScopeZoom;
+	return FMath::RadiansToDegrees(2.f * FMath::Atan(HalfTangent));
+}
+
 float AWDWeapon::GetCurrentSpreadAngle() const
 {
 	// 조준기를 들수록 산포가 줄어든다

@@ -222,6 +222,34 @@ private:
 	bool bLastHitKilled = false;
 };
 
+/**
+ * 스코프 무기를 들면 화면을 덮는 스코프: 렌즈 밖은 검게, 안에는 조준선과 눈금. Paint에서 그린다.
+ * 1인칭 애니메이션의 스코프 상태가 바뀔 때만 켜고 끄며, 켤 때 검은 화면에서 짧게 밝아진다.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDScopeWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeOnInitialized() override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	/** 화면 높이 대비 렌즈 지름. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.1", ClampMax = "1"))
+	float LensDiameter = 0.95f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float FadeInTime = 0.15f;
+
+private:
+	void HandleScopedChanged();
+
+	double ScopedTime = -1.0;
+};
+
 /** 조준선 둘레에서 피해가 온 방향을 가리키는 호. 시야에 따라 돈다. Paint에서 그린다. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDDamageIndicatorWidget : public UWDHUDElementWidget

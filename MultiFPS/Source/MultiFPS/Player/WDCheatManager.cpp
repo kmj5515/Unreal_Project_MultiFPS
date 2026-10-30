@@ -49,6 +49,14 @@ void UWDCheatManager::WDGiveWeapon(const FString& Name)
 	UE_LOGF(LogMultiFPS, Log, "Cheat: gave %ls", *Given->GetName());
 }
 
+void UWDCheatManager::WDAim(int32 Enable)
+{
+	if (AWDCharacter* Character = GetLocalCharacter())
+	{
+		Character->SetAiming(Enable != 0);
+	}
+}
+
 void UWDCheatManager::WDFillAbilities()
 {
 	AWDCharacter* Character = GetLocalCharacter();

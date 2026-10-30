@@ -163,6 +163,9 @@ public:
 	/** 로컬 제어 캐릭터가 설정한 입력 설정. 그 전에는 null. */
 	const UWDCharacterInputConfig* GetInputConfig() const { return LoadedInputConfig; }
 
+	/** 소유 클라이언트가 설정해 서버에 알리고, 서버가 다른 모두에게 전달한다. */
+	void SetAiming(bool bNewAiming);
+
 protected:
 	/** 이 폰을 PlayerState의 AbilitySystemComponent 아바타로 묶는다. 서버와 소유 클라이언트에서 실행된다. */
 	void InitAbilitySystem();
@@ -191,9 +194,6 @@ protected:
 	/** 서버: 캐릭터를 완전히 죽이고 게임 모드에 알린다. */
 	void Die(AActor* DamageInstigator, AActor* DamageCauser);
 
-	/** 소유 클라이언트가 설정해 서버에 알리고, 서버가 다른 모두에게 전달한다. */
-	void SetAiming(bool bNewAiming);
-
 	UFUNCTION(Server, Reliable)
 	void ServerSetAiming(bool bNewAiming);
 
@@ -213,6 +213,8 @@ protected:
 	/** 키를 누르는 동안 느리고 조용하게 걷는다. */
 	void Input_StartWalk();
 	void Input_StopWalk();
+	/** 걷기 키를 누르고 있거나 스코프로 보는 동안 느리게 걷는다. */
+	void UpdateSlowWalk();
 	/** 키를 누르는 동안 웅크린다. */
 	void Input_StartCrouch();
 	void Input_StopCrouch();
@@ -319,6 +321,8 @@ protected:
 
 	UPROPERTY(Replicated)
 	bool bWantsToAim = false;
+
+	bool bWalkHeld = false;
 
 	/** 서버: 이 병사를 해친 플레이어(자기 자신 제외). */
 	TArray<TWeakObjectPtr<AWDPlayerState>> Attackers;

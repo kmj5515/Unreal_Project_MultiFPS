@@ -46,6 +46,10 @@ public:
 	UFUNCTION(Exec)
 	void WDShoot(const FString& TargetName = TEXT(""));
 
+	/** 조준 키를 누른 것처럼 조준을 켜고 끈다. 1이면 켬, 0이면 끔. 마우스 없이 조준 · 스코프를 볼 때 쓴다. 클라이언트에서도 된다. */
+	UFUNCTION(Exec)
+	void WDAim(int32 Enable = 1);
+
 	/**
 	 * 클래스 이름에 Name(예: Shotgun)이 들어간 카탈로그 무기를 해당 슬롯의 무기 대신 지급하고 든다.
 	 * 서버 전용.

@@ -91,6 +91,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 
 	Equipment = CreateDefaultSubobject<UWDEquipmentComponent>(TEXT("Equipment"));
 	FirstPersonAnim = CreateDefaultSubobject<UWDFirstPersonAnimComponent>(TEXT("FirstPersonAnim"));
+	FirstPersonAnim->OnScopedChanged.AddUObject(this, &ThisClass::UpdateSlowWalk);
 	Footsteps = CreateDefaultSubobject<UWDFootstepComponent>(TEXT("Footsteps"));
 
 	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_UseDevice::StaticClass(),
@@ -716,6 +717,12 @@ void AWDCharacter::Input_Look(const FInputActionValue& Value)
 	{
 		Axis = Settings->ScaleLookInput(Axis, IsAiming());
 	}
+	// 확대한 만큼 화면 위 움직임이 커지므로 같은 손 움직임이 같은 화면 거리가 되게 나눈다
+	const AWDWeapon* Weapon = FirstPersonAnim->IsScoped() ? Equipment->GetCurrentWeapon() : nullptr;
+	if (Weapon && Weapon->HasScope())
+	{
+		Axis /= Weapon->ScopeZoom;
+	}
 	AddControllerYawInput(Axis.X);
 	AddControllerPitchInput(Axis.Y);
 }
@@ -743,12 +750,20 @@ void AWDCharacter::Input_StopJumping()
 
 void AWDCharacter::Input_StartWalk()
 {
-	GetWDMovement()->SetWantsToSlowWalk(true);
+	bWalkHeld = true;
+	UpdateSlowWalk();
 }
 
 void AWDCharacter::Input_StopWalk()
 {
-	GetWDMovement()->SetWantsToSlowWalk(false);
+	bWalkHeld = false;
+	UpdateSlowWalk();
+}
+
+void AWDCharacter::UpdateSlowWalk()
+{
+	// 느린 걷기는 이동 컴포넌트가 예측 · 복제하므로 스코프 감속도 같은 플래그로 준다
+	GetWDMovement()->SetWantsToSlowWalk(bWalkHeld || FirstPersonAnim->IsScoped());
 }
 
 void AWDCharacter::Input_StartCrouch()

@@ -290,6 +290,15 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "5", ClampMax = "170", Units = "deg"))
 	float AimFOV = 75.f;
 
+	/** 1보다 크면 조준 시 스코프 화면으로 바뀌고 AimFOV 대신 이 배율로 확대한다. 시점 감도도 같은 배율로 나눈다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "0"))
+	float ScopeZoom = 0.f;
+
+	bool HasScope() const { return ScopeZoom > 1.f; }
+
+	/** 완전 조준 시 시야각. 스코프는 BaseFieldOfView 기준으로 화면 중심 크기가 ScopeZoom배가 되는 값. */
+	float GetAimFieldOfView(float BaseFieldOfView) const;
+
 	/** 완전 조준 시 SpreadAngle에 곱한다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "0", ClampMax = "1"))
 	float AimSpreadMultiplier = 0.3f;

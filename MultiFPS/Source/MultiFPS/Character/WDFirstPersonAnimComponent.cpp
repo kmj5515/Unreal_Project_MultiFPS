@@ -63,6 +63,7 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	AWDCharacter* OwnerCharacter = Character.Get();
 	if (!OwnerCharacter || !OwnerCharacter->IsLocallyControlled() || !OwnerCharacter->IsPlayerControlled() || OwnerCharacter->IsDead() || DeltaTime <= 0.f)
 	{
+		SetScoped(false);
 		return;
 	}
 
@@ -110,8 +111,34 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 
 	OwnerCharacter->GetFirstPersonRig()->SetRelativeLocationAndRotation(RigLocation, RigRotation);
 
-	const float AimFieldOfView = Weapon ? Weapon->AimFOV : BaseFieldOfView;
+	const float AimFieldOfView = Weapon ? Weapon->GetAimFieldOfView(BaseFieldOfView) : BaseFieldOfView;
 	OwnerCharacter->GetFirstPersonCamera()->SetFieldOfView(FMath::Lerp(BaseFieldOfView, AimFieldOfView, AimBlend));
+
+	SetScoped(Weapon && Weapon->HasScope() && AimBlend >= ScopeInAlpha);
+}
+
+void UWDFirstPersonAnimComponent::SetComponentTickEnabled(bool bEnabled)
+{
+	Super::SetComponentTickEnabled(bEnabled);
+	if (!bEnabled)
+	{
+		SetScoped(false);
+	}
+}
+
+void UWDFirstPersonAnimComponent::SetScoped(bool bNewScoped)
+{
+	if (bScoped == bNewScoped)
+	{
+		return;
+	}
+	bScoped = bNewScoped;
+	// 스코프 화면이 시야를 덮으므로 팔과 무기가 확대돼 보이지 않게 숨긴다
+	if (AWDCharacter* OwnerCharacter = Character.Get())
+	{
+		OwnerCharacter->GetFirstPersonRig()->SetHiddenInGame(bScoped, true);
+	}
+	OnScopedChanged.Broadcast();
 }
 
 float UWDFirstPersonAnimComponent::UpdateAim(const AWDCharacter& OwnerCharacter, const AWDWeapon* Weapon, bool bReloading, float DeltaTime)

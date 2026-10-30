@@ -37,12 +37,19 @@ public:
 
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	/** 꺼지면 다시 틱하지 않으므로 스코프 화면도 여기서 푼다. */
+	virtual void SetComponentTickEnabled(bool bEnabled) override;
 
 	/** 0은 허리 사격, 1은 완전 조준. */
 	float GetAimAlpha() const { return AimAlpha; }
 
 	/** 정지 후 GetAimAlpha가 움직이기 시작했다. 0 또는 1에 닿을 때까지 움직인다. */
 	FSimpleMulticastDelegate OnAimAlphaMoving;
+
+	/** 스코프 무기를 거의 다 들어 스코프 화면을 보는 중. 이때 1인칭 리그는 숨는다. */
+	bool IsScoped() const { return bScoped; }
+
+	FSimpleMulticastDelegate OnScopedChanged;
 
 	/** 근처 폭발로 시점을 흔든다. Strength 1은 바로 옆 폭발이며, 반복되는 흔들림은 그 값까지 합산된다. */
 	void AddViewShake(float Strength);
@@ -61,6 +68,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Aim", meta = (ClampMin = "0", ClampMax = "1"))
 	float AimRecoilScale = 0.6f;
+
+	/** 스코프 무기에서 이 조준 비율을 넘으면 스코프 화면으로 바뀐다. */
+	UPROPERTY(EditDefaultsOnly, Category = "First Person|Aim", meta = (ClampMin = "0", ClampMax = "1"))
+	float ScopeInAlpha = 0.85f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Idle", meta = (Units = "cm"))
 	float BreathAmplitude = 0.25f;
@@ -155,6 +166,7 @@ private:
 	/** 발사 조준 킥만큼 컨트롤 회전을 돌린 뒤 서서히 되돌린다. */
 	void UpdateAimRecoil(float DeltaTime);
 	void UpdateViewShake(float DeltaTime);
+	void SetScoped(bool bNewScoped);
 	/** 조준 시 조준기 쪽으로 보간한다. 보간된 비율을 반환하며 0은 허리, 1은 조준기. */
 	float UpdateAim(const AWDCharacter& OwnerCharacter, const AWDWeapon* Weapon, bool bReloading, float DeltaTime);
 	/** 호흡과 걷기 흔들림, Scale 비율. */
@@ -173,6 +185,7 @@ private:
 	float BobWeight = 0.f;
 	float AimAlpha = 0.f;
 	bool bAimAlphaMoving = false;
+	bool bScoped = false;
 	float ReloadWeight = 0.f;
 	float EquipAlpha = 1.f;
 

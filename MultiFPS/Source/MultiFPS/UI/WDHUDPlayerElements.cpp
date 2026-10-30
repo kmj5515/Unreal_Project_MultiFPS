@@ -866,6 +866,115 @@ int32 UWDCrosshairWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 	return LayerId;
 }
 
+// ---- 스코프
+
+namespace WDScope
+{
+	/** Center 둘레의 고리. 안쪽 · 바깥쪽 색 사이를 반지름 방향으로 섞는다. */
+	void DrawRing(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float InnerRadius, float OuterRadius,
+		const FLinearColor& InnerColor, const FLinearColor& OuterColor)
+	{
+		constexpr int32 Segments = 96;
+		const FSlateRenderTransform& Transform = Geometry.GetAccumulatedRenderTransform();
+		const FSlateResourceHandle Resource = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")));
+		const FColor Inner = InnerColor.ToFColor(true);
+		const FColor Outer = OuterColor.ToFColor(true);
+
+		TArray<FSlateVertex> Vertices;
+		Vertices.Reserve((Segments + 1) * 2);
+		TArray<SlateIndex> Indices;
+		Indices.Reserve(Segments * 6);
+		for (int32 Index = 0; Index <= Segments; ++Index)
+		{
+			const float Angle = UE_TWO_PI * Index / Segments;
+			const FVector2f Direction(FMath::Cos(Angle), FMath::Sin(Angle));
+			Vertices.Add(FSlateVertex::Make(Transform, Center + Direction * InnerRadius, FVector2f(0.5f), Inner));
+			Vertices.Add(FSlateVertex::Make(Transform, Center + Direction * OuterRadius, FVector2f(0.5f), Outer));
+			if (Index < Segments)
+			{
+				const SlateIndex Base = static_cast<SlateIndex>(Index * 2);
+				Indices.Append({ Base, static_cast<SlateIndex>(Base + 1), static_cast<SlateIndex>(Base + 2),
+					static_cast<SlateIndex>(Base + 2), static_cast<SlateIndex>(Base + 1), static_cast<SlateIndex>(Base + 3) });
+			}
+		}
+		FSlateDrawElement::MakeCustomVerts(Out, Layer, Resource, Vertices, Indices, nullptr, 0, 0);
+	}
+}
+
+void UWDScopeWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	SetVisibility(ESlateVisibility::Collapsed);
+}
+
+void UWDScopeWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter)
+{
+	if (UWDFirstPersonAnimComponent* FirstPersonAnim = OldCharacter ? OldCharacter->GetFirstPersonAnim() : nullptr)
+	{
+		FirstPersonAnim->OnScopedChanged.RemoveAll(this);
+	}
+	if (UWDFirstPersonAnimComponent* FirstPersonAnim = NewCharacter ? NewCharacter->GetFirstPersonAnim() : nullptr)
+	{
+		FirstPersonAnim->OnScopedChanged.AddUObject(this, &ThisClass::HandleScopedChanged);
+	}
+	HandleScopedChanged();
+}
+
+void UWDScopeWidget::HandleScopedChanged()
+{
+	const AWDCharacter* Character = GetCharacter();
+	const UWDFirstPersonAnimComponent* FirstPersonAnim = Character ? Character->GetFirstPersonAnim() : nullptr;
+	const bool bScoped = FirstPersonAnim && FirstPersonAnim->IsScoped();
+	if (bScoped)
+	{
+		ScopedTime = GetWorldTime();
+	}
+	SetVisibility(bScoped ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
+int32 UWDScopeWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
+{
+	LayerId = Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+
+	const FVector2f Size = AllottedGeometry.GetLocalSize();
+	const FVector2f Center = Size * 0.5f;
+	const float Radius = Size.Y * LensDiameter * 0.5f;
+	const FLinearColor Black = FLinearColor::Black;
+	const FLinearColor Clear(0.f, 0.f, 0.f, 0.f);
+
+	// 렌즈 밖은 화면 끝까지 덮고, 가장자리 안쪽은 조금 어둡게 번진다
+	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Center, Radius, Size.Size(), Black, Black);
+	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Center, Radius * 0.9f, Radius, Clear, FLinearColor(0.f, 0.f, 0.f, 0.85f));
+
+	// 바깥은 굵은 기둥, 안쪽은 가는 선과 눈금, 중심은 비운다
+	const FLinearColor LineColor(0.f, 0.f, 0.f, 0.9f);
+	constexpr float CenterGap = 6.f;
+	const float PostStart = Radius * 0.55f;
+	for (const FVector2f Direction : { FVector2f(1.f, 0.f), FVector2f(-1.f, 0.f), FVector2f(0.f, 1.f), FVector2f(0.f, -1.f) })
+	{
+		WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, Center + Direction * PostStart, Center + Direction * Radius, LineColor, 6.f);
+		WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, Center + Direction * CenterGap, Center + Direction * PostStart, LineColor, 1.5f);
+		const FVector2f Across(-Direction.Y, Direction.X);
+		for (int32 Mark = 1; Mark <= 4; ++Mark)
+		{
+			const FVector2f At = Center + Direction * (Radius * 0.11f * Mark);
+			const float HalfLength = Mark % 2 == 0 ? 8.f : 4.f;
+			WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, At - Across * HalfLength, At + Across * HalfLength, LineColor, 1.5f);
+		}
+	}
+	WDUIStyle::DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(1.5f), FVector2f(3.f), FLinearColor(1.f, 0.15f, 0.1f, 0.9f));
+
+	// 들자마자 렌즈가 검은 데서 밝아진다. HUD는 매 프레임 다시 그려지므로 타이머 없이 시간으로 계산한다
+	const float FadeAge = static_cast<float>(GetWorldTime() - ScopedTime);
+	if (FadeInTime > 0.f && FadeAge < FadeInTime)
+	{
+		WDUIStyle::DrawBox(OutDrawElements, LayerId + 1, AllottedGeometry, FVector2f::ZeroVector, Size, FLinearColor(0.f, 0.f, 0.f, 1.f - FadeAge / FadeInTime));
+		++LayerId;
+	}
+	return LayerId;
+}
+
 // ---- 피해 방향 표시
 
 void UWDDamageIndicatorWidget::NativeOnInitialized()
