@@ -55,6 +55,7 @@
   - 휘두르기 · 던지기처럼 1초 안에 끝나는 동작은 스크린샷 한 장이 2초 넘게 걸려 못 잡는다. `slomo 0.1`로 늦추고 연달아 찍는다.
   - 재시작 절차는 에셋을 모두 저장한다. 테스트용으로 메모리에서 바꾼 값(구매 시간 등)이 BP에 저장되므로 재시작 전에 원래 값으로 돌린다. Python으로 BP 하나를 저장할 때도 같다(게임모드 BP를 저장하다 시험용 구매 시간 40초가 커밋된 적 있음).
   - PIE 시험용 Python 틱 콜백(`register_slate_post_tick_callback`)이 예외를 내면 등록이 풀리지 않고 매 프레임 에러를 쏟는다. 콜백 몸통을 try/except로 감싸 예외 때 스스로 해제하게 한다(이미 새면 `gc`로 그 함수를 찾아 `__globals__`의 핸들로 해제).
+  - PIE 게임 화면(뷰포트)은 SlateInspector 트리에 나오지 않아 클릭으로 쏘거나 능력을 쓸 수 없다. 봇 동작은 `ServerExec WDFillAbilities 1`(봇 충전도 채움) · `WDKill` · `WDDamageSelf`로 상황을 만들고 라운드 시작(모두 스폰에 모여 있을 때)에 맞춰 로그(`Log LogMultiFPS Verbose`, "uses" · "revived")로 확인한다. 라운드를 빨리 넘기려면 상대를 `WDKill`로 전멸시킨다.
   - Python으로 BP 기본값(CDO)을 바꾸면 에디터에서 읽으면 바뀌어 보여도 PIE에서 생성된 액터에는 안 들어갈 수 있다. `blueprint.generated_class()`의 CDO를 바꾸고 `BlueprintEditorLibrary.compile_blueprint` 후 `save_asset(..., only_if_is_dirty=False)`. 자식 BP는 부모 값을 물려받으니 다르게 할 것은 자식에도 직접 넣는다.
   - 소스는 CRLF인데 셸 `sed`나 편집 도구가 LF 줄을 섞을 수 있다. 고친 뒤 줄 끝을 맞춘다.
   - 파일을 나눌 때 include를 "타입 이름이 코드에 보이는지"로 골라내면 빌드가 깨진다. `GetEquipment()->`처럼 이름 없이 쓰는 타입도 정의가 필요하기 때문이다. 나눈 파일에는 원본 include를 그대로 둔다.
