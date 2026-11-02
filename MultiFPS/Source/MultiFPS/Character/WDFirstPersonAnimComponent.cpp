@@ -322,7 +322,7 @@ void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bo
 	if (bReloading)
 	{
 		ReloadElapsed += DeltaTime;
-		const float Progress = Weapon->ReloadTime > 0.f ? ReloadElapsed / Weapon->ReloadTime : 1.f;
+		const float Progress = Weapon->GetLastReloadDuration() > 0.f ? ReloadElapsed / Weapon->GetLastReloadDuration() : 1.f;
 		TargetReloadWeight = FMath::SmoothStep(0.f, 0.25f, Progress) * (1.f - FMath::SmoothStep(0.8f, 1.f, Progress));
 
 		if (!bReloadInsertDone && Progress >= ReloadInsertTime)

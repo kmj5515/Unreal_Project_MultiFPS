@@ -315,7 +315,7 @@ bool AWDBotController::IsReloading() const
 {
 	const AWDCharacter* BotCharacter = GetBotCharacter();
 	const AWDWeapon* Weapon = BotCharacter ? BotCharacter->GetEquipment()->GetCurrentWeapon() : nullptr;
-	return Weapon && Weapon->GetLastReloadEffectTime() >= 0.0 && GetWorld()->GetTimeSeconds() - Weapon->GetLastReloadEffectTime() < Weapon->ReloadTime;
+	return Weapon && Weapon->GetLastReloadEffectTime() >= 0.0 && GetWorld()->GetTimeSeconds() - Weapon->GetLastReloadEffectTime() < Weapon->GetLastReloadDuration();
 }
 
 void AWDBotController::SetTriggerHeld(bool bHeld)

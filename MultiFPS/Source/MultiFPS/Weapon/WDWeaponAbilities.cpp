@@ -532,7 +532,7 @@ void UWDGameplayAbility_Reload::ActivateAbility(const FGameplayAbilitySpecHandle
 		Weapon->MulticastReloaded();
 	}
 
-	UAbilityTask_WaitDelay* Wait = UAbilityTask_WaitDelay::WaitDelay(this, Weapon->ReloadTime);
+	UAbilityTask_WaitDelay* Wait = UAbilityTask_WaitDelay::WaitDelay(this, Weapon->GetReloadTime());
 	Wait->OnFinish.AddDynamic(this, &ThisClass::OnReloadFinished);
 	Wait->ReadyForActivation();
 }

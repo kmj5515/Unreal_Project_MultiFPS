@@ -215,7 +215,7 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 		Hold.Location = Weapon->ThirdPersonHoldLocation;
 		Hold.LeftHandGrip = Weapon->LeftHandGripLocation;
 		Hold.TorsoYaw = Weapon->ThirdPersonTorsoYaw;
-		Hold.ReloadTime = Weapon->ReloadTime;
+		Hold.ReloadTime = Weapon->GetLastReloadDuration();
 		const double Now = Character->GetWorld()->GetTimeSeconds();
 		const auto TimeSince = [Now](double Time) { return Time < 0.0 ? BIG_NUMBER : static_cast<float>(Now - Time); };
 		Hold.TimeSinceFire = TimeSince(Weapon->GetLastFireEffectTime());

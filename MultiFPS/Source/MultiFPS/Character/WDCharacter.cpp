@@ -39,9 +39,15 @@
 #include "Weapon/WDDeviceWeapon.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDLagCompensation.h"
+#include "Weapon/WDLightning.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDSmokeSubsystem.h"
 #include "Weapon/WDWeaponAbilities.h"
+
+namespace WDCharacter
+{
+	constexpr float SurgeSparkInterval = 0.25f;
+}
 
 AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWDCharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
@@ -289,6 +295,7 @@ void AWDCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDCharacter, DeathState);
 	DOREPLIFETIME_CONDITION(AWDCharacter, bWantsToAim, COND_SkipOwner);
 	DOREPLIFETIME(AWDCharacter, RevealedUntil);
+	DOREPLIFETIME(AWDCharacter, Surge);
 }
 
 void AWDCharacter::Reveal(float Duration)
@@ -304,6 +311,81 @@ bool AWDCharacter::IsRevealed() const
 {
 	const AGameStateBase* GameState = GetWorld()->GetGameState();
 	return GameState && !IsDead() && GameState->GetServerWorldTimeSeconds() < RevealedUntil;
+}
+
+void AWDCharacter::StartSurge(float Duration, float MoveSpeedScale, float ReloadTimeScale, float KillExtension)
+{
+	const AGameStateBase* GameState = GetWorld()->GetGameState();
+	if (!GameState || Duration <= 0.f)
+	{
+		return;
+	}
+	Surge.EndTime = GameState->GetServerWorldTimeSeconds() + Duration;
+	Surge.MoveSpeedScale = MoveSpeedScale;
+	Surge.ReloadTimeScale = ReloadTimeScale;
+	Surge.KillExtension = KillExtension;
+	UpdateSurgeSparks();
+}
+
+void AWDCharacter::OnRep_Surge()
+{
+	UpdateSurgeSparks();
+}
+
+void AWDCharacter::UpdateSurgeSparks()
+{
+	if (GetNetMode() == NM_DedicatedServer || (IsLocallyControlled() && IsPlayerControlled()))
+	{
+		return;
+	}
+	if (!IsSurging())
+	{
+		GetWorldTimerManager().ClearTimer(SurgeSparkTimer);
+	}
+	else if (!GetWorldTimerManager().IsTimerActive(SurgeSparkTimer))
+	{
+		GetWorldTimerManager().SetTimer(SurgeSparkTimer, this, &ThisClass::SurgeSpark, WDCharacter::SurgeSparkInterval, true);
+	}
+}
+
+void AWDCharacter::SurgeSpark()
+{
+	if (!IsSurging())
+	{
+		GetWorldTimerManager().ClearTimer(SurgeSparkTimer);
+		return;
+	}
+	// 캡슐 안 두 점을 잇는 짧은 번개
+	const float Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+	const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const auto RandomPoint = [&]()
+	{
+		return GetActorLocation() + FVector(FMath::RandPointInCircle(Radius), FMath::FRandRange(-HalfHeight, HalfHeight) * 0.8f);
+	};
+	if (AWDLightningBolt* Bolt = AWDLightningBolt::SpawnLocal(GetWorld(), AWDLightningBolt::StaticClass(), GetActorLocation(), WDCharacter::SurgeSparkInterval * 0.6f))
+	{
+		Bolt->AddLine(RandomPoint(), RandomPoint());
+	}
+}
+
+void AWDCharacter::ExtendSurgeOnKill()
+{
+	if (HasAuthority() && IsSurging() && Surge.KillExtension > 0.f)
+	{
+		Surge.EndTime += Surge.KillExtension;
+		UE_LOGF(LogMultiFPS, Verbose, "%ls surge extended, %.1fs left", *GetName(), GetSurgeTimeLeft());
+	}
+}
+
+bool AWDCharacter::IsSurging() const
+{
+	return GetSurgeTimeLeft() > 0.f;
+}
+
+float AWDCharacter::GetSurgeTimeLeft() const
+{
+	const AGameStateBase* GameState = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+	return GameState && !IsDead() ? FMath::Max(static_cast<float>(Surge.EndTime - GameState->GetServerWorldTimeSeconds()), 0.f) : 0.f;
 }
 
 UAbilitySystemComponent* AWDCharacter::GetAbilitySystemComponent() const

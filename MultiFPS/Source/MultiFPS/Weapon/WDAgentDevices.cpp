@@ -15,7 +15,9 @@
 #include "Net/UnrealNetwork.h"
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
+#include "Weapon/WDLaunchPad.h"
 #include "Weapon/WDProjectile.h"
+#include "Weapon/WDRevealTrail.h"
 #include "Weapon/WDShieldWall.h"
 #include "Weapon/WDWeaponAbilities.h"
 #include "MultiFPS.h"
@@ -56,6 +58,82 @@ void AWDDashDevice::Use(AWDCharacter& User, bool bAuthority)
 	}
 	// 양쪽에서 모두 발사해 소유 클라이언트의 예측이 서버 이동과 맞는다
 	User.LaunchCharacter(Direction * DashSpeed + FVector::UpVector * DashLift, true, true);
+
+	if (bAuthority && TrailClass)
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.Owner = &User;
+		SpawnParams.Instigator = &User;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		if (AWDRevealTrail* Trail = GetWorld()->SpawnActor<AWDRevealTrail>(TrailClass, User.GetActorTransform(), SpawnParams))
+		{
+			Trail->Follow(User);
+		}
+	}
+}
+
+AWDLaunchPadDevice::AWDLaunchPadDevice()
+{
+	Slot = EWDWeaponSlot::Ability1;
+	UseRecoveryTime = 0.3f;
+	PadClass = AWDLaunchPad::StaticClass();
+}
+
+bool AWDLaunchPadDevice::GetPlacement(const AWDCharacter& User, FVector& OutLocation) const
+{
+	// 조준점(벽이면 벽 앞) 아래 바닥. 허공을 조준하면 사거리 끝 아래
+	const FVector Aimed = TraceAim(User, PlaceRange);
+	FHitResult Ground;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDPadPlace), false, &User);
+	if (!GetWorld()->LineTraceSingleByChannel(Ground, Aimed, Aimed - FVector(0.f, 0.f, PlaceRange), ECC_Visibility, Params))
+	{
+		return false;
+	}
+	OutLocation = Ground.Location;
+	return true;
+}
+
+bool AWDLaunchPadDevice::CanUse(const AWDCharacter& User) const
+{
+	FVector Location;
+	return PadClass && GetPlacement(User, Location);
+}
+
+void AWDLaunchPadDevice::Use(AWDCharacter& User, bool bAuthority)
+{
+	FVector Location;
+	if (!bAuthority || !PadClass || !GetPlacement(User, Location))
+	{
+		return;
+	}
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = &User;
+	SpawnParams.Instigator = &User;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	if (AWDLaunchPad* Pad = GetWorld()->SpawnActor<AWDLaunchPad>(PadClass, Location, FRotator(0.f, User.GetControlRotation().Yaw, 0.f), SpawnParams))
+	{
+		Pad->SetLifetime(Lifetime);
+		UE_LOGF(LogMultiFPS, Verbose, "%ls placed %ls at %ls", *User.GetName(), *Pad->GetName(), *Location.ToCompactString());
+	}
+}
+
+AWDSurgeDevice::AWDSurgeDevice()
+{
+	Slot = EWDWeaponSlot::Ultimate;
+	UseRecoveryTime = 0.2f;
+	bUseAtOnce = true;
+}
+
+bool AWDSurgeDevice::CanUse(const AWDCharacter& User) const
+{
+	return !User.IsSurging();
+}
+
+void AWDSurgeDevice::Use(AWDCharacter& User, bool bAuthority)
+{
+	// 양쪽에서 시작해 소유 클라이언트의 이동이 서버와 맞는다. 서버 값이 복제되면 그것으로 맞춰진다
+	User.StartSurge(Duration, MoveSpeedScale, ReloadTimeScale, KillExtension);
+	UE_LOGF(LogMultiFPS, Verbose, "%ls surging for %.1fs", *User.GetName(), Duration);
 }
 
 AWDBoostDevice::AWDBoostDevice()

@@ -45,6 +45,25 @@ struct FWDDeathState
 	FVector_NetQuantizeNormal FallDirection = FVector::ZeroVector;
 };
 
+/** 전류 폭주(AWDCharacter::StartSurge). 끝 시각은 서버 시계. */
+USTRUCT()
+struct FWDSurgeState
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	double EndTime = 0.0;
+
+	UPROPERTY()
+	float MoveSpeedScale = 1.f;
+
+	UPROPERTY()
+	float ReloadTimeScale = 1.f;
+
+	UPROPERTY()
+	float KillExtension = 0.f;
+};
+
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnCharacterStateChanged, AWDCharacter* /*Character*/);
 
 /**
@@ -153,6 +172,19 @@ public:
 	/** 지금 스캔으로 적에게 병사가 보이는지. */
 	bool IsRevealed() const;
 
+	/**
+	 * 전류 폭주: Duration 동안 최고 속도 ×MoveSpeedScale, 재장전 시간 ×ReloadTimeScale. 소유 클라이언트(예측)와 서버가 각각 부르고,
+	 * 서버 값이 복제되어 덮는다. 이동 컴포넌트가 서버 시계로 물어 예측과 서버가 같게 빨라진다.
+	 */
+	void StartSurge(float Duration, float MoveSpeedScale, float ReloadTimeScale, float KillExtension);
+	/** 서버: 폭주 중 적을 처치하면 KillExtension만큼 늘린다. */
+	void ExtendSurgeOnKill();
+	bool IsSurging() const;
+	float GetSurgeMoveSpeedScale() const { return IsSurging() ? Surge.MoveSpeedScale : 1.f; }
+	float GetReloadTimeScale() const { return IsSurging() ? Surge.ReloadTimeScale : 1.f; }
+	/** 폭주 남은 초. 아니면 0. */
+	float GetSurgeTimeLeft() const;
+
 	/** 서버: 어시스트용으로, 이 병사를 해친 플레이어(자기 자신 제외). */
 	const TArray<TWeakObjectPtr<AWDPlayerState>>& GetAttackers() const { return Attackers; }
 
@@ -203,6 +235,14 @@ protected:
 
 	UFUNCTION()
 	void OnRep_DeathState();
+
+	UFUNCTION()
+	void OnRep_Surge();
+
+	/** 폭주 중이면 몸 주위에 번개를 튀긴다. 1인칭으로 보는 자기 플레이어는 빼고 모든 머신. */
+	void UpdateSurgeSparks();
+	void SurgeSpark();
+	FTimerHandle SurgeSparkTimer;
 
 	/** 캐릭터를 멈추고 몸을 래그돌로 바꾼다. 모든 머신에서 실행된다. */
 	void ApplyDeath();
@@ -355,6 +395,9 @@ protected:
 	/** 스캔이 병사를 보여 주는 서버 월드 시간(AGameStateBase::GetServerWorldTimeSeconds). */
 	UPROPERTY(Replicated)
 	double RevealedUntil = 0.0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Surge)
+	FWDSurgeState Surge;
 
 private:
 	/** 로컬 플레이어가 적을 볼 때 몸에 EnemyHighlightMaterial을 씌우고, 아니면 뗀다. */

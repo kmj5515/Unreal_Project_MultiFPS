@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Perception/AISense_Hearing.h"
+#include "Weapon/WDLightning.h"
 
 namespace WDFlash
 {
@@ -54,4 +55,22 @@ void AWDFlashProjectile::Detonate()
 
 	MulticastDetonated(Origin);
 	Retire();
+}
+
+void AWDFlashProjectile::PlayDetonationEffects(const FVector& Origin)
+{
+	Super::PlayDetonationEffects(Origin);
+
+	AWDLightningBolt* Bolt = LightningClass ? AWDLightningBolt::SpawnLocal(GetWorld(), LightningClass, Origin, 0.f) : nullptr;
+	if (!Bolt)
+	{
+		return;
+	}
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDFlashLightning), false, this);
+	for (int32 Index = 0; Index < LightningBolts; ++Index)
+	{
+		const FVector End = Origin + FMath::VRand() * LightningReach;
+		FHitResult Hit;
+		Bolt->AddLine(Origin, GetWorld()->LineTraceSingleByChannel(Hit, Origin, End, ECC_Visibility, Params) ? Hit.Location : End);
+	}
 }

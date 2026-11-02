@@ -305,6 +305,7 @@ void AWDWeapon::PlayFireEffects()
 	if (FireAnimation)
 	{
 		Mesh->PlayAnimation(FireAnimation, false);
+		Mesh->SetPlayRate(1.f);
 	}
 
 	const bool bHasMuzzle = Mesh->DoesSocketExist(MuzzleSocket);
@@ -348,9 +349,16 @@ FVector AWDWeapon::GetMuzzleLocation() const
 	return Mesh->GetSocketLocation(Mesh->DoesSocketExist(MuzzleSocket) ? MuzzleSocket : NAME_None);
 }
 
+float AWDWeapon::GetReloadTime() const
+{
+	const AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
+	return ReloadTime * (Character ? Character->GetReloadTimeScale() : 1.f);
+}
+
 void AWDWeapon::PlayReloadEffects()
 {
 	LastReloadEffectTime = GetWorld()->GetTimeSeconds();
+	LastReloadDuration = GetReloadTime();
 	OnReloadStarted.Broadcast(this);
 	if (GetNetMode() == NM_DedicatedServer)
 	{
@@ -361,6 +369,7 @@ void AWDWeapon::PlayReloadEffects()
 	if (ReloadAnimation)
 	{
 		Mesh->PlayAnimation(ReloadAnimation, false);
+		Mesh->SetPlayRate(LastReloadDuration > 0.f ? ReloadTime / LastReloadDuration : 1.f);
 	}
 	if (ReloadSound)
 	{

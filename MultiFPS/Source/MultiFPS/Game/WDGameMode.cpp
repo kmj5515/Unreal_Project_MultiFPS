@@ -23,6 +23,7 @@
 #include "Weapon/WDProjectile.h"
 #include "Weapon/WDLoadout.h"
 #include "Weapon/WDWeaponCatalog.h"
+#include "Weapon/WDLaunchPad.h"
 #include "Weapon/WDShieldWall.h"
 #include "Weapon/WDWeaponPickup.h"
 #include "Weapon/WDWeapon.h"
@@ -588,6 +589,10 @@ void AWDGameMode::StartRound()
 	{
 		It->Destroy();
 	}
+	for (TActorIterator<AWDLaunchPad> It(GetWorld()); It; ++It)
+	{
+		It->Destroy();
+	}
 
 	// 지난 라운드의 시체와 이어받지 않는 병사를 치운다
 	for (AController* Controller : Fighters)
@@ -928,6 +933,10 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		KillerState->AddKill(bHeadshot);
 		RewardPlayer(KillerState, EWDRewardReason::Kill);
 		AddUltimatePoints(KillerState, UltimatePointsPerKill);
+		if (AWDCharacter* KillerCharacter = KillerState->GetPawn<AWDCharacter>())
+		{
+			KillerCharacter->ExtendSurgeOnKill();
+		}
 	}
 	// 피해를 준 다른 적에게는 모두 어시스트
 	for (const TWeakObjectPtr<AWDPlayerState>& Attacker : Victim->GetAttackers())

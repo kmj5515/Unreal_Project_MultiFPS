@@ -116,7 +116,9 @@ float UWDCharacterMovementComponent::GetMaxSpeed() const
 		return 0.f;
 	}
 	const AWDSlowZone* SlowZone = GetSlowZone();
-	const float Boost = (IsSpeedBoosted() ? SpeedBoostScale : 1.f) * (SlowZone ? SlowZone->MoveSpeedScale : 1.f);
+	const AWDCharacter* Character = Cast<AWDCharacter>(CharacterOwner);
+	const float Boost = (IsSpeedBoosted() ? SpeedBoostScale : 1.f) * (SlowZone ? SlowZone->MoveSpeedScale : 1.f)
+		* (Character ? Character->GetSurgeMoveSpeedScale() : 1.f);
 	if (IsSlowWalking())
 	{
 		return FMath::Min(MaxSlowWalkSpeed, Super::GetMaxSpeed()) * Boost;

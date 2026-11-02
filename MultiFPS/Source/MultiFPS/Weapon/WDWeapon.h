@@ -149,6 +149,10 @@ public:
 	/** 이 머신에서 발사와 재장전 이펙트가 마지막으로 재생된 월드 시간. 첫 재생 전에는 -1. 몸 애니메이션이 이를 쓴다. */
 	double GetLastFireEffectTime() const { return LastFireEffectTime; }
 	double GetLastReloadEffectTime() const { return LastReloadEffectTime; }
+	/** 지금 재장전하면 걸리는 시간: ReloadTime에 든 사람의 배율(전류 폭주)을 곱한 것. */
+	float GetReloadTime() const;
+	/** 마지막 재장전 이펙트가 시작될 때의 GetReloadTime. 진행 중인 재장전의 길이. */
+	float GetLastReloadDuration() const { return LastReloadDuration; }
 	/** 이 머신에서 이 무기를 마지막으로 꺼낸 월드 시간. 처음 전에는 -1. */
 	double GetLastEquipTime() const { return LastEquipTime; }
 	/** 사수에서 Distance 떨어진 곳에 맞은 탄의 피해. 부위 배율 적용 전. */
@@ -501,5 +505,6 @@ private:
 	float SpreadBloomAtLastShot = 0.f;
 	double LastFireEffectTime = -1.0;
 	double LastReloadEffectTime = -1.0;
+	float LastReloadDuration = 0.f;
 	double LastEquipTime = -1.0;
 };

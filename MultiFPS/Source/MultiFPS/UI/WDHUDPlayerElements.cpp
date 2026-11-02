@@ -435,10 +435,10 @@ void UWDWeaponInfoWidget::BindWeapon(AWDWeapon* NewWeapon)
 
 		// 이미 진행 중인 재장전을 이어받는다
 		const double SinceReload = GetWorldTime() - NewWeapon->GetLastReloadEffectTime();
-		if (NewWeapon->GetLastReloadEffectTime() >= 0.0 && SinceReload < NewWeapon->ReloadTime)
+		if (NewWeapon->GetLastReloadEffectTime() >= 0.0 && SinceReload < NewWeapon->GetLastReloadDuration())
 		{
 			bReloading = true;
-			GetWorld()->GetTimerManager().SetTimer(ReloadTimer, this, &ThisClass::HandleReloadFinished, NewWeapon->ReloadTime - static_cast<float>(SinceReload), false);
+			GetWorld()->GetTimerManager().SetTimer(ReloadTimer, this, &ThisClass::HandleReloadFinished, NewWeapon->GetLastReloadDuration() - static_cast<float>(SinceReload), false);
 		}
 	}
 	Refresh();
@@ -457,7 +457,7 @@ void UWDWeaponInfoWidget::HandleAmmoChanged(AWDWeapon* Weapon)
 void UWDWeaponInfoWidget::HandleReloadStarted(AWDWeapon* Weapon)
 {
 	bReloading = true;
-	GetWorld()->GetTimerManager().SetTimer(ReloadTimer, this, &ThisClass::HandleReloadFinished, FMath::Max(Weapon->ReloadTime, KINDA_SMALL_NUMBER), false);
+	GetWorld()->GetTimerManager().SetTimer(ReloadTimer, this, &ThisClass::HandleReloadFinished, FMath::Max(Weapon->GetLastReloadDuration(), KINDA_SMALL_NUMBER), false);
 	Refresh();
 }
 

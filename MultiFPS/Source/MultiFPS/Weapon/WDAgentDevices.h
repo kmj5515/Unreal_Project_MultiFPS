@@ -6,7 +6,9 @@
 #include "Weapon/WDDeviceWeapon.h"
 #include "WDAgentDevices.generated.h"
 
+class AWDLaunchPad;
 class AWDProjectile;
+class AWDRevealTrail;
 class AWDShieldWall;
 class UMaterialInterface;
 
@@ -27,6 +29,63 @@ public:
 	/** 대시가 바닥 요철에 걸리지 않도록 더하는 위쪽 속도. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm/s"))
 	float DashLift = 250.f;
+
+	/** 있으면 지나간 바닥에 흔적을 남긴다(서버). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device")
+	TSubclassOf<AWDRevealTrail> TrailClass;
+};
+
+/** 조준한 바닥(PlaceRange 안)에 발판(AWDLaunchPad)을 깐다. */
+UCLASS()
+class MULTIFPS_API AWDLaunchPadDevice : public AWDDeviceWeapon
+{
+	GENERATED_BODY()
+
+public:
+	AWDLaunchPadDevice();
+
+	virtual bool CanUse(const AWDCharacter& User) const override;
+	virtual void Use(AWDCharacter& User, bool bAuthority) override;
+
+	/** 발판이 놓일 바닥. 못 찾으면 false. */
+	bool GetPlacement(const AWDCharacter& User, FVector& OutLocation) const;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device")
+	TSubclassOf<AWDLaunchPad> PadClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
+	float PlaceRange = 800.f;
+
+	/** 0이면 발판 기본 수명. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
+	float Lifetime = 15.f;
+};
+
+/** 전류 폭주(AWDCharacter::StartSurge). 즉시 사용. */
+UCLASS()
+class MULTIFPS_API AWDSurgeDevice : public AWDDeviceWeapon
+{
+	GENERATED_BODY()
+
+public:
+	AWDSurgeDevice();
+
+	virtual bool CanUse(const AWDCharacter& User) const override;
+	virtual void Use(AWDCharacter& User, bool bAuthority) override;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
+	float Duration = 8.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "1"))
+	float MoveSpeedScale = 1.15f;
+
+	/** 재장전 시간 배율. 작을수록 빠르다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0.1", ClampMax = "1"))
+	float ReloadTimeScale = 0.6f;
+
+	/** 폭주 중 처치마다 늘어나는 시간. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
+	float KillExtension = 3.f;
 };
 
 /** Duration 동안 사용자를 빠르게 한다(UWDCharacterMovementComponent::StartSpeedBoost). 즉시 사용. */

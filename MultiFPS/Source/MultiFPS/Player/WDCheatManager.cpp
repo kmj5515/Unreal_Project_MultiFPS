@@ -16,6 +16,9 @@
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
 #include "Weapon/WDEquipmentComponent.h"
+#include "Weapon/WDFlashProjectile.h"
+#include "Weapon/WDLightning.h"
+#include "Weapon/WDProjectileWeapon.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponCatalog.h"
 #include "MultiFPS.h"
@@ -274,6 +277,51 @@ void UWDCheatManager::ApplyDamage(AWDCharacter& Target, float Amount)
 	FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UWDGameplayEffect_Damage::StaticClass(), 1.f, AbilitySystem->MakeEffectContext());
 	Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Damage::DamageDataName, Amount);
 	AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data);
+}
+
+void UWDCheatManager::WDTeleport(float X, float Y, float Z, const FString& Name)
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	for (TActorIterator<AWDCharacter> It(GetWorld()); !Name.IsEmpty() && It; ++It)
+	{
+		const APlayerState* State = It->GetPlayerState();
+		Character = !It->IsDead() && State && State->GetPlayerName().Contains(Name) ? *It : nullptr;
+		if (Character)
+		{
+			break;
+		}
+	}
+	if (!HasServerAuthority() || !Character)
+	{
+		return;
+	}
+	const FVector Location(X, Y, Z + Character->GetSimpleCollisionHalfHeight() + 5.f);
+	Character->TeleportTo(Location, Character->GetActorRotation());
+	UE_LOGF(LogMultiFPS, Log, "Cheat: %ls teleported to %ls", *Character->GetName(), *Character->GetActorLocation().ToCompactString());
+}
+
+void UWDCheatManager::WDLightning(float Seconds)
+{
+	const AWDCharacter* Character = GetLocalCharacter();
+	if (!Character)
+	{
+		return;
+	}
+	TSubclassOf<AWDLightningBolt> Class = AWDLightningBolt::StaticClass();
+	const AWDProjectileWeapon* Thrower = Cast<AWDProjectileWeapon>(Character->GetEquipment()->GetCurrentWeapon());
+	const AWDFlashProjectile* Flash = Thrower && Thrower->ProjectileClass ? Cast<AWDFlashProjectile>(Thrower->ProjectileClass->GetDefaultObject()) : nullptr;
+	if (Flash && Flash->LightningClass)
+	{
+		Class = Flash->LightningClass;
+	}
+	const FVector Origin = Character->GetPawnViewLocation() + Character->GetAimDirection() * 300.f;
+	if (AWDLightningBolt* Bolt = AWDLightningBolt::SpawnLocal(GetWorld(), Class, Origin, Seconds))
+	{
+		for (int32 Index = 0; Index < 6; ++Index)
+		{
+			Bolt->AddLine(Origin, Origin + FMath::VRand() * 200.f);
+		}
+	}
 }
 
 void UWDCheatManager::WDDamageSelf(float Amount)

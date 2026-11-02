@@ -337,8 +337,14 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 		}
 		return true;
 	}
+	// 폭주는 싸움이 붙으면 바로, 아니면 가속처럼 구역으로 가는 길에
+	const bool bSurge = Cast<AWDSurgeDevice>(&Device) != nullptr;
+	if (bSurge && TargetCharacter)
+	{
+		return true;
+	}
 	// 가는 길에 지점이나 폭탄으로 돌진한다. 대시보다 먼 거리에서 가속한다
-	const float MoveAbilityDistance = Cast<AWDBoostDevice>(&Device) ? WDBot::BoostDistance : Cast<AWDDashDevice>(&Device) ? WDBot::DashDistance : 0.f;
+	const float MoveAbilityDistance = Cast<AWDBoostDevice>(&Device) || bSurge ? WDBot::BoostDistance : Cast<AWDDashDevice>(&Device) ? WDBot::DashDistance : 0.f;
 	if (MoveAbilityDistance > 0.f)
 	{
 		return !TargetCharacter && bMoving
