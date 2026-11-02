@@ -2,6 +2,7 @@
 
 #include "Weapon/WDAgentDevices.h"
 #include "AbilitySystem/WDAttributeSet.h"
+#include "AbilitySystem/WDHealEffect.h"
 #include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Character/WDCharacter.h"
@@ -189,9 +190,19 @@ void AWDHealDevice::Heal(AWDCharacter& Target, float Amount) const
 		return;
 	}
 	const UWDAttributeSet* Attributes = TargetState->GetAttributeSet();
-	AbilitySystem->SetNumericAttributeBase(UWDAttributeSet::GetHealthAttribute(),
-		FMath::Min(Attributes->GetHealth() + Amount, Attributes->GetMaxHealth()));
-	UE_LOGF(LogMultiFPS, Verbose, "%ls healed %ls by %.0f, health now %.0f", *GetName(), *Target.GetName(), Amount, Attributes->GetHealth());
+	if (HealTime > 0.f)
+	{
+		FGameplayEffectSpecHandle Spec = AbilitySystem->MakeOutgoingSpec(UWDGameplayEffect_Heal::StaticClass(), 1.f, AbilitySystem->MakeEffectContext());
+		Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Heal::DurationDataName, UWDGameplayEffect_Heal::MakeDuration(HealTime));
+		Spec.Data->SetSetByCallerMagnitude(UWDGameplayEffect_Heal::TickAmountDataName, Amount / UWDGameplayEffect_Heal::GetTickCount(HealTime));
+		AbilitySystem->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	}
+	else
+	{
+		AbilitySystem->SetNumericAttributeBase(UWDAttributeSet::GetHealthAttribute(),
+			FMath::Min(Attributes->GetHealth() + Amount, Attributes->GetMaxHealth()));
+	}
+	UE_LOGF(LogMultiFPS, Verbose, "%ls healing %ls by %.0f over %.1fs, health now %.0f", *GetName(), *Target.GetName(), Amount, HealTime, Attributes->GetHealth());
 	if (ArmorAmount > 0.f)
 	{
 		TargetState->SetArmor(FMath::Max(TargetState->GetArmor(), ArmorAmount), FMath::Max(TargetState->GetMaxArmor(), ArmorAmount));
@@ -262,7 +273,7 @@ void AWDShieldDevice::Use(AWDCharacter& User, bool bAuthority)
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	if (AWDShieldWall* Wall = GetWorld()->SpawnActor<AWDShieldWall>(WallClass, Location, Rotation, SpawnParams))
 	{
-		Wall->SetLifeSpan(Lifetime);
+		Wall->SetLifetime(Lifetime);
 	}
 }
 
@@ -346,7 +357,24 @@ void AWDShieldDevice::DestroyPreview()
 AWDReviveDevice::AWDReviveDevice()
 {
 	Slot = EWDWeaponSlot::Ultimate;
-	UseRecoveryTime = 1.f;
+	UseRecoveryTime = 0.5f;
+	CastTime = 1.5f;
+	CastMoveSpeedScale = 0.3f;
+}
+
+bool AWDReviveDevice::IsRevivable(const AWDCharacter* Body)
+{
+	return Body && Body->IsDead() && Body->GetPlayerState();
+}
+
+void AWDReviveDevice::BeginCast(AWDCharacter& User)
+{
+	CastTarget = FindTarget(User);
+}
+
+bool AWDReviveDevice::CanFinishCast(const AWDCharacter& User, bool bAlternate) const
+{
+	return IsRevivable(CastTarget.Get());
 }
 
 AWDCharacter* AWDReviveDevice::FindTarget(const AWDCharacter& User) const
@@ -392,8 +420,9 @@ bool AWDReviveDevice::CanUse(const AWDCharacter& User) const
 
 void AWDReviveDevice::Use(AWDCharacter& User, bool bAuthority)
 {
-	AWDCharacter* Target = bAuthority ? FindTarget(User) : nullptr;
-	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	AWDCharacter* Target = IsRevivable(CastTarget.Get()) ? CastTarget.Get() : FindTarget(User);
+	CastTarget.Reset();
+	AWDGameMode* GameMode = bAuthority ? GetWorld()->GetAuthGameMode<AWDGameMode>() : nullptr;
 	if (Target && GameMode)
 	{
 		GameMode->Revive(*Target, &User);

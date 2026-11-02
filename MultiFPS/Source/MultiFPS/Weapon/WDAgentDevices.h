@@ -50,6 +50,7 @@ public:
 /**
  * 치료. TargetRange가 0이면 사용자와 Radius 안 시야에 있는 살아 있는 팀원을 치료한다(방어구도 채울 수 있다).
  * TargetRange가 있으면 좌클릭은 조준선의 다친 팀원만, 우클릭은 자기 자신을 SelfHealAmount만큼 치료한다.
+ * 체력은 HealTime에 걸쳐 오른다(0이면 즉시). 방어구는 즉시.
  */
 UCLASS()
 class MULTIFPS_API AWDHealDevice : public AWDDeviceWeapon
@@ -81,6 +82,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0"))
 	float HealAmount = 60.f;
+
+	/** 치료량이 다 들어가기까지의 시간. 0이면 즉시. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
+	float HealTime = 4.f;
 
 	/** 이 거리 안이고 시야에 있는 팀원을 함께 치료한다. 0이면 사용자만. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
@@ -151,7 +156,7 @@ private:
 	TObjectPtr<AWDShieldWall> Preview;
 };
 
-/** 조준한 죽은 팀원을 그 자리에 되살린다(AWDGameMode::Revive). 대개 궁극기. */
+/** 조준한 죽은 팀원을 시전(CastTime) 뒤 그 자리에 되살린다(AWDGameMode::Revive). 시전을 시작할 때 고른 시체에 붙는다. 대개 궁극기. */
 UCLASS()
 class MULTIFPS_API AWDReviveDevice : public AWDDeviceWeapon
 {
@@ -162,9 +167,20 @@ public:
 
 	virtual bool CanUse(const AWDCharacter& User) const override;
 	virtual void Use(AWDCharacter& User, bool bAuthority) override;
+	virtual void BeginCast(AWDCharacter& User) override;
+	virtual bool CanFinishCast(const AWDCharacter& User, bool bAlternate) const override;
 
 	/** Range 안, 조준선에서 TargetConeAngle 안의 보이는 팀원 시체 중 조준선에 가장 가까운 것. 이미 되살린 시체는 제외. */
 	AWDCharacter* FindTarget(const AWDCharacter& User) const;
+
+protected:
+	/** 아직 되살릴 수 있는 시체인지(죽었고 플레이어가 붙어 있음). */
+	static bool IsRevivable(const AWDCharacter* Body);
+
+	/** BeginCast가 고른 시체. */
+	TWeakObjectPtr<AWDCharacter> CastTarget;
+
+public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
 	float Range = 1000.f;

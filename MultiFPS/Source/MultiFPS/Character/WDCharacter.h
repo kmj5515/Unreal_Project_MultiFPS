@@ -111,6 +111,19 @@ public:
 	/** 폭탄 설치 · 해체 중에는 무기를 내리고 가만히 있는다. */
 	bool IsHeldInPlace() const;
 
+	/**
+	 * 장치 시전(AWDDeviceWeapon::CastTime). 그동안 무기를 바꾸거나 쏘지 못하고 MoveSpeedScale로 느려진다.
+	 * 시전하는 어빌리티가 소유 클라이언트와 서버에서 각각 부른다.
+	 */
+	void BeginCast(float Duration, float MoveSpeedScale);
+	void EndCast();
+	bool IsCasting() const { return CastDuration > 0.f; }
+	/** 지금 시전의 진행 0~1. 시전 중이 아니면 0. */
+	float GetCastProgress() const;
+
+	/** 시전이 시작되거나 끝났다. 소유 클라이언트와 서버에서만. */
+	FWDOnCharacterStateChanged OnCastChanged;
+
 	/** 방아쇠를 당긴다: 발사하거나 빈 탄창이면 재장전한다. 자동 무기는 StopFiring까지 계속 쏜다. */
 	void StartFiring();
 	void StopFiring();
@@ -345,4 +358,7 @@ private:
 	FVector CameraBaseLocation = FVector::ZeroVector;
 	/** 웅크림으로 캡슐이 움직인 뒤 카메라가 제자리에서 벗어난 높이. 0으로 서서히 줄어든다. */
 	float CrouchCameraOffset = 0.f;
+	/** 월드 시간(초). */
+	double CastStartTime = 0.0;
+	float CastDuration = 0.f;
 };

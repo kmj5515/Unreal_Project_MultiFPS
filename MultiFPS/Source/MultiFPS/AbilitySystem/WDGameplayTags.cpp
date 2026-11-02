@@ -10,4 +10,5 @@ namespace WDGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Weapon_Use, "Ability.Weapon.Use", "Uses the held agent device, such as a dash or a heal.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Reloading, "State.Reloading", "A reload is in progress.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Blinded, "State.Blinded", "Blinded by a flash: bots pick no targets.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Healing, "State.Healing", "Receiving healing over time.");
 }

@@ -66,6 +66,10 @@ namespace WDHUD
 	constexpr float BottomShadeHeight = 200.f;
 	constexpr float BottomShadeAlpha = 0.7f;
 
+	/** 시전 막대가 스킬 바 바닥에서 떠 있는 높이와 다시 그리는 주기. 막대가 매끄러워 보일 만큼. */
+	constexpr float CastBarHeightAboveBar = 150.f;
+	constexpr float CastRedrawInterval = 1.f / 30.f;
+
 	/** 아래로 갈수록 진하고 양옆으로 사라지는 검은 그늘. 에셋 없이 한 번 만들어 쓴다. */
 	UTexture2D* MakeBottomShadeTexture()
 	{
@@ -499,13 +503,30 @@ void UWDWeaponInfoWidget::Refresh()
 
 void UWDAbilitiesWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
+	using namespace WDUIStyle;
+
 	CardRow = WidgetTree->ConstructWidget<UHorizontalBox>();
-	AddToCanvas(Root, CardRow, FVector2D(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -WDUIStyle::HUDBottomMargin));
+	AddToCanvas(Root, CardRow, FVector2D(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -HUDBottomMargin));
+
+	// 스킬 바 위: 시전 중인 장치 이름과 진행
+	UVerticalBox* CastColumn = WidgetTree->ConstructWidget<UVerticalBox>();
+	AddToCanvas(Root, CastColumn, FVector2D(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -HUDBottomMargin - WDHUD::CastBarHeightAboveBar));
+	CastText = MakeText(16, Text);
+	if (UVerticalBoxSlot* CastTextSlot = CastColumn->AddChildToVerticalBox(CastText))
+	{
+		CastTextSlot->SetHorizontalAlignment(HAlign_Center);
+		CastTextSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
+	}
+	CastBar = MakeBar(Text);
+	CastColumn->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, CastBar, 240.f, 6.f));
+	CastPanel = CastColumn;
+	SetVisible(CastPanel, false);
 }
 
 void UWDAbilitiesWidget::NativeDestruct()
 {
 	UnbindCards();
+	StopTimer(CastTimer);
 	Super::NativeDestruct();
 }
 
@@ -514,16 +535,47 @@ void UWDAbilitiesWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDChara
 	if (OldCharacter)
 	{
 		OldCharacter->OnDied.RemoveAll(this);
+		OldCharacter->OnCastChanged.RemoveAll(this);
 		OldCharacter->GetEquipment()->OnWeaponsChanged.RemoveAll(this);
 		OldCharacter->GetEquipment()->OnWeaponChanged.RemoveAll(this);
 	}
 	if (NewCharacter)
 	{
 		NewCharacter->OnDied.AddUObject(this, &ThisClass::HandleCharacterStateChanged);
+		NewCharacter->OnCastChanged.AddUObject(this, &ThisClass::HandleCastChanged);
 		NewCharacter->GetEquipment()->OnWeaponsChanged.AddUObject(this, &ThisClass::HandleWeaponsChanged);
 		NewCharacter->GetEquipment()->OnWeaponChanged.AddUObject(this, &ThisClass::HandleWeaponChanged);
 	}
 	RebuildCards();
+	HandleCastChanged(NewCharacter);
+}
+
+void UWDAbilitiesWidget::HandleCastChanged(AWDCharacter* ChangedCharacter)
+{
+	const AWDCharacter* Character = GetCharacter();
+	const bool bCasting = Character && Character->IsCasting();
+	SetVisible(CastPanel, bCasting);
+	if (!bCasting)
+	{
+		StopTimer(CastTimer);
+		return;
+	}
+	if (CastText)
+	{
+		const AWDWeapon* Weapon = Character->GetEquipment()->GetCurrentWeapon();
+		CastText->SetText(Weapon ? Weapon->DisplayName : FText::GetEmpty());
+	}
+	RefreshCast();
+	StartTimer(CastTimer, this, &ThisClass::RefreshCast, WDHUD::CastRedrawInterval);
+}
+
+void UWDAbilitiesWidget::RefreshCast()
+{
+	const AWDCharacter* Character = GetCharacter();
+	if (CastBar)
+	{
+		CastBar->SetPercent(Character ? Character->GetCastProgress() : 0.f);
+	}
 }
 
 void UWDAbilitiesWidget::OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState)

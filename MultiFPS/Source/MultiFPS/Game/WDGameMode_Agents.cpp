@@ -287,6 +287,6 @@ bool AWDGameMode::Revive(AWDCharacter& Body, AWDCharacter* Reviver)
 		return false;
 	}
 	WDPlayerState->ResetVitals();
-	UE_LOGF(LogMultiFPS, Log, "%ls revived %ls", Reviver ? *GetNameSafe(Reviver->GetPlayerState()) : TEXT("Cheat"), *WDPlayerState->GetPlayerName());
+	UE_LOGF(LogMultiFPS, Log, "%ls revived %ls", Reviver && Reviver->GetPlayerState() ? *Reviver->GetPlayerState()->GetPlayerName() : TEXT("Cheat"), *WDPlayerState->GetPlayerName());
 	return true;
 }

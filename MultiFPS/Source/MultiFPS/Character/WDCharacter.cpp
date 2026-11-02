@@ -372,7 +372,31 @@ void AWDCharacter::HandleTeamsChanged(AWDGameState* GameState)
 bool AWDCharacter::CanUseWeapons() const
 {
 	const AWDGameState* WDGameState = GetWorld() ? GetWorld()->GetGameState<AWDGameState>() : nullptr;
-	return !IsDead() && !IsHeldInPlace() && !(WDGameState && WDGameState->IsBuyPhase());
+	return !IsDead() && !IsHeldInPlace() && !IsCasting() && !(WDGameState && WDGameState->IsBuyPhase());
+}
+
+void AWDCharacter::BeginCast(float Duration, float MoveSpeedScale)
+{
+	CastStartTime = GetWorld()->GetTimeSeconds();
+	CastDuration = FMath::Max(Duration, UE_KINDA_SMALL_NUMBER);
+	// 시전이 끝나면 저절로 풀린다. 양쪽에서 같은 이동 시간에 시작해 예측과 맞는다
+	GetWDMovement()->StartSpeedBoost(MoveSpeedScale, Duration);
+	OnCastChanged.Broadcast(this);
+}
+
+void AWDCharacter::EndCast()
+{
+	if (!IsCasting())
+	{
+		return;
+	}
+	CastDuration = 0.f;
+	OnCastChanged.Broadcast(this);
+}
+
+float AWDCharacter::GetCastProgress() const
+{
+	return IsCasting() ? FMath::Clamp(static_cast<float>(GetWorld()->GetTimeSeconds() - CastStartTime) / CastDuration, 0.f, 1.f) : 0.f;
 }
 
 bool AWDCharacter::IsHeldInPlace() const
@@ -607,6 +631,8 @@ void AWDCharacter::Die(AActor* DamageInstigator, AActor* DamageCauser)
 	if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
 	{
 		AbilitySystem->CancelAllAbilities();
+		// 시스템은 다음 병사에게 이어지므로 시체가 회복되거나 새 병사가 이어서 회복되지 않게 한다
+		AbilitySystem->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(WDGameplayTags::State_Healing));
 	}
 
 	FVector FallDirection = DamageCauser ? (GetActorLocation() - DamageCauser->GetActorLocation()).GetSafeNormal2D() : FVector::ZeroVector;

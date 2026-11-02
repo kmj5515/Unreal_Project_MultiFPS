@@ -403,6 +403,56 @@ void UWDGameplayAbility_UseDevice::ActivateAbility(const FGameplayAbilitySpecHan
 
 	AWDDeviceWeapon* Weapon = GetDevice(Handle, ActorInfo);
 	AWDCharacter* Character = GetCharacter(ActorInfo);
+	if (Weapon->CastTime > 0.f)
+	{
+		bCasting = true;
+		Character->BeginCast(Weapon->CastTime, Weapon->CastMoveSpeedScale);
+		Weapon->BeginCast(*Character);
+		UAbilityTask_WaitDelay* Cast = UAbilityTask_WaitDelay::WaitDelay(this, Weapon->CastTime);
+		Cast->OnFinish.AddDynamic(this, &ThisClass::OnCastFinished);
+		Cast->ReadyForActivation();
+		return;
+	}
+	UseNow();
+}
+
+void UWDGameplayAbility_UseDevice::OnCastFinished()
+{
+	bCasting = false;
+	AWDDeviceWeapon* Weapon = GetDevice(CurrentSpecHandle, CurrentActorInfo);
+	AWDCharacter* Character = GetCharacter(CurrentActorInfo);
+	if (Character)
+	{
+		Character->EndCast();
+	}
+	if (!Weapon || !Character || !Weapon->CanFinishCast(*Character, bAlternate))
+	{
+		// 서버가 자기 판단으로 끝내도록 소유 클라이언트의 끝은 보내지 않는다
+		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, CurrentActorInfo->IsNetAuthority(), true);
+		return;
+	}
+	UseNow();
+}
+
+void UWDGameplayAbility_UseDevice::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
+{
+	if (bCasting)
+	{
+		bCasting = false;
+		if (AWDCharacter* Character = GetCharacter(ActorInfo))
+		{
+			Character->EndCast();
+		}
+	}
+	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
+}
+
+void UWDGameplayAbility_UseDevice::UseNow()
+{
+	const FGameplayAbilityActorInfo* ActorInfo = CurrentActorInfo;
+	AWDDeviceWeapon* Weapon = GetDevice(CurrentSpecHandle, ActorInfo);
+	AWDCharacter* Character = GetCharacter(ActorInfo);
 	Weapon->RecordShot(GetWorld()->GetTimeSeconds());
 
 	if (Weapon->IsHeldByLocalPlayer())
@@ -437,7 +487,8 @@ void UWDGameplayAbility_UseDevice::OnUseFinished()
 	{
 		GetCharacter(CurrentActorInfo)->GetEquipment()->EquipPreviousWeapon();
 	}
-	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+	// 시전이 있으면 소유 클라이언트가 먼저 끝나므로, 그 끝을 보내면 서버의 시전이 취소된다. 서버는 자기 시간에 끝낸다
+	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, CurrentActorInfo->IsNetAuthority(), false);
 }
 
 AWDDeviceWeapon* UWDGameplayAbility_UseDeviceAtOnce::GetDevice(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo) const

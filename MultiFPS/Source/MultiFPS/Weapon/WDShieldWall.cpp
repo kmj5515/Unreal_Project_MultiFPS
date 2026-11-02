@@ -6,6 +6,8 @@
 #include "Engine/CollisionProfile.h"
 #include "Engine/DamageEvents.h"
 #include "Engine/StaticMesh.h"
+#include "GameFramework/GameStateBase.h"
+#include "TimerManager.h"
 #include "Materials/MaterialInterface.h"
 #include "MultiFPS.h"
 #include "Net/UnrealNetwork.h"
@@ -16,7 +18,8 @@ AWDShieldWall::AWDShieldWall()
 {
 	bReplicates = true;
 	SetReplicatingMovement(false);
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 
@@ -37,6 +40,8 @@ void AWDShieldWall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(AWDShieldWall, BrokenSegments);
+	DOREPLIFETIME(AWDShieldWall, StartTime);
+	DOREPLIFETIME(AWDShieldWall, EndTime);
 }
 
 void AWDShieldWall::OnConstruction(const FTransform& Transform)
@@ -84,10 +89,86 @@ void AWDShieldWall::BeginPlay()
 	SetCanBeDamaged(SegmentHealth > 0.f);
 	SegmentHealthLeft.Init(SegmentHealth, SegmentMeshes.Num());
 	OnRep_BrokenSegments();
+	if (HasAuthority())
+	{
+		StartTime = GetServerTime();
+	}
+	UpdateMotion();
+}
+
+void AWDShieldWall::SetLifetime(float Lifetime)
+{
+	SetLifeSpan(Lifetime);
+	EndTime = GetServerTime() + Lifetime;
+	OnRep_EndTime();
+}
+
+void AWDShieldWall::OnRep_EndTime()
+{
+	if (bPreview || EndTime <= 0.0)
+	{
+		return;
+	}
+	const float Delay = static_cast<float>(EndTime - SinkTime - GetServerTime());
+	if (Delay > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(SinkTimer, this, &ThisClass::UpdateMotion, Delay);
+	}
+	else
+	{
+		UpdateMotion();
+	}
+}
+
+double AWDShieldWall::GetServerTime() const
+{
+	const AGameStateBase* GameState = GetWorld()->GetGameState();
+	return GameState ? GameState->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
+}
+
+float AWDShieldWall::GetHeightAlpha() const
+{
+	if (bPreview)
+	{
+		return 1.f;
+	}
+	const double Now = GetServerTime();
+	const float Rise = RiseTime > 0.f ? static_cast<float>((Now - StartTime) / RiseTime) : 1.f;
+	const float Sink = EndTime > 0.0 && SinkTime > 0.f ? static_cast<float>((EndTime - Now) / SinkTime) : 1.f;
+	return FMath::Clamp(FMath::Min(Rise, Sink), 0.f, 1.f);
+}
+
+void AWDShieldWall::UpdateMotion()
+{
+	const float Alpha = GetHeightAlpha();
+	ApplyHeight(Alpha);
+	const bool bSinking = EndTime > 0.0 && GetServerTime() >= EndTime - SinkTime;
+	SetActorTickEnabled(Alpha < 1.f || bSinking);
+}
+
+void AWDShieldWall::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UpdateMotion();
+}
+
+void AWDShieldWall::ApplyHeight(float Alpha)
+{
+	// 바닥에 붙은 채로 높이만 바뀐다. 0 크기는 충돌이 깨지므로 아주 얇게 남긴다
+	const float Height = Size.Z * FMath::Max(Alpha, 0.01f);
+	const float Width = Size.Y / FMath::Max(SegmentMeshes.Num(), 1);
+	for (int32 Index = 0; Index < SegmentMeshes.Num(); ++Index)
+	{
+		SegmentMeshes[Index]->SetRelativeLocation(FVector(0.f, (Index + 0.5f) * Width - Size.Y * 0.5f, Height * 0.5f));
+		SegmentMeshes[Index]->SetRelativeScale3D(FVector(Size.X, Width, Height) / 100.f);
+	}
 }
 
 void AWDShieldWall::SetPreview(UMaterialInterface* Material)
 {
+	bPreview = true;
+	SetActorTickEnabled(false);
+	ApplyHeight(1.f);
 	SetActorEnableCollision(false);
 	SetCanBeDamaged(false);
 	for (UStaticMeshComponent* Segment : SegmentMeshes)

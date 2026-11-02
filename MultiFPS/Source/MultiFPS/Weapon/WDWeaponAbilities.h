@@ -133,13 +133,23 @@ public:
 		const FGameplayTagContainer* SourceTags, const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const override;
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
+	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
 
 protected:
 	/** 사용할 장치: 든 것. */
 	virtual AWDDeviceWeapon* GetDevice(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo) const;
 
+	/** 충전을 쓰고 효과를 낸 뒤 회복 시간을 기다린다. 시전이 있으면 시전이 끝난 뒤. */
+	void UseNow();
+
+	UFUNCTION()
+	void OnCastFinished();
+
 	UFUNCTION()
 	void OnUseFinished();
+
+	bool bCasting = false;
 
 	/** 우클릭 변형: AWDDeviceWeapon::CanUseAlternate · UseAlternate. */
 	bool bAlternate = false;

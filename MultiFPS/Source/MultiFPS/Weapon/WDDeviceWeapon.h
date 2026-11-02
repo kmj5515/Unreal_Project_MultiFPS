@@ -37,6 +37,22 @@ public:
 	virtual bool CanUseAlternate(const AWDCharacter& User) const { return false; }
 	virtual void UseAlternate(AWDCharacter& User, bool bAuthority) {}
 
+	/** 시전 시작(CastTime). 시전 동안 대상을 붙잡아 두는 장치가 덮어쓴다. 소유 클라이언트와 서버에서 각각. */
+	virtual void BeginCast(AWDCharacter& User) {}
+
+	/** 시전이 끝났을 때 아직 쓸 수 있는지. 아니면 충전을 쓰지 않고 끝난다. */
+	virtual bool CanFinishCast(const AWDCharacter& User, bool bAlternate) const { return bAlternate ? CanUseAlternate(User) : CanUse(User); }
+
+	/**
+	 * 0보다 크면 이만큼 시전한 뒤 쓴다. 충전은 끝날 때 쓰고, 그동안 무기를 바꾸거나 쏘지 못하며
+	 * CastMoveSpeedScale로 느려진다. 죽으면 취소된다. 조준을 떼거나 맞아도 이어진다.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
+	float CastTime = 0.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", ClampMax = "1"))
+	float CastMoveSpeedScale = 0.4f;
+
 	/** 사용 후 집어넣거나 다시 쓸 수 있을 때까지의 시간. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
 	float UseRecoveryTime = 0.3f;

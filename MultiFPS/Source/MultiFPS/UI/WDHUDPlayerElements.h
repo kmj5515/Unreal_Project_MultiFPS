@@ -15,6 +15,8 @@ class UHorizontalBox;
 class UImage;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
+class UProgressBar;
+class UTextBlock;
 class UVerticalBox;
 struct FOnAttributeChangeData;
 
@@ -139,6 +141,16 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UHorizontalBox> CardRow;
 
+	/** 장치 시전(AWDCharacter::BeginCast) 동안만 보인다: 장치 이름과 진행 막대. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> CastPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> CastText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> CastBar;
+
 	/** 칸 바탕 · 아이콘 · 원형 쿨다운. 텍스처 파라미터 IconParameter, 스칼라 파라미터 CooldownParameter(남은 비율 0~1). */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD")
 	TSoftObjectPtr<UMaterialInterface> SlotMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Assets/Art/UI/Material/MI/M_SkillSlotMaster_Inst.M_SkillSlotMaster_Inst")));
@@ -184,6 +196,8 @@ private:
 	void HandleAmmoChanged(AWDWeapon* Weapon);
 	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
 	void HandleUltimatePointsChanged(AWDPlayerState* PlayerState);
+	void HandleCastChanged(AWDCharacter* ChangedCharacter);
+	void RefreshCast();
 	/** 무기 슬롯 밖에서 든 것마다 카드를 두고 충전 수를 따라간다. */
 	void RebuildCards();
 	void UnbindCards();
@@ -191,6 +205,8 @@ private:
 
 	TArray<FCard> Cards;
 	FTimerHandle RechargeTimer;
+	/** 시전 중에만 돈다. */
+	FTimerHandle CastTimer;
 };
 
 /**
