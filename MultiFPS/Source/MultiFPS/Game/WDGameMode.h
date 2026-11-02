@@ -196,6 +196,12 @@ public:
 	/** 언제든 Player의 요원을 Agent로 바꾼다. 살아 있는 병사의 능력도 충전 없이 즉시 바뀐다. */
 	void ChangeAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent);
 
+	/**
+	 * 전투 중, 아직 그 플레이어의 몸인 시체(Body)를 그 자리에 되살린다. 시체는 남고 같은 플레이어에게 새 병사가 생긴다
+	 * (기본 무기 · 사망 때 남은 능력 충전 · 체력 가득, 방어구 없음). 되살렸으면 true.
+	 */
+	bool Revive(AWDCharacter& Body, AWDCharacter* Reviver);
+
 protected:
 	virtual bool ReadyToStartMatch_Implementation() override;
 	virtual void HandleMatchIsWaitingToStart() override;

@@ -151,6 +151,29 @@ private:
 	TObjectPtr<AWDShieldWall> Preview;
 };
 
+/** 조준한 죽은 팀원을 그 자리에 되살린다(AWDGameMode::Revive). 대개 궁극기. */
+UCLASS()
+class MULTIFPS_API AWDReviveDevice : public AWDDeviceWeapon
+{
+	GENERATED_BODY()
+
+public:
+	AWDReviveDevice();
+
+	virtual bool CanUse(const AWDCharacter& User) const override;
+	virtual void Use(AWDCharacter& User, bool bAuthority) override;
+
+	/** Range 안, 조준선에서 TargetConeAngle 안의 보이는 팀원 시체 중 조준선에 가장 가까운 것. 이미 되살린 시체는 제외. */
+	AWDCharacter* FindTarget(const AWDCharacter& User) const;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
+	float Range = 1000.f;
+
+	/** 쓰러진 몸은 낮게 깔려 있으니 넉넉하게. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "deg"))
+	float TargetConeAngle = 12.f;
+};
+
 /**
  * 사용자 팀의 미니맵에 적을 표시한다(AWDCharacter::Reveal). Radius 안의 적 또는 전부를,
  * 벽 너머까지, 한 번 또는 여러 번 펄스로 보여 준다.

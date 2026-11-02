@@ -54,6 +54,10 @@ public:
 	UFUNCTION(Exec)
 	void WDAlt();
 
+	/** 이름에 Name이 들어간 죽은 병사(없으면 아무 죽은 병사)를 그 자리에 되살린다. 서버에서. */
+	UFUNCTION(Exec)
+	void WDRevive(const FString& Name = TEXT(""));
+
 	/**
 	 * 클래스 이름에 Name(예: Shotgun)이 들어간 카탈로그 무기를 해당 슬롯의 무기 대신 지급하고 든다.
 	 * 서버 전용.

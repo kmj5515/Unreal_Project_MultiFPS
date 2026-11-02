@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-02 02:23\n"
-"PO-Revision-Date: 2026-11-02 02:23\n"
+"POT-Creation-Date: 2026-11-02 03:17\n"
+"PO-Revision-Date: 2026-11-02 03:17\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -41,6 +41,13 @@ msgctxt "WDWeapon,ColdOrb"
 msgid "Cold Orb"
 msgstr "Cold Orb"
 
+#. Key:	IceWall
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_IceWall.Default__BP_Ability_IceWall_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_IceWall.Default__BP_Ability_IceWall_C.DisplayName
+msgctxt "WDWeapon,IceWall"
+msgid "Ice Wall"
+msgstr "Ice Wall"
+
 #. Key:	Mend
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Mend.Default__BP_Ability_Mend_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Mend.Default__BP_Ability_Mend_C.DisplayName
@@ -61,6 +68,13 @@ msgstr "Overdrive"
 msgctxt "WDWeapon,Rally"
 msgid "Rally"
 msgstr "Rally"
+
+#. Key:	Revive
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Revive.Default__BP_Ability_Revive_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_Revive.Default__BP_Ability_Revive_C.DisplayName
+msgctxt "WDWeapon,Revive"
+msgid "Revive"
+msgstr "Revive"
 
 #. Key:	Sonar
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Sonar.Default__BP_Ability_Sonar_C.DisplayName

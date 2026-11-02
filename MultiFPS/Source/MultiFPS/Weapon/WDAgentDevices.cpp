@@ -9,6 +9,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Game/WDGameMode.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "Player/WDPlayerState.h"
@@ -190,6 +191,7 @@ void AWDHealDevice::Heal(AWDCharacter& Target, float Amount) const
 	const UWDAttributeSet* Attributes = TargetState->GetAttributeSet();
 	AbilitySystem->SetNumericAttributeBase(UWDAttributeSet::GetHealthAttribute(),
 		FMath::Min(Attributes->GetHealth() + Amount, Attributes->GetMaxHealth()));
+	UE_LOGF(LogMultiFPS, Verbose, "%ls healed %ls by %.0f, health now %.0f", *GetName(), *Target.GetName(), Amount, Attributes->GetHealth());
 	if (ArmorAmount > 0.f)
 	{
 		TargetState->SetArmor(FMath::Max(TargetState->GetArmor(), ArmorAmount), FMath::Max(TargetState->GetMaxArmor(), ArmorAmount));
@@ -338,6 +340,63 @@ void AWDShieldDevice::DestroyPreview()
 	{
 		Preview->Destroy();
 		Preview = nullptr;
+	}
+}
+
+AWDReviveDevice::AWDReviveDevice()
+{
+	Slot = EWDWeaponSlot::Ultimate;
+	UseRecoveryTime = 1.f;
+}
+
+AWDCharacter* AWDReviveDevice::FindTarget(const AWDCharacter& User) const
+{
+	FRotator AimRotation = User.GetBaseAimRotation();
+	AimRotation.Pitch = FRotator::NormalizeAxis(AimRotation.Pitch);
+	const FVector Aim = AimRotation.Vector();
+	const FVector Eye = User.GetFirstPersonCamera()->GetComponentLocation();
+	const FGenericTeamId Team = User.GetGenericTeamId();
+	float BestCos = FMath::Cos(FMath::DegreesToRadians(TargetConeAngle));
+	AWDCharacter* Best = nullptr;
+	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
+	{
+		// 되살아나 빙의가 풀린 시체는 PlayerState가 없다. 클라이언트에서도 같은 판단이 되도록 컨트롤러 대신 이것으로 본다
+		AWDCharacter* Body = *It;
+		if (!Body->IsDead() || !Body->GetPlayerState() || Body->GetGenericTeamId() != Team || Team == FGenericTeamId::NoTeam)
+		{
+			continue;
+		}
+		// 시체의 캡슐 자리. 래그돌은 머신마다 조금씩 다르게 쓰러지므로 쓰지 않는다
+		const FVector ToBody = Body->GetActorLocation() - Eye;
+		const float Cos = FVector::DotProduct(Aim, ToBody.GetSafeNormal());
+		if (Cos < BestCos || ToBody.Size() > Range)
+		{
+			continue;
+		}
+		FHitResult Blocked;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(WDReviveAim), false, &User);
+		Params.AddIgnoredActor(Body);
+		if (!GetWorld()->LineTraceSingleByChannel(Blocked, Eye, Body->GetActorLocation(), ECC_Visibility, Params))
+		{
+			Best = Body;
+			BestCos = Cos;
+		}
+	}
+	return Best;
+}
+
+bool AWDReviveDevice::CanUse(const AWDCharacter& User) const
+{
+	return FindTarget(User) != nullptr;
+}
+
+void AWDReviveDevice::Use(AWDCharacter& User, bool bAuthority)
+{
+	AWDCharacter* Target = bAuthority ? FindTarget(User) : nullptr;
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	if (Target && GameMode)
+	{
+		GameMode->Revive(*Target, &User);
 	}
 }
 

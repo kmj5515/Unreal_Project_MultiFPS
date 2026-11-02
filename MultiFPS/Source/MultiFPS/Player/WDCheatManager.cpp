@@ -69,6 +69,20 @@ void UWDCheatManager::WDAlt()
 	}
 }
 
+void UWDCheatManager::WDRevive(const FString& Name)
+{
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	for (TActorIterator<AWDCharacter> It(GetWorld()); GameMode && It; ++It)
+	{
+		const APlayerState* State = It->GetPlayerState();
+		if (It->IsDead() && State && (Name.IsEmpty() || State->GetPlayerName().Contains(Name)) && GameMode->Revive(**It, nullptr))
+		{
+			return;
+		}
+	}
+	UE_LOGF(LogMultiFPS, Log, "Cheat: no dead soldier to revive like %ls", *Name);
+}
+
 void UWDCheatManager::WDFillAbilities()
 {
 	AWDCharacter* Character = GetLocalCharacter();

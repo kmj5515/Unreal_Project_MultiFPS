@@ -264,3 +264,29 @@ const UWDAgentDefinition* AWDGameMode::PickAgentFor(const AWDPlayerState& Player
 	}
 	return Free.IsEmpty() ? DefaultAgent.LoadSynchronous() : Free[FMath::RandHelper(Free.Num())];
 }
+
+bool AWDGameMode::Revive(AWDCharacter& Body, AWDCharacter* Reviver)
+{
+	const AWDGameState* WDGameState = GetGameState<AWDGameState>();
+	AController* Controller = Body.GetController();
+	AWDPlayerState* WDPlayerState = Body.GetPlayerState<AWDPlayerState>();
+	if (!IsMatchInProgress() || !WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat || !Body.IsDead() || !Controller || !WDPlayerState)
+	{
+		return false;
+	}
+
+	// 시체의 캡슐 자리(사망 때 멈춘 곳)에 선다. 시체는 다음 라운드 시작 때 치워진다.
+	// 빙의를 풀고 새 병사를 잡는 사이에 전멸 판정이 끼지 않도록 한 번에 끝낸다
+	const FTransform SpawnTransform(FRotator(0.f, Body.GetActorRotation().Yaw, 0.f), Body.GetActorLocation());
+	Controller->UnPossess();
+	RestartPlayerAtTransform(Controller, SpawnTransform);
+	if (!Cast<AWDCharacter>(Controller->GetPawn()))
+	{
+		UE_LOGF(LogMultiFPS, Warning, "Revive of %ls failed to spawn", *WDPlayerState->GetPlayerName());
+		Controller->Possess(&Body);
+		return false;
+	}
+	WDPlayerState->ResetVitals();
+	UE_LOGF(LogMultiFPS, Log, "%ls revived %ls", Reviver ? *GetNameSafe(Reviver->GetPlayerState()) : TEXT("Cheat"), *WDPlayerState->GetPlayerName());
+	return true;
+}
