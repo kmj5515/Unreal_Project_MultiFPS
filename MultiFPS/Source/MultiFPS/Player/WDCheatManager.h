@@ -69,9 +69,9 @@ public:
 	UFUNCTION(Exec)
 	void WDGiveWeapon(const FString& Name);
 
-	/** 로컬 플레이어 요원의 모든 능력을 최대 충전 수로 채운다. 서버 전용. */
+	/** 로컬 플레이어 요원의 모든 능력을 최대 충전 수로 채운다. bBots면 살아 있는 봇 전부도. 서버 전용. */
 	UFUNCTION(Exec)
-	void WDFillAbilities();
+	void WDFillAbilities(bool bBots = false);
 
 	/**
 	 * 이름이나 에셋 이름에 Name(예: Volt, Entry)이 들어간 요원으로 즉시 바꿔 모든 능력을 채운다.

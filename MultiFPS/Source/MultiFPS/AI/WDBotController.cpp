@@ -233,6 +233,7 @@ void AWDBotController::StopActing()
 	InvestigateGoal.Reset();
 	PendingAbility.Reset();
 	PendingAbilitySpot.Reset();
+	PendingAimTarget.Reset();
 	ThrowAimPoint.Reset();
 	LookAwayEndTime = -1.0;
 	ReturnToArmsTime = -1.0;

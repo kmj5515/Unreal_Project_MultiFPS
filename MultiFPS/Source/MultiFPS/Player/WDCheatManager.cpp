@@ -83,21 +83,35 @@ void UWDCheatManager::WDRevive(const FString& Name)
 	UE_LOGF(LogMultiFPS, Log, "Cheat: no dead soldier to revive like %ls", *Name);
 }
 
-void UWDCheatManager::WDFillAbilities()
+void UWDCheatManager::WDFillAbilities(bool bBots)
 {
-	AWDCharacter* Character = GetLocalCharacter();
-	if (!HasServerAuthority() || !Character)
+	if (!HasServerAuthority())
 	{
 		return;
 	}
-	for (AWDWeapon* Weapon : Character->GetEquipment()->GetWeapons())
+	TArray<AWDCharacter*> Filled;
+	if (AWDCharacter* Character = GetLocalCharacter())
 	{
-		if (Weapon && WDWeaponSlots::IsAbility(Weapon->Slot))
+		Filled.Add(Character);
+	}
+	for (TActorIterator<AWDCharacter> It(GetWorld()); bBots && It; ++It)
+	{
+		if (!It->IsDead() && !It->IsPlayerControlled() && It->GetController())
 		{
-			Weapon->SetAmmo(Weapon->MagazineSize);
+			Filled.AddUnique(*It);
 		}
 	}
-	UE_LOGF(LogMultiFPS, Log, "Cheat: abilities filled");
+	for (AWDCharacter* Soldier : Filled)
+	{
+		for (AWDWeapon* Weapon : Soldier->GetEquipment()->GetWeapons())
+		{
+			if (Weapon && WDWeaponSlots::IsAbility(Weapon->Slot))
+			{
+				Weapon->SetAmmo(Weapon->MagazineSize);
+			}
+		}
+	}
+	UE_LOGF(LogMultiFPS, Log, "Cheat: abilities filled for %d", Filled.Num());
 }
 
 void UWDCheatManager::WDBotsHold(int32 Slot, bool bUse)

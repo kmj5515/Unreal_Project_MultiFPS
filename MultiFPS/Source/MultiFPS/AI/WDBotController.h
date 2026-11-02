@@ -286,9 +286,11 @@ private:
 		bool bGoingToDefuse = false;
 	};
 	FAbilitySituation GetAbilitySituation() const;
-	/** 능력 Weapon이 지금 쓸모가 있는지와, 지점에 던지는 능력이면 던질 지점. */
-	bool WantsToUse(const AWDWeapon& Weapon, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const;
-	bool WantsToUseDevice(const AWDDeviceWeapon& Device, const FAbilitySituation& Situation) const;
+	/** 능력 Weapon이 지금 쓸모가 있는지와, 지점에 쓰는 능력이면 그 지점, 조준해 고르는 장치면 그 대상. */
+	bool WantsToUse(const AWDWeapon& Weapon, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot, const AWDCharacter*& OutAimTarget) const;
+	bool WantsToUseDevice(const AWDDeviceWeapon& Device, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot, const AWDCharacter*& OutAimTarget) const;
+	/** Range 안에서 눈으로 보이는 팀원 하나. bDead면 되살릴 시체, 아니면 HurtFraction 아래에서 체력 비율이 가장 낮은 것. */
+	const AWDCharacter* FindTeammateFor(float Range, bool bDead) const;
 	bool WantsToThrow(const AWDProjectileWeapon& Thrown, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const;
 	/** 가로막는 것 위로 포물선을 그려 Weapon의 투사체가 Spot에 떨어지게 하는 바라볼 지점. 닿지 않으면 false. */
 	bool GetThrowAim(const AWDProjectileWeapon& Weapon, const FVector& Spot, FVector& OutAimPoint) const;
@@ -385,6 +387,8 @@ private:
 	/** 대기 중인 능력을 던질 곳과 그러기 위해 바라보는 점. UpdateControlRotation이 따른다. */
 	TOptional<FVector> PendingAbilitySpot;
 	TOptional<FVector> ThrowAimPoint;
+	/** 대기 중인 장치로 겨눌 팀원(시체). 장치가 이 대상을 고를 때 쓴다. */
+	TWeakObjectPtr<const AWDCharacter> PendingAimTarget;
 	/** 던진 섬광. 터질 때까지 시선을 돌린다. */
 	FVector FlashSpot = FVector::ZeroVector;
 	double LookAwayEndTime = -1.0;
