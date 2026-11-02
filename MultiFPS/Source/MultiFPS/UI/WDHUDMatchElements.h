@@ -12,9 +12,10 @@ class UBorder;
 class UCanvasPanelSlot;
 class UHorizontalBox;
 class UVerticalBox;
+class UWDAgentDefinition;
 
 /**
- * 라운드 단계의 남은 시간, 팀별 승리 라운드와 승리까지의 진행, 팀별 생존자 수, 로컬 진영과 라운드 번호. 상단 중앙.
+ * 상단 중앙 한 줄: [로컬 팀 요원 초상화 · 승리 라운드] [남은 시간 · 진영 · 라운드 번호] [상대 승리 라운드 · 초상화]. 쓰러진 사람은 어둡게.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMatchStatusWidget : public UWDHUDElementWidget
@@ -34,9 +35,13 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TimeText;
 
-	/** 팀마다 박스 하나, 로컬 팀이 먼저. */
+	/** 시간 왼쪽: 로컬 팀의 초상화 줄과 점수. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UHorizontalBox> TeamBox;
+	TObjectPtr<UHorizontalBox> LeftTeamBox;
+
+	/** 시간 오른쪽: 나머지 팀의 점수와 초상화 줄. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UHorizontalBox> RightTeamBox;
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> RoundPanel;
@@ -46,23 +51,34 @@ protected:
 	TObjectPtr<UTextBlock> RoundText;
 
 private:
+	/** 초상화 하나가 보여 주는 것. 바뀌었을 때만 줄을 다시 만든다. */
+	struct FShownMember
+	{
+		/** 비교용으로만 쓴다. */
+		const UWDAgentDefinition* Agent = nullptr;
+		bool bAlive = false;
+
+		bool operator==(const FShownMember& Other) const { return Agent == Other.Agent && bAlive == Other.bAlive; }
+	};
+
 	struct FTeamCells
 	{
 		int32 Team = INDEX_NONE;
+		/** 시간 왼쪽이면 초상화가 점수 바깥쪽(왼쪽)에, 생존자가 점수 쪽에 온다. */
+		bool bLeft = true;
 		TWeakObjectPtr<UBorder> Panel;
-		TWeakObjectPtr<UTextBlock> Name;
 		TWeakObjectPtr<UTextBlock> Score;
-		TWeakObjectPtr<UProgressBar> Bar;
-		/** 플레이어마다 표시 하나, 생존자가 먼저. */
+		/** 플레이어마다 요원 초상화 하나. 쓰러진 사람은 어둡게. */
 		TWeakObjectPtr<UHorizontalBox> AliveBox;
-		int32 ShownMembers = INDEX_NONE;
-		int32 ShownAlive = INDEX_NONE;
+		TArray<FShownMember> Shown;
+		bool bShownOnce = false;
 	};
 
 	void HandleScoresChanged(AWDGameState* ChangedGameState);
 	void HandlePhaseChanged(AWDGameState* ChangedGameState);
 	void HandlePlayersChanged(AWDGameState* ChangedGameState);
 	void HandleAliveChanged(AWDPlayerState* ChangedPlayerState);
+	void HandleAgentsChanged(AWDGameState* ChangedGameState);
 	UFUNCTION()
 	void HandleTeamChanged(AWDPlayerState* ChangedPlayerState, FGenericTeamId NewTeamId);
 

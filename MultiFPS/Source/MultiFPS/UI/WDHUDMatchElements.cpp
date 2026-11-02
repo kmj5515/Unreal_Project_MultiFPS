@@ -17,6 +17,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
 #include "Components/ProgressBar.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
@@ -53,6 +54,8 @@
 namespace WDHUD
 {
 	constexpr float ClockInterval = 1.f;
+	/** 위 점수판의 요원 초상화 한 변. */
+	constexpr float PortraitSize = 44.f;
 
 	FText FormatTime(float Seconds)
 	{
@@ -90,25 +93,38 @@ void UWDMatchStatusWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
 	using namespace WDUIStyle;
 
+	// 위 가운데 한 줄: [로컬 팀 초상화 · 점수] [시간 · 라운드] [상대 점수 · 초상화]
+	UHorizontalBox* TopRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+	AddToCanvas(Root, TopRow, FVector2D(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, HUDMargin * 0.5f));
+
+	LeftTeamBox = WidgetTree->ConstructWidget<UHorizontalBox>();
+	if (UHorizontalBoxSlot* LeftSlot = TopRow->AddChildToHorizontalBox(LeftTeamBox))
+	{
+		LeftSlot->SetVerticalAlignment(VAlign_Top);
+	}
+
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
-	AddToCanvas(Root, Column, FVector2D(0.5f, 0.f), FVector2D(0.5f, 0.f), FVector2D(0.f, HUDMargin));
+	if (UHorizontalBoxSlot* CentreSlot = TopRow->AddChildToHorizontalBox(Column))
+	{
+		CentreSlot->SetPadding(FMargin(8.f, 0.f));
+		CentreSlot->SetVerticalAlignment(VAlign_Top);
+	}
+
+	RightTeamBox = WidgetTree->ConstructWidget<UHorizontalBox>();
+	if (UHorizontalBoxSlot* RightSlot = TopRow->AddChildToHorizontalBox(RightTeamBox))
+	{
+		RightSlot->SetVerticalAlignment(VAlign_Top);
+	}
 
 	UBorder* Time = MakePanel(*WidgetTree, HUDPanel, 0.f);
-	Time->SetPadding(FMargin(10.f, 4.f));
-	TimeText = MakeText(20, Text);
+	Time->SetPadding(FMargin(14.f, 6.f));
+	TimeText = MakeText(24, Text);
 	Time->SetContent(TimeText);
 	TimePanel = Time;
 	if (UVerticalBoxSlot* TimeSlot = Column->AddChildToVerticalBox(Time))
 	{
 		TimeSlot->SetHorizontalAlignment(HAlign_Center);
-		TimeSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
-	}
-
-	TeamBox = WidgetTree->ConstructWidget<UHorizontalBox>();
-	if (UVerticalBoxSlot* TeamSlot = Column->AddChildToVerticalBox(TeamBox))
-	{
-		TeamSlot->SetHorizontalAlignment(HAlign_Center);
-		TeamSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		TimeSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
 	}
 
 	UBorder* RoundFrame = MakePanel(*WidgetTree, HUDPanel, 0.f);
@@ -136,12 +152,14 @@ void UWDMatchStatusWidget::OnGameStateChanged(AWDGameState* OldGameState, AWDGam
 		OldGameState->OnScoresChanged.RemoveAll(this);
 		OldGameState->OnPhaseChanged.RemoveAll(this);
 		OldGameState->OnPlayersChanged.RemoveAll(this);
+		OldGameState->OnAgentsChanged.RemoveAll(this);
 	}
 	if (NewGameState)
 	{
 		NewGameState->OnScoresChanged.AddUObject(this, &ThisClass::HandleScoresChanged);
 		NewGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandlePhaseChanged);
 		NewGameState->OnPlayersChanged.AddUObject(this, &ThisClass::HandlePlayersChanged);
+		NewGameState->OnAgentsChanged.AddUObject(this, &ThisClass::HandleAgentsChanged);
 	}
 
 	SetVisibility(NewGameState ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
@@ -180,6 +198,11 @@ void UWDMatchStatusWidget::HandlePlayersChanged(AWDGameState* ChangedGameState)
 }
 
 void UWDMatchStatusWidget::HandleAliveChanged(AWDPlayerState* ChangedPlayerState)
+{
+	RefreshAlive();
+}
+
+void UWDMatchStatusWidget::HandleAgentsChanged(AWDGameState* ChangedGameState)
 {
 	RefreshAlive();
 }
@@ -224,11 +247,12 @@ void UWDMatchStatusWidget::UnbindPlayers()
 void UWDMatchStatusWidget::RebuildTeams()
 {
 	TeamCells.Reset();
-	if (!TeamBox)
+	if (!LeftTeamBox || !RightTeamBox)
 	{
 		return;
 	}
-	TeamBox->ClearChildren();
+	LeftTeamBox->ClearChildren();
+	RightTeamBox->ClearChildren();
 
 	const AWDGameState* WDGameState = GetWDGameState();
 	if (!WDGameState)
@@ -240,44 +264,36 @@ void UWDMatchStatusWidget::RebuildTeams()
 	const int32 LocalTeam = GetLocalTeam();
 	for (const int32 Team : WDHUD::GetTeamDisplayOrder(*WDGameState, LocalTeam))
 	{
+		// 첫 팀(로컬 팀)은 시간 왼쪽, 나머지는 오른쪽
+		const bool bLeft = TeamCells.IsEmpty();
+		UHorizontalBox* Side = bLeft ? LeftTeamBox.Get() : RightTeamBox.Get();
 		const FLinearColor Color = GetTeamColor(Team, LocalTeam);
-		UBorder* Frame = MakePanel(*WidgetTree, FLinearColor(0.f, 0.f, 0.f, Team == LocalTeam ? 0.6f : 0.45f), 8.f);
 
-		UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
-		UHorizontalBox* Header = WidgetTree->ConstructWidget<UHorizontalBox>();
-		UTextBlock* Name = MakeText(14, Color);
-		Name->SetText(WDHUD::GetTeamName(Team));
-		if (UHorizontalBoxSlot* NameSlot = Header->AddChildToHorizontalBox(Name))
-		{
-			NameSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-			NameSlot->SetVerticalAlignment(VAlign_Bottom);
-		}
-		UTextBlock* Score = MakeText(22, Text);
-		Header->AddChildToHorizontalBox(Score);
-		Column->AddChildToVerticalBox(Header);
-
-		UProgressBar* Bar = MakeBar(Color);
-		if (UVerticalBoxSlot* BarSlot = Column->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, Bar, 0.f, 6.f)))
-		{
-			BarSlot->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
-		}
 		UHorizontalBox* AliveBox = WidgetTree->ConstructWidget<UHorizontalBox>();
-		if (UVerticalBoxSlot* AliveSlot = Column->AddChildToVerticalBox(AliveBox))
-		{
-			AliveSlot->SetPadding(FMargin(0.f, 5.f, 0.f, 0.f));
-		}
-		Frame->SetContent(WDHUD::MakeSizeBox(*WidgetTree, Column, 134.f, 0.f));
+		UBorder* Frame = MakePanel(*WidgetTree, FLinearColor(Color.R, Color.G, Color.B, 0.35f), 0.f);
+		Frame->SetPadding(FMargin(14.f, 4.f));
+		UTextBlock* Score = MakeText(28, Text);
+		Score->SetJustification(ETextJustify::Center);
+		Frame->SetContent(WDHUD::MakeSizeBox(*WidgetTree, Score, 36.f, 0.f));
 
-		if (UHorizontalBoxSlot* PanelSlot = TeamBox->AddChildToHorizontalBox(Frame))
+		// 점수가 시간 쪽, 초상화가 바깥쪽
+		UWidget* Inner = Frame;
+		UWidget* Outer = AliveBox;
+		if (UHorizontalBoxSlot* FirstSlot = Side->AddChildToHorizontalBox(bLeft ? Outer : Inner))
 		{
-			PanelSlot->SetPadding(FMargin(TeamCells.IsEmpty() ? 0.f : 6.f, 0.f, 0.f, 0.f));
+			FirstSlot->SetVerticalAlignment(VAlign_Center);
+			FirstSlot->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
 		}
+		if (UHorizontalBoxSlot* SecondSlot = Side->AddChildToHorizontalBox(bLeft ? Inner : Outer))
+		{
+			SecondSlot->SetVerticalAlignment(VAlign_Center);
+		}
+
 		FTeamCells& Cells = TeamCells.AddDefaulted_GetRef();
 		Cells.Team = Team;
+		Cells.bLeft = bLeft;
 		Cells.Panel = Frame;
-		Cells.Name = Name;
 		Cells.Score = Score;
-		Cells.Bar = Bar;
 		Cells.AliveBox = AliveBox;
 	}
 	RefreshScores();
@@ -296,32 +312,54 @@ void UWDMatchStatusWidget::RefreshAlive()
 	const int32 LocalTeam = GetLocalTeam();
 	for (FTeamCells& Cells : TeamCells)
 	{
-		int32 Members = 0;
-		int32 Alive = 0;
+		// 산 사람이 먼저, 같은 상태끼리는 이름순(플레이어 배열 순서는 머신마다 다를 수 있다)
+		TArray<const AWDPlayerState*> Members;
 		for (const APlayerState* Player : WDGameState->PlayerArray)
 		{
 			const AWDPlayerState* WDPlayer = Cast<AWDPlayerState>(Player);
 			if (WDPlayer && !WDPlayer->IsOnlyASpectator() && WDPlayer->GetTeamIndex() == Cells.Team)
 			{
-				++Members;
-				Alive += WDPlayer->IsAlive() ? 1 : 0;
+				Members.Add(WDPlayer);
 			}
 		}
+		Members.Sort([](const AWDPlayerState& A, const AWDPlayerState& B)
+		{
+			return A.IsAlive() != B.IsAlive() ? A.IsAlive() : A.GetPlayerName() < B.GetPlayerName();
+		});
+		TArray<FShownMember> Shown;
+		for (const AWDPlayerState* Member : Members)
+		{
+			Shown.Add({ Member->GetAgent(), Member->IsAlive() });
+		}
 		UHorizontalBox* AliveBox = Cells.AliveBox.Get();
-		if (!AliveBox || (Members == Cells.ShownMembers && Alive == Cells.ShownAlive))
+		if (!AliveBox || (Cells.bShownOnce && Shown == Cells.Shown))
 		{
 			continue;
 		}
-		Cells.ShownMembers = Members;
-		Cells.ShownAlive = Alive;
+		Cells.Shown = Shown;
+		Cells.bShownOnce = true;
 
-		// 산 사람은 팀 색으로 먼저, 쓰러진 사람은 뒤에 어둡게
+		// 왼쪽 팀은 거꾸로 놓아 산 사람이 점수(가운데) 쪽에 오게 한다
 		AliveBox->ClearChildren();
 		const FLinearColor Color = GetTeamColor(Cells.Team, LocalTeam);
-		for (int32 Index = 0; Index < Members; ++Index)
+		for (int32 Index = 0; Index < Shown.Num(); ++Index)
 		{
-			UBorder* Mark = MakePanel(*WidgetTree, Index < Alive ? Color : FLinearColor(1.f, 1.f, 1.f, 0.12f), 0.f);
-			if (UHorizontalBoxSlot* MarkSlot = AliveBox->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Mark, 10.f, 14.f)))
+			const FShownMember& Member = Shown[Cells.bLeft ? Shown.Num() - 1 - Index : Index];
+			UBorder* Frame = MakePanel(*WidgetTree, Member.bAlive ? Color : FLinearColor(0.3f, 0.3f, 0.3f, 0.6f), 0.f);
+			Frame->SetPadding(FMargin(2.f));
+			UTexture2D* Portrait = Member.Agent ? Member.Agent->Portrait.LoadSynchronous() : nullptr;
+			if (Portrait)
+			{
+				UImage* Image = WidgetTree->ConstructWidget<UImage>();
+				Image->SetBrushFromTexture(Portrait);
+				Image->SetColorAndOpacity(Member.bAlive ? FLinearColor::White : FLinearColor(0.2f, 0.2f, 0.2f, 0.7f));
+				Frame->SetContent(Image);
+			}
+			else
+			{
+				Frame->SetBrushColor(Member.bAlive ? Color : FLinearColor(1.f, 1.f, 1.f, 0.12f));
+			}
+			if (UHorizontalBoxSlot* MarkSlot = AliveBox->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Frame, WDHUD::PortraitSize, WDHUD::PortraitSize)))
 			{
 				MarkSlot->SetPadding(FMargin(Index == 0 ? 0.f : 4.f, 0.f, 0.f, 0.f));
 			}
@@ -337,7 +375,7 @@ void UWDMatchStatusWidget::RefreshScores()
 		return;
 	}
 	// 게임 모드가 매치를 리셋할 때 팀 수를 정한다
-	if (TeamBox && TeamCells.Num() != WDGameState->GetNumTeams())
+	if (LeftTeamBox && TeamCells.Num() != WDGameState->GetNumTeams())
 	{
 		RebuildTeams();
 		return;
@@ -347,10 +385,6 @@ void UWDMatchStatusWidget::RefreshScores()
 	{
 		const int32 Score = WDGameState->GetTeamScore(Cells.Team);
 		SetTextIfChanged(Cells.Score.Get(), FText::AsNumber(Score));
-		if (UProgressBar* Bar = Cells.Bar.Get())
-		{
-			Bar->SetPercent(WDGameState->GetScoreToWin() > 0 ? FMath::Clamp(static_cast<float>(Score) / WDGameState->GetScoreToWin(), 0.f, 1.f) : 0.f);
-		}
 	}
 }
 

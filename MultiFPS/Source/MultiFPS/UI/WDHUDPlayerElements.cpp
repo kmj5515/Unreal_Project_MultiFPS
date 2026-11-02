@@ -68,8 +68,9 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
 	using namespace WDUIStyle;
 
+	// 돈과 보상 알림은 오른쪽 아래 구석
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
-	AddToCanvas(Root, Column, FVector2D(0.f, 1.f), FVector2D(0.f, 1.f), FVector2D(HUDMargin, -HUDMargin));
+	AddToCanvas(Root, Column, FVector2D(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-HUDMargin, -HUDMargin));
 
 	RewardBox = WidgetTree->ConstructWidget<UVerticalBox>();
 	Column->AddChildToVerticalBox(RewardBox);
@@ -79,11 +80,13 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	MoneyPanel->SetContent(MoneyText);
 	if (UVerticalBoxSlot* MoneySlot = Column->AddChildToVerticalBox(MoneyPanel))
 	{
-		MoneySlot->SetHorizontalAlignment(HAlign_Left);
-		MoneySlot->SetPadding(FMargin(0.f, 4.f, 0.f, 8.f));
+		MoneySlot->SetHorizontalAlignment(HAlign_Right);
+		MoneySlot->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
 	}
 
+	// 체력은 가운데 아래 스킬 바의 왼쪽
 	UBorder* VitalsPanel = MakePanel(*WidgetTree, HUDPanel, 10.f);
+	AddToCanvas(Root, VitalsPanel, FVector2D(0.5f, 1.f), FVector2D(1.f, 1.f), FVector2D(-BottomBarHalfWidth, -HUDMargin));
 	UHorizontalBox* VitalsRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 	VitalsPanel->SetContent(VitalsRow);
 
@@ -91,31 +94,26 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	ArmorText = MakeText(16, Shield);
 	ArmorText->SetJustification(ETextJustify::Right);
 	Numbers->AddChildToVerticalBox(ArmorText);
-	HealthText = MakeText(26, Health);
+	HealthText = MakeText(40, Health);
 	HealthText->SetJustification(ETextJustify::Right);
 	Numbers->AddChildToVerticalBox(HealthText);
-	if (UHorizontalBoxSlot* NumberSlot = VitalsRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Numbers, 70.f, 0.f)))
+	if (UHorizontalBoxSlot* NumberSlot = VitalsRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Numbers, 90.f, 0.f)))
 	{
 		NumberSlot->SetVerticalAlignment(VAlign_Center);
 	}
 
 	UVerticalBox* Bars = WidgetTree->ConstructWidget<UVerticalBox>();
 	ArmorBar = MakeBar(Shield);
-	if (UVerticalBoxSlot* ArmorSlot = Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, ArmorBar, 320.f, 6.f)))
+	if (UVerticalBoxSlot* ArmorSlot = Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, ArmorBar, 200.f, 6.f)))
 	{
 		ArmorSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
 	}
 	HealthBar = MakeBar(Health);
-	Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, HealthBar, 320.f, 14.f));
+	Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, HealthBar, 200.f, 14.f));
 	if (UHorizontalBoxSlot* BarsSlot = VitalsRow->AddChildToHorizontalBox(Bars))
 	{
 		BarsSlot->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
 		BarsSlot->SetVerticalAlignment(VAlign_Center);
-	}
-
-	if (UVerticalBoxSlot* VitalsSlot = Column->AddChildToVerticalBox(VitalsPanel))
-	{
-		VitalsSlot->SetHorizontalAlignment(HAlign_Left);
 	}
 }
 
@@ -342,8 +340,9 @@ void UWDWeaponInfoWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
 	using namespace WDUIStyle;
 
+	// 가운데 아래 스킬 바의 오른쪽
 	UBorder* Frame = MakePanel(*WidgetTree, HUDPanel, 10.f);
-	AddToCanvas(Root, Frame, FVector2D(1.f, 1.f), FVector2D(1.f, 1.f), FVector2D(-HUDMargin, -HUDMargin));
+	AddToCanvas(Root, Frame, FVector2D(0.5f, 1.f), FVector2D(0.f, 1.f), FVector2D(BottomBarHalfWidth, -HUDMargin));
 	WeaponPanel = Frame;
 
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
@@ -356,7 +355,7 @@ void UWDWeaponInfoWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	}
 
 	UHorizontalBox* AmmoRow = WidgetTree->ConstructWidget<UHorizontalBox>();
-	AmmoText = MakeText(30, Text);
+	AmmoText = MakeText(40, Text);
 	AmmoRow->AddChildToHorizontalBox(AmmoText);
 	ReserveText = MakeText(15, DimText);
 	if (UHorizontalBoxSlot* ReserveSlot = AmmoRow->AddChildToHorizontalBox(ReserveText))

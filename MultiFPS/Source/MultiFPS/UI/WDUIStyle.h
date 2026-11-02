@@ -54,6 +54,8 @@ namespace WDUIStyle
 
 	/** HUD 패널과 화면 가장자리의 간격. 1080p 기준 크기. */
 	constexpr float HUDMargin = 40.f;
+	/** 가운데 아래 스킬 바(카드 5장)의 절반 너비 + 여백. 체력은 이만큼 왼쪽, 탄약은 오른쪽에 붙는다. */
+	constexpr float BottomBarHalfWidth = 420.f;
 
 	/** 채팅 로그와 채팅 입력창은 왼쪽 가장자리에서 아래쪽이 화면 아래로 이만큼 떨어지고 이만큼 넓다. */
 	constexpr float ChatBottom = 0.72f;
