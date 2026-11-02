@@ -50,6 +50,10 @@ public:
 	UFUNCTION(Exec)
 	void WDAim(int32 Enable = 1);
 
+	/** 든 무기에 우클릭을 한 번 누른 것처럼(능력의 보조 사용 · 벽 돌리기). 클라이언트에서도 된다. */
+	UFUNCTION(Exec)
+	void WDAlt();
+
 	/**
 	 * 클래스 이름에 Name(예: Shotgun)이 들어간 카탈로그 무기를 해당 슬롯의 무기 대신 지급하고 든다.
 	 * 서버 전용.

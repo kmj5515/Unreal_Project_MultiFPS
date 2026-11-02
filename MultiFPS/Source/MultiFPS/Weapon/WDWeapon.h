@@ -80,7 +80,13 @@ public:
 
 	/** Character의 1인칭 리그와 몸에 메시를 배치한다. 모든 머신에서 실행. */
 	void AttachToCharacter(AWDCharacter* Character);
-	void SetEquipped(bool bEquipped);
+	virtual void SetEquipped(bool bEquipped);
+
+	/**
+	 * 소유 클라이언트: 우클릭(조준 입력)을 이 무기가 쓰면 true. 기본은 AltFireAbility가 있으면 그것을 활성화한다.
+	 * false면 캐릭터가 조준한다.
+	 */
+	virtual bool HandleAltInput(AWDCharacter& User);
 	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; }
 	USkeletalMeshComponent* GetThirdPersonMesh() const { return ThirdPersonMesh; }
 
@@ -176,6 +182,10 @@ public:
 	/** 이 무기를 들고 있는 동안 발사 입력으로 활성화된다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSubclassOf<UGameplayAbility> FireAbility;
+
+	/** 들고 있는 동안 우클릭으로 활성화된다(능력의 보조 사용: 가볍게 던지기, 자기 치유). 있으면 조준하지 않는다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	TSubclassOf<UGameplayAbility> AltFireAbility;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	EWDFireMode FireMode = EWDFireMode::Automatic;

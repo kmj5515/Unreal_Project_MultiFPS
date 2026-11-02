@@ -10,10 +10,12 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Net/UnrealNetwork.h"
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
 #include "Weapon/WDProjectile.h"
 #include "Weapon/WDShieldWall.h"
+#include "Weapon/WDWeaponAbilities.h"
 #include "MultiFPS.h"
 
 namespace WDAgentDevices
@@ -70,22 +72,74 @@ void AWDBoostDevice::Use(AWDCharacter& User, bool bAuthority)
 	}
 }
 
+namespace WDAgentDevices
+{
+	bool IsHurt(const AWDCharacter& Character)
+	{
+		const AWDPlayerState* State = Character.GetWDPlayerState();
+		const UWDAttributeSet* Attributes = State ? State->GetAttributeSet() : nullptr;
+		return Attributes && Attributes->GetHealth() < Attributes->GetMaxHealth();
+	}
+}
+
 AWDHealDevice::AWDHealDevice()
 {
 	Slot = EWDWeaponSlot::Ability1;
 	UseRecoveryTime = 0.5f;
+	AltFireAbility = UWDGameplayAbility_UseDeviceAlt::StaticClass();
 }
 
 bool AWDHealDevice::CanUse(const AWDCharacter& User) const
 {
-	// 체력이 가득하고 치료할 다른 사람도 없으면 소모하지 않는다
-	if (Radius > 0.f || ArmorAmount > 0.f)
+	if (TargetRange > 0.f)
 	{
-		return true;
+		return FindTarget(User) != nullptr;
 	}
-	const AWDPlayerState* UserState = User.GetWDPlayerState();
-	const UWDAttributeSet* Attributes = UserState ? UserState->GetAttributeSet() : nullptr;
-	return Attributes && Attributes->GetHealth() < Attributes->GetMaxHealth();
+	// 체력이 가득하고 치료할 다른 사람도 없으면 소모하지 않는다
+	return Radius > 0.f || ArmorAmount > 0.f || WDAgentDevices::IsHurt(User);
+}
+
+bool AWDHealDevice::CanUseAlternate(const AWDCharacter& User) const
+{
+	return SelfHealAmount > 0.f && WDAgentDevices::IsHurt(User);
+}
+
+void AWDHealDevice::UseAlternate(AWDCharacter& User, bool bAuthority)
+{
+	if (bAuthority)
+	{
+		Heal(User, SelfHealAmount);
+	}
+}
+
+AWDCharacter* AWDHealDevice::FindTarget(const AWDCharacter& User) const
+{
+	// 서버에서는 원격 플레이어의 카메라가 시점대로 돌아가 있지 않으므로 기본 조준 회전을 쓴다
+	FRotator AimRotation = User.GetBaseAimRotation();
+	AimRotation.Pitch = FRotator::NormalizeAxis(AimRotation.Pitch);
+	const FVector Aim = AimRotation.Vector();
+	const FVector Eye = User.GetFirstPersonCamera()->GetComponentLocation();
+	const float MinCos = FMath::Cos(FMath::DegreesToRadians(TargetConeAngle));
+	AWDCharacter* Best = nullptr;
+	float BestCos = MinCos;
+	WDAgentDevices::ForEachSoldier(*GetWorld(), User, true, [&](AWDCharacter& Teammate)
+	{
+		const FVector ToTeammate = Teammate.GetActorLocation() - Eye;
+		const float Cos = FVector::DotProduct(Aim, ToTeammate.GetSafeNormal());
+		if (Cos < BestCos || ToTeammate.Size() > TargetRange || !WDAgentDevices::IsHurt(Teammate))
+		{
+			return;
+		}
+		FHitResult Blocked;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(WDHealAim), false, &User);
+		Params.AddIgnoredActor(&Teammate);
+		if (!GetWorld()->LineTraceSingleByChannel(Blocked, Eye, Teammate.GetActorLocation(), ECC_Visibility, Params))
+		{
+			Best = &Teammate;
+			BestCos = Cos;
+		}
+	});
+	return Best;
 }
 
 void AWDHealDevice::Use(AWDCharacter& User, bool bAuthority)
@@ -94,7 +148,15 @@ void AWDHealDevice::Use(AWDCharacter& User, bool bAuthority)
 	{
 		return;
 	}
-	Heal(User);
+	if (TargetRange > 0.f)
+	{
+		if (AWDCharacter* Target = FindTarget(User))
+		{
+			Heal(*Target, HealAmount);
+		}
+		return;
+	}
+	Heal(User, HealAmount);
 	if (Radius <= 0.f)
 	{
 		return;
@@ -112,12 +174,12 @@ void AWDHealDevice::Use(AWDCharacter& User, bool bAuthority)
 		Params.AddIgnoredActor(&Teammate);
 		if (!GetWorld()->LineTraceSingleByChannel(Blocked, Eye, Teammate.GetActorLocation(), ECC_Visibility, Params))
 		{
-			Heal(Teammate);
+			Heal(Teammate, HealAmount);
 		}
 	});
 }
 
-void AWDHealDevice::Heal(AWDCharacter& Target) const
+void AWDHealDevice::Heal(AWDCharacter& Target, float Amount) const
 {
 	AWDPlayerState* TargetState = Target.GetWDPlayerState();
 	UAbilitySystemComponent* AbilitySystem = TargetState ? TargetState->GetAbilitySystemComponent() : nullptr;
@@ -127,7 +189,7 @@ void AWDHealDevice::Heal(AWDCharacter& Target) const
 	}
 	const UWDAttributeSet* Attributes = TargetState->GetAttributeSet();
 	AbilitySystem->SetNumericAttributeBase(UWDAttributeSet::GetHealthAttribute(),
-		FMath::Min(Attributes->GetHealth() + HealAmount, Attributes->GetMaxHealth()));
+		FMath::Min(Attributes->GetHealth() + Amount, Attributes->GetMaxHealth()));
 	if (ArmorAmount > 0.f)
 	{
 		TargetState->SetArmor(FMath::Max(TargetState->GetArmor(), ArmorAmount), FMath::Max(TargetState->GetMaxArmor(), ArmorAmount));
@@ -138,31 +200,144 @@ AWDShieldDevice::AWDShieldDevice()
 {
 	Slot = EWDWeaponSlot::Ability2;
 	WallClass = AWDShieldWall::StaticClass();
+	// 미리보기가 조준을 따라가는 동안만 켠다
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
+}
+
+void AWDShieldDevice::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME_CONDITION(AWDShieldDevice, bRotated, COND_SkipOwner);
+}
+
+bool AWDShieldDevice::GetPlacement(const AWDCharacter& User, FVector& OutLocation, FRotator& OutRotation) const
+{
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDShieldPlace), false, &User);
+	FHitResult Ground;
+	if (PlaceRange <= 0.f)
+	{
+		// 앞쪽 바닥에, 낭떠러지면 사용자 발밑에
+		OutRotation = FRotator(0.f, User.GetControlRotation().Yaw, 0.f);
+		const FVector Feet = User.GetActorLocation() - FVector(0.f, 0.f, User.GetSimpleCollisionHalfHeight());
+		const FVector Ahead = Feet + OutRotation.Vector() * PlaceDistance;
+		OutLocation = GetWorld()->LineTraceSingleByChannel(Ground, Ahead + FVector(0.f, 0.f, 100.f), Ahead - FVector(0.f, 0.f, 300.f), ECC_Visibility, Params)
+			? Ground.Location : Feet;
+		return true;
+	}
+
+	// 조준점(벽이면 벽 앞) 아래 바닥. 허공을 조준하면 사거리 끝 아래
+	const FVector Aimed = TraceAim(User, PlaceRange);
+	if (!GetWorld()->LineTraceSingleByChannel(Ground, Aimed, Aimed - FVector(0.f, 0.f, PlaceRange), ECC_Visibility, Params))
+	{
+		return false;
+	}
+	OutLocation = Ground.Location;
+	OutRotation = FRotator(0.f, User.GetBaseAimRotation().Yaw + (bRotated ? 90.f : 0.f), 0.f);
+	return true;
+}
+
+bool AWDShieldDevice::CanUse(const AWDCharacter& User) const
+{
+	FVector Location;
+	FRotator Rotation;
+	return GetPlacement(User, Location, Rotation);
 }
 
 void AWDShieldDevice::Use(AWDCharacter& User, bool bAuthority)
 {
-	if (!bAuthority || !WallClass)
+	FVector Location;
+	FRotator Rotation;
+	if (!bAuthority || !WallClass || !GetPlacement(User, Location, Rotation))
 	{
 		return;
 	}
-
-	// 앞쪽 바닥에, 낭떠러지면 사용자 발밑에
-	const FRotator Facing(0.f, User.GetControlRotation().Yaw, 0.f);
-	const FVector Feet = User.GetActorLocation() - FVector(0.f, 0.f, User.GetSimpleCollisionHalfHeight());
-	const FVector Ahead = Feet + Facing.Vector() * PlaceDistance;
-	FHitResult Ground;
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDShieldPlace), false, &User);
-	const FVector Location = GetWorld()->LineTraceSingleByChannel(Ground, Ahead + FVector(0.f, 0.f, 100.f), Ahead - FVector(0.f, 0.f, 300.f), ECC_Visibility, Params)
-		? Ground.Location : Feet;
 
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.Owner = &User;
 	SpawnParams.Instigator = &User;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	if (AWDShieldWall* Wall = GetWorld()->SpawnActor<AWDShieldWall>(WallClass, Location, Facing, SpawnParams))
+	if (AWDShieldWall* Wall = GetWorld()->SpawnActor<AWDShieldWall>(WallClass, Location, Rotation, SpawnParams))
 	{
 		Wall->SetLifeSpan(Lifetime);
+	}
+}
+
+bool AWDShieldDevice::HandleAltInput(AWDCharacter& User)
+{
+	if (PlaceRange <= 0.f)
+	{
+		return Super::HandleAltInput(User);
+	}
+	bRotated = !bRotated;
+	if (!HasAuthority())
+	{
+		ServerSetRotated(bRotated);
+	}
+	return true;
+}
+
+void AWDShieldDevice::ServerSetRotated_Implementation(bool bInRotated)
+{
+	bRotated = bInRotated;
+}
+
+void AWDShieldDevice::SetEquipped(bool bEquipped)
+{
+	Super::SetEquipped(bEquipped);
+
+	const bool bShowPreview = bEquipped && PlaceRange > 0.f && WallClass && IsHeldByLocalPlayer();
+	if (bShowPreview && !Preview)
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		SpawnParams.ObjectFlags |= RF_Transient;
+		Preview = GetWorld()->SpawnActor<AWDShieldWall>(WallClass, FTransform::Identity, SpawnParams);
+		if (Preview)
+		{
+			Preview->SetPreview(PreviewMaterial);
+			Preview->SetActorHiddenInGame(true);
+		}
+	}
+	else if (!bShowPreview)
+	{
+		DestroyPreview();
+	}
+	SetActorTickEnabled(Preview != nullptr);
+}
+
+void AWDShieldDevice::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	const AWDCharacter* User = Cast<AWDCharacter>(GetOwner());
+	FVector Location = FVector::ZeroVector;
+	FRotator Rotation = FRotator::ZeroRotator;
+	const bool bPlaceable = Preview && User && HasAnyAmmo() && GetPlacement(*User, Location, Rotation);
+	if (Preview)
+	{
+		Preview->SetActorHiddenInGame(!bPlaceable);
+		if (bPlaceable)
+		{
+			Preview->SetActorLocationAndRotation(Location, Rotation);
+		}
+	}
+}
+
+void AWDShieldDevice::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	DestroyPreview();
+
+	Super::EndPlay(EndPlayReason);
+}
+
+void AWDShieldDevice::DestroyPreview()
+{
+	if (Preview)
+	{
+		Preview->Destroy();
+		Preview = nullptr;
 	}
 }
 

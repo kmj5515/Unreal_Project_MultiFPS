@@ -31,6 +31,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Projectile", meta = (Units = "deg"))
 	float LaunchLoftAngle = 0.f;
 
+	/** 우클릭으로 가볍게 던질 때의 속도. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Projectile", meta = (ClampMin = "0", Units = "cm/s"))
+	float AltLaunchSpeed = 700.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Projectile", meta = (Units = "deg"))
+	float AltLaunchLoftAngle = 10.f;
+
 	/** 발사 후 집어넣거나 다시 쓸 수 있을 때까지의 시간. 던진 뒤의 마무리 동작. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Projectile", meta = (ClampMin = "0", Units = "s"))
 	float LaunchRecoveryTime = 0.f;

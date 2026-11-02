@@ -8,5 +8,6 @@ AWDProjectileWeapon::AWDProjectileWeapon()
 {
 	Slot = EWDWeaponSlot::Ability1;
 	FireAbility = UWDGameplayAbility_LaunchProjectile::StaticClass();
+	AltFireAbility = UWDGameplayAbility_LaunchProjectileAlt::StaticClass();
 	FireMode = EWDFireMode::SemiAutomatic;
 }

@@ -7,6 +7,7 @@
 #include "AbilitySystemGlobals.h"
 #include "Character/WDCharacter.h"
 #include "Components/PrimitiveComponent.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GenericTeamAgentInterface.h"
@@ -148,6 +149,12 @@ namespace WDWeaponHits
 		UAbilitySystemComponent* TargetAbilitySystem = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Target);
 		if (!TargetAbilitySystem)
 		{
+			// 체력 속성이 없는 부서지는 것(요원 벽 칸 등). 팀 구분 없이 맞는다
+			if (Target->CanBeDamaged())
+			{
+				const float Damage = Weapon->GetDamageAtRange(FVector::Dist(Shooter->GetActorLocation(), Hit.ImpactPoint)) * DamageScale;
+				Target->TakeDamage(Damage, FPointDamageEvent(Damage, Hit, (Hit.TraceEnd - Hit.TraceStart).GetSafeNormal(), nullptr), Shooter->GetController(), Shooter);
+			}
 			return;
 		}
 

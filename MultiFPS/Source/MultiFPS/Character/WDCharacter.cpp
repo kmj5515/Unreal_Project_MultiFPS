@@ -94,8 +94,8 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	FirstPersonAnim->OnScopedChanged.AddUObject(this, &ThisClass::UpdateSlowWalk);
 	Footsteps = CreateDefaultSubobject<UWDFootstepComponent>(TEXT("Footsteps"));
 
-	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_UseDevice::StaticClass(),
-		UWDGameplayAbility_Reload::StaticClass() };
+	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_LaunchProjectileAlt::StaticClass(),
+		UWDGameplayAbility_UseDevice::StaticClass(), UWDGameplayAbility_UseDeviceAlt::StaticClass(), UWDGameplayAbility_Reload::StaticClass() };
 
 	// 캐릭터 피직스 에셋의 바디. 팔은 몸통으로 치고 다리는 조금 덜 받는다.
 	BoneDamageMultipliers = {
@@ -898,6 +898,11 @@ void AWDCharacter::Input_StartAim()
 		return;
 	}
 	if (!CanUseWeapons())
+	{
+		return;
+	}
+	// 능력은 우클릭이 보조 사용이다
+	if (AWDWeapon* Weapon = Equipment->GetCurrentWeapon(); Weapon && Weapon->HandleAltInput(*this))
 	{
 		return;
 	}

@@ -102,6 +102,19 @@ protected:
 
 	UFUNCTION()
 	void OnLaunchFinished();
+
+	/** 우클릭 변형: AltLaunchSpeed · AltLaunchLoftAngle로 가볍게 던진다. */
+	bool bAlternate = false;
+};
+
+/** 우클릭으로 가볍게 던진다. */
+UCLASS()
+class MULTIFPS_API UWDGameplayAbility_LaunchProjectileAlt : public UWDGameplayAbility_LaunchProjectile
+{
+	GENERATED_BODY()
+
+public:
+	UWDGameplayAbility_LaunchProjectileAlt() { bAlternate = true; }
 };
 
 /**
@@ -127,6 +140,19 @@ protected:
 
 	UFUNCTION()
 	void OnUseFinished();
+
+	/** 우클릭 변형: AWDDeviceWeapon::CanUseAlternate · UseAlternate. */
+	bool bAlternate = false;
+};
+
+/** 든 장치의 우클릭 사용(예: 자기 치유). */
+UCLASS()
+class MULTIFPS_API UWDGameplayAbility_UseDeviceAlt : public UWDGameplayAbility_UseDevice
+{
+	GENERATED_BODY()
+
+public:
+	UWDGameplayAbility_UseDeviceAlt() { bAlternate = true; }
 };
 
 /**

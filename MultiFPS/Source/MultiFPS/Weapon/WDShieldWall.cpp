@@ -4,7 +4,11 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/CollisionProfile.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
+#include "MultiFPS.h"
+#include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Weapon/WDWeaponHits.h"
 
@@ -16,7 +20,7 @@ AWDShieldWall::AWDShieldWall()
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 
-	// 엔진 기본 1m 큐브(원점이 중심)를 Size로 늘린다
+	// 엔진 기본 1m 큐브(원점이 중심)를 칸 크기로 늘린다
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(RootComponent);
@@ -28,9 +32,109 @@ AWDShieldWall::AWDShieldWall()
 	}
 }
 
+void AWDShieldWall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(AWDShieldWall, BrokenSegments);
+}
+
 void AWDShieldWall::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
-	Mesh->SetRelativeLocation(FVector(0.f, 0.f, Size.Z * 0.5f));
-	Mesh->SetRelativeScale3D(Size / 100.f);
+
+	const int32 Count = FMath::Clamp(Segments, 1, 32);
+	if (SegmentMeshes.Num() != Count)
+	{
+		for (UStaticMeshComponent* Segment : SegmentMeshes)
+		{
+			if (Segment && Segment != Mesh)
+			{
+				Segment->DestroyComponent();
+			}
+		}
+		SegmentMeshes.Reset();
+		SegmentMeshes.Add(Mesh);
+		for (int32 Index = 1; Index < Count; ++Index)
+		{
+			UStaticMeshComponent* Segment = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Segment%d"), Index));
+			Segment->SetupAttachment(RootComponent);
+			Segment->SetStaticMesh(Mesh->GetStaticMesh());
+			Segment->SetMaterial(0, Mesh->GetMaterial(0));
+			Segment->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			Segment->ComponentTags = Mesh->ComponentTags;
+			Segment->RegisterComponent();
+			SegmentMeshes.Add(Segment);
+		}
+	}
+
+	// 칸은 폭 방향(Y)으로 나란히
+	const float Width = Size.Y / Count;
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		SegmentMeshes[Index]->SetRelativeLocation(FVector(0.f, (Index + 0.5f) * Width - Size.Y * 0.5f, Size.Z * 0.5f));
+		SegmentMeshes[Index]->SetRelativeScale3D(FVector(Size.X, Width, Size.Z) / 100.f);
+	}
+}
+
+void AWDShieldWall::BeginPlay()
+{
+	Super::BeginPlay();
+
+	SetCanBeDamaged(SegmentHealth > 0.f);
+	SegmentHealthLeft.Init(SegmentHealth, SegmentMeshes.Num());
+	OnRep_BrokenSegments();
+}
+
+void AWDShieldWall::SetPreview(UMaterialInterface* Material)
+{
+	SetActorEnableCollision(false);
+	SetCanBeDamaged(false);
+	for (UStaticMeshComponent* Segment : SegmentMeshes)
+	{
+		Segment->SetCastShadow(false);
+		if (Material)
+		{
+			Segment->SetMaterial(0, Material);
+		}
+	}
+}
+
+float AWDShieldWall::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	if (!HasAuthority() || SegmentHealth <= 0.f || DamageAmount <= 0.f || !DamageEvent.IsOfType(FPointDamageEvent::ClassID))
+	{
+		return 0.f;
+	}
+	const UPrimitiveComponent* HitComponent = static_cast<const FPointDamageEvent&>(DamageEvent).HitInfo.GetComponent();
+	const int32 Index = SegmentMeshes.IndexOfByKey(HitComponent);
+	if (!SegmentHealthLeft.IsValidIndex(Index) || (BrokenSegments & (1 << Index)))
+	{
+		return 0.f;
+	}
+
+	SegmentHealthLeft[Index] -= DamageAmount;
+	UE_LOGF(LogMultiFPS, Verbose, "%ls segment %d took %.0f, %.0f left", *GetName(), Index, DamageAmount, SegmentHealthLeft[Index]);
+	if (SegmentHealthLeft[Index] <= 0.f)
+	{
+		BrokenSegments |= 1 << Index;
+		OnRep_BrokenSegments();
+		if (BrokenSegments == static_cast<int32>((1ull << SegmentMeshes.Num()) - 1))
+		{
+			Destroy();
+		}
+	}
+	return DamageAmount;
+}
+
+void AWDShieldWall::OnRep_BrokenSegments()
+{
+	for (int32 Index = 0; Index < SegmentMeshes.Num(); ++Index)
+	{
+		if (BrokenSegments & (1 << Index))
+		{
+			SegmentMeshes[Index]->SetVisibility(false);
+			SegmentMeshes[Index]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+	}
 }

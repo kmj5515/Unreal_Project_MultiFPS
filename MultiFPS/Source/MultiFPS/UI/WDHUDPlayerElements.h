@@ -161,7 +161,7 @@ protected:
 	FName CooldownParameter = TEXT("CoolDownRemainingPercent");
 
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "16"))
-	float SlotSize = 64.f;
+	float SlotSize = 128.f;
 
 	/** 충전이 돌아오는 동안 다시 그리는 주기. 원형이 끊겨 보이지 않을 만큼. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.01", Units = "s"))

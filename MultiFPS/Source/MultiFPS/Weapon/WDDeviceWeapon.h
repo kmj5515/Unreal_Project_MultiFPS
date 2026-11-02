@@ -33,6 +33,10 @@ public:
 	 */
 	virtual void Use(AWDCharacter& User, bool bAuthority) {}
 
+	/** 우클릭 사용(UWDGameplayAbility_UseDeviceAlt). 쓰는 장치는 AltFireAbility를 정하고 둘 다 덮어쓴다. */
+	virtual bool CanUseAlternate(const AWDCharacter& User) const { return false; }
+	virtual void UseAlternate(AWDCharacter& User, bool bAuthority) {}
+
 	/** 사용 후 집어넣거나 다시 쓸 수 있을 때까지의 시간. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
 	float UseRecoveryTime = 0.3f;

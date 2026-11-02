@@ -8,6 +8,7 @@
 
 class AWDProjectile;
 class AWDShieldWall;
+class UMaterialInterface;
 
 /** 이동 중인 방향으로, 서 있으면 앞으로 사용자를 짧게 던진다. */
 UCLASS()
@@ -46,7 +47,10 @@ public:
 	float Duration = 4.f;
 };
 
-/** 사용자와, Radius 안 시야에 있는 살아 있는 팀원을 치료한다. 방어구도 채울 수 있다. */
+/**
+ * 치료. TargetRange가 0이면 사용자와 Radius 안 시야에 있는 살아 있는 팀원을 치료한다(방어구도 채울 수 있다).
+ * TargetRange가 있으면 좌클릭은 조준선의 다친 팀원만, 우클릭은 자기 자신을 SelfHealAmount만큼 치료한다.
+ */
 UCLASS()
 class MULTIFPS_API AWDHealDevice : public AWDDeviceWeapon
 {
@@ -57,6 +61,23 @@ public:
 
 	virtual bool CanUse(const AWDCharacter& User) const override;
 	virtual void Use(AWDCharacter& User, bool bAuthority) override;
+	virtual bool CanUseAlternate(const AWDCharacter& User) const override;
+	virtual void UseAlternate(AWDCharacter& User, bool bAuthority) override;
+
+	/** 조준선(TargetConeAngle 안)에 있고 TargetRange 안이며 보이는, 다친 팀원. 가장 조준선에 가까운 하나. */
+	AWDCharacter* FindTarget(const AWDCharacter& User) const;
+
+	/** 0보다 크면 좌클릭은 조준한 팀원 치료. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
+	float TargetRange = 0.f;
+
+	/** 조준선에서 이 각도 안이면 조준한 것으로 본다. 멀수록 몸이 작아 보이므로 넉넉하게. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "deg"))
+	float TargetConeAngle = 6.f;
+
+	/** 0보다 크면 우클릭으로 자기 치유. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0"))
+	float SelfHealAmount = 0.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0"))
 	float HealAmount = 60.f;
@@ -71,10 +92,13 @@ public:
 
 protected:
 	/** 서버에서 실행. */
-	void Heal(AWDCharacter& Target) const;
+	void Heal(AWDCharacter& Target, float Amount) const;
 };
 
-/** 사용자 앞 바닥에 사용자를 향해 벽(AWDShieldWall)을 Lifetime 동안 세운다. */
+/**
+ * 벽(AWDShieldWall)을 Lifetime 동안 세운다. PlaceRange가 0이면 사용자 앞 PlaceDistance 바닥에 사용자를 향해,
+ * 있으면 조준한 바닥에 세운다: 들고 있는 동안 소유 클라이언트에 미리보기가 따라다니고 우클릭으로 90도 돌린다.
+ */
 UCLASS()
 class MULTIFPS_API AWDShieldDevice : public AWDDeviceWeapon
 {
@@ -83,7 +107,23 @@ class MULTIFPS_API AWDShieldDevice : public AWDDeviceWeapon
 public:
 	AWDShieldDevice();
 
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void SetEquipped(bool bEquipped) override;
+	virtual bool HandleAltInput(AWDCharacter& User) override;
+	virtual bool CanUse(const AWDCharacter& User) const override;
 	virtual void Use(AWDCharacter& User, bool bAuthority) override;
+
+	/** 벽이 설 바닥 위치와 방향. 조준해 세우는 장치에서 바닥을 못 찾으면 false. */
+	bool GetPlacement(const AWDCharacter& User, FVector& OutLocation, FRotator& OutRotation) const;
+
+	/** 0보다 크면 이 거리 안에서 조준한 바닥에 세운다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
+	float PlaceRange = 0.f;
+
+	/** 미리보기 재질. 반투명을 권장. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device")
+	TObjectPtr<UMaterialInterface> PreviewMaterial;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device")
 	TSubclassOf<AWDShieldWall> WallClass;
@@ -93,6 +133,22 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
 	float Lifetime = 20.f;
+
+protected:
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+	UFUNCTION(Server, Reliable)
+	void ServerSetRotated(bool bInRotated);
+
+	void DestroyPreview();
+
+	/** 기본은 벽이 시선을 가로지르고, 돌리면 시선을 따라 선다. 서버는 소유 클라이언트에게 받는다. */
+	UPROPERTY(Replicated)
+	bool bRotated = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AWDShieldWall> Preview;
 };
 
 /**

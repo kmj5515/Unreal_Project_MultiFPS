@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Weapon/WDWeapon.h"
+#include "AbilitySystemComponent.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -108,6 +109,17 @@ void AWDWeapon::SetEquipped(bool bEquipped)
 	{
 		UGameplayStatics::SpawnSoundAttached(EquipSound, GetVisibleMesh());
 	}
+}
+
+bool AWDWeapon::HandleAltInput(AWDCharacter& User)
+{
+	UAbilitySystemComponent* AbilitySystem = User.GetAbilitySystemComponent();
+	if (!AltFireAbility || !AbilitySystem)
+	{
+		return false;
+	}
+	AbilitySystem->TryActivateAbilityByClass(AltFireAbility);
+	return true;
 }
 
 float AWDWeapon::GetDamageAtRange(float Distance) const

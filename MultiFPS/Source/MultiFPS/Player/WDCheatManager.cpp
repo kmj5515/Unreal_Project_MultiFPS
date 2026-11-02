@@ -57,6 +57,18 @@ void UWDCheatManager::WDAim(int32 Enable)
 	}
 }
 
+void UWDCheatManager::WDAlt()
+{
+	if (AWDCharacter* Character = GetLocalCharacter())
+	{
+		AWDWeapon* Weapon = Character->GetEquipment()->GetCurrentWeapon();
+		if (Weapon && Character->CanUseWeapons())
+		{
+			Weapon->HandleAltInput(*Character);
+		}
+	}
+}
+
 void UWDCheatManager::WDFillAbilities()
 {
 	AWDCharacter* Character = GetLocalCharacter();

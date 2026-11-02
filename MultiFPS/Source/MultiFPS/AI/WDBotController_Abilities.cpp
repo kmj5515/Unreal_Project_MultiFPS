@@ -104,8 +104,17 @@ bool AWDBotController::UpdateAbilities()
 		if (Now - Held->GetLastEquipTime() >= WDBot::AbilityDrawTime)
 		{
 			UE_LOGF(LogMultiFPS, Verbose, "%ls uses %ls", *GetNameSafe(GetPlayerState<APlayerState>()), *Held->GetName());
-			BotCharacter->StartFiring();
-			BotCharacter->StopFiring();
+			// 조준해 치료하는 장치로는 자기 치유만 한다(우클릭)
+			const AWDHealDevice* AimedHeal = Cast<AWDHealDevice>(Held);
+			if (AimedHeal && AimedHeal->TargetRange > 0.f && AimedHeal->CanUseAlternate(*BotCharacter))
+			{
+				Equipment->GetCurrentWeapon()->HandleAltInput(*BotCharacter);
+			}
+			else
+			{
+				BotCharacter->StartFiring();
+				BotCharacter->StopFiring();
+			}
 			if (Thrown && Thrown->ProjectileClass && Thrown->ProjectileClass->IsChildOf<AWDFlashProjectile>() && PendingAbilitySpot.IsSet())
 			{
 				FlashSpot = PendingAbilitySpot.GetValue();
@@ -215,7 +224,7 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 	const AWDCharacter* BotCharacter = GetBotCharacter();
 	const AWDCharacter* TargetCharacter = Situation.TargetCharacter;
 	const float TargetDistance = Situation.TargetDistance;
-	if (!Device.CanUse(*BotCharacter))
+	if (!Device.CanUse(*BotCharacter) && !Device.CanUseAlternate(*BotCharacter))
 	{
 		return false;
 	}

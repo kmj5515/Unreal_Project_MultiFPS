@@ -325,7 +325,7 @@ void UWDGameplayAbility_LaunchProjectile::SpawnProjectile(AWDCharacter* Characte
 	// 카메라가 아니라 기본 조준 회전을 쓴다. 서버에서는 원격 플레이어의 카메라가 시점대로 돌아가 있지 않다
 	FRotator AimRotation = Character->GetBaseAimRotation();
 	// 원격 플레이어의 pitch는 0~360으로 오므로, 아래를 보면 크게 위로 읽힌다
-	AimRotation.Pitch = FMath::Min(FRotator::NormalizeAxis(AimRotation.Pitch) + Weapon->LaunchLoftAngle, 89.f);
+	AimRotation.Pitch = FMath::Min(FRotator::NormalizeAxis(AimRotation.Pitch) + (bAlternate ? Weapon->AltLaunchLoftAngle : Weapon->LaunchLoftAngle), 89.f);
 	const FVector Direction = FMath::VRandCone(AimRotation.Vector(), FMath::DegreesToRadians(SpreadAngle));
 	const FRotator LaunchRotation = Direction.Rotation();
 
@@ -351,7 +351,7 @@ void UWDGameplayAbility_LaunchProjectile::SpawnProjectile(AWDCharacter* Characte
 		ProjectileRoot->IgnoreActorWhenMoving(Character, true);
 	}
 	// 움직이는 몸에서 발사하면 투사체가 그 속도를 이어받는다
-	Projectile->InitLaunch(GetAbilitySystemComponentFromActorInfo(), Weapon, Direction * Weapon->LaunchSpeed + Character->GetVelocity());
+	Projectile->InitLaunch(GetAbilitySystemComponentFromActorInfo(), Weapon, Direction * (bAlternate ? Weapon->AltLaunchSpeed : Weapon->LaunchSpeed) + Character->GetVelocity());
 	Projectile->FinishSpawning(FTransform(LaunchRotation, SpawnLocation));
 }
 
@@ -381,7 +381,8 @@ bool UWDGameplayAbility_UseDevice::CanActivateAbility(const FGameplayAbilitySpec
 	const AWDDeviceWeapon* Weapon = GetDevice(Handle, ActorInfo);
 	const AWDCharacter* Character = GetCharacter(ActorInfo);
 	const bool bServerCheck = ActorInfo->IsNetAuthority() && !ActorInfo->IsLocallyControlled();
-	return Weapon && Character && Weapon->CanFire(ActorInfo->AvatarActor->GetWorld()->GetTimeSeconds(), bServerCheck) && Weapon->CanUse(*Character);
+	return Weapon && Character && Weapon->CanFire(ActorInfo->AvatarActor->GetWorld()->GetTimeSeconds(), bServerCheck)
+		&& (bAlternate ? Weapon->CanUseAlternate(*Character) : Weapon->CanUse(*Character));
 }
 
 AWDDeviceWeapon* UWDGameplayAbility_UseDevice::GetDevice(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo) const
@@ -411,12 +412,12 @@ void UWDGameplayAbility_UseDevice::ActivateAbility(const FGameplayAbilitySpecHan
 	// 리슨 서버의 자기 플레이어는 실제 사용을 한 번만 한다
 	if (ActorInfo->IsNetAuthority())
 	{
-		Weapon->Use(*Character, true);
+		bAlternate ? Weapon->UseAlternate(*Character, true) : Weapon->Use(*Character, true);
 		Weapon->MulticastFired(FWDShot());
 	}
 	else
 	{
-		Weapon->Use(*Character, false);
+		bAlternate ? Weapon->UseAlternate(*Character, false) : Weapon->Use(*Character, false);
 	}
 
 	if (Weapon->UseRecoveryTime <= 0.f)

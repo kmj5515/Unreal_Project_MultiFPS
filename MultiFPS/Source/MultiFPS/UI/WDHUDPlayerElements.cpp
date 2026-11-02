@@ -636,7 +636,7 @@ UWDAbilitiesWidget::FCard UWDAbilitiesWidget::MakeCard(AWDWeapon& Weapon, UMater
 		Card.Active = ActiveImage;
 	}
 
-	UTextBlock* NameText = MakeText(10, Text);
+	UTextBlock* NameText = MakeText(20, Text);
 	NameText->SetText(Weapon.DisplayName);
 	NameText->SetJustification(ETextJustify::Center);
 	NameText->SetAutoWrapText(true);
@@ -645,11 +645,11 @@ UWDAbilitiesWidget::FCard UWDAbilitiesWidget::MakeCard(AWDWeapon& Weapon, UMater
 	{
 		NameSlot->SetHorizontalAlignment(HAlign_Center);
 		NameSlot->SetVerticalAlignment(VAlign_Center);
-		NameSlot->SetPadding(FMargin(4.f));
+		NameSlot->SetPadding(FMargin(8.f));
 	}
 	Card.NameText = NameText;
 
-	UTextBlock* RechargeText = MakeText(16, Text);
+	UTextBlock* RechargeText = MakeText(32, Text);
 	if (UOverlaySlot* RechargeSlot = Face->AddChildToOverlay(RechargeText))
 	{
 		RechargeSlot->SetHorizontalAlignment(HAlign_Center);
@@ -663,25 +663,25 @@ UWDAbilitiesWidget::FCard UWDAbilitiesWidget::MakeCard(AWDWeapon& Weapon, UMater
 	{
 		FaceSlot->SetHorizontalAlignment(HAlign_Center);
 	}
-	UTextBlock* KeyText = MakeText(12, DimText);
+	UTextBlock* KeyText = MakeText(24, DimText);
 	KeyText->SetText(WDHUD::GetSlotKeyName(GetWDController(), Weapon.Slot));
 	if (UVerticalBoxSlot* KeySlot = Column->AddChildToVerticalBox(KeyText))
 	{
 		KeySlot->SetHorizontalAlignment(HAlign_Center);
-		KeySlot->SetPadding(FMargin(0.f, 2.f, 0.f, 0.f));
+		KeySlot->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
 	}
 	Card.KeyText = KeyText;
 	UHorizontalBox* PipRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 	if (UVerticalBoxSlot* PipSlot = Column->AddChildToVerticalBox(PipRow))
 	{
 		PipSlot->SetHorizontalAlignment(HAlign_Center);
-		PipSlot->SetPadding(FMargin(0.f, 3.f, 0.f, 0.f));
+		PipSlot->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
 	}
 	Card.PipRow = PipRow;
 
 	if (UHorizontalBoxSlot* CardSlot = CardRow->AddChildToHorizontalBox(Column))
 	{
-		CardSlot->SetPadding(FMargin(6.f, 0.f));
+		CardSlot->SetPadding(FMargin(12.f, 0.f));
 		CardSlot->SetVerticalAlignment(VAlign_Bottom);
 	}
 	return Card;
@@ -701,13 +701,13 @@ void UWDAbilitiesWidget::SetPips(FCard& Card, int32 Count, int32 Filled)
 		PipRow->ClearChildren();
 		Card.Pips.Reset();
 		// 궁극기 포인트는 점이 많아 작게
-		const float PipSize = Count > 4 ? 5.f : 7.f;
+		const float PipSize = Count > 4 ? 10.f : 14.f;
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
 			UBorder* Pip = MakePanel(*WidgetTree, Text, 0.f);
 			if (UHorizontalBoxSlot* PipSlot = PipRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Pip, PipSize, PipSize)))
 			{
-				PipSlot->SetPadding(FMargin(1.5f, 0.f));
+				PipSlot->SetPadding(FMargin(3.f, 0.f));
 			}
 			Card.Pips.Add(Pip);
 		}
