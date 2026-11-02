@@ -76,7 +76,7 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	Column->AddChildToVerticalBox(RewardBox);
 
 	UBorder* MoneyPanel = MakePanel(*WidgetTree, HUDPanel, 8.f);
-	MoneyText = MakeText(20, Money);
+	MoneyText = MakeText(16, Money);
 	MoneyPanel->SetContent(MoneyText);
 	if (UVerticalBoxSlot* MoneySlot = Column->AddChildToVerticalBox(MoneyPanel))
 	{
@@ -86,34 +86,35 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 
 	// 체력은 가운데 아래 스킬 바의 왼쪽
 	UBorder* VitalsPanel = MakePanel(*WidgetTree, HUDPanel, 10.f);
-	AddToCanvas(Root, VitalsPanel, FVector2D(0.5f, 1.f), FVector2D(1.f, 1.f), FVector2D(-BottomBarHalfWidth, -HUDMargin));
+	AddToCanvas(Root, VitalsPanel, FVector2D(0.5f, 1.f), FVector2D(1.f, 1.f), FVector2D(-BottomBarHalfWidth, -HUDBottomMargin));
 	UHorizontalBox* VitalsRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 	VitalsPanel->SetContent(VitalsRow);
 
-	UVerticalBox* Numbers = WidgetTree->ConstructWidget<UVerticalBox>();
-	ArmorText = MakeText(16, Shield);
-	ArmorText->SetJustification(ETextJustify::Right);
-	Numbers->AddChildToVerticalBox(ArmorText);
-	HealthText = MakeText(40, Health);
-	HealthText->SetJustification(ETextJustify::Right);
-	Numbers->AddChildToVerticalBox(HealthText);
-	if (UHorizontalBoxSlot* NumberSlot = VitalsRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Numbers, 90.f, 0.f)))
-	{
-		NumberSlot->SetVerticalAlignment(VAlign_Center);
-	}
-
+	// 막대는 바깥쪽, 숫자는 스킬 바 쪽
 	UVerticalBox* Bars = WidgetTree->ConstructWidget<UVerticalBox>();
 	ArmorBar = MakeBar(Shield);
-	if (UVerticalBoxSlot* ArmorSlot = Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, ArmorBar, 200.f, 6.f)))
+	if (UVerticalBoxSlot* ArmorSlot = Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, ArmorBar, 120.f, 4.f)))
 	{
 		ArmorSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
 	}
 	HealthBar = MakeBar(Health);
-	Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, HealthBar, 200.f, 14.f));
+	Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, HealthBar, 120.f, 8.f));
 	if (UHorizontalBoxSlot* BarsSlot = VitalsRow->AddChildToHorizontalBox(Bars))
 	{
-		BarsSlot->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+		BarsSlot->SetPadding(FMargin(0.f, 0.f, 12.f, 0.f));
 		BarsSlot->SetVerticalAlignment(VAlign_Center);
+	}
+
+	UVerticalBox* Numbers = WidgetTree->ConstructWidget<UVerticalBox>();
+	ArmorText = MakeText(14, Shield);
+	ArmorText->SetJustification(ETextJustify::Right);
+	Numbers->AddChildToVerticalBox(ArmorText);
+	HealthText = MakeText(36, Health);
+	HealthText->SetJustification(ETextJustify::Right);
+	Numbers->AddChildToVerticalBox(HealthText);
+	if (UHorizontalBoxSlot* NumberSlot = VitalsRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Numbers, 76.f, 0.f)))
+	{
+		NumberSlot->SetVerticalAlignment(VAlign_Center);
 	}
 }
 
@@ -342,7 +343,7 @@ void UWDWeaponInfoWidget::BuildDefaultLayout(UCanvasPanel& Root)
 
 	// 가운데 아래 스킬 바의 오른쪽
 	UBorder* Frame = MakePanel(*WidgetTree, HUDPanel, 10.f);
-	AddToCanvas(Root, Frame, FVector2D(0.5f, 1.f), FVector2D(0.f, 1.f), FVector2D(BottomBarHalfWidth, -HUDMargin));
+	AddToCanvas(Root, Frame, FVector2D(0.5f, 1.f), FVector2D(0.f, 1.f), FVector2D(BottomBarHalfWidth, -HUDBottomMargin));
 	WeaponPanel = Frame;
 
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
@@ -355,13 +356,13 @@ void UWDWeaponInfoWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	}
 
 	UHorizontalBox* AmmoRow = WidgetTree->ConstructWidget<UHorizontalBox>();
-	AmmoText = MakeText(40, Text);
+	AmmoText = MakeText(36, Text);
 	AmmoRow->AddChildToHorizontalBox(AmmoText);
-	ReserveText = MakeText(15, DimText);
+	ReserveText = MakeText(18, DimText);
 	if (UHorizontalBoxSlot* ReserveSlot = AmmoRow->AddChildToHorizontalBox(ReserveText))
 	{
 		ReserveSlot->SetVerticalAlignment(VAlign_Bottom);
-		ReserveSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 5.f));
+		ReserveSlot->SetPadding(FMargin(6.f, 0.f, 0.f, 6.f));
 	}
 	if (UVerticalBoxSlot* AmmoSlot = Column->AddChildToVerticalBox(AmmoRow))
 	{
@@ -480,7 +481,7 @@ void UWDWeaponInfoWidget::Refresh()
 void UWDAbilitiesWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
 	CardRow = WidgetTree->ConstructWidget<UHorizontalBox>();
-	AddToCanvas(Root, CardRow, FVector2D(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -WDUIStyle::HUDMargin));
+	AddToCanvas(Root, CardRow, FVector2D(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D(0.f, -WDUIStyle::HUDBottomMargin));
 }
 
 void UWDAbilitiesWidget::NativeDestruct()
@@ -635,7 +636,7 @@ UWDAbilitiesWidget::FCard UWDAbilitiesWidget::MakeCard(AWDWeapon& Weapon, UMater
 		Card.Active = ActiveImage;
 	}
 
-	UTextBlock* NameText = MakeText(20, Text);
+	UTextBlock* NameText = MakeText(12, Text);
 	NameText->SetText(Weapon.DisplayName);
 	NameText->SetJustification(ETextJustify::Center);
 	NameText->SetAutoWrapText(true);
@@ -644,11 +645,11 @@ UWDAbilitiesWidget::FCard UWDAbilitiesWidget::MakeCard(AWDWeapon& Weapon, UMater
 	{
 		NameSlot->SetHorizontalAlignment(HAlign_Center);
 		NameSlot->SetVerticalAlignment(VAlign_Center);
-		NameSlot->SetPadding(FMargin(8.f));
+		NameSlot->SetPadding(FMargin(6.f));
 	}
 	Card.NameText = NameText;
 
-	UTextBlock* RechargeText = MakeText(32, Text);
+	UTextBlock* RechargeText = MakeText(22, Text);
 	if (UOverlaySlot* RechargeSlot = Face->AddChildToOverlay(RechargeText))
 	{
 		RechargeSlot->SetHorizontalAlignment(HAlign_Center);
@@ -662,25 +663,25 @@ UWDAbilitiesWidget::FCard UWDAbilitiesWidget::MakeCard(AWDWeapon& Weapon, UMater
 	{
 		FaceSlot->SetHorizontalAlignment(HAlign_Center);
 	}
-	UTextBlock* KeyText = MakeText(24, DimText);
+	UTextBlock* KeyText = MakeText(14, DimText);
 	KeyText->SetText(WDHUD::GetSlotKeyName(GetWDController(), Weapon.Slot));
 	if (UVerticalBoxSlot* KeySlot = Column->AddChildToVerticalBox(KeyText))
 	{
 		KeySlot->SetHorizontalAlignment(HAlign_Center);
-		KeySlot->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+		KeySlot->SetPadding(FMargin(0.f, 2.f, 0.f, 0.f));
 	}
 	Card.KeyText = KeyText;
 	UHorizontalBox* PipRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 	if (UVerticalBoxSlot* PipSlot = Column->AddChildToVerticalBox(PipRow))
 	{
 		PipSlot->SetHorizontalAlignment(HAlign_Center);
-		PipSlot->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+		PipSlot->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
 	}
 	Card.PipRow = PipRow;
 
 	if (UHorizontalBoxSlot* CardSlot = CardRow->AddChildToHorizontalBox(Column))
 	{
-		CardSlot->SetPadding(FMargin(12.f, 0.f));
+		CardSlot->SetPadding(FMargin(16.f, 0.f));
 		CardSlot->SetVerticalAlignment(VAlign_Bottom);
 	}
 	return Card;
@@ -700,13 +701,13 @@ void UWDAbilitiesWidget::SetPips(FCard& Card, int32 Count, int32 Filled)
 		PipRow->ClearChildren();
 		Card.Pips.Reset();
 		// 궁극기 포인트는 점이 많아 작게
-		const float PipSize = Count > 4 ? 10.f : 14.f;
+		const float PipSize = Count > 4 ? 5.f : 7.f;
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
 			UBorder* Pip = MakePanel(*WidgetTree, Text, 0.f);
 			if (UHorizontalBoxSlot* PipSlot = PipRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Pip, PipSize, PipSize)))
 			{
-				PipSlot->SetPadding(FMargin(3.f, 0.f));
+				PipSlot->SetPadding(FMargin(2.f, 0.f));
 			}
 			Card.Pips.Add(Pip);
 		}
