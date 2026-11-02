@@ -37,16 +37,9 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> HealthText;
 
-	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UProgressBar> HealthBar;
-
 	/** 방어구가 없으면 숨긴다. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> ArmorText;
-
-	/** 방어구가 없으면 숨긴다. */
-	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
-	TObjectPtr<UProgressBar> ArmorBar;
 
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> MoneyText;

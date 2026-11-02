@@ -136,21 +136,6 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	UHorizontalBox* VitalsRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 	VitalsPanel->SetContent(VitalsRow);
 
-	// 막대는 바깥쪽, 숫자는 스킬 바 쪽
-	UVerticalBox* Bars = WidgetTree->ConstructWidget<UVerticalBox>();
-	ArmorBar = MakeBar(Shield);
-	if (UVerticalBoxSlot* ArmorSlot = Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, ArmorBar, 120.f, 4.f)))
-	{
-		ArmorSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
-	}
-	HealthBar = MakeBar(Health);
-	Bars->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, HealthBar, 120.f, 8.f));
-	if (UHorizontalBoxSlot* BarsSlot = VitalsRow->AddChildToHorizontalBox(Bars))
-	{
-		BarsSlot->SetPadding(FMargin(0.f, 0.f, 12.f, 0.f));
-		BarsSlot->SetVerticalAlignment(VAlign_Center);
-	}
-
 	UVerticalBox* Numbers = WidgetTree->ConstructWidget<UVerticalBox>();
 	ArmorText = MakeText(14, Shield);
 	ArmorText->SetJustification(ETextJustify::Right);
@@ -235,7 +220,7 @@ void UWDVitalsWidget::RefreshVitals()
 	}
 
 	const float CurrentHealth = AttributeSet->GetHealth();
-	const float HealthFraction = AttributeSet->GetMaxHealth() > 0.f ? FMath::Clamp(CurrentHealth / AttributeSet->GetMaxHealth(), 0.f, 1.f) : 0.f;
+	const float HealthFraction = AttributeSet->GetMaxHealth() > 0.f ? CurrentHealth / AttributeSet->GetMaxHealth() : 0.f;
 	const FLinearColor HealthColor = HealthFraction <= WDHUD::LowHealthFraction ? WDUIStyle::LowHealth : WDUIStyle::Health;
 
 	const int32 HealthValue = FMath::CeilToInt(CurrentHealth);
@@ -248,28 +233,16 @@ void UWDVitalsWidget::RefreshVitals()
 	{
 		HealthText->SetColorAndOpacity(FSlateColor(HealthColor));
 	}
-	if (HealthBar)
-	{
-		HealthBar->SetPercent(HealthFraction);
-		HealthBar->SetFillColorAndOpacity(HealthColor);
-	}
 
-	const float MaxArmor = AttributeSet->GetMaxArmor();
 	const int32 ArmorValue = FMath::CeilToInt(AttributeSet->GetArmor());
-	const ESlateVisibility ArmorVisibility = MaxArmor > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden;
 	if (ArmorText)
 	{
-		ArmorText->SetVisibility(ArmorVisibility);
+		ArmorText->SetVisibility(AttributeSet->GetMaxArmor() > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
 		if (ArmorValue != ShownArmor)
 		{
 			ShownArmor = ArmorValue;
 			ArmorText->SetText(FText::AsNumber(ArmorValue));
 		}
-	}
-	if (ArmorBar)
-	{
-		ArmorBar->SetVisibility(ArmorVisibility);
-		ArmorBar->SetPercent(MaxArmor > 0.f ? FMath::Clamp(AttributeSet->GetArmor() / MaxArmor, 0.f, 1.f) : 0.f);
 	}
 }
 
