@@ -7,10 +7,14 @@
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Perception/AISense_Hearing.h"
+#include "Weapon/WDShieldWall.h"
 #include "MultiFPS.h"
 
 namespace WDExplosion
@@ -159,6 +163,29 @@ void WDExplosion::ApplyDamage(UWorld* World, const FVector& Origin, const FWDExp
 		Source->ApplyGameplayEffectSpecToTarget(*Spec.Data, TargetAbilitySystem);
 
 		UE_LOGF(LogMultiFPS, Verbose, "%ls's explosion (%ls) hit %ls for %.0f", *GetNameSafe(Source->GetOwnerActor()), *GetNameSafe(Causer), *Target->GetName(), Damage);
+	}
+
+	// 체력 속성이 없는 벽은 칸마다 총알처럼 점 피해로 맞는다. 누구 폭발이든
+	AController* InstigatorController = Causer ? Causer->GetInstigatorController() : nullptr;
+	for (TActorIterator<AWDShieldWall> It(World); It; ++It)
+	{
+		AWDShieldWall* Wall = *It;
+		for (UStaticMeshComponent* Segment : Wall->GetSegmentMeshes())
+		{
+			FVector ClosestPoint;
+			const float Distance = Segment && Segment->IsCollisionEnabled() ? Segment->GetClosestPointOnCollision(Origin, ClosestPoint) : -1.f;
+			if (Distance < 0.f || Distance > Params.Radius || WDExplosion::IsBlastBlocked(World, Origin, ClosestPoint, Distance, Wall, Causer))
+			{
+				continue;
+			}
+			const float Falloff = FMath::Clamp(Distance / FMath::Max(Params.Radius, 1.f), 0.f, 1.f);
+			const float Damage = Params.Damage * FMath::Lerp(1.f, Params.MinDamageFraction, Falloff);
+			FHitResult Hit;
+			Hit.Component = Segment;
+			Hit.ImpactPoint = ClosestPoint;
+			Hit.Location = ClosestPoint;
+			Wall->TakeDamage(Damage, FPointDamageEvent(Damage, Hit, (ClosestPoint - Origin).GetSafeNormal(), nullptr), InstigatorController, Causer);
+		}
 	}
 }
 

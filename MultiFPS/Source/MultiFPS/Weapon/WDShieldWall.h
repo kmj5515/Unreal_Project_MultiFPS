@@ -53,6 +53,9 @@ public:
 	/** 로컬 미리보기로 만든다: 충돌 없이 Material로만 보인다. */
 	void SetPreview(UMaterialInterface* Material);
 
+	/** 칸 메시들. 부서진 칸은 충돌이 꺼져 있다. 폭발이 칸마다 점 피해(TakeDamage)를 줄 때 쓴다. */
+	const TArray<TObjectPtr<UStaticMeshComponent>>& GetSegmentMeshes() const { return SegmentMeshes; }
+
 protected:
 	/** 첫 칸. 나머지 칸은 같은 메시 · 재질로 OnConstruction에서 만든다. */
 	UPROPERTY(VisibleAnywhere, Category = "Shield")
