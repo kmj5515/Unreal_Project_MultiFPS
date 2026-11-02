@@ -8,6 +8,7 @@
 #include "WDHUDPlayerElements.generated.h"
 
 class AWDPlayerController;
+class AWDDeviceWeapon;
 class AWDWeapon;
 class UAbilitySystemComponent;
 class UBorder;
@@ -151,6 +152,10 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UProgressBar> CastBar;
 
+	/** 조준 아래: 든 장치의 조준 대상(AWDDeviceWeapon::GetShownAimTarget)이 있을 때만 "장치 → 이름 · 정보". */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> AimTargetText;
+
 	/** 칸 바탕 · 아이콘 · 원형 쿨다운. 텍스처 파라미터 IconParameter, 스칼라 파라미터 CooldownParameter(남은 비율 0~1). */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD")
 	TSoftObjectPtr<UMaterialInterface> SlotMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Assets/Art/UI/Material/MI/M_SkillSlotMaster_Inst.M_SkillSlotMaster_Inst")));
@@ -197,6 +202,9 @@ private:
 	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
 	void HandleUltimatePointsChanged(AWDPlayerState* PlayerState);
 	void HandleCastChanged(AWDCharacter* ChangedCharacter);
+	void HandleAimTargetChanged(AWDDeviceWeapon* Device);
+	/** 든 장치의 조준 대상 알림을 받는다. 무기가 바뀔 때마다 다시 묶는다. */
+	void BindAimDevice(AWDWeapon* Weapon);
 	void RefreshCast();
 	/** 무기 슬롯 밖에서 든 것마다 카드를 두고 충전 수를 따라간다. */
 	void RebuildCards();
@@ -207,6 +215,7 @@ private:
 	FTimerHandle RechargeTimer;
 	/** 시전 중에만 돈다. */
 	FTimerHandle CastTimer;
+	TWeakObjectPtr<AWDDeviceWeapon> AimDevice;
 };
 
 /**

@@ -273,7 +273,7 @@ void UWDCheatManager::WDDamageSelf(float Amount)
 	UE_LOGF(LogMultiFPS, Log, "Cheat: %ls took %.0f damage", *Character->GetName(), Amount);
 }
 
-void UWDCheatManager::WDKill(const FString& Name)
+void UWDCheatManager::WDKill(const FString& Name, float Amount)
 {
 	if (!HasServerAuthority() || Name.IsEmpty())
 	{
@@ -284,8 +284,8 @@ void UWDCheatManager::WDKill(const FString& Name)
 		const APlayerState* State = It->GetPlayerState();
 		if (!It->IsDead() && State && State->GetPlayerName().Contains(Name))
 		{
-			ApplyDamage(**It, 10000.f);
-			UE_LOGF(LogMultiFPS, Log, "Cheat: killed %ls", *State->GetPlayerName());
+			ApplyDamage(**It, Amount);
+			UE_LOGF(LogMultiFPS, Log, "Cheat: %ls took %.0f damage", *State->GetPlayerName(), Amount);
 			return;
 		}
 	}

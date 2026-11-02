@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Weapon/WDWeaponAbilities.h"
 
@@ -66,8 +67,63 @@ void AWDDeviceWeapon::BeginPlay()
 	}
 }
 
+namespace WDDeviceWeapon
+{
+	/** 조준 대상을 다시 고르는 주기(초). 시선을 돌리면 바로 따라오는 것처럼 보일 만큼. */
+	constexpr float AimTargetCheckInterval = 0.1f;
+}
+
+void AWDDeviceWeapon::SetEquipped(bool bEquipped)
+{
+	Super::SetEquipped(bEquipped);
+
+	FTimerManager& Timers = GetWorldTimerManager();
+	if (bEquipped && UsesAimTarget() && IsHeldByLocalPlayer())
+	{
+		Timers.SetTimer(AimTargetTimer, this, &ThisClass::UpdateAimTarget, WDDeviceWeapon::AimTargetCheckInterval, true, 0.f);
+	}
+	else
+	{
+		Timers.ClearTimer(AimTargetTimer);
+		SetShownAimTarget(nullptr);
+	}
+}
+
+void AWDDeviceWeapon::UpdateAimTarget()
+{
+	const AWDCharacter* User = Cast<AWDCharacter>(GetOwner());
+	SetShownAimTarget(User && !User->IsDead() ? FindAimTarget(*User) : nullptr);
+}
+
+void AWDDeviceWeapon::SetShownAimTarget(AWDCharacter* Target)
+{
+	AWDCharacter* Old = ShownAimTarget.Get();
+	if (Old == Target)
+	{
+		// 같은 대상이어도 세부 정보(체력)는 바뀔 수 있다
+		if (Target)
+		{
+			OnAimTargetChanged.Broadcast(this);
+		}
+		return;
+	}
+	if (Old)
+	{
+		Old->SetAbilityTargeted(false);
+	}
+	ShownAimTarget = Target;
+	if (Target)
+	{
+		Target->SetAbilityTargeted(true);
+	}
+	OnAimTargetChanged.Broadcast(this);
+}
+
 void AWDDeviceWeapon::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	GetWorldTimerManager().ClearTimer(AimTargetTimer);
+	SetShownAimTarget(nullptr);
+
 	// 어빌리티 시스템은 캐릭터보다 오래 살아남으며 PlayerState에 있다
 	const AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
 	UAbilitySystemComponent* AbilitySystem = Character ? Character->GetAbilitySystemComponent() : nullptr;

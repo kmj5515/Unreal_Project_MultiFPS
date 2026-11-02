@@ -68,6 +68,10 @@ public:
 	/** 조준선(TargetConeAngle 안)에 있고 TargetRange 안이며 보이는, 다친 팀원. 가장 조준선에 가까운 하나. */
 	AWDCharacter* FindTarget(const AWDCharacter& User) const;
 
+	virtual bool UsesAimTarget() const override { return TargetRange > 0.f; }
+	virtual AWDCharacter* FindAimTarget(const AWDCharacter& User) const override { return FindTarget(User); }
+	virtual FText GetAimTargetDetail(const AWDCharacter& Target) const override;
+
 	/** 0보다 크면 좌클릭은 조준한 팀원 치료. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
 	float TargetRange = 0.f;
@@ -169,6 +173,8 @@ public:
 	virtual void Use(AWDCharacter& User, bool bAuthority) override;
 	virtual void BeginCast(AWDCharacter& User) override;
 	virtual bool CanFinishCast(const AWDCharacter& User, bool bAlternate) const override;
+	virtual bool UsesAimTarget() const override { return true; }
+	virtual AWDCharacter* FindAimTarget(const AWDCharacter& User) const override { return FindTarget(User); }
 
 	/** Range 안, 조준선에서 TargetConeAngle 안의 보이는 팀원 시체 중 조준선에 가장 가까운 것. 이미 되살린 시체는 제외. */
 	AWDCharacter* FindTarget(const AWDCharacter& User) const;

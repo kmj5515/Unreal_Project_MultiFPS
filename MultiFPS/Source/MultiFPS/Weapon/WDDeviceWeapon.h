@@ -8,7 +8,10 @@
 #include "WDDeviceWeapon.generated.h"
 
 class AWDCharacter;
+class AWDDeviceWeapon;
 class UStaticMeshComponent;
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnDeviceAimTargetChanged, AWDDeviceWeapon* /*Device*/);
 
 /**
  * 발사 대신 사용하는 즉시 효과를 내는 요원 능력(대시, 치료, 방어벽, 스캔 등). UWDGameplayAbility_UseDevice가 사용하며,
@@ -36,6 +39,24 @@ public:
 	/** 우클릭 사용(UWDGameplayAbility_UseDeviceAlt). 쓰는 장치는 AltFireAbility를 정하고 둘 다 덮어쓴다. */
 	virtual bool CanUseAlternate(const AWDCharacter& User) const { return false; }
 	virtual void UseAlternate(AWDCharacter& User, bool bAuthority) {}
+
+	/**
+	 * 조준으로 대상을 고르는 장치(조준 치유 · 부활)가 덮어쓴다: 지금 쓰면 효과를 받을 캐릭터, 없으면 null.
+	 * 소유 클라이언트가 들고 있는 동안 AimTargetCheckInterval마다 물어 대상을 표시한다(GetShownAimTarget).
+	 */
+	virtual AWDCharacter* FindAimTarget(const AWDCharacter& User) const { return nullptr; }
+	virtual bool UsesAimTarget() const { return false; }
+
+	/** 대상 표시에 덧붙일 짧은 정보(예: 남은 체력). 비어 있으면 이름만. */
+	virtual FText GetAimTargetDetail(const AWDCharacter& Target) const { return FText::GetEmpty(); }
+
+	/** 소유 클라이언트가 들고 있는 동안 표시 중인 대상. */
+	AWDCharacter* GetShownAimTarget() const { return ShownAimTarget.Get(); }
+
+	/** 표시 대상이 바뀌었다. 소유 클라이언트에서만. */
+	FWDOnDeviceAimTargetChanged OnAimTargetChanged;
+
+	virtual void SetEquipped(bool bEquipped) override;
 
 	/** 시전 시작(CastTime). 시전 동안 대상을 붙잡아 두는 장치가 덮어쓴다. 소유 클라이언트와 서버에서 각각. */
 	virtual void BeginCast(AWDCharacter& User) {}
@@ -81,4 +102,11 @@ protected:
 
 	/** 서버: BeginPlay가 준 어빌리티. EndPlay에서 회수한다. */
 	FGameplayAbilitySpecHandle AtOnceAbility;
+
+private:
+	void UpdateAimTarget();
+	void SetShownAimTarget(AWDCharacter* Target);
+
+	TWeakObjectPtr<AWDCharacter> ShownAimTarget;
+	FTimerHandle AimTargetTimer;
 };

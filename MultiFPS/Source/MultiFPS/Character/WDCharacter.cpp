@@ -350,6 +350,17 @@ void AWDCharacter::UpdateTeamHighlight()
 	const int32 LocalTeam = WDGameState ? WDGameState->GetLocalTeam() : INDEX_NONE;
 	const int32 Team = WDPlayerState ? WDPlayerState->GetTeamIndex() : INDEX_NONE;
 	const bool bEnemy = !IsDead() && LocalTeam != INDEX_NONE && Team != INDEX_NONE && Team != LocalTeam;
+	// 장치 대상 표시가 적 윤곽보다 먼저(대상은 팀원이라 겹치지 않는다)
+	if (bAbilityTargeted && EnemyHighlightMaterial)
+	{
+		if (!AbilityTargetInstance)
+		{
+			AbilityTargetInstance = UMaterialInstanceDynamic::Create(EnemyHighlightMaterial, this);
+			AbilityTargetInstance->SetVectorParameterValue(TEXT("Color"), AbilityTargetColor);
+		}
+		GetMesh()->SetOverlayMaterial(AbilityTargetInstance);
+		return;
+	}
 	UMaterialInterface* Highlight = EnemyHighlightMaterial;
 	const UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
 	if (bEnemy && Highlight && Settings && Settings->GetEnemyColorIndex() != 0)
@@ -362,6 +373,15 @@ void AWDCharacter::UpdateTeamHighlight()
 		Highlight = EnemyHighlightInstance;
 	}
 	GetMesh()->SetOverlayMaterial(bEnemy ? Highlight : nullptr);
+}
+
+void AWDCharacter::SetAbilityTargeted(bool bTargeted)
+{
+	if (bAbilityTargeted != bTargeted)
+	{
+		bAbilityTargeted = bTargeted;
+		UpdateTeamHighlight();
+	}
 }
 
 void AWDCharacter::HandleTeamsChanged(AWDGameState* GameState)

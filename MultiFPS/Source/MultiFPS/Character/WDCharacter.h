@@ -111,6 +111,9 @@ public:
 	/** 폭탄 설치 · 해체 중에는 무기를 내리고 가만히 있는다. */
 	bool IsHeldInPlace() const;
 
+	/** 로컬 플레이어가 든 장치(조준 치유 · 부활)의 대상으로 표시한다: 몸에 AbilityTargetColor 윤곽. 로컬 전용. */
+	void SetAbilityTargeted(bool bTargeted);
+
 	/**
 	 * 장치 시전(AWDDeviceWeapon::CastTime). 그동안 무기를 바꾸거나 쏘지 못하고 MoveSpeedScale로 느려진다.
 	 * 시전하는 어빌리티가 소유 클라이언트와 서버에서 각각 부른다.
@@ -275,6 +278,13 @@ protected:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> EnemyHighlightInstance;
 
+	/** 로컬 플레이어가 든 장치의 조준 대상일 때 몸에 덧그리는 색(EnemyHighlightMaterial의 Color). */
+	UPROPERTY(EditDefaultsOnly, Category = "Team")
+	FLinearColor AbilityTargetColor = FLinearColor(0.2f, 1.f, 0.45f);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> AbilityTargetInstance;
+
 	/** 웅크리거나 일어선 뒤 눈이 새 높이로 움직이는 속도. */
 	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "0"))
 	float CrouchCameraSpeed = 12.f;
@@ -358,6 +368,7 @@ private:
 	FVector CameraBaseLocation = FVector::ZeroVector;
 	/** 웅크림으로 캡슐이 움직인 뒤 카메라가 제자리에서 벗어난 높이. 0으로 서서히 줄어든다. */
 	float CrouchCameraOffset = 0.f;
+	bool bAbilityTargeted = false;
 	/** 월드 시간(초). */
 	double CastStartTime = 0.0;
 	float CastDuration = 0.f;

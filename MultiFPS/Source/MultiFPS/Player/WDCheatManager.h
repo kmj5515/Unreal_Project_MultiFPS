@@ -58,9 +58,9 @@ public:
 	UFUNCTION(Exec)
 	void WDRevive(const FString& Name = TEXT(""));
 
-	/** 이름에 Name이 들어간 살아 있는 병사 하나를 죽인다(능력 시험용 시체 만들기). 서버에서. */
+	/** 이름에 Name이 들어간 살아 있는 병사 하나에게 Amount 피해(기본은 죽을 만큼). 능력 시험용. 서버에서. */
 	UFUNCTION(Exec)
-	void WDKill(const FString& Name);
+	void WDKill(const FString& Name, float Amount = 10000.f);
 
 	/**
 	 * 클래스 이름에 Name(예: Shotgun)이 들어간 카탈로그 무기를 해당 슬롯의 무기 대신 지급하고 든다.

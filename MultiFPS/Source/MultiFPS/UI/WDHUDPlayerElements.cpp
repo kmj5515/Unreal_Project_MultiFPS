@@ -50,6 +50,7 @@
 #include "Settings/WDGameUserSettings.h"
 #include "Styling/CoreStyle.h"
 #include "UI/WDUIStyle.h"
+#include "Weapon/WDDeviceWeapon.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 #include "UI/WDHUDCommon.h"
@@ -69,6 +70,8 @@ namespace WDHUD
 	/** 시전 막대가 스킬 바 바닥에서 떠 있는 높이와 다시 그리는 주기. 막대가 매끄러워 보일 만큼. */
 	constexpr float CastBarHeightAboveBar = 150.f;
 	constexpr float CastRedrawInterval = 1.f / 30.f;
+	/** 조준 대상 글이 화면 가운데에서 내려온 거리. 조준선을 가리지 않을 만큼. */
+	constexpr float AimTargetOffset = 48.f;
 
 	/** 아래로 갈수록 진하고 양옆으로 사라지는 검은 그늘. 에셋 없이 한 번 만들어 쓴다. */
 	UTexture2D* MakeBottomShadeTexture()
@@ -521,10 +524,19 @@ void UWDAbilitiesWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	CastColumn->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, CastBar, 240.f, 6.f));
 	CastPanel = CastColumn;
 	SetVisible(CastPanel, false);
+
+	AimTargetText = MakeText(18, Text);
+	AimTargetText->SetJustification(ETextJustify::Center);
+	// 밝은 바닥 위에서도 읽히게
+	AimTargetText->SetShadowOffset(FVector2D(1.f, 1.f));
+	AimTargetText->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.85f));
+	AddToCanvas(Root, AimTargetText, FVector2D(0.5f, 0.5f), FVector2D(0.5f, 0.f), FVector2D(0.f, WDHUD::AimTargetOffset));
+	SetVisible(AimTargetText, false);
 }
 
 void UWDAbilitiesWidget::NativeDestruct()
 {
+	BindAimDevice(nullptr);
 	UnbindCards();
 	StopTimer(CastTimer);
 	Super::NativeDestruct();
@@ -536,6 +548,7 @@ void UWDAbilitiesWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDChara
 	{
 		OldCharacter->OnDied.RemoveAll(this);
 		OldCharacter->OnCastChanged.RemoveAll(this);
+		BindAimDevice(nullptr);
 		OldCharacter->GetEquipment()->OnWeaponsChanged.RemoveAll(this);
 		OldCharacter->GetEquipment()->OnWeaponChanged.RemoveAll(this);
 	}
@@ -548,6 +561,7 @@ void UWDAbilitiesWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDChara
 	}
 	RebuildCards();
 	HandleCastChanged(NewCharacter);
+	BindAimDevice(NewCharacter ? NewCharacter->GetEquipment()->GetCurrentWeapon() : nullptr);
 }
 
 void UWDAbilitiesWidget::HandleCastChanged(AWDCharacter* ChangedCharacter)
@@ -603,7 +617,39 @@ void UWDAbilitiesWidget::HandleWeaponsChanged()
 
 void UWDAbilitiesWidget::HandleWeaponChanged(AWDWeapon* NewWeapon, AWDWeapon* OldWeapon)
 {
+	BindAimDevice(NewWeapon);
 	Refresh();
+}
+
+void UWDAbilitiesWidget::BindAimDevice(AWDWeapon* Weapon)
+{
+	if (AWDDeviceWeapon* Old = AimDevice.Get())
+	{
+		Old->OnAimTargetChanged.RemoveAll(this);
+	}
+	AWDDeviceWeapon* Device = Cast<AWDDeviceWeapon>(Weapon);
+	AimDevice = Device && Device->UsesAimTarget() ? Device : nullptr;
+	if (AimDevice.IsValid())
+	{
+		Device->OnAimTargetChanged.AddUObject(this, &ThisClass::HandleAimTargetChanged);
+	}
+	HandleAimTargetChanged(AimDevice.Get());
+}
+
+void UWDAbilitiesWidget::HandleAimTargetChanged(AWDDeviceWeapon* Device)
+{
+	const AWDCharacter* Target = Device ? Device->GetShownAimTarget() : nullptr;
+	const APlayerState* TargetState = Target ? Target->GetPlayerState() : nullptr;
+	SetVisible(AimTargetText, TargetState != nullptr);
+	if (!TargetState || !AimTargetText)
+	{
+		return;
+	}
+	const FText Name = FText::AsCultureInvariant(TargetState->GetPlayerName());
+	const FText Detail = Device->GetAimTargetDetail(*Target);
+	SetTextIfChanged(AimTargetText.Get(), Detail.IsEmpty()
+		? FText::Format(LOCTEXT("AimTarget", "{0} → {1}"), Device->DisplayName, Name)
+		: FText::Format(LOCTEXT("AimTargetDetail", "{0} → {1}  ·  {2}"), Device->DisplayName, Name, Detail));
 }
 
 void UWDAbilitiesWidget::HandleAmmoChanged(AWDWeapon* Weapon)

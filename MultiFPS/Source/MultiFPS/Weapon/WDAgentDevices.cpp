@@ -144,6 +144,18 @@ AWDCharacter* AWDHealDevice::FindTarget(const AWDCharacter& User) const
 	return Best;
 }
 
+FText AWDHealDevice::GetAimTargetDetail(const AWDCharacter& Target) const
+{
+	const AWDPlayerState* State = Target.GetWDPlayerState();
+	const UWDAttributeSet* Attributes = State ? State->GetAttributeSet() : nullptr;
+	if (!Attributes)
+	{
+		return FText::GetEmpty();
+	}
+	return FText::Format(NSLOCTEXT("WDDevices", "HealTargetHealth", "Health {0}/{1}"),
+		FText::AsNumber(FMath::CeilToInt(Attributes->GetHealth())), FText::AsNumber(FMath::RoundToInt(Attributes->GetMaxHealth())));
+}
+
 void AWDHealDevice::Use(AWDCharacter& User, bool bAuthority)
 {
 	if (!bAuthority)
