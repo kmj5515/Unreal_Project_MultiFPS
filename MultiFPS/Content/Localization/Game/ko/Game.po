@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-02 08:42\n"
-"PO-Revision-Date: 2026-11-02 08:42\n"
+"POT-Creation-Date: 2026-11-02 23:44\n"
+"PO-Revision-Date: 2026-11-02 23:44\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -48,6 +48,20 @@ msgctxt "WDWeapon,IceWall"
 msgid "Ice Wall"
 msgstr "얼음벽"
 
+#. Key:	LightningFlash
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_LightningFlash.Default__BP_Ability_LightningFlash_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_LightningFlash.Default__BP_Ability_LightningFlash_C.DisplayName
+msgctxt "WDWeapon,LightningFlash"
+msgid "Lightning Flash"
+msgstr "번개 섬광"
+
+#. Key:	LightningPad
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_LightningPad.Default__BP_Ability_LightningPad_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_LightningPad.Default__BP_Ability_LightningPad_C.DisplayName
+msgctxt "WDWeapon,LightningPad"
+msgid "Lightning Pad"
+msgstr "번개 발판"
+
 #. Key:	Mend
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Mend.Default__BP_Ability_Mend_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Mend.Default__BP_Ability_Mend_C.DisplayName
@@ -83,12 +97,19 @@ msgctxt "WDWeapon,Sonar"
 msgid "Sonar"
 msgstr "소나"
 
-#. Key:	Thruster
+#. Key:	CurrentSurge
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Surge.Default__BP_Ability_Surge_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_Surge.Default__BP_Ability_Surge_C.DisplayName
+msgctxt "WDWeapon,CurrentSurge"
+msgid "Current Surge"
+msgstr "전류 폭주"
+
+#. Key:	BoltDash
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Thruster.Default__BP_Ability_Thruster_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Thruster.Default__BP_Ability_Thruster_C.DisplayName
-msgctxt "WDWeapon,Thruster"
-msgid "Thruster"
-msgstr "추진기"
+msgctxt "WDWeapon,BoltDash"
+msgid "Bolt Dash"
+msgstr "섬전 질주"
 
 #. Key:	WideSweep
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_WideSweep.Default__BP_Ability_WideSweep_C.DisplayName
@@ -178,8 +199,8 @@ msgstr "저격소총"
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
 #: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
 msgctxt "WDAgent,VoltDescription"
-msgid "Thrusts into a site ahead of the team and comes back from a fight patched up and armored."
-msgstr "팀보다 먼저 사이트로 뛰어들고, 싸움에서 돌아오면 상처를 메우고 방어구를 두릅니다."
+msgid "Rides the lightning into a site: springs over cover from a pad, blinds the defenders, and dashes through, leaving a trail that gives away anyone who crosses it."
+msgstr "번개를 타고 구역에 뛰어듭니다. 발판으로 엄폐물을 넘고, 수비를 섬광으로 눈멀게 하고, 질주로 꿰뚫으며, 그 흔적을 밟은 적은 모습이 드러납니다."
 
 #. Key:	Volt
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.DisplayName
@@ -2527,8 +2548,8 @@ msgid "{0}%"
 msgstr "{0}%"
 
 #. Key:	HealTargetHealth
-#. SourceLocation:	Source/MultiFPS/Weapon/WDAgentDevices.cpp(155)
-#: Source/MultiFPS/Weapon/WDAgentDevices.cpp(155)
+#. SourceLocation:	Source/MultiFPS/Weapon/WDAgentDevices.cpp(233)
+#: Source/MultiFPS/Weapon/WDAgentDevices.cpp(233)
 msgctxt "WDDevices,HealTargetHealth"
 msgid "Health {0}/{1}"
 msgstr "체력 {0}/{1}"

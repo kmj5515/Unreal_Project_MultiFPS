@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-02 08:42\n"
-"PO-Revision-Date: 2026-11-02 08:42\n"
+"POT-Creation-Date: 2026-11-02 23:44\n"
+"PO-Revision-Date: 2026-11-02 23:44\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -48,6 +48,20 @@ msgctxt "WDWeapon,IceWall"
 msgid "Ice Wall"
 msgstr "Ice Wall"
 
+#. Key:	LightningFlash
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_LightningFlash.Default__BP_Ability_LightningFlash_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_LightningFlash.Default__BP_Ability_LightningFlash_C.DisplayName
+msgctxt "WDWeapon,LightningFlash"
+msgid "Lightning Flash"
+msgstr "Lightning Flash"
+
+#. Key:	LightningPad
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_LightningPad.Default__BP_Ability_LightningPad_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_LightningPad.Default__BP_Ability_LightningPad_C.DisplayName
+msgctxt "WDWeapon,LightningPad"
+msgid "Lightning Pad"
+msgstr "Lightning Pad"
+
 #. Key:	Mend
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Mend.Default__BP_Ability_Mend_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Mend.Default__BP_Ability_Mend_C.DisplayName
@@ -83,12 +97,19 @@ msgctxt "WDWeapon,Sonar"
 msgid "Sonar"
 msgstr "Sonar"
 
-#. Key:	Thruster
+#. Key:	CurrentSurge
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Surge.Default__BP_Ability_Surge_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_Surge.Default__BP_Ability_Surge_C.DisplayName
+msgctxt "WDWeapon,CurrentSurge"
+msgid "Current Surge"
+msgstr "Current Surge"
+
+#. Key:	BoltDash
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Thruster.Default__BP_Ability_Thruster_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Thruster.Default__BP_Ability_Thruster_C.DisplayName
-msgctxt "WDWeapon,Thruster"
-msgid "Thruster"
-msgstr "Thruster"
+msgctxt "WDWeapon,BoltDash"
+msgid "Bolt Dash"
+msgstr "Bolt Dash"
 
 #. Key:	WideSweep
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_WideSweep.Default__BP_Ability_WideSweep_C.DisplayName
@@ -178,8 +199,8 @@ msgstr "Sniper Rifle"
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
 #: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
 msgctxt "WDAgent,VoltDescription"
-msgid "Thrusts into a site ahead of the team and comes back from a fight patched up and armored."
-msgstr "Thrusts into a site ahead of the team and comes back from a fight patched up and armored."
+msgid "Rides the lightning into a site: springs over cover from a pad, blinds the defenders, and dashes through, leaving a trail that gives away anyone who crosses it."
+msgstr "Rides the lightning into a site: springs over cover from a pad, blinds the defenders, and dashes through, leaving a trail that gives away anyone who crosses it."
 
 #. Key:	Volt
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.DisplayName
@@ -2527,8 +2548,8 @@ msgid "{0}%"
 msgstr "{0}%"
 
 #. Key:	HealTargetHealth
-#. SourceLocation:	Source/MultiFPS/Weapon/WDAgentDevices.cpp(155)
-#: Source/MultiFPS/Weapon/WDAgentDevices.cpp(155)
+#. SourceLocation:	Source/MultiFPS/Weapon/WDAgentDevices.cpp(233)
+#: Source/MultiFPS/Weapon/WDAgentDevices.cpp(233)
 msgctxt "WDDevices,HealTargetHealth"
 msgid "Health {0}/{1}"
 msgstr "Health {0}/{1}"
