@@ -5,6 +5,8 @@
 #include "Game/WDGameState.h"
 #include "GameFramework/Character.h"
 #include "Player/WDPlayerState.h"
+#include "Weapon/WDSlowZone.h"
+#include "Weapon/WDSlowZoneSubsystem.h"
 
 class FWDSavedMove : public FSavedMove_Character
 {
@@ -113,7 +115,8 @@ float UWDCharacterMovementComponent::GetMaxSpeed() const
 	{
 		return 0.f;
 	}
-	const float Boost = IsSpeedBoosted() ? SpeedBoostScale : 1.f;
+	const AWDSlowZone* SlowZone = GetSlowZone();
+	const float Boost = (IsSpeedBoosted() ? SpeedBoostScale : 1.f) * (SlowZone ? SlowZone->MoveSpeedScale : 1.f);
 	if (IsSlowWalking())
 	{
 		return FMath::Min(MaxSlowWalkSpeed, Super::GetMaxSpeed()) * Boost;
@@ -124,6 +127,30 @@ float UWDCharacterMovementComponent::GetMaxSpeed() const
 bool UWDCharacterMovementComponent::CanAttemptJump() const
 {
 	return !IsHeldInPlace() && Super::CanAttemptJump();
+}
+
+bool UWDCharacterMovementComponent::DoJump(bool bReplayingMoves, float DeltaTime)
+{
+	const AWDSlowZone* SlowZone = GetSlowZone();
+	if (!SlowZone)
+	{
+		return Super::DoJump(bReplayingMoves, DeltaTime);
+	}
+	const float FullJumpZVelocity = JumpZVelocity;
+	JumpZVelocity *= SlowZone->JumpScale;
+	const bool bJumped = Super::DoJump(bReplayingMoves, DeltaTime);
+	JumpZVelocity = FullJumpZVelocity;
+	return bJumped;
+}
+
+const AWDSlowZone* UWDCharacterMovementComponent::GetSlowZone() const
+{
+	const UWDSlowZoneSubsystem* Zones = GetWorld() ? GetWorld()->GetSubsystem<UWDSlowZoneSubsystem>() : nullptr;
+	if (!Zones || !UpdatedComponent || !CharacterOwner)
+	{
+		return nullptr;
+	}
+	return Zones->FindStrongest(UpdatedComponent->GetComponentLocation(), FGenericTeamId::GetTeamIdentifier(CharacterOwner));
 }
 
 void UWDCharacterMovementComponent::UpdateFromCompressedFlags(uint8 Flags)

@@ -6,11 +6,14 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "WDCharacterMovementComponent.generated.h"
 
+class AWDSlowZone;
+
 /**
  * 클라이언트 예측 걷기를 더한다: 소리 없이 느리게 움직인다. 걷기 요청은 저장된 이동마다(FLAG_Custom_0)
  * 실려서 서버가 클라이언트와 같은 속도로 재현하므로 보정되지 않는다.
  * 속도 부스트(StartSpeedBoost)는 그 능력이 양쪽에서 시작하며 이동 시간에 따라 끝나고,
  * 보정 후 재현이 처음과 같도록 저장된 이동마다 보관한다.
+ * 둔화 지역(AWDSlowZone) 안에서는 최고 속도와 점프가 줄어든다. 지역 끝 시각이 복제되므로 위치만으로 양쪽이 같게 판단한다.
  * 구매 시간에는 소유 클라이언트와 서버 모두 캐릭터를 자기 팀 스폰 구역(AWDGameState::GetSpawnArea) 안에 둔다.
  */
 UCLASS()
@@ -32,9 +35,13 @@ public:
 	void StartSpeedBoost(float Scale, float Duration);
 	bool IsSpeedBoosted() const { return SpeedBoostTimeLeft > 0.f; }
 
+	/** 지금 서 있는 곳에서 이 캐릭터를 느리게 하는 둔화 지역. 없으면 null. */
+	const AWDSlowZone* GetSlowZone() const;
+
 	/** 설치 · 해체로 제자리에 묶여 있으면 0. */
 	virtual float GetMaxSpeed() const override;
 	virtual bool CanAttemptJump() const override;
+	virtual bool DoJump(bool bReplayingMoves, float DeltaTime) override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
 	virtual FNetworkPredictionData_Client* GetPredictionData_Client() const override;
 

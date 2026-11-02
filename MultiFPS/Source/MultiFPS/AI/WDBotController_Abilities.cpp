@@ -31,6 +31,7 @@
 #include "Weapon/WDExplosiveProjectile.h"
 #include "Weapon/WDFlashProjectile.h"
 #include "Weapon/WDSmokeProjectile.h"
+#include "Weapon/WDSlowProjectile.h"
 #include "Weapon/WDSmokeSubsystem.h"
 #include "Weapon/WDProjectileWeapon.h"
 #include "Weapon/WDWeapon.h"
@@ -273,8 +274,8 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 
 bool AWDBotController::WantsToThrow(const AWDProjectileWeapon& Thrown, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const
 {
-	// 목표에 수류탄만 쓴다. 섬광이나 연막은 봇을 눈멀게 하거나 목표를 가린다
-	if (Thrown.ProjectileClass->IsChildOf<AWDExplosiveProjectile>())
+	// 목표에는 수류탄 · 냉기 구체만 쓴다. 섬광이나 연막은 봇을 눈멀게 하거나 목표를 가린다
+	if (Thrown.ProjectileClass->IsChildOf<AWDExplosiveProjectile>() || Thrown.ProjectileClass->IsChildOf<AWDSlowProjectile>())
 	{
 		return Situation.TargetCharacter && Situation.TargetDistance >= 700.f && Situation.TargetDistance <= 2000.f;
 	}
