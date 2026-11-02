@@ -33,9 +33,13 @@ struct FWDAgentAbility
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability")
 	TSubclassOf<AWDWeapon> WeaponClass;
 
-	/** 라운드 시작 시 살아 있는 모든 요원이 최소로 가지는 충전 횟수. 능력은 구매하지 않는다. */
+	/** 라운드 시작 시 살아 있는 모든 요원이 무료로 최소로 가지는 충전 횟수. 나머지는 Price로 산다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability", meta = (ClampMin = "0"))
 	int32 ChargesPerRound = 1;
+
+	/** 구매 단계에 충전 1회 값(AWDGameMode::BuyAbilityCharge). 0이면 살 수 없다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability", meta = (ClampMin = "0"))
+	int32 Price = 0;
 
 	/** 소모한 충전이 라운드 중 ChargesPerRound까지 돌아오는 데 걸리는 초. 0이면 다음 라운드까지 기다린다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability", meta = (ClampMin = "0", Units = "s"))
@@ -51,7 +55,7 @@ struct FWDAgentAbility
 
 /**
  * 플레이 가능한 요원: 이름, 역할, 능력 슬롯에 든 능력. 라운드마다 충전 횟수를 ChargesPerRound까지 채우고,
- * 남은 충전은 죽어도 다음 라운드로 이어진다. 궁극기는 대신 궁극기 포인트로 충전된다.
+ * 그 위는 구매 단계에 산다. 남은 충전은 죽어도 다음 라운드로 이어진다. 궁극기는 대신 궁극기 포인트로 충전된다.
  * 게임 모드가 모든 병사에게 소유 플레이어의 요원을 준다(AWDPlayerState::GetAgent).
  */
 UCLASS(BlueprintType)

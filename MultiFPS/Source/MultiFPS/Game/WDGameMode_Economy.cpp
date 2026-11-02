@@ -87,11 +87,22 @@ EWDBuyResult AWDGameMode::SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot
 	}
 
 	UWDEquipmentComponent* Equipment = Character.GetEquipment();
-	const AWDWeapon* Weapon = Equipment->GetWeapon(Slot);
+	AWDWeapon* Weapon = Equipment->GetWeapon(Slot);
 	const int32 Refund = Weapon ? Weapon->GetRefundPrice() : 0;
 	if (Refund <= 0)
 	{
 		return EWDBuyResult::NothingToSell;
+	}
+	if (WDWeaponSlots::IsAbility(Slot))
+	{
+		// 능력 무기는 그대로 두고 이번에 산 충전만 돌려받는다. 구매 단계엔 능력을 못 써서 산 만큼 남아 있다
+		const UWDAgentDefinition* Agent = Seller->GetAgent();
+		const FWDAgentAbility* Ability = Agent ? Agent->FindAbility(Slot) : nullptr;
+		const int32 Bought = Ability && Ability->Price > 0 ? Refund / Ability->Price : 0;
+		Seller->SetMoney(Seller->GetMoney() + Refund);
+		Weapon->SetAmmo(Weapon->GetAmmo() - Bought);
+		Weapon->SetPurchase(0, nullptr);
+		return EWDBuyResult::Sold;
 	}
 	const TSubclassOf<AWDWeapon> Replaced = Weapon->GetReplacedClass();
 	Seller->SetMoney(Seller->GetMoney() + Refund);
@@ -104,6 +115,37 @@ EWDBuyResult AWDGameMode::SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot
 		Equipment->RemoveWeapon(Slot);
 	}
 	return EWDBuyResult::Sold;
+}
+
+EWDBuyResult AWDGameMode::BuyAbilityCharge(AWDCharacter& Character, EWDWeaponSlot Slot)
+{
+	AWDPlayerState* Buyer = nullptr;
+	if (const TOptional<EWDBuyResult> Refused = CheckTrader(Character, Buyer); Refused.IsSet())
+	{
+		return Refused.GetValue();
+	}
+	const UWDAgentDefinition* Agent = Buyer->GetAgent();
+	const FWDAgentAbility* Ability = Agent && WDWeaponSlots::IsAbility(Slot) ? Agent->FindAbility(Slot) : nullptr;
+	AWDWeapon* Weapon = Character.GetEquipment()->GetWeapon(Slot);
+	if (!Ability || Ability->Price <= 0 || Ability->UltimateCost > 0 || !Weapon)
+	{
+		return EWDBuyResult::NotForSale;
+	}
+	if (Weapon->GetAmmo() >= Weapon->MagazineSize)
+	{
+		return EWDBuyResult::AlreadyOwned;
+	}
+	if (Buyer->GetMoney() < Ability->Price)
+	{
+		return EWDBuyResult::NotEnoughMoney;
+	}
+
+	Buyer->SetMoney(Buyer->GetMoney() - Ability->Price);
+	Weapon->SetAmmo(Weapon->GetAmmo() + 1);
+	// 되팔 값은 이번 구매 단계에 이 능력에 낸 돈 전부
+	Weapon->SetPurchase(Weapon->GetRefundPrice() + Ability->Price, nullptr);
+	UE_LOGF(LogMultiFPS, Verbose, "%ls bought %ls charge, now %d/%d", *Buyer->GetPlayerName(), *Weapon->GetName(), Weapon->GetAmmo(), Weapon->MagazineSize);
+	return EWDBuyResult::Bought;
 }
 
 EWDBuyResult AWDGameMode::BuyArmor(AWDCharacter& Character, int32 Index)

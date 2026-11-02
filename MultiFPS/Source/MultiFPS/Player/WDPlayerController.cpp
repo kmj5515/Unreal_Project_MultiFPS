@@ -334,6 +334,21 @@ void AWDPlayerController::ServerSellWeapon_Implementation(uint8 Slot)
 	}
 }
 
+void AWDPlayerController::ServerBuyAbilityCharge_Implementation(uint8 Slot)
+{
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());
+	if (Slot >= static_cast<uint8>(EWDWeaponSlot::MAX))
+	{
+		return;
+	}
+	const EWDBuyResult Result = GameMode && Soldier ? GameMode->BuyAbilityCharge(*Soldier, static_cast<EWDWeaponSlot>(Slot)) : EWDBuyResult::NotAlive;
+	if (Result != EWDBuyResult::Bought)
+	{
+		ClientBuyFailed(Result);
+	}
+}
+
 void AWDPlayerController::ServerChooseAgent_Implementation(const UWDAgentDefinition* Agent)
 {
 	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();

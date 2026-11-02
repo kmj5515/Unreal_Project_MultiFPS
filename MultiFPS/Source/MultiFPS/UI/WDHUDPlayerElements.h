@@ -12,6 +12,9 @@ class AWDWeapon;
 class UAbilitySystemComponent;
 class UBorder;
 class UHorizontalBox;
+class UImage;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class UVerticalBox;
 struct FOnAttributeChangeData;
 
@@ -123,9 +126,10 @@ private:
 };
 
 /**
- * 에이전트 능력의 키와 충전 수, 들고 있으면 폭탄: 병사가 폭탄/능력 슬롯에 가진 것마다 카드를 두고, 손에 든 것은 밝게,
- * 소모된 충전이 돌아올 때까지 남은 초, 충전 안 된 궁극기는 포인트를 표시한다. 하단 중앙. 충전이 돌아오는 중일 때만
- * 타이머로 카운트다운한다.
+ * 요원 능력 칸, 들고 있으면 폭탄: 병사가 능력/폭탄 슬롯에 가진 것마다 슬롯 순서로 아이콘 칸을 둔다. 하단 중앙.
+ * 칸은 SlotMaterial(원형 쿨다운)에 무기 Icon을 넣어 그리고, 아래에 키와 충전 점을 둔다. 충전이 돌아오는 동안
+ * 원형으로 차오르며 남은 초를 보이고, 궁극기는 점이 포인트이고 원형이 포인트 진행도다. 든 것과 충전된 궁극기는
+ * ActiveMaterial 테두리로 강조한다. 충전이 돌아오는 중일 때만 타이머로 다시 그린다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDAbilitiesWidget : public UWDHUDElementWidget
@@ -142,15 +146,45 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UHorizontalBox> CardRow;
 
+	/** 칸 바탕 · 아이콘 · 원형 쿨다운. 텍스처 파라미터 IconParameter, 스칼라 파라미터 CooldownParameter(남은 비율 0~1). */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	TSoftObjectPtr<UMaterialInterface> SlotMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Assets/Art/UI/Material/MI/M_SkillSlotMaster_Inst.M_SkillSlotMaster_Inst")));
+
+	/** 든 능력과 충전된 궁극기 위에 겹치는 테두리. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	TSoftObjectPtr<UMaterialInterface> ActiveMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Assets/Art/UI/Material/MI/MI_SkillSlotActiveOrbit.MI_SkillSlotActiveOrbit")));
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FName IconParameter = TEXT("SkillIcon");
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FName CooldownParameter = TEXT("CoolDownRemainingPercent");
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "16"))
+	float SlotSize = 64.f;
+
+	/** 충전이 돌아오는 동안 다시 그리는 주기. 원형이 끊겨 보이지 않을 만큼. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.01", Units = "s"))
+	float RechargeRedrawInterval = 0.05f;
+
 private:
 	struct FCard
 	{
 		TWeakObjectPtr<AWDWeapon> Weapon;
-		TWeakObjectPtr<UBorder> Frame;
+		TWeakObjectPtr<UImage> Icon;
+		TWeakObjectPtr<UMaterialInstanceDynamic> IconMaterial;
+		TWeakObjectPtr<UImage> Active;
+		TWeakObjectPtr<UTextBlock> NameText;
 		TWeakObjectPtr<UTextBlock> KeyText;
-		TWeakObjectPtr<UTextBlock> ChargesText;
 		TWeakObjectPtr<UTextBlock> RechargeText;
+		TWeakObjectPtr<UHorizontalBox> PipRow;
+		TArray<TWeakObjectPtr<UBorder>> Pips;
 	};
+
+	/** 칸 하나를 만들어 CardRow에 넣는다. */
+	FCard MakeCard(AWDWeapon& Weapon, UMaterialInterface* SlotFill, UMaterialInterface* ActiveFrame);
+	/** Card의 점을 Count개로 맞추고 앞의 Filled개를 채운다. */
+	void SetPips(FCard& Card, int32 Count, int32 Filled);
 
 	void HandleWeaponsChanged();
 	void HandleWeaponChanged(AWDWeapon* NewWeapon, AWDWeapon* OldWeapon);

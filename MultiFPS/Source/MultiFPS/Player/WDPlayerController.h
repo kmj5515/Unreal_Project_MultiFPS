@@ -105,6 +105,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerBuyWeapon(TSubclassOf<AWDWeapon> WeaponClass);
 
+	/** 요원의 Slot(EWDWeaponSlot) 능력 충전을 1회 산다(AWDGameMode::BuyAbilityCharge). 되팔기는 ServerSellWeapon. */
+	UFUNCTION(Server, Reliable)
+	void ServerBuyAbilityCharge(uint8 Slot);
+
 	/** 이번 구매 시간에 산 Slot(EWDWeaponSlot)의 무기를 되판다(AWDGameMode::SellWeapon). */
 	UFUNCTION(Server, Reliable)
 	void ServerSellWeapon(uint8 Slot);

@@ -16,6 +16,7 @@ class UAbilitySystemComponent;
 class UButton;
 class UPanelWidget;
 class UTextBlock;
+class UWDAgentDefinition;
 class UWDEquipmentComponent;
 class UWDWeaponCatalog;
 struct FOnAttributeChangeData;
@@ -65,8 +66,9 @@ private:
 /**
  * 구매 메뉴: 게임 상태의 무기 카탈로그를 슬롯별 행으로, 방어구를 별도 행으로 보여주고 잔액과 병사가 든 것도 보여준다.
  * 무기를 클릭하면 그 슬롯의 무기를 대체해 즉시 구매하고(AWDGameMode::BuyWeapon), 방어구는 기존 방어구를
- * 대체해 구매한다(AWDGameMode::BuyArmor). 같은 구매 단계에서 다시 클릭하면 되판다. 구매는 구매 단계에만
- * 열리며 그 밖에는 가격만 보여준다.
+ * 대체해 구매한다(AWDGameMode::BuyArmor). 같은 구매 단계에서 다시 클릭하면 되판다. 요원의 살 수 있는 능력은
+ * 클릭마다 충전 1회를 사고(AWDGameMode::BuyAbilityCharge), 가득 찬 뒤 클릭하면 이번에 산 충전을 되판다.
+ * 구매는 구매 단계에만 열리며 그 밖에는 가격만 보여준다.
  *
  * 상점 키로 열고 구매 단계가 끝나면 스스로 닫는다. Tick은 쓰지 않는다. 열려 있는 동안 카탈로그, 단계, 잔액, 병사의
  * 무기, 방어구 이벤트로 화면을 갱신한다.
@@ -112,6 +114,12 @@ private:
 		int32 Price = 0;
 	};
 
+	struct FAbilityButton
+	{
+		TWeakObjectPtr<UWDBuyButtonWidget> Widget;
+		EWDWeaponSlot Slot = EWDWeaponSlot::Ability1;
+	};
+
 	void BuildDefaultLayout();
 
 	void Bind();
@@ -125,6 +133,11 @@ private:
 	void HandleWeaponsChanged();
 	void HandleArmorChanged(const FOnAttributeChangeData& Data);
 	void HandleArmorPurchaseChanged(AWDPlayerState* InPlayerState);
+	void HandleAgentsChanged(AWDGameState* InGameState);
+	void HandleAbilityAmmoChanged(AWDWeapon* Weapon);
+	/** 병사의 능력 무기 충전 변화를 따라간다. 무기가 바뀔 때마다 다시 묶는다. */
+	void BindAbilityWeapons();
+	void UnbindAbilityWeapons();
 
 	/** 카탈로그가 현재 목록과 다르면 슬롯마다 무기 버튼 행을 만든다. */
 	void RebuildButtons();
@@ -135,6 +148,10 @@ private:
 	void Click(TSubclassOf<AWDWeapon> WeaponClass);
 	/** 카탈로그의 Armors[Index]를 구매하고, 이번 구매 단계에 산 것이면 되판다. */
 	void ClickArmor(int32 Index);
+	/** AbilitySlot 능력 충전을 하나 사고, 가득 찼으면 이번 구매 단계에 산 것을 되판다. */
+	void ClickAbility(EWDWeaponSlot AbilitySlot);
+	/** 요원의 살 수 있는 능력마다 버튼을 둔 행. */
+	void BuildAbilityRow();
 
 	bool IsBuyOpen() const;
 	UWDBuyButtonWidget* MakeButton(UPanelWidget& Parent, const FText& Label, const FText& Detail, float Width);
@@ -144,6 +161,8 @@ private:
 	TWeakObjectPtr<AWDPlayerController> Controller;
 	TWeakObjectPtr<UWDEquipmentComponent> Equipment;
 	TWeakObjectPtr<const UWDWeaponCatalog> ListedCatalog;
+	TWeakObjectPtr<const UWDAgentDefinition> ListedAgent;
+	TArray<TWeakObjectPtr<AWDWeapon>> AbilityWeapons;
 
 	TWeakObjectPtr<UAbilitySystemComponent> AbilitySystem;
 	FDelegateHandle ArmorHandle;
@@ -151,5 +170,6 @@ private:
 	TArray<FWeaponButton> WeaponButtons;
 	/** 카탈로그 방어구마다 하나, 인덱스 순. */
 	TArray<TWeakObjectPtr<UWDBuyButtonWidget>> ArmorButtons;
+	TArray<FAbilityButton> AbilityButtons;
 	bool bBound = false;
 };

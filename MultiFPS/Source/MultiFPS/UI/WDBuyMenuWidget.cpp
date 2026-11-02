@@ -4,6 +4,7 @@
 #include "AbilitySystem/WDAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "Blueprint/WidgetTree.h"
+#include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
@@ -17,6 +18,7 @@
 #include "Input/WDInputConfig.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
+#include "UI/WDHUDCommon.h"
 #include "UI/WDUIStyle.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeaponCatalog.h"
@@ -240,6 +242,7 @@ void UWDBuyMenuWidget::Bind()
 	{
 		WDGameState->OnWeaponCatalogChanged.AddUObject(this, &ThisClass::HandleCatalogChanged);
 		WDGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandlePhaseChanged);
+		WDGameState->OnAgentsChanged.AddUObject(this, &ThisClass::HandleAgentsChanged);
 	}
 	if (AWDPlayerState* WDPlayerState = PlayerState.Get())
 	{
@@ -266,6 +269,7 @@ void UWDBuyMenuWidget::Unbind()
 	{
 		WDGameState->OnWeaponCatalogChanged.RemoveAll(this);
 		WDGameState->OnPhaseChanged.RemoveAll(this);
+		WDGameState->OnAgentsChanged.RemoveAll(this);
 	}
 	if (AWDPlayerState* WDPlayerState = PlayerState.Get())
 	{
@@ -283,6 +287,7 @@ void UWDBuyMenuWidget::Unbind()
 		OldEquipment->OnWeaponsChanged.RemoveAll(this);
 	}
 	Equipment.Reset();
+	UnbindAbilityWeapons();
 }
 
 void UWDBuyMenuWidget::BindEquipment()
@@ -302,6 +307,38 @@ void UWDBuyMenuWidget::BindEquipment()
 	{
 		NewEquipment->OnWeaponsChanged.AddUObject(this, &ThisClass::HandleWeaponsChanged);
 	}
+	BindAbilityWeapons();
+}
+
+void UWDBuyMenuWidget::BindAbilityWeapons()
+{
+	UnbindAbilityWeapons();
+	const UWDEquipmentComponent* SoldierEquipment = Equipment.Get();
+	if (!SoldierEquipment)
+	{
+		return;
+	}
+	// 충전 수는 되팔 값과 따로 복제돼 늦게 올 수 있어 직접 따라간다
+	for (AWDWeapon* Weapon : SoldierEquipment->GetWeapons())
+	{
+		if (Weapon && WDWeaponSlots::IsAbility(Weapon->Slot))
+		{
+			Weapon->OnAmmoChanged.AddUObject(this, &ThisClass::HandleAbilityAmmoChanged);
+			AbilityWeapons.Add(Weapon);
+		}
+	}
+}
+
+void UWDBuyMenuWidget::UnbindAbilityWeapons()
+{
+	for (const TWeakObjectPtr<AWDWeapon>& Weapon : AbilityWeapons)
+	{
+		if (AWDWeapon* Bound = Weapon.Get())
+		{
+			Bound->OnAmmoChanged.RemoveAll(this);
+		}
+	}
+	AbilityWeapons.Reset();
 }
 
 void UWDBuyMenuWidget::HandleCatalogChanged(AWDGameState* InGameState)
@@ -328,6 +365,18 @@ void UWDBuyMenuWidget::HandleMoneyChanged(AWDPlayerState* InPlayerState)
 
 void UWDBuyMenuWidget::HandleWeaponsChanged()
 {
+	BindAbilityWeapons();
+	Refresh();
+}
+
+void UWDBuyMenuWidget::HandleAbilityAmmoChanged(AWDWeapon* Weapon)
+{
+	Refresh();
+}
+
+void UWDBuyMenuWidget::HandleAgentsChanged(AWDGameState* InGameState)
+{
+	RebuildButtons();
 	Refresh();
 }
 
@@ -366,13 +415,17 @@ void UWDBuyMenuWidget::RebuildButtons()
 
 	const AWDGameState* WDGameState = GameState.Get();
 	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
-	if (Catalog == ListedCatalog.Get() && (Catalog || !WeaponButtons.IsEmpty()))
+	const AWDPlayerState* WDPlayerState = PlayerState.Get();
+	const UWDAgentDefinition* Agent = WDPlayerState ? WDPlayerState->GetAgent() : nullptr;
+	if (Catalog == ListedCatalog.Get() && Agent == ListedAgent.Get() && (Catalog || !WeaponButtons.IsEmpty()))
 	{
 		return;
 	}
 	ListedCatalog = Catalog;
+	ListedAgent = Agent;
 	WeaponButtons.Reset();
 	ArmorButtons.Reset();
+	AbilityButtons.Reset();
 	if (!SlotList)
 	{
 		return;
@@ -417,6 +470,7 @@ void UWDBuyMenuWidget::RebuildButtons()
 		}
 	}
 
+	BuildAbilityRow();
 	if (!Catalog || Catalog->Armors.IsEmpty())
 	{
 		return;
@@ -438,6 +492,42 @@ void UWDBuyMenuWidget::RebuildButtons()
 			ArmorButton->OnClicked.BindUObject(this, &ThisClass::ClickArmor, Index);
 		}
 		ArmorButtons.Add(ArmorButton);
+	}
+}
+
+void UWDBuyMenuWidget::BuildAbilityRow()
+{
+	using namespace WDBuyMenuStyle;
+
+	const UWDAgentDefinition* Agent = ListedAgent.Get();
+	if (!Agent || !SlotList)
+	{
+		return;
+	}
+	UHorizontalBox* AbilityRow = nullptr;
+	for (const FWDAgentAbility& Ability : Agent->Abilities)
+	{
+		const AWDWeapon* Weapon = Ability.WeaponClass ? GetDefault<AWDWeapon>(Ability.WeaponClass) : nullptr;
+		if (!Weapon || Ability.Price <= 0 || Ability.UltimateCost > 0)
+		{
+			continue;
+		}
+		if (!AbilityRow)
+		{
+			AbilityRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+			UTextBlock* RowName = MakeText(*WidgetTree, 13, DimText);
+			RowName->SetText(LOCTEXT("Abilities", "ABILITIES"));
+			AddColumn(*WidgetTree, AbilityRow, RowName, SlotLabelWidth);
+			if (UVerticalBoxSlot* RowSlot = Cast<UVerticalBoxSlot>(SlotList->AddChild(AbilityRow)))
+			{
+				RowSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing));
+			}
+		}
+		if (UWDBuyButtonWidget* AbilityButton = MakeButton(*AbilityRow, Weapon->DisplayName, FormatPrice(Ability.Price), WeaponButtonWidth))
+		{
+			AbilityButton->OnClicked.BindUObject(this, &ThisClass::ClickAbility, Weapon->Slot);
+			AbilityButtons.Add({ AbilityButton, Weapon->Slot });
+		}
 	}
 }
 
@@ -500,6 +590,37 @@ void UWDBuyMenuWidget::Refresh()
 		}
 	}
 
+	const UWDAgentDefinition* Agent = ListedAgent.Get();
+	for (const FAbilityButton& Entry : AbilityButtons)
+	{
+		UWDBuyButtonWidget* Widget = Entry.Widget.Get();
+		const FWDAgentAbility* Ability = Agent ? Agent->FindAbility(Entry.Slot) : nullptr;
+		if (!Widget || !Ability || !Ability->WeaponClass)
+		{
+			continue;
+		}
+		const AWDWeapon* Carried = SoldierEquipment ? SoldierEquipment->GetWeapon(Entry.Slot) : nullptr;
+		const AWDWeapon* Weapon = Carried ? Carried : GetDefault<AWDWeapon>(Ability->WeaponClass);
+		const int32 Charges = Carried ? Carried->GetAmmo() : 0;
+		const int32 Refund = Carried ? Carried->GetRefundPrice() : 0;
+		const FText Label = FText::Format(LOCTEXT("AbilityLabel", "[{0}] {1}  {2}/{3}"), WDHUD::GetSlotKeyName(Controller.Get(), Entry.Slot),
+			Weapon->DisplayName, FText::AsNumber(Charges), FText::AsNumber(Weapon->MagazineSize));
+		Widget->SetOwned(Charges > 0);
+		if (Charges >= Weapon->MagazineSize)
+		{
+			Widget->SetLabel(Label, Refund > 0 ? FText::Format(LOCTEXT("Sell", "SELL +${0}"), FText::AsNumber(Refund)) : LOCTEXT("Full", "FULL"));
+			Widget->SetDetailColor(Refund > 0 ? Warning : DimText);
+			Widget->SetClickable(bOpen && Refund > 0);
+		}
+		else
+		{
+			const bool bAffordable = Balance >= Ability->Price;
+			Widget->SetLabel(Label, FormatPrice(Ability->Price));
+			Widget->SetDetailColor(bAffordable ? Money : Bad);
+			Widget->SetClickable(bOpen && bAffordable);
+		}
+	}
+
 	const UWDWeaponCatalog* Catalog = ListedCatalog.Get();
 	const AWDCharacter* Soldier = Cast<AWDCharacter>(GetOwningPlayerPawn());
 	const float CurrentArmor = Soldier && !Soldier->IsDead() && WDPlayerState ? WDPlayerState->GetArmor() : 0.f;
@@ -557,6 +678,25 @@ void UWDBuyMenuWidget::Click(TSubclassOf<AWDWeapon> WeaponClass)
 	else
 	{
 		WDController->ServerBuyWeapon(WeaponClass);
+	}
+}
+
+void UWDBuyMenuWidget::ClickAbility(EWDWeaponSlot AbilitySlot)
+{
+	AWDPlayerController* WDController = Controller.Get();
+	const UWDEquipmentComponent* SoldierEquipment = Equipment.Get();
+	const AWDWeapon* Carried = SoldierEquipment ? SoldierEquipment->GetWeapon(AbilitySlot) : nullptr;
+	if (!WDController || !Carried)
+	{
+		return;
+	}
+	if (Carried->GetAmmo() >= Carried->MagazineSize)
+	{
+		WDController->ServerSellWeapon(static_cast<uint8>(AbilitySlot));
+	}
+	else
+	{
+		WDController->ServerBuyAbilityCharge(static_cast<uint8>(AbilitySlot));
 	}
 }
 

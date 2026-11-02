@@ -14,6 +14,7 @@ class UParticleSystem;
 class USkeletalMeshComponent;
 class USoundBase;
 class UStaticMesh;
+class UTexture2D;
 class UWDThirdPersonAnimSet;
 
 /** 탄 트레이스 채널. DefaultEngine.ini에서 "Weapon"으로 정의되며 기본은 Block. */
@@ -164,6 +165,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	FText DisplayName;
+
+	/** HUD 능력 칸 등에 쓰는 정사각형 그림. 없으면 이름을 글자로 보인다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	TSoftObjectPtr<UTexture2D> Icon;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	EWDWeaponSlot Slot = EWDWeaponSlot::Primary;

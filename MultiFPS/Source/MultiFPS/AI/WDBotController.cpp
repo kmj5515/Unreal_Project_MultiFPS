@@ -375,4 +375,14 @@ void AWDBotController::BuyWeapons()
 			break;
 		}
 	}
+
+	// 남은 돈으로 능력을 슬롯마다 한 번씩 돌아가며 채운다. 한 능력에 몰지 않게
+	for (bool bBoughtAny = true; bBoughtAny;)
+	{
+		bBoughtAny = false;
+		for (const EWDWeaponSlot Slot : { EWDWeaponSlot::Ability1, EWDWeaponSlot::Ability2, EWDWeaponSlot::Signature })
+		{
+			bBoughtAny |= GameMode->BuyAbilityCharge(*Soldier, Slot) == EWDBuyResult::Bought;
+		}
+	}
 }

@@ -12,6 +12,11 @@
 #include "Comms/WDChatComponent.h"
 #include "Comms/WDPingComponent.h"
 #include "Components/Border.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/Texture2D.h"
+#include "Components/OverlaySlot.h"
+#include "Components/Overlay.h"
+#include "Components/Image.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -554,8 +559,6 @@ void UWDAbilitiesWidget::UnbindCards()
 
 void UWDAbilitiesWidget::RebuildCards()
 {
-	using namespace WDUIStyle;
-
 	UnbindCards();
 	if (!CardRow)
 	{
@@ -568,47 +571,154 @@ void UWDAbilitiesWidget::RebuildCards()
 	{
 		return;
 	}
+	TArray<AWDWeapon*, TInlineAllocator<8>> Shown;
 	for (AWDWeapon* Weapon : Character->GetEquipment()->GetWeapons())
 	{
-		if (!Weapon || WDWeaponSlots::IsArmament(Weapon->Slot))
+		if (Weapon && !WDWeaponSlots::IsArmament(Weapon->Slot))
 		{
-			continue;
+			Shown.Add(Weapon);
 		}
+	}
+	// 장비 목록은 받은 순서라 키 순서(슬롯 순서)로 놓는다
+	Shown.Sort([](const AWDWeapon& A, const AWDWeapon& B) { return A.Slot < B.Slot; });
 
-		UBorder* Frame = MakePanel(*WidgetTree, HUDPanel, 8.f);
-		UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
-		Frame->SetContent(Column);
-		UTextBlock* KeyText = MakeText(12, DimText);
-		KeyText->SetText(WDHUD::GetSlotKeyName(GetWDController(), Weapon->Slot));
-		if (UVerticalBoxSlot* KeySlot = Column->AddChildToVerticalBox(KeyText))
-		{
-			KeySlot->SetHorizontalAlignment(HAlign_Center);
-		}
-		UTextBlock* NameText = MakeText(11, DimText);
-		NameText->SetText(Weapon->DisplayName);
-		if (UVerticalBoxSlot* NameSlot = Column->AddChildToVerticalBox(NameText))
-		{
-			NameSlot->SetHorizontalAlignment(HAlign_Center);
-		}
-		UTextBlock* ChargesText = MakeText(18, Text);
-		if (UVerticalBoxSlot* ChargesSlot = Column->AddChildToVerticalBox(ChargesText))
-		{
-			ChargesSlot->SetHorizontalAlignment(HAlign_Center);
-		}
-		UTextBlock* RechargeText = MakeText(11, Warning);
-		if (UVerticalBoxSlot* RechargeSlot = Column->AddChildToVerticalBox(RechargeText))
-		{
-			RechargeSlot->SetHorizontalAlignment(HAlign_Center);
-		}
-		if (UHorizontalBoxSlot* CardSlot = CardRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Frame, 90.f, 0.f)))
-		{
-			CardSlot->SetPadding(FMargin(4.f, 0.f));
-		}
-
+	UMaterialInterface* SlotFill = SlotMaterial.LoadSynchronous();
+	UMaterialInterface* ActiveFrame = ActiveMaterial.LoadSynchronous();
+	for (AWDWeapon* Weapon : Shown)
+	{
 		Weapon->OnAmmoChanged.AddUObject(this, &ThisClass::HandleAmmoChanged);
-		Cards.Add({ Weapon, Frame, KeyText, ChargesText, RechargeText });
+		Cards.Add(MakeCard(*Weapon, SlotFill, ActiveFrame));
 	}
 	Refresh();
+}
+
+UWDAbilitiesWidget::FCard UWDAbilitiesWidget::MakeCard(AWDWeapon& Weapon, UMaterialInterface* SlotFill, UMaterialInterface* ActiveFrame)
+{
+	using namespace WDUIStyle;
+
+	FCard Card;
+	Card.Weapon = &Weapon;
+
+	// 칸: 아이콘(원형 쿨다운 포함) 위에 강조 테두리, 아이콘이 없으면 이름, 가운데 남은 초
+	UOverlay* Face = WidgetTree->ConstructWidget<UOverlay>();
+	UTexture2D* IconTexture = Weapon.Icon.LoadSynchronous();
+	UImage* IconImage = WidgetTree->ConstructWidget<UImage>();
+	if (SlotFill)
+	{
+		UMaterialInstanceDynamic* IconMaterial = UMaterialInstanceDynamic::Create(SlotFill, this);
+		if (IconTexture)
+		{
+			IconMaterial->SetTextureParameterValue(IconParameter, IconTexture);
+		}
+		IconImage->SetBrushFromMaterial(IconMaterial);
+		Card.IconMaterial = IconMaterial;
+	}
+	else
+	{
+		IconImage->SetColorAndOpacity(HUDPanel);
+	}
+	if (UOverlaySlot* IconSlot = Face->AddChildToOverlay(IconImage))
+	{
+		IconSlot->SetHorizontalAlignment(HAlign_Fill);
+		IconSlot->SetVerticalAlignment(VAlign_Fill);
+	}
+	Card.Icon = IconImage;
+
+	if (ActiveFrame)
+	{
+		UImage* ActiveImage = WidgetTree->ConstructWidget<UImage>();
+		ActiveImage->SetBrushFromMaterial(ActiveFrame);
+		if (UOverlaySlot* ActiveSlot = Face->AddChildToOverlay(ActiveImage))
+		{
+			ActiveSlot->SetHorizontalAlignment(HAlign_Fill);
+			ActiveSlot->SetVerticalAlignment(VAlign_Fill);
+		}
+		Card.Active = ActiveImage;
+	}
+
+	UTextBlock* NameText = MakeText(10, Text);
+	NameText->SetText(Weapon.DisplayName);
+	NameText->SetJustification(ETextJustify::Center);
+	NameText->SetAutoWrapText(true);
+	SetVisible(NameText, !IconTexture);
+	if (UOverlaySlot* NameSlot = Face->AddChildToOverlay(NameText))
+	{
+		NameSlot->SetHorizontalAlignment(HAlign_Center);
+		NameSlot->SetVerticalAlignment(VAlign_Center);
+		NameSlot->SetPadding(FMargin(4.f));
+	}
+	Card.NameText = NameText;
+
+	UTextBlock* RechargeText = MakeText(16, Text);
+	if (UOverlaySlot* RechargeSlot = Face->AddChildToOverlay(RechargeText))
+	{
+		RechargeSlot->SetHorizontalAlignment(HAlign_Center);
+		RechargeSlot->SetVerticalAlignment(VAlign_Center);
+	}
+	Card.RechargeText = RechargeText;
+
+	// 칸 아래: 키, 충전 점
+	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
+	if (UVerticalBoxSlot* FaceSlot = Column->AddChildToVerticalBox(WDHUD::MakeSizeBox(*WidgetTree, Face, SlotSize, SlotSize)))
+	{
+		FaceSlot->SetHorizontalAlignment(HAlign_Center);
+	}
+	UTextBlock* KeyText = MakeText(12, DimText);
+	KeyText->SetText(WDHUD::GetSlotKeyName(GetWDController(), Weapon.Slot));
+	if (UVerticalBoxSlot* KeySlot = Column->AddChildToVerticalBox(KeyText))
+	{
+		KeySlot->SetHorizontalAlignment(HAlign_Center);
+		KeySlot->SetPadding(FMargin(0.f, 2.f, 0.f, 0.f));
+	}
+	Card.KeyText = KeyText;
+	UHorizontalBox* PipRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+	if (UVerticalBoxSlot* PipSlot = Column->AddChildToVerticalBox(PipRow))
+	{
+		PipSlot->SetHorizontalAlignment(HAlign_Center);
+		PipSlot->SetPadding(FMargin(0.f, 3.f, 0.f, 0.f));
+	}
+	Card.PipRow = PipRow;
+
+	if (UHorizontalBoxSlot* CardSlot = CardRow->AddChildToHorizontalBox(Column))
+	{
+		CardSlot->SetPadding(FMargin(6.f, 0.f));
+		CardSlot->SetVerticalAlignment(VAlign_Bottom);
+	}
+	return Card;
+}
+
+void UWDAbilitiesWidget::SetPips(FCard& Card, int32 Count, int32 Filled)
+{
+	using namespace WDUIStyle;
+
+	UHorizontalBox* PipRow = Card.PipRow.Get();
+	if (!PipRow)
+	{
+		return;
+	}
+	if (Card.Pips.Num() != Count)
+	{
+		PipRow->ClearChildren();
+		Card.Pips.Reset();
+		// 궁극기 포인트는 점이 많아 작게
+		const float PipSize = Count > 4 ? 5.f : 7.f;
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			UBorder* Pip = MakePanel(*WidgetTree, Text, 0.f);
+			if (UHorizontalBoxSlot* PipSlot = PipRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Pip, PipSize, PipSize)))
+			{
+				PipSlot->SetPadding(FMargin(1.5f, 0.f));
+			}
+			Card.Pips.Add(Pip);
+		}
+	}
+	for (int32 Index = 0; Index < Card.Pips.Num(); ++Index)
+	{
+		if (UBorder* Pip = Card.Pips[Index].Get())
+		{
+			Pip->SetBrushColor(Index < Filled ? Text : FLinearColor(1.f, 1.f, 1.f, 0.2f));
+		}
+	}
 }
 
 void UWDAbilitiesWidget::Refresh()
@@ -630,51 +740,68 @@ void UWDAbilitiesWidget::Refresh()
 	const AWDGameState* WDGameState = GetWDGameState();
 	const double ServerTime = WDGameState ? WDGameState->GetServerWorldTimeSeconds() : GetWorldTime();
 	bool bRecharging = false;
-	for (const FCard& Card : Cards)
+	for (FCard& Card : Cards)
 	{
 		const AWDWeapon* Weapon = Card.Weapon.Get();
 		if (!Weapon)
 		{
 			continue;
 		}
+		const FWDAgentAbility* Ability = Agent ? Agent->FindAbility(Weapon->Slot) : nullptr;
+		const int32 UltimateCost = Ability ? Ability->UltimateCost : 0;
+		const int32 Charges = Weapon->GetAmmo();
+		const int32 Points = OwnerState ? FMath::Min(OwnerState->GetUltimatePoints(), UltimateCost) : 0;
 		const bool bHeld = Weapon == Held;
-		const bool bUsable = Weapon->HasAnyAmmo();
-		if (UBorder* Frame = Card.Frame.Get())
+		const bool bUsable = !Weapon->bUsesAmmo || Charges > 0;
+
+		// 원형은 남은 비율: 돌아오는 충전의 남은 시간, 충전 안 된 궁극기는 모자란 포인트
+		const double RechargeEnd = Weapon->GetRechargeEndTime();
+		const float SecondsLeft = RechargeEnd > 0.0 ? FMath::Max(static_cast<float>(RechargeEnd - ServerTime), 0.f) : 0.f;
+		float Remaining = 0.f;
+		if (SecondsLeft > 0.f && Ability && Ability->RechargeTime > 0.f)
 		{
-			Frame->SetBrushColor(bHeld ? HUDPanelSelected : HUDPanel);
+			Remaining = FMath::Clamp(SecondsLeft / Ability->RechargeTime, 0.f, 1.f);
+			bRecharging = true;
 		}
+		else if (UltimateCost > 0 && Charges == 0)
+		{
+			Remaining = 1.f - static_cast<float>(Points) / UltimateCost;
+		}
+		if (UMaterialInstanceDynamic* IconMaterial = Card.IconMaterial.Get())
+		{
+			IconMaterial->SetScalarParameterValue(CooldownParameter, Remaining);
+		}
+		if (UImage* IconImage = Card.Icon.Get(); IconImage && Card.IconMaterial.IsValid())
+		{
+			IconImage->SetColorAndOpacity(bUsable ? FLinearColor::White : FLinearColor(0.45f, 0.45f, 0.45f, 1.f));
+		}
+		SetVisible(Card.Active.Get(), bHeld || (UltimateCost > 0 && Charges > 0));
 		if (UTextBlock* KeyText = Card.KeyText.Get())
 		{
 			KeyText->SetColorAndOpacity(FSlateColor(bHeld ? Text : DimText));
 		}
-		if (UTextBlock* ChargesText = Card.ChargesText.Get())
-		{
-			// 폭탄은 충전이 없다. 충전 안 된 궁극기는 포인트 진행도를 표시
-			const int32 UltimateCost = Weapon->Slot == EWDWeaponSlot::Ultimate && Agent ? Agent->GetUltimateCost() : 0;
-			const bool bShowPoints = UltimateCost > 0 && Weapon->GetAmmo() == 0 && OwnerState;
-			SetVisible(ChargesText, Weapon->bUsesAmmo);
-			SetTextIfChanged(ChargesText, bShowPoints
-				? FText::Format(LOCTEXT("UltimatePoints", "{0}/{1}"), FText::AsNumber(OwnerState->GetUltimatePoints()), FText::AsNumber(UltimateCost))
-				: FText::AsNumber(Weapon->GetAmmo()));
-			ChargesText->SetColorAndOpacity(FSlateColor(bUsable ? Text : DimText));
-		}
 		if (UTextBlock* RechargeText = Card.RechargeText.Get())
 		{
-			const double RechargeEnd = Weapon->GetRechargeEndTime();
-			const float Left = RechargeEnd > 0.0 ? static_cast<float>(RechargeEnd - ServerTime) : 0.f;
-			SetVisible(RechargeText, Left > 0.f);
-			if (Left > 0.f)
+			SetVisible(RechargeText, SecondsLeft > 0.f);
+			if (SecondsLeft > 0.f)
 			{
-				bRecharging = true;
-				SetTextIfChanged(RechargeText, FText::Format(LOCTEXT("RechargeSeconds", "{0}s"), FText::AsNumber(FMath::CeilToInt(Left))));
+				SetTextIfChanged(RechargeText, FText::AsNumber(FMath::CeilToInt(SecondsLeft)));
 			}
+		}
+		// 점: 궁극기는 모은 포인트, 나머지는 충전 수. 폭탄은 충전이 없다
+		if (UltimateCost > 0)
+		{
+			SetPips(Card, UltimateCost, Charges > 0 ? UltimateCost : Points);
+		}
+		else
+		{
+			SetPips(Card, Weapon->bUsesAmmo ? Weapon->MagazineSize : 0, Charges);
 		}
 	}
 
-	// 충전이 돌아오는 중일 때만 초를 센다
 	if (bRecharging)
 	{
-		StartTimer(RechargeTimer, this, &ThisClass::Refresh, 0.25f);
+		StartTimer(RechargeTimer, this, &ThisClass::Refresh, RechargeRedrawInterval);
 	}
 	else
 	{

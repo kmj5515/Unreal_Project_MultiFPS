@@ -149,8 +149,14 @@ public:
 	 */
 	EWDBuyResult BuyWeapon(AWDCharacter& Character, TSubclassOf<AWDWeapon> WeaponClass);
 
-	/** 이번 구매 단계에 Slot에 산 무기를 산 값에 되팔고 대체됐던 무기를 돌려준다. */
+	/**
+	 * 이번 구매 단계에 Slot에 산 무기를 산 값에 되팔고 대체됐던 무기를 돌려준다.
+	 * 능력 슬롯이면 이번 구매 단계에 산 충전을 모두 되판다.
+	 */
 	EWDBuyResult SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot);
+
+	/** 요원의 Slot 능력 충전을 1회 산다(FWDAgentAbility::Price). 최대 충전(MagazineSize)이면 안 된다. 구매 단계에서만. */
+	EWDBuyResult BuyAbilityCharge(AWDCharacter& Character, EWDWeaponSlot Slot);
 
 	/**
 	 * 캐릭터의 플레이어가 카탈로그의 Armors[Index]를 지금 방어구 대신 산다. 지금 것이 같거나 더 좋으면 안 된다.
