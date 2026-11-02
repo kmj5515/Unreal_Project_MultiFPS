@@ -60,6 +60,38 @@ namespace WDHUD
 {
 	constexpr float LowHealthFraction = 0.3f;
 	constexpr float LowAmmoFraction = 0.25f;
+
+	/** 아래 가운데 줄(체력 · 스킬 · 탄약) 뒤 그늘의 크기와 가장 진한 곳의 불투명도. 1080p 기준. */
+	constexpr float BottomShadeWidth = 1400.f;
+	constexpr float BottomShadeHeight = 200.f;
+	constexpr float BottomShadeAlpha = 0.7f;
+
+	/** 아래로 갈수록 진하고 양옆으로 사라지는 검은 그늘. 에셋 없이 한 번 만들어 쓴다. */
+	UTexture2D* MakeBottomShadeTexture()
+	{
+		constexpr int32 Width = 128;
+		constexpr int32 Height = 64;
+		UTexture2D* Texture = UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8);
+		if (!Texture)
+		{
+			return nullptr;
+		}
+		Texture->SRGB = false;
+		FColor* Pixels = static_cast<FColor*>(Texture->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+		for (int32 Y = 0; Y < Height; ++Y)
+		{
+			const float Down = FMath::SmoothStep(0.f, 1.f, static_cast<float>(Y) / (Height - 1));
+			for (int32 X = 0; X < Width; ++X)
+			{
+				const float FromCentre = FMath::Abs(static_cast<float>(X) / (Width - 1) * 2.f - 1.f);
+				const float Side = 1.f - FMath::SmoothStep(0.4f, 1.f, FromCentre);
+				Pixels[Y * Width + X] = FColor(0, 0, 0, static_cast<uint8>(FMath::RoundToInt(255.f * BottomShadeAlpha * Down * Side)));
+			}
+		}
+		Texture->GetPlatformData()->Mips[0].BulkData.Unlock();
+		Texture->UpdateResource();
+		return Texture;
+	}
 }
 
 // ---- 체력 · 방어구
@@ -67,6 +99,19 @@ namespace WDHUD
 void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
 	using namespace WDUIStyle;
+
+	// 아래 가운데 줄 전체의 바탕. 요소 순서상 탄약 · 스킬보다 먼저 그려져 그 뒤에 깔린다
+	if (UTexture2D* ShadeTexture = WDHUD::MakeBottomShadeTexture())
+	{
+		UImage* Shade = WidgetTree->ConstructWidget<UImage>();
+		Shade->SetBrushFromTexture(ShadeTexture);
+		Shade->SetVisibility(ESlateVisibility::HitTestInvisible);
+		if (UCanvasPanelSlot* ShadeSlot = AddToCanvas(Root, Shade, FVector2D(0.5f, 1.f), FVector2D(0.5f, 1.f), FVector2D::ZeroVector))
+		{
+			ShadeSlot->SetAutoSize(false);
+			ShadeSlot->SetSize(FVector2D(WDHUD::BottomShadeWidth, WDHUD::BottomShadeHeight));
+		}
+	}
 
 	// 돈과 보상 알림은 오른쪽 아래 구석
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
@@ -85,7 +130,8 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	}
 
 	// 체력은 가운데 아래 스킬 바의 왼쪽
-	UBorder* VitalsPanel = MakePanel(*WidgetTree, HUDPanel, 10.f);
+	// 바탕은 아래 그늘이 맡는다
+	UBorder* VitalsPanel = MakePanel(*WidgetTree, FLinearColor::Transparent, 10.f);
 	AddToCanvas(Root, VitalsPanel, FVector2D(0.5f, 1.f), FVector2D(1.f, 1.f), FVector2D(-BottomBarHalfWidth, -HUDBottomMargin));
 	UHorizontalBox* VitalsRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 	VitalsPanel->SetContent(VitalsRow);
@@ -342,7 +388,7 @@ void UWDWeaponInfoWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	using namespace WDUIStyle;
 
 	// 가운데 아래 스킬 바의 오른쪽
-	UBorder* Frame = MakePanel(*WidgetTree, HUDPanel, 10.f);
+	UBorder* Frame = MakePanel(*WidgetTree, FLinearColor::Transparent, 10.f);
 	AddToCanvas(Root, Frame, FVector2D(0.5f, 1.f), FVector2D(0.f, 1.f), FVector2D(BottomBarHalfWidth, -HUDBottomMargin));
 	WeaponPanel = Frame;
 
