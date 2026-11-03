@@ -12,6 +12,7 @@ os.makedirs(DST, exist_ok=True)
 
 ICE = (110, 210, 255)
 VOLT = (255, 212, 70)
+FOG = (185, 145, 255)
 BOMB = (255, 105, 75)
 
 
@@ -215,6 +216,71 @@ def surge():
     return compose(m, VOLT, a)
 
 
+# ---- 아틀라스 (안개)
+
+def cloud(d, cx, cy, w, fill=255):
+    """뭉게구름: 아래가 평평한 원 세 개 + 둥근 바닥."""
+    h = w * 0.42
+    d.ellipse([cx - w * 0.5, cy - h * 0.3, cx - w * 0.05, cy + h * 0.5], fill=fill)
+    d.ellipse([cx - w * 0.28, cy - h * 0.85, cx + w * 0.22, cy + h * 0.4], fill=fill)
+    d.ellipse([cx + w * 0.02, cy - h * 0.5, cx + w * 0.5, cy + h * 0.5], fill=fill)
+    d.rounded_rectangle([cx - w * 0.5, cy, cx + w * 0.5, cy + h * 0.5], radius=int(h * 0.25), fill=fill)
+
+
+def fog_step():
+    m, d = canvas()
+    a, ad = canvas()
+    # 연막 둘 사이를 건너뛰는 점선 호
+    cloud(d, 270, 690, 330)
+    cloud(d, 754, 690, 330)
+    r = 250
+    for k in range(5):
+        start = 200 + k * 28
+        ad.arc([512 - r, 600 - r, 512 + r, 600 + r], start, start + 16, fill=255, width=LW)
+    ad.polygon([(700, 330), (800, 450), (650, 470)], fill=255)
+    return compose(m, FOG, a)
+
+
+def blind_orb():
+    m, d = canvas()
+    a, ad = canvas()
+    # 눈 + 사방에서 좁혀 오는 모서리 = 시야가 좁아짐
+    d.chord([212, 352, 812, 812], 200, 340, fill=255)
+    d.chord([212, 212, 812, 672], 20, 160, fill=255)
+    d.polygon([(250, 512), (380, 440), (644, 440), (774, 512), (644, 584), (380, 584)], fill=255)
+    d.ellipse([432, 432, 592, 592], fill=0)
+    d.ellipse([472, 472, 552, 552], fill=255)
+    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        x0, y0 = 512 + sx * 380, 512 + sy * 380
+        poly_line(ad, [(x0, y0 - sy * 150), (x0, y0), (x0 - sx * 150, y0)])
+    return compose(m, FOG, a)
+
+
+def fog_orb():
+    m, d = canvas()
+    a, ad = canvas()
+    # 고른 자리에 내려앉는 연막: 위치 핀 + 아래 구름
+    cloud(d, 512, 700, 600)
+    ad.ellipse([392, 150, 632, 390], fill=255)
+    ad.polygon([(405, 320), (619, 320), (512, 520)], fill=255)
+    ad.ellipse([462, 220, 562, 320], fill=0)
+    return compose(m, FOG, a)
+
+
+def dense_fog():
+    m, d = canvas()
+    a, ad = canvas()
+    # 넓게 깔린 안개 띠 + 끊긴 신호(정보 차단)
+    for y, x0, x1 in ((600, 170, 854), (720, 230, 794), (840, 300, 724)):
+        d.rounded_rectangle([x0, y - LW * 0.75, x1, y + LW * 0.75], radius=int(LW * 0.75), fill=255)
+    cx, cy = 512, 470
+    for rr in (110, 210, 310):
+        ad.arc([cx - rr, cy - rr, cx + rr, cy + rr], 225, 315, fill=255, width=LW)
+    ad.line([(330, 130), (700, 500)], fill=0, width=LW * 2)
+    poly_line(ad, [(350, 150), (680, 480)])
+    return compose(m, FOG, a)
+
+
 # ---- 공용
 
 def bomb():
@@ -240,6 +306,10 @@ ICONS = {
     "T_SkillIcon_Volt_LightningFlash": lightning_flash,
     "T_SkillIcon_Volt_ThunderDash": thunder_dash,
     "T_SkillIcon_Volt_Surge": surge,
+    "T_SkillIcon_Atlas_FogStep": fog_step,
+    "T_SkillIcon_Atlas_BlindOrb": blind_orb,
+    "T_SkillIcon_Atlas_FogOrb": fog_orb,
+    "T_SkillIcon_Atlas_DenseFog": dense_fog,
     "T_SkillIcon_Bomb": bomb,
 }
 
