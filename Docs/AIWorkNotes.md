@@ -83,6 +83,7 @@
   - 재질 그래프 Python: `MaterialExpressionNoise`의 입력 이름 "Position"은 연결이 조용히 실패한다(빈 이름 ""은 됨). `connect_material_expressions`의 반환값을 꼭 확인할 것. Fresnel 속성은 `base_reflect_fraction_in`이 아니다.
   - OBJ 가져오기는 파일 좌표를 Z-up 그대로 쓰고 Y만 뒤집는다. Y-up으로 쓰면 메시가 누워서 들어온다.
   - 콘솔 `py "<파일>"`로 에디터 안 Python을 돌릴 수 있고, `unreal.register_slate_post_tick_callback`으로 여러 프레임에 걸친 순서(능력 꺼내기 → 설치될 때까지 쏘기 → 피해)를 엔진 안에서 빠르게 돌릴 수 있다. MCP로 명령을 하나씩 치면 한 번에 몇 초씩 걸려 라운드가 먼저 끝난다.
+  - `WD.BotsPassive 1`은 PIE를 꺼도 에디터를 다시 켤 때까지 남는다. 테스트가 끝나면 꼭 `WD.BotsPassive 0`으로 되돌린다(안 끄고 넘겨서 사용자가 "봇이 서로 안 쏜다"를 두 번 겪음, 2026-11-03).
   - 로그 파일(`MultiFPS.log`)은 늦게 써질 때가 있다. 방금 일을 확인할 땐 MCP `LogsToolset.GetLogEntries`가 정확하다.
   - 재질 · 메시 모양은 PIE 대신 에디터 레벨에 임시 액터를 두고 `CaptureViewport`(카메라 위치 지정)로 보면 빠르다. 끝나면 지우고 레벨은 저장하지 않는다.
 
