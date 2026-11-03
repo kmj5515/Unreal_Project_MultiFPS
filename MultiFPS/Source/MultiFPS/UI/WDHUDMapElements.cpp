@@ -36,6 +36,7 @@
 #include "Input/WDInputConfig.h"
 #include "Input/WDInputHelpers.h"
 #include "InputAction.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "Rendering/DrawElements.h"
@@ -281,6 +282,20 @@ void UWDMinimapWidget::NativeConstruct()
 	{
 		Image.Init(World);
 	}
+
+	UMaterialInterface* Material = MinimapMaterial.LoadSynchronous();
+	MapMaterial = Material ? UMaterialInstanceDynamic::Create(Material, this) : nullptr;
+	if (MapMaterial)
+	{
+		MapMaterial->SetScalarParameterValue(TEXT("HasMap"), Image.Texture ? 1.f : 0.f);
+		if (Image.Texture)
+		{
+			MapMaterial->SetTextureParameterValue(TEXT("MapTexture"), Image.Texture);
+		}
+		MapBrush.SetResourceObject(MapMaterial);
+		MapBrush.ImageSize = FVector2D(MinimapSize);
+		MapBrush.DrawAs = ESlateBrushDrawType::Image;
+	}
 }
 
 int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -312,22 +327,29 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 		const float Right = static_cast<float>(-Offset.X * Sin + Offset.Y * Cos);
 		return Center + FVector2f(Right, -Ahead) * Scale;
 	};
-	const auto ClampInside = [&Origin, this](const FVector2f& Point, float Inset)
+	// 원 안으로 끌어온다. 범위 밖 핑 · 폭탄은 테두리에 붙는다
+	const auto ClampInside = [&Center, Half](const FVector2f& Point, float Inset)
 	{
-		return FVector2f(FMath::Clamp(Point.X, Origin.X + Inset, Origin.X + MinimapSize - Inset), FMath::Clamp(Point.Y, Origin.Y + Inset, Origin.Y + MinimapSize - Inset));
+		const FVector2f Offset = Point - Center;
+		const float Limit = Half - Inset;
+		return Offset.SizeSquared() > FMath::Square(Limit) ? Center + Offset.GetSafeNormal() * Limit : Point;
+	};
+	const auto IsInside = [&Center, Half](const FVector2f& Point, float Inset)
+	{
+		return FVector2f::DistSquared(Point, Center) <= FMath::Square(Half - Inset);
 	};
 
 	OutDrawElements.PushClip(FSlateClippingZone(AllottedGeometry.ToPaintGeometry(FVector2f(MinimapSize), FSlateLayoutTransform(Origin))));
 
-	// 지면. 플레이어 기준으로 회전
-	DrawBox(OutDrawElements, LayerId, AllottedGeometry, Origin, FVector2f(MinimapSize), FLinearColor(0.12f, 0.14f, 0.11f, 0.85f));
-	if (Image.Texture)
+	// 지면과 지도. 재질이 플레이어 둘레를 돌려 원으로 자른다
+	if (MapMaterial)
 	{
-		const float ImageSize = static_cast<float>(Image.Extent) * Scale;
-		const FVector2f Pivot(Image.ToImage(Here));
-		FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1,
-			AllottedGeometry.ToPaintGeometry(FVector2f(ImageSize), FSlateLayoutTransform(Center - Pivot * ImageSize), FSlateRenderTransform(FQuat2f(-Yaw)), Pivot),
-			&Image.Brush, ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, 0.85f));
+		const FVector2D Pivot = Image.ToImage(Here);
+		MapMaterial->SetVectorParameterValue(TEXT("Pivot"), FLinearColor(static_cast<float>(Pivot.X), static_cast<float>(Pivot.Y), 0.f));
+		MapMaterial->SetScalarParameterValue(TEXT("Angle"), Yaw);
+		// 지름이 덮는 이미지 비율
+		MapMaterial->SetScalarParameterValue(TEXT("Zoom"), static_cast<float>(2.0 * MinimapRange / Image.Extent));
+		FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(FVector2f(MinimapSize), FSlateLayoutTransform(Origin)), &MapBrush);
 	}
 	LayerId += 2;
 
@@ -351,6 +373,10 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 				continue;
 			}
 			const FVector2f Point = ToMinimap(OtherPawn->GetActorLocation());
+			if (!IsInside(Point, 3.f))
+			{
+				continue;
+			}
 			DrawBox(OutDrawElements, LayerId, AllottedGeometry, Point - FVector2f(3.f), FVector2f(6.f), Friendly);
 		}
 
@@ -425,12 +451,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 
 	OutDrawElements.PopClip();
 
-	const FLinearColor Frame(1.f, 1.f, 1.f, 0.3f);
-	const FVector2f Corners[] = { Origin, Origin + FVector2f(MinimapSize, 0.f), Origin + FVector2f(MinimapSize), Origin + FVector2f(0.f, MinimapSize) };
-	for (int32 Corner = 0; Corner < 4; ++Corner)
-	{
-		DrawLine(OutDrawElements, LayerId, AllottedGeometry, Corners[Corner], Corners[(Corner + 1) % 4], Frame, 1.f);
-	}
+	DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Center, Half, FLinearColor(1.f, 1.f, 1.f, 0.3f), 1.5f, 64);
 
 	if (const FWDMapCallout* Callout = FWDMapCallout::Find(Image.Callouts, Here))
 	{

@@ -8,6 +8,8 @@
 #include "WDHUDMapElements.generated.h"
 
 class AWDPlayerController;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
 
 /**
  * 월드 위에 놓이는 마커: 팀 핑(누가 찍었는지, 무엇을 가리키는지, 거리). 시야 밖이면 그쪽 화면 가장자리(플레이어 뒤쪽
@@ -49,9 +51,10 @@ private:
 };
 
 /**
- * 왼쪽 위 모서리의 정사각 미니맵: 로컬 플레이어 주변의 레벨 지도 이미지를 시선이 위를 향하게 돌려 보여주고, 로컬 팀
- * 플레이어, 팀 핑(가장자리에 유지), 북쪽을 표시한다. 뷰를 매 프레임 따라가므로 Paint에서 그린다. 살아 있는 폰이
- * 없으면 비어 있다.
+ * 왼쪽 위 모서리의 둥근 미니맵: 로컬 플레이어 주변의 레벨 지도 이미지를 시선이 위를 향하게 돌려 보여주고, 로컬 팀
+ * 플레이어, 팀 핑(테두리에 유지), 북쪽을 표시한다. Slate 클립은 사각형뿐이라 지도는 원으로 가리는 UI 재질
+ * (MinimapMaterial, Tools/Map/build_minimap_material.py)로 그린다. 뷰를 매 프레임 따라가므로 Paint에서 그린다.
+ * 살아 있는 폰이 없으면 비어 있다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMinimapWidget : public UWDHUDElementWidget
@@ -70,7 +73,17 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1000", Units = "cm"))
 	float MinimapRange = 4000.f;
 
+	/** 원 모양 지도 재질. 파라미터는 build_minimap_material.py 참고. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	TSoftObjectPtr<UMaterialInterface> MinimapMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/UI/Map/M_Minimap.M_Minimap")));
+
 private:
 	UPROPERTY(Transient)
 	FWDMapImage Image;
+
+	/** 매 Paint마다 플레이어 위치 · 방향을 넣는다. */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> MapMaterial;
+
+	FSlateBrush MapBrush;
 };
