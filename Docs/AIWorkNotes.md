@@ -87,6 +87,8 @@
   - 로그 파일(`MultiFPS.log`)은 늦게 써질 때가 있다. 방금 일을 확인할 땐 MCP `LogsToolset.GetLogEntries`가 정확하다.
   - 메뉴 버튼(CommonUI)을 못 누를 때는 PIE 콘솔 `py "<파일>"`에서 `unreal.ObjectIterator(위젯 클래스)`로 위젯을 찾아 `call_method("HandleXxxClicked")`로 클릭 처리 함수를 부르면 된다. UFUNCTION이면 private여도 불린다. 메인 메뉴 → 매칭 → 로비 → 봇 추가 → 매치 시작을 이렇게 확인했다(2026-11-03).
   - 에디터 아래 콘솔 입력칸의 x 위치는 레이아웃마다 바뀐다. 위치로 찾을 땐 y(화면 맨 아래)로 찾는다.
+  - Python `unreal.Rotator(0, 0, 90)`은 yaw가 아니라 다른 축이 바뀐다(시선이 하늘로 감). `unreal.Rotator(roll=, pitch=, yaw=)` 키워드로 쓴다(2026-11-03).
+  - UI 재질의 Custom 노드에서 벡터 파라미터는 float3로 들어온다(`.a`를 쓰면 컴파일 실패, 로그에 "swizzle 'a' is out of bounds"). 재질을 만든 뒤 로그에서 `Failed to compile Material`을 꼭 확인한다.
   - 재질 · 메시 모양은 PIE 대신 에디터 레벨에 임시 액터를 두고 `CaptureViewport`(카메라 위치 지정)로 보면 빠르다. 끝나면 지우고 레벨은 저장하지 않는다.
 
 ## 같이 일하는 방법
