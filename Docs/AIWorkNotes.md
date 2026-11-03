@@ -73,6 +73,9 @@
   - L_TestRange 라운드는 구매 15초 뒤 30초 남짓이면 봇이 설치 · 해체해 끝난다. 시험은 "Round N:" 로그를 기다렸다 15초 뒤 한 번에 보낸다. 6라운드면 경기가 끝나 PIE를 다시 켠다.
   - 직접 던진 섬광은 내 화면이 하얘져 터지는 연출을 못 본다. 연출만 보려면 치트(`WDLightning`)로 띄운다.
   - 세션 시작 때 `unreal` MCP 연결이 실패하면(에디터가 꺼져 있었음) 세션 안에서는 도구가 안 생긴다. HTTP(`localhost:8001/mcp`)로 `initialize` → `tools/call` `call_tool`을 직접 부르면 된다. `ObjectTools.set_properties`의 `values`는 JSON **문자열**, `instance`는 `{"refPath": ...}`이다(형식이 틀려도 에러 없이 false만 돌려줌).
+  - 데이터 에셋의 구조체 배열을 `set_properties`로 통째로 다시 넣으면 FText 번역 키가 새로 생겨 번역이 끊긴다. FText 칸은 `NSLOCTEXT("", "<원래 키>", "원문")` 문자열로 넣으면 원래 키가 유지된다(키는 ko `Game.po`의 msgctxt).
+  - 에디터에서 `UTexture2D::GetSizeX/Y`는 텍스처가 비동기로 준비되는 동안 임시값(정사각형)을 돌려줄 수 있다. UI 크기를 텍스처 크기에서 계산하지 말 것.
+  - Live Coding 뒤 SlateInspector 스크린샷이 빈 이미지로 온다(재현됨, 2026-11-03). 화면 확인이 필요하면 Live Coding 말고 재시작.
   - 구매 메뉴(CommonUI) 버튼은 SlateInspector `Click`(좌 · 우)도, 포커스 후 `Enter`도 안 눌린다. 구매 · 되팔기 화면 시험은 사람이 한다. 메뉴는 콘솔 `ToggleShop`으로 열 수 있다.
   - `EditorPerformanceSettings`의 백그라운드 절전 속성은 Python `set_editor_property`로 못 바꾼다(노출 안 됨, 2026-11-03).
 
