@@ -241,7 +241,7 @@ bool UWDEquipmentComponent::CanEquip(int32 Slot) const
 	const AWDWeapon* Weapon = Weapons.IsValidIndex(Slot) ? Weapons[Slot].Get() : nullptr;
 	// 즉시 사용하는 능력은 손에 들리지 않는다
 	const AWDDeviceWeapon* Device = Cast<AWDDeviceWeapon>(Weapon);
-	return Weapon && Weapon != CurrentWeapon && Weapon->HasAnyAmmo() && !(Device && Device->bUseAtOnce);
+	return Weapon && Weapon != CurrentWeapon && Weapon->HasAnyAmmo() && !(Device && (Device->bUseAtOnce || Device->UsesMapTarget()));
 }
 
 void UWDEquipmentComponent::ServerEquipSlot_Implementation(int32 Slot)

@@ -26,7 +26,7 @@ UE 5.8 C++ 멀티플레이 5대5 라운드제 전술 FPS(발로란트식: 구매
 - 재시작(사용자 허락됨): 저장 → 에디터 종료 → 전체 빌드 → PowerShell `Start-Process UnrealEditor.exe "<uproject>"` → MCP initialize 200 될 때까지 대기.
 - PIE 콘솔: SlateInspector Snapshot으로 "Cmd" 텍스트박스 찾아 Click → Type(submit). UButton은 합성 클릭 안 됨, 포커스 후 Enter.
 - 로그 `MultiFPS/Saved/Logs/MultiFPS.log` — 통째로 읽지 말고 grep / tail.
-- 치트(WarDogs에서 물려받음): `WDDamageSelf`, `WDAddMoney`, `WDForceTeam N`, `WDShoot [이름]`, `WDGiveWeapon 이름`, 조준 켜기/끄기 `WDAim 1|0`(구매 시간엔 안 됨), `WDEndMatch [팀|-1]`, 폭탄 `WDGiveBomb` · `WDGoToBombSite [A|B]` · `WDBombAction`(설치·해체 시작), 능력 가득 `WDFillAbilities [1=봇도]`, 옮기기 `WDTeleport X Y Z [이름]`(서버), 번개 연출 보기 `WDLightning [초]`, 슬롯 선택 `SelectSlot N`(0~7 = 1·2·3·4·C·Q·E·X). 봇이 쏘지 않게 `ServerExec WD.BotsPassive 1`. 디버그 통계 `ToggleDebugStats`(F3). 에디터 Cmd 창은 PIE 클라이언트에서 실행되므로 `EnableCheats` 먼저, 서버 쪽 치트는 `ServerExec ...`. 작은 코드 수정은 PIE 콘솔 `LiveCoding.Compile`.
+- 치트(WarDogs에서 물려받음): `WDDamageSelf`, `WDAddMoney`, `WDForceTeam N`, `WDShoot [이름]`, `WDGiveWeapon 이름`, 조준 켜기/끄기 `WDAim 1|0`(구매 시간엔 안 됨), `WDEndMatch [팀|-1]`, 폭탄 `WDGiveBomb` · `WDGoToBombSite [A|B]` · `WDBombAction`(설치·해체 시작), 능력 가득 `WDFillAbilities [1=봇도]`, 요원 바꾸기 `WDAgent 이름`, 내 자리에 적 짙은 안개 `WDEnemyFog`, 시야 좁힘 `WDNearsight [초]`, 옮기기 `WDTeleport X Y Z [이름]`(서버), 번개 연출 보기 `WDLightning [초]`, 슬롯 선택 `SelectSlot N`(0~7 = 1·2·3·4·C·Q·E·X). 봇이 쏘지 않게 `ServerExec WD.BotsPassive 1`. 디버그 통계 `ToggleDebugStats`(F3). 에디터 Cmd 창은 PIE 클라이언트에서 실행되므로 `EnableCheats` 먼저, 서버 쪽 치트는 `ServerExec ...`. 작은 코드 수정은 PIE 콘솔 `LiveCoding.Compile`.
 
 ## Compact instructions
 압축 시 유지: 진행 중 작업과 남은 단계, 수정한 파일 목록, 미검증 항목, 사용자 결정 사항. 빌드 로그 · 도구 출력 원문은 버림.

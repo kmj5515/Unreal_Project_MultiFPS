@@ -292,6 +292,8 @@ private:
 	/** Range 안에서 눈으로 보이는 팀원 하나. bDead면 되살릴 시체, 아니면 HurtFraction 아래에서 체력 비율이 가장 낮은 것. */
 	const AWDCharacter* FindTeammateFor(float Range, bool bDead) const;
 	bool WantsToThrow(const AWDProjectileWeapon& Thrown, const FAbilitySituation& Situation, TOptional<FVector>& OutSpot) const;
+	/** 연막을 깔 곳: 수비가 지켜보는 지점의 먼 쪽, 또는 해체할 폭탄 위. 던지기와 지도 지정 연막이 같이 쓴다. */
+	TOptional<FVector> GetSmokeSpot(const FAbilitySituation& Situation) const;
 	/** 가로막는 것 위로 포물선을 그려 Weapon의 투사체가 Spot에 떨어지게 하는 바라볼 지점. 닿지 않으면 false. */
 	bool GetThrowAim(const AWDProjectileWeapon& Weapon, const FVector& Spot, FVector& OutAimPoint) const;
 	void UpdateMovement();

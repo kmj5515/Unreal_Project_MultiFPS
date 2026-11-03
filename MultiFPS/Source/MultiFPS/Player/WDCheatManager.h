@@ -88,6 +88,14 @@ public:
 	UFUNCTION(Exec)
 	void WDAgent(const FString& Name);
 
+	/** 로컬 플레이어 자리에 상대 팀의 짙은 안개(아틀라스 X)를 편다. 정보 차단 확인용. 서버 전용. */
+	UFUNCTION(Exec)
+	void WDEnemyFog();
+
+	/** 로컬 플레이어의 시야를 Seconds 동안 좁힌다(아틀라스 Q). 서버 전용. */
+	UFUNCTION(Exec)
+	void WDNearsight(float Seconds = 4.f);
+
 	/** 라운드의 폭탄을 위치와 상관없이 로컬 플레이어에게 준다. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDGiveBomb();

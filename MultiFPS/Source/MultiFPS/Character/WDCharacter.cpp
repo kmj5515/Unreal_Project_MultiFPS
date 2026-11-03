@@ -299,6 +299,7 @@ void AWDCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDCharacter, DeathState);
 	DOREPLIFETIME_CONDITION(AWDCharacter, bWantsToAim, COND_SkipOwner);
 	DOREPLIFETIME(AWDCharacter, RevealedUntil);
+	DOREPLIFETIME(AWDCharacter, NearsightedUntil);
 	DOREPLIFETIME(AWDCharacter, Surge);
 }
 
@@ -315,6 +316,23 @@ bool AWDCharacter::IsRevealed() const
 {
 	const AGameStateBase* GameState = GetWorld()->GetGameState();
 	return GameState && !IsDead() && GameState->GetServerWorldTimeSeconds() < RevealedUntil;
+}
+
+void AWDCharacter::Nearsight(float Duration)
+{
+	const AGameStateBase* GameState = GetWorld()->GetGameState();
+	if (HasAuthority() && GameState && Duration > 0.f && !IsDead())
+	{
+		NearsightedUntil = FMath::Max(NearsightedUntil, GameState->GetServerWorldTimeSeconds() + Duration);
+		OnRep_NearsightedUntil();
+		UE_LOGF(LogMultiFPS, Log, "%ls nearsighted for %.1f s", *GetName(), Duration);
+	}
+}
+
+bool AWDCharacter::IsNearsighted() const
+{
+	const AGameStateBase* GameState = GetWorld()->GetGameState();
+	return GameState && !IsDead() && GameState->GetServerWorldTimeSeconds() < NearsightedUntil;
 }
 
 void AWDCharacter::StartSurge(float Duration, float MoveSpeedScale, float ReloadTimeScale, float KillExtension)

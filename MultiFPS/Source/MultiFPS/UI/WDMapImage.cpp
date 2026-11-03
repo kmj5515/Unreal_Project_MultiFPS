@@ -51,3 +51,8 @@ FVector2D FWDMapImage::ToImage(const FVector& Location) const
 	// +X 위, +Y 오른쪽
 	return FVector2D((Location.Y - Center.Y) / Extent + 0.5, 0.5 - (Location.X - Center.X) / Extent);
 }
+
+FVector2D FWDMapImage::FromImage(const FVector2D& ImagePosition) const
+{
+	return FVector2D(Center.X + (0.5 - ImagePosition.Y) * Extent, Center.Y + (ImagePosition.X - 0.5) * Extent);
+}

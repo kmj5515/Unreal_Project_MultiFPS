@@ -32,6 +32,7 @@
 #include "Weapon/WDFlashProjectile.h"
 #include "Weapon/WDSmokeProjectile.h"
 #include "Weapon/WDSmokeSubsystem.h"
+#include "Weapon/WDFogZone.h"
 #include "Weapon/WDProjectileWeapon.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponCatalog.h"
@@ -313,6 +314,11 @@ void AWDBotController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus 
 	}
 	const AWDCharacter* Source = GetSoldierBehind(Actor);
 	if (Source && (Source == GetBotCharacter() || !IsEnemy(Source)))
+	{
+		return;
+	}
+	// 적의 짙은 안개 안에서는 소리를 듣지 못한다. 맞은 것은 안다
+	if (!bDamage && UWDFogZoneSubsystem::IsPawnFogged(GetBotCharacter()))
 	{
 		return;
 	}

@@ -22,6 +22,7 @@ UWDPlayerHUDWidget::UWDPlayerHUDWidget(const FObjectInitializer& ObjectInitializ
 	{
 		// 스코프가 화면을 덮으므로 다른 요소는 그 위에 그린다
 		UWDScopeWidget::StaticClass(),
+		UWDNearsightWidget::StaticClass(),
 		UWDWorldMarkersWidget::StaticClass(),
 		UWDMinimapWidget::StaticClass(),
 		UWDDamageIndicatorWidget::StaticClass(),

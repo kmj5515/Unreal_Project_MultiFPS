@@ -23,6 +23,8 @@ struct MULTIFPS_API FWDMapImage
 
 	/** Location이 이미지에서 놓이는 위치: 왼쪽과 위에서 0~1. */
 	FVector2D ToImage(const FVector& Location) const;
+	/** ToImage의 반대: 이미지 위치(0~1)의 월드 XY. */
+	FVector2D FromImage(const FVector2D& ImagePosition) const;
 
 	/** 레벨에 이미지가 없으면 null. */
 	UPROPERTY(Transient)

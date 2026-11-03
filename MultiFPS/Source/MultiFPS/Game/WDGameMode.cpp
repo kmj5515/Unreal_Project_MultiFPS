@@ -24,6 +24,7 @@
 #include "Weapon/WDLoadout.h"
 #include "Weapon/WDWeaponCatalog.h"
 #include "Weapon/WDLaunchPad.h"
+#include "Weapon/WDFogZone.h"
 #include "Weapon/WDShieldWall.h"
 #include "Weapon/WDWeaponPickup.h"
 #include "Weapon/WDWeapon.h"
@@ -603,6 +604,10 @@ void AWDGameMode::StartRound()
 		It->Destroy();
 	}
 	for (TActorIterator<AWDLaunchPad> It(GetWorld()); It; ++It)
+	{
+		It->Destroy();
+	}
+	for (TActorIterator<AWDFogZone> It(GetWorld()); It; ++It)
 	{
 		It->Destroy();
 	}

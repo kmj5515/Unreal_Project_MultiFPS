@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "UI/WDHUDMapElements.h"
+#include "Weapon/WDFogZone.h"
 #include "AbilitySystem/WDAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
@@ -162,10 +163,15 @@ int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 	const APawn* Pawn = Controller->GetPawn();
 	const FVector From = Pawn ? Pawn->GetActorLocation() : ViewLocation;
 
-	PaintTeammates(*Controller, ViewLocation, ViewRotation, AllottedGeometry, OutDrawElements, LayerId);
+	// 적의 짙은 안개 안이면 팀원 · 핑 표시가 끊긴다
+	const bool bFogged = UWDFogZoneSubsystem::IsPawnFogged(Pawn);
+	if (!bFogged)
+	{
+		PaintTeammates(*Controller, ViewLocation, ViewRotation, AllottedGeometry, OutDrawElements, LayerId);
+	}
 
 	// 팀 핑: 위에 찍은 사람, 아래에 가리키는 것과 거리. 가장자리에 걸쳐 화면 안에 유지한다
-	if (const UWDPingComponent* Pings = WDHUD::GetPings(Controller))
+	if (const UWDPingComponent* Pings = bFogged ? nullptr : WDHUD::GetPings(Controller))
 	{
 		const double Now = GetWorldTime();
 		for (const UWDPingComponent::FShownPing& Shown : Pings->GetPings())
@@ -353,7 +359,9 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 	LayerId += 2;
 
-	const AWDGameState* WDGameState = GetWDGameState();
+	// 적의 짙은 안개 안이면 지형만 남고 팀 정보(팀원 · 드러난 적 · 폭탄 · 핑)가 끊긴다
+	const bool bFogged = UWDFogZoneSubsystem::IsPawnFogged(Controller->GetPawn());
+	const AWDGameState* WDGameState = bFogged ? nullptr : GetWDGameState();
 	const int32 LocalTeam = GetLocalTeam();
 	// 로컬 팀의 살아 있는 플레이어
 	const AWDPlayerState* LocalState = GetWDPlayerState();
@@ -424,7 +432,7 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	}
 
 	// 팀 핑. 범위 밖이면 가장자리에
-	if (const UWDPingComponent* Pings = WDHUD::GetPings(Controller))
+	if (const UWDPingComponent* Pings = bFogged ? nullptr : WDHUD::GetPings(Controller))
 	{
 		const double Now = GetWorldTime();
 		for (const UWDPingComponent::FShownPing& Shown : Pings->GetPings())
@@ -452,6 +460,11 @@ int32 UWDMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 	OutDrawElements.PopClip();
 
 	DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Center, Half, FLinearColor(1.f, 1.f, 1.f, 0.3f), 1.5f, 64);
+	if (bFogged)
+	{
+		DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Center, Half - 2.f, FLinearColor(0.55f, 0.6f, 0.75f, 0.6f), 3.f, 64);
+		DrawCenteredText(OutDrawElements, LayerId, AllottedGeometry, LOCTEXT("NoSignal", "NO SIGNAL"), 14, Center + FVector2f(0.f, Half * 0.35f), Warning);
+	}
 
 	if (const FWDMapCallout* Callout = FWDMapCallout::Find(Image.Callouts, Here))
 	{

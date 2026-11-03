@@ -99,12 +99,13 @@
     - [x] Q 번개 섬광 — `AWDFlashProjectile::LightningClass`면 터질 때 주변 4.5m로 번개 6줄(벽 · 바닥까지), `BP_LightningFlashBolt`(0.35초, 빛 8000cd). `BP_Ability_LightningFlash` · `BP_LightningFlashProjectile`(기존 섬광 복제). [x] PIE: 봇이 던져 실명. [ ] 터지는 순간 화면(직접 던지면 내가 실명해 못 봄), [ ] 소리
     - [x] E 섬전 질주 — 추진기 돌진(`AWDDashDevice::TrailClass`) + `AWDRevealTrail`: 서버가 0.4초 동안 발자취를 점으로(복제, 틱이 드물어도 끝점은 남김), 2초 동안 흔적 90cm 안을 밟은 적을 2초 드러냄. 흔적은 바닥 번개. [x] PIE: 봇의 흔적이 적을 드러냄(`WDRevealTrail_1 revealed ...`). [ ] 흔적 화면 확인, [ ] 소리
     - [x] X 전류 폭주 — `AWDSurgeDevice`(즉시 사용) → `AWDCharacter::StartSurge`: 8초 이동 ×1.15 · 재장전 시간 ×0.6, 처치마다 +3초(`ExtendSurgeOnKill`, 게임모드 처치 처리). 끝 시각은 서버 시계로 복제, 소유 클라이언트도 시작해 이동 예측. 재장전 길이는 `AWDWeapon::GetReloadTime`(시작할 때 `GetLastReloadDuration`으로 고정, 애니 · HUD · 봇도 이것). 폭주 중 몸 주위 번개(1인칭 자기 화면 제외). 봇: 적이 보이면 바로, 아니면 구역 30m 안으로 가는 길에. [x] PIE: 사용, 봇 처치 연장(`surge extended, 7.0s left`). [ ] 재장전 빨라진 것 화면, [ ] 원격 클라이언트 이동 예측, [ ] 소리
-  - [ ] **아틀라스** (`DA_Agent_Strategist`, 제어 / 안개) — 연막을 깔고 그 사이로 옮겨 다니기
-    - C 안개 걸음 — 내 연막 안에 있을 때 조준한 다른 내 연막으로 짧은 시전 뒤 순간 이동(시전은 소리 · 표시로 상대도 알 수 있음)
-    - Q 가림 구체 — 던지는 구체, 맞은 곳 근처 적의 시야가 잠깐 좁아짐(화면 가장자리 어둡게)
-    - E 안개 구체 — 지도에서 고른 곳에 연막(지금 연막 발전형), 라운드마다 무료 2 · 재충전 없음
-    - X 짙은 안개 — 넓은 구역에 일정 시간, 안의 적은 미니맵 · 핑 · 발소리 정보가 끊김
-    - 세열 · 섬광 · 광역 탐지는 뺌
+  - [~] **아틀라스** (`DA_Agent_Strategist`, 제어 / 안개) — 연막을 깔고 그 사이로 옮겨 다니기. C 안개 걸음 $200 · Q 가림 구체 $250 최대 2 · E 안개 구체(무료 2, 재충전 없음) · X 짙은 안개(7점). 에셋은 `Tools/Agents/build_atlas_assets.py`(기존 BP 복제 · 부모 교체 · 요원 데이터, 다시 돌려도 됨. 이름은 `NSLOCTEXT("WDWeapon", …)`로 MCP `set_properties`에서 넣음 — Python 글에는 번역 키가 없음)
+    - [x] 연막 주인 — `AWDSmokeProjectile::SourcePlayer`(복제), `UWDSmokeSubsystem::FindCloud(위치, 주인)` · `GetClouds`, `PlaceCloud`(날지 않고 그 자리에서 바로 퍼짐)
+    - [x] C 안개 걸음 — `AWDFogStepDevice`: 내 연막 안에서 40m · 조준선 10도 안의 보이는 다른 내 연막을 골라 1초 시전(이동 불가) 뒤 그 연막 바닥으로 서버가 `TeleportTo`, 시전 시작 · 도착 때 양쪽 자리에 효과(`StepEffect` 연기) · 소리(`StepSound` 비어 있음). 시전 시작 때 고른 연막에 붙고 끝날 때 남아 있어야 함. 봇은 안 씀. `BP_Ability_FogStep`. [ ] PIE
+    - [x] Q 가림 구체 — `AWDNearsightProjectile`(섬광 상속, 봇도 섬광처럼 던짐): 터지면 7m 안 직선 시야가 있는 적(던진 팀 제외, 보는 방향 무관)에게 `AWDCharacter::Nearsight(4초)` — 끝 서버 시각 복제, `OnNearsighted`. HUD `UWDNearsightWidget`: 가운데 지름 35%만 맑고 가장자리 짙게, 끝나기 0.6초 전부터 걷힘(끝 시각에 타이머로 끔). 봇은 걸리면 8m 안 적만 목표로. `BP_Ability_BlindOrb` · `BP_NearsightProjectile`(번개 섬광 복제, 연기 폭발). 치트 `WDNearsight [초]`. [ ] PIE 화면
+    - [x] E 안개 구체 — 지도 지정 능력(`AWDDeviceWeapon::UsesMapTarget` · `GetMapTargetRange` · `UseAtMapTarget`): 키를 누르면 꺼내지 않고 HUD가 지도를 지점 고르기로 엶(`OnMapTargetRequested` → `AWDHUD::OpenMapTarget` → `UWDMapWidget::BeginTargeting`). 지도에 사용자 둘레 사거리 원(60m, 지도 안으로 자름) · 커서 표시(밖이면 빨강), 클릭하면 `ServerUseMapTarget` 후 닫힘, 닫으면 취소. 지도 → 월드 `FWDMapImage::FromImage`. `AWDFogOrbDevice`는 그 바닥(사용자 높이 둘레 위에서 아래로 첫 바닥)에 `BP_SmokeGrenadeProjectile`을 `PlaceCloud`. 봇은 던지는 연막과 같은 자리(`GetSmokeSpot`)에 바로 씀. `BP_Ability_FogOrb`. [x] PIE: 지도 열림 · 사거리 원 · 제목, 서버 RPC로 연막 생김. [ ] 실제 마우스 클릭
+    - [x] X 짙은 안개 — `AWDFogZoneDevice`(조준한 바닥 30m 안, 위를 겨눠도 눈높이로 내려 지붕에 안 깔림) → `AWDFogZone`(반경 12m · 높이 6m · 15초, 끝 시각 서버 시계 복제, 라운드 정리): 안의 적은 미니맵 팀원 · 드러난 적 · 폭탄 · 핑이 사라지고 "신호 없음", 월드 팀원 · 핑 표시 꺼짐, 남의 핑을 못 받음, 남의 발소리가 안 들림, 봇은 소리를 못 들음(맞은 건 앎). 판정은 `UWDFogZoneSubsystem::IsPawnFogged`(그릴 때 · 받을 때 물음). 봇: 공격은 들어갈 지점에, 수비는 싸우는 적 쪽에. `BP_Ability_DenseFog` · `BP_FogZone`(재질 `M_FogZone` 반투명 · 양면 · 벽 닿는 곳 옅게). 치트 `WDEnemyFog`(내 자리에 상대 팀 안개). [x] PIE: 안개 원기둥 보임. [ ] 안에서 미니맵 "신호 없음" 화면, [ ] 발소리 · 핑 끊김
+    - [ ] 남은 것: 손 자세 · 소리(걸음 · 구체 · 안개), 원격 클라이언트, 수치표
 
 ## 4. 봇
 - [x] 봇 정리 — 거점 · 분대 · 차량 · 부활 로직 제거(0단계), 시야 · 조준 · 소음 조사는 유지

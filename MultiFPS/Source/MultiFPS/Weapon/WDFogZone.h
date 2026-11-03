@@ -1,0 +1,83 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "WDFogZone.generated.h"
+
+class UStaticMeshComponent;
+
+/**
+ * 짙은 안개(아틀라스 궁극기): 바닥에 Radius · Height 원기둥으로 Duration 동안 깔린다. 안에 있는 SourceTeam의 적은
+ * 정보가 끊긴다 — 미니맵에 팀원 · 핑 · 폭탄이 안 나오고, 핑을 받지 못하며, 남의 발소리가 들리지 않는다. 봇은 소리를
+ * 듣지 못한다. 시야는 막지 않는다(연막과 다르다).
+ * 끝 시각은 서버 시계로 복제되므로 판정은 모든 머신에서 같다(UWDFogZoneSubsystem::IsFogged).
+ */
+UCLASS()
+class MULTIFPS_API AWDFogZone : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AWDFogZone();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/** 서버: 스폰 직후. Team의 적에게 효과가 있다. */
+	void Init(int32 Team);
+
+	/** Location의 Team 캐릭터가 이 안개에 정보가 끊기는지. */
+	bool Affects(const FVector& Location, int32 Team) const;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Fog", meta = (ClampMin = "100", Units = "cm"))
+	float Radius = 1200.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Fog", meta = (ClampMin = "100", Units = "cm"))
+	float Height = 600.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Fog", meta = (ClampMin = "1", Units = "s"))
+	float Duration = 15.f;
+
+protected:
+	/** 안개 모양. 엔진 원기둥을 Radius · Height에 맞춰 늘린다. 재질은 블루프린트에서. */
+	UPROPERTY(VisibleAnywhere, Category = "Fog")
+	TObjectPtr<UStaticMeshComponent> Volume;
+
+private:
+	UFUNCTION()
+	void OnRep_EndTime();
+	double GetServerTime() const;
+
+	UPROPERTY(Replicated)
+	int32 SourceTeam = INDEX_NONE;
+
+	/** 서버 시계. */
+	UPROPERTY(ReplicatedUsing = OnRep_EndTime)
+	double EndTime = -1.0;
+
+	FTimerHandle HideTimer;
+};
+
+/** 월드의 짙은 안개들. 정보를 그리거나 내는 곳(미니맵 · 핑 · 발소리 · 봇 청각)이 그때그때 묻는다. */
+UCLASS()
+class MULTIFPS_API UWDFogZoneSubsystem : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	void Register(AWDFogZone* Zone) { Zones.AddUnique(Zone); }
+	void Unregister(AWDFogZone* Zone) { Zones.Remove(Zone); }
+
+	/** Location의 Team 캐릭터가 적의 짙은 안개 안에 있다. */
+	bool IsFogged(const FVector& Location, int32 Team) const;
+
+	/** Pawn(살아 있는 캐릭터)이 안개 안에 있다. null이면 false. */
+	static bool IsPawnFogged(const APawn* Pawn);
+
+private:
+	TArray<TWeakObjectPtr<AWDFogZone>> Zones;
+};

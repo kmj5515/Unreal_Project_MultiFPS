@@ -15,7 +15,9 @@
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
+#include "Weapon/WDAtlasDevices.h"
 #include "Weapon/WDEquipmentComponent.h"
+#include "Weapon/WDFogZone.h"
 #include "Weapon/WDFlashProjectile.h"
 #include "Weapon/WDLightning.h"
 #include "Weapon/WDProjectileWeapon.h"
@@ -209,6 +211,53 @@ void UWDCheatManager::WDAgent(const FString& Name)
 		}
 	}
 	UE_LOGF(LogMultiFPS, Log, "Cheat: no agent named like %ls", *Name);
+}
+
+void UWDCheatManager::WDEnemyFog()
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	if (!HasServerAuthority() || !Character || !WDGameState)
+	{
+		return;
+	}
+	// 요원 목록에서 짙은 안개 장치의 안개를 찾는다
+	TSubclassOf<AWDFogZone> ZoneClass;
+	for (const UWDAgentDefinition* Agent : WDGameState->GetAgents())
+	{
+		for (const FWDAgentAbility& Ability : Agent ? Agent->Abilities : TArray<FWDAgentAbility>())
+		{
+			const AWDFogZoneDevice* Device = Ability.WeaponClass ? Cast<AWDFogZoneDevice>(Ability.WeaponClass->GetDefaultObject()) : nullptr;
+			if (Device && Device->ZoneClass)
+			{
+				ZoneClass = Device->ZoneClass;
+			}
+		}
+	}
+	FHitResult Ground;
+	const FVector Feet = Character->GetActorLocation();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDCheatFog), false, Character);
+	if (!ZoneClass || !GetWorld()->LineTraceSingleByChannel(Ground, Feet, Feet - FVector(0.f, 0.f, 500.f), ECC_Visibility, Params))
+	{
+		UE_LOGF(LogMultiFPS, Log, "Cheat: no dense fog to spread");
+		return;
+	}
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	if (AWDFogZone* Zone = GetWorld()->SpawnActor<AWDFogZone>(ZoneClass, Ground.Location, FRotator::ZeroRotator, SpawnParams))
+	{
+		// 두 팀(0, 1) 중 상대 팀
+		Zone->Init(1 - Character->GetGenericTeamId().GetId());
+		UE_LOGF(LogMultiFPS, Log, "Cheat: enemy dense fog at %ls", *Ground.Location.ToCompactString());
+	}
+}
+
+void UWDCheatManager::WDNearsight(float Seconds)
+{
+	if (AWDCharacter* Character = GetLocalCharacter(); HasServerAuthority() && Character)
+	{
+		Character->Nearsight(Seconds);
+	}
 }
 
 void UWDCheatManager::WDGiveBomb()

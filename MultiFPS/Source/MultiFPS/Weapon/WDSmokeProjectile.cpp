@@ -4,6 +4,9 @@
 #include "Components/SphereComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerState.h"
+#include "GameFramework/ProjectileMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "NiagaraComponent.h"
@@ -34,10 +37,36 @@ void AWDSmokeProjectile::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(AWDSmokeProjectile, SmokeStartTime);
+	DOREPLIFETIME(AWDSmokeProjectile, SourcePlayer);
+}
+
+void AWDSmokeProjectile::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// 사용자가 죽거나 되살아나도 같은 플레이어의 연막으로 남는다
+	if (HasAuthority() && GetInstigator())
+	{
+		SourcePlayer = GetInstigator()->GetPlayerState();
+	}
+}
+
+void AWDSmokeProjectile::PlaceCloud()
+{
+	if (ProjectileMovement)
+	{
+		ProjectileMovement->StopMovementImmediately();
+	}
+	Detonate();
 }
 
 void AWDSmokeProjectile::Detonate()
 {
+	// PlaceCloud로 이미 폈으면 퓨즈가 다시 터뜨리지 않는다
+	if (SmokeStartTime >= 0.0)
+	{
+		return;
+	}
 	const AGameStateBase* GameState = GetWorld()->GetGameState();
 	SmokeStartTime = GameState ? GameState->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
 	StartSmoke();

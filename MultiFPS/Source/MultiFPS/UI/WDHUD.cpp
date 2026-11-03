@@ -55,6 +55,7 @@ void AWDHUD::BeginPlay()
 	{
 		WDController->OnShopRequested.AddUObject(this, &AWDHUD::ToggleBuyMenu);
 		WDController->OnMapRequested.AddUObject(this, &AWDHUD::ToggleMap);
+		WDController->OnMapTargetRequested.AddUObject(this, &AWDHUD::OpenMapTarget);
 		WDController->OnGameMenuRequested.AddUObject(this, &AWDHUD::ToggleGameMenu);
 		WDController->OnChatRequested.AddUObject(this, &AWDHUD::OpenChat);
 	}
@@ -63,6 +64,20 @@ void AWDHUD::BeginPlay()
 	{
 		World->GameStateSetEvent.AddUObject(this, &AWDHUD::HandleGameStateSet);
 		HandleGameStateSet(World->GetGameState());
+	}
+}
+
+void AWDHUD::OpenMapTarget(uint8 Slot)
+{
+	const UWDGameLayout* Layout = GetGameLayout();
+	UCommonActivatableWidget* Map = Layout && MapClass ? Layout->FindWidget(MapClass) : nullptr;
+	if (!Map)
+	{
+		Map = PushMenu(MapClass);
+	}
+	if (UWDMapWidget* MapWidget = Cast<UWDMapWidget>(Map))
+	{
+		MapWidget->BeginTargeting(Slot);
 	}
 }
 
@@ -97,6 +112,7 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		WDController->OnShopRequested.RemoveAll(this);
 		WDController->OnMapRequested.RemoveAll(this);
+		WDController->OnMapTargetRequested.RemoveAll(this);
 		WDController->OnGameMenuRequested.RemoveAll(this);
 		WDController->OnChatRequested.RemoveAll(this);
 	}

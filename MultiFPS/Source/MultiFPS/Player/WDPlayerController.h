@@ -24,6 +24,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnHitConfirmed, bool /*bKilled*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnScoreboardRequested, bool /*bVisible*/);
 DECLARE_MULTICAST_DELEGATE(FWDOnShopRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnMapRequested);
+DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnMapTargetRequested, uint8 /*Slot*/);
 DECLARE_MULTICAST_DELEGATE(FWDOnGameMenuRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnChatRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnDebugStatsToggled);
@@ -125,6 +126,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerSellArmor();
 
+	/** 지도에서 고른 월드 XY에 Slot(EWDWeaponSlot)의 지도 지정 능력을 쓴다(AWDDeviceWeapon::UseAtMapTarget). */
+	UFUNCTION(Server, Reliable)
+	void ServerUseMapTarget(uint8 Slot, FVector2D Target);
+
 	/** 요원 선택 단계에서 팀이 비워 둔 Agent를 이 플레이어가 고른다(AWDGameMode::ChooseAgent). */
 	UFUNCTION(Server, Reliable)
 	void ServerChooseAgent(const UWDAgentDefinition* Agent);
@@ -224,6 +229,8 @@ public:
 	FWDOnRewardReceived OnRewardReceived;
 	/** 지도 키를 눌렀다. 메뉴가 게임 입력을 끈 동안은 오지 않고, 그때는 메뉴가 키를 직접 처리한다. */
 	FWDOnMapRequested OnMapRequested;
+	/** 지도 지정 능력(AWDDeviceWeapon::UsesMapTarget) 키를 눌렀다. HUD가 지도를 지점 고르기로 연다. */
+	FWDOnMapTargetRequested OnMapTargetRequested;
 	/** 메뉴 키를 눌렀다. 메뉴가 게임 입력을 끈 동안은 오지 않고, 그때는 메뉴가 키를 직접 처리한다. */
 	FWDOnGameMenuRequested OnGameMenuRequested;
 	/** 채팅 키를 눌렀다. 메뉴가 게임 입력을 끈 동안은 오지 않는다. */

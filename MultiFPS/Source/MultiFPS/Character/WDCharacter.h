@@ -172,6 +172,15 @@ public:
 	/** 지금 스캔으로 적에게 병사가 보이는지. */
 	bool IsRevealed() const;
 
+	/** 서버: Duration초 동안 시야가 좁아진다(아틀라스 Q). 플레이어는 화면 가장자리가 어두워지고 봇은 가까운 적만 고른다. */
+	void Nearsight(float Duration);
+	/** 시야가 좁아진 상태인지(모든 머신). */
+	bool IsNearsighted() const;
+	/** 시야가 좁아지는 끝 서버 시각. */
+	double GetNearsightedUntil() const { return NearsightedUntil; }
+	/** 시야 좁힘이 걸리거나 늘었다. */
+	FWDOnCharacterStateChanged OnNearsighted;
+
 	/**
 	 * 전류 폭주: Duration 동안 최고 속도 ×MoveSpeedScale, 재장전 시간 ×ReloadTimeScale. 소유 클라이언트(예측)와 서버가 각각 부르고,
 	 * 서버 값이 복제되어 덮는다. 이동 컴포넌트가 서버 시계로 물어 예측과 서버가 같게 빨라진다.
@@ -395,6 +404,12 @@ protected:
 	/** 스캔이 병사를 보여 주는 서버 월드 시간(AGameStateBase::GetServerWorldTimeSeconds). */
 	UPROPERTY(Replicated)
 	double RevealedUntil = 0.0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_NearsightedUntil)
+	double NearsightedUntil = 0.0;
+
+	UFUNCTION()
+	void OnRep_NearsightedUntil() { OnNearsighted.Broadcast(this); }
 
 	UPROPERTY(ReplicatedUsing = OnRep_Surge)
 	FWDSurgeState Surge;

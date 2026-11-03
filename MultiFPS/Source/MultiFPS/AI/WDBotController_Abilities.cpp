@@ -27,6 +27,7 @@
 #include "TimerManager.h"
 #include "AbilitySystem/WDAttributeSet.h"
 #include "Weapon/WDAgentDevices.h"
+#include "Weapon/WDAtlasDevices.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDExplosiveProjectile.h"
 #include "Weapon/WDFlashProjectile.h"
@@ -197,6 +198,16 @@ bool AWDBotController::UpdateAbilities()
 		const AWDCharacter* AimTarget = nullptr;
 		if (Ability && WDWeaponSlots::IsAbility(Ability->Slot) && Ability->GetAmmo() > 0 && WantsToUse(*Ability, Situation, Spot, AimTarget))
 		{
+			// 지도 지정 능력은 손에 들지 않고 서버에서 그 자리에 바로 쓴다
+			if (AWDDeviceWeapon* AtMap = Cast<AWDDeviceWeapon>(Equipment->GetWeapon(Ability->Slot)); AtMap && AtMap->UsesMapTarget())
+			{
+				if (Spot.IsSet() && AtMap->UseAtMapTarget(*BotCharacter, FVector2D(Spot.GetValue())))
+				{
+					UE_LOGF(LogMultiFPS, Verbose, "%ls uses %ls", *GetNameSafe(GetPlayerState<APlayerState>()), *Ability->GetName());
+					NextAbilityTime = Now + AbilityPause;
+				}
+				return false;
+			}
 			// 즉시 사용 능력은 손에 들지 않는다. 꺼내기도 총으로 복귀도 없다
 			if (const AWDDeviceWeapon* AtOnce = Cast<AWDDeviceWeapon>(Ability); AtOnce && AtOnce->bUseAtOnce)
 			{
@@ -259,10 +270,54 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 	const float TargetDistance = Situation.TargetDistance;
 	// 조준으로 대상이나 자리를 고르는 장치는 지금 겨눈 곳으로 판단하지 않는다. 쓸 곳을 정해 겨눈다
 	const AWDShieldDevice* Shield = Cast<AWDShieldDevice>(&Device);
-	const bool bAimedUse = Device.UsesAimTarget() || (Shield && Shield->PlaceRange > 0.f);
+	const AWDFogZoneDevice* FogZone = Cast<AWDFogZoneDevice>(&Device);
+	const bool bAimedUse = Device.UsesAimTarget() || (Shield && Shield->PlaceRange > 0.f) || FogZone;
+	if (Device.UsesMapTarget())
+	{
+		// 지도 지정 연막: 던지는 연막과 같은 자리, 사거리 안이고 아직 연막이 없을 때
+		const TOptional<FVector> Spot = TargetCharacter ? TOptional<FVector>() : GetSmokeSpot(Situation);
+		const UWDSmokeSubsystem* Smoke = GetWorld()->GetSubsystem<UWDSmokeSubsystem>();
+		const float Range = Device.GetMapTargetRange();
+		if (!Spot.IsSet() || (Range > 0.f && FVector::Dist2D(Situation.Location, Spot.GetValue()) > Range * WDBot::AimTargetRangeScale)
+			|| (Smoke && Smoke->FindCloud(Spot.GetValue())))
+		{
+			return false;
+		}
+		OutSpot = Spot;
+		return true;
+	}
 	if (!bAimedUse && !Device.CanUse(*BotCharacter) && !Device.CanUseAlternate(*BotCharacter))
 	{
 		return false;
+	}
+	if (FogZone)
+	{
+		// 공격은 지점에 들어서기 전 지점에, 수비는 싸우는 적 쪽에 깔아 상대의 정보를 끊는다
+		const FVector* Where = nullptr;
+		FVector SiteLocation;
+		FVector TargetLocation;
+		if (Situation.SiteAhead && Situation.SiteDistance <= FogZone->PlaceRange * WDBot::AimTargetRangeScale)
+		{
+			SiteLocation = Situation.SiteAhead->GetActorLocation();
+			Where = &SiteLocation;
+		}
+		else if (!Situation.bAttacker && TargetCharacter && TargetDistance <= FogZone->PlaceRange * WDBot::AimTargetRangeScale)
+		{
+			TargetLocation = TargetCharacter->GetActorLocation();
+			Where = &TargetLocation;
+		}
+		if (!Where)
+		{
+			return false;
+		}
+		FHitResult Ground;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(WDBotFogSpot), false, BotCharacter);
+		if (!GetWorld()->LineTraceSingleByChannel(Ground, *Where + FVector(0.f, 0.f, 200.f), *Where - FVector(0.f, 0.f, 500.f), ECC_Visibility, Params))
+		{
+			return false;
+		}
+		OutSpot = Ground.Location + FVector(0.f, 0.f, 5.f);
+		return true;
 	}
 	if (const AWDReviveDevice* Revive = Cast<AWDReviveDevice>(&Device))
 	{
@@ -414,17 +469,7 @@ bool AWDBotController::WantsToThrow(const AWDProjectileWeapon& Thrown, const FAb
 	}
 	else if (Thrown.ProjectileClass->IsChildOf<AWDSmokeProjectile>())
 	{
-		// 수비가 지켜보는 지점의 먼 쪽, 또는 해체할 폭탄 위 엄폐
-		FVector DefendersCenter;
-		if (bSiteInReach && GetStartsCenter(AWDGameState::DefenseStartTag, DefendersCenter))
-		{
-			const FVector SiteLocation = SiteAhead->GetActorLocation();
-			Spot = SiteLocation + (DefendersCenter - SiteLocation).GetSafeNormal2D() * WDBot::SiteSmokeDepth;
-		}
-		else if (Situation.bGoingToDefuse && Situation.BombDistance <= WDBot::SiteThrowDistance)
-		{
-			Spot = Situation.Bomb->GetActorLocation();
-		}
+		Spot = GetSmokeSpot(Situation);
 	}
 	if (!Spot.IsSet())
 	{
@@ -445,6 +490,22 @@ bool AWDBotController::WantsToThrow(const AWDProjectileWeapon& Thrown, const FAb
 	}
 	OutSpot = ThrowSpot;
 	return true;
+}
+
+TOptional<FVector> AWDBotController::GetSmokeSpot(const FAbilitySituation& Situation) const
+{
+	const AWDBombSite* SiteAhead = Situation.SiteAhead;
+	FVector DefendersCenter;
+	if (SiteAhead && Situation.SiteDistance <= WDBot::SiteThrowDistance && GetStartsCenter(AWDGameState::DefenseStartTag, DefendersCenter))
+	{
+		const FVector SiteLocation = SiteAhead->GetActorLocation();
+		return SiteLocation + (DefendersCenter - SiteLocation).GetSafeNormal2D() * WDBot::SiteSmokeDepth;
+	}
+	if (Situation.bGoingToDefuse && Situation.BombDistance <= WDBot::SiteThrowDistance)
+	{
+		return Situation.Bomb->GetActorLocation();
+	}
+	return {};
 }
 
 bool AWDBotController::GetThrowAim(const AWDProjectileWeapon& Weapon, const FVector& Spot, FVector& OutAimPoint) const

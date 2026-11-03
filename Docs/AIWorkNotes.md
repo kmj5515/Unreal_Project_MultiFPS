@@ -90,6 +90,10 @@
   - Python `unreal.Rotator(0, 0, 90)`은 yaw가 아니라 다른 축이 바뀐다(시선이 하늘로 감). `unreal.Rotator(roll=, pitch=, yaw=)` 키워드로 쓴다(2026-11-03).
   - UI 재질의 Custom 노드에서 벡터 파라미터는 float3로 들어온다(`.a`를 쓰면 컴파일 실패, 로그에 "swizzle 'a' is out of bounds"). 재질을 만든 뒤 로그에서 `Failed to compile Material`을 꼭 확인한다.
   - 재질 · 메시 모양은 PIE 대신 에디터 레벨에 임시 액터를 두고 `CaptureViewport`(카메라 위치 지정)로 보면 빠르다. 끝나면 지우고 레벨은 저장하지 않는다.
+  - 에디터 창이 최소화되면 SlateInspector `Windows`가 빈 목록, `Snapshot`이 빈 글, 스크린샷이 실패하고 콘솔 입력칸도 못 찾는다. MCP 자체(속성 · 저장 · PIE 켜고 끄기)는 된다(2026-11-03).
+  - MCP `save_assets`는 PIE가 도는 동안 모든 에셋에 "Asset does not exist"로 실패한다. PIE를 끄고 저장한다.
+  - Python으로 넣은 FText(`set_editor_property("display_name", "...")`)에는 번역 키가 없어 GatherText에 안 잡힌다. MCP `set_properties`에 `NSLOCTEXT("WDWeapon", "Key", "글")` 문자열을 주면 키가 붙는다.
+  - 라운드가 빨리 넘어가서 콘솔로 순서대로 시험하기 어려운 상태(구매 시간 · 팀 이동 · 라운드 끝)는 그 상태를 바로 만드는 치트(`WDEnemyFog`, `WDNearsight`)를 먼저 만드는 편이 빠르다.
 
 ## 같이 일하는 방법
 

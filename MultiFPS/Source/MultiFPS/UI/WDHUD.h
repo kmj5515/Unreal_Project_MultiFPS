@@ -29,6 +29,8 @@ public:
 
 	void ToggleBuyMenu() { ToggleMenu(BuyMenuClass); }
 	void ToggleMap() { ToggleMenu(MapClass); }
+	/** 지도를 열어(열려 있으면 그대로) 지도 지정 능력 Slot의 지점 고르기로 바꾼다. */
+	void OpenMapTarget(uint8 Slot);
 	void ToggleGameMenu() { ToggleMenu(GameMenuClass); }
 	/** 채팅 입력창을 연다. 스스로 닫힌다. */
 	void OpenChat();

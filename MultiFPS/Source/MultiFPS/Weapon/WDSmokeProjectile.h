@@ -6,6 +6,7 @@
 #include "Weapon/WDProjectile.h"
 #include "WDSmokeProjectile.generated.h"
 
+class APlayerState;
 class UNiagaraComponent;
 
 /**
@@ -29,6 +30,12 @@ public:
 
 	FVector GetCloudCentre() const;
 
+	/** 던지거나 깐 플레이어(Instigator의 PlayerState). 모든 머신. */
+	APlayerState* GetSourcePlayer() const { return SourcePlayer; }
+
+	/** 서버: 날아가지 않고 지금 자리에 바로 구름을 편다. 지도에서 고른 곳에 까는 연막(AWDFogOrbDevice). */
+	void PlaceCloud();
+
 	/** 연기를 뿜는 시간. 옅어지는 시간 포함. */
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke", meta = (ClampMin = "1", Units = "s"))
 	float CloudDuration = 25.f;
@@ -50,6 +57,7 @@ public:
 	float CloudFadeTime = 5.f;
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void Detonate() override;
 
 	/** 연기. 터지기 전에는 꺼 둔다. 수류탄과 함께 회전하지 않아 연기가 곧게 오른다. 시스템은 블루프린트에서 정한다. */
@@ -72,6 +80,9 @@ private:
 	/** 연기가 시작된 서버 시계. 시작 전에는 음수. */
 	UPROPERTY(ReplicatedUsing = OnRep_SmokeStartTime)
 	double SmokeStartTime = -1.0;
+
+	UPROPERTY(Replicated)
+	TObjectPtr<APlayerState> SourcePlayer;
 
 	FTimerHandle StopEmittingTimer;
 };

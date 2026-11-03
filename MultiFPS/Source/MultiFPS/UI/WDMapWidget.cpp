@@ -20,6 +20,8 @@
 #include "Player/WDPlayerState.h"
 #include "Rendering/DrawElements.h"
 #include "UI/WDUIStyle.h"
+#include "Weapon/WDDeviceWeapon.h"
+#include "Weapon/WDEquipmentComponent.h"
 
 #define LOCTEXT_NAMESPACE "WDMap"
 
@@ -33,6 +35,9 @@ namespace WDMapStyle
 	const FLinearColor Grid(1.f, 1.f, 1.f, 0.12f);
 	const FLinearColor OwnMarker(1.f, 1.f, 1.f, 1.f);
 	const FLinearColor CalloutName(1.f, 1.f, 1.f, 0.6f);
+	const FLinearColor TargetRange(0.55f, 0.75f, 1.f, 0.8f);
+	const FLinearColor TargetOk(0.65f, 0.85f, 1.f, 1.f);
+	const FLinearColor TargetBad(1.f, 0.3f, 0.25f, 1.f);
 }
 
 // ---- 지도 보기
@@ -70,6 +75,101 @@ void UWDMapViewWidget::GetMapSquare(const FGeometry& Geometry, FVector2f& OutOri
 FVector2f UWDMapViewWidget::WorldToMap(const FVector& Location, const FVector2f& Origin, float Size) const
 {
 	return Origin + FVector2f(Image.ToImage(Location)) * Size;
+}
+
+void UWDMapViewWidget::BeginTargeting(uint8 AbilitySlot, FSimpleDelegate OnChosen)
+{
+	TargetSlot = AbilitySlot;
+	OnTargetChosen = MoveTemp(OnChosen);
+	HoverWorld.Reset();
+	// 기본 SelfHitTestInvisible이면 마우스가 지나쳐 간다
+	SetVisibility(ESlateVisibility::Visible);
+}
+
+void UWDMapViewWidget::EndTargeting()
+{
+	TargetSlot = INDEX_NONE;
+	OnTargetChosen.Unbind();
+	HoverWorld.Reset();
+	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+}
+
+const AWDDeviceWeapon* UWDMapViewWidget::GetTargetDevice() const
+{
+	const AWDCharacter* Character = IsTargeting() ? Cast<AWDCharacter>(GetOwningPlayerPawn()) : nullptr;
+	const AWDDeviceWeapon* Device = Character ? Cast<AWDDeviceWeapon>(Character->GetEquipment()->GetWeapon(static_cast<EWDWeaponSlot>(TargetSlot))) : nullptr;
+	return Device && Device->UsesMapTarget() && Device->GetAmmo() > 0 ? Device : nullptr;
+}
+
+bool UWDMapViewWidget::LocalToWorld(const FGeometry& Geometry, const FVector2f& LocalPosition, FVector2D& OutWorld) const
+{
+	FVector2f Origin;
+	float Size;
+	GetMapSquare(Geometry, Origin, Size);
+	const FVector2f ImagePosition = (LocalPosition - Origin) / FMath::Max(Size, 1.f);
+	if (ImagePosition.X < 0.f || ImagePosition.Y < 0.f || ImagePosition.X > 1.f || ImagePosition.Y > 1.f)
+	{
+		return false;
+	}
+	OutWorld = Image.FromImage(FVector2D(ImagePosition));
+	return true;
+}
+
+bool UWDMapViewWidget::IsInTargetRange(const FVector2D& World) const
+{
+	const AWDDeviceWeapon* Device = GetTargetDevice();
+	const APawn* Pawn = GetOwningPlayerPawn();
+	if (!Device || !Pawn)
+	{
+		return false;
+	}
+	const float Range = Device->GetMapTargetRange();
+	return Range <= 0.f || FVector2D::Distance(FVector2D(Pawn->GetActorLocation()), World) <= Range;
+}
+
+FVector UWDMapViewWidget::WorldXYToLocation(const FVector2D& World) const
+{
+	const APawn* Pawn = GetOwningPlayerPawn();
+	return FVector(World, Pawn ? Pawn->GetActorLocation().Z : 0.0);
+}
+
+FReply UWDMapViewWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (!IsTargeting())
+	{
+		return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+	}
+	FVector2D World = FVector2D::ZeroVector;
+	AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>();
+	if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && Controller
+		&& LocalToWorld(InGeometry, InGeometry.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition()), World) && IsInTargetRange(World))
+	{
+		Controller->ServerUseMapTarget(static_cast<uint8>(TargetSlot), World);
+		const FSimpleDelegate Chosen = OnTargetChosen;
+		EndTargeting();
+		Chosen.ExecuteIfBound();
+	}
+	return FReply::Handled();
+}
+
+FReply UWDMapViewWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	FVector2D World = FVector2D::ZeroVector;
+	if (IsTargeting() && LocalToWorld(InGeometry, InGeometry.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition()), World))
+	{
+		HoverWorld = World;
+	}
+	else
+	{
+		HoverWorld.Reset();
+	}
+	return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
+}
+
+void UWDMapViewWidget::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
+{
+	HoverWorld.Reset();
+	Super::NativeOnMouseLeave(InMouseEvent);
 }
 
 AWDGameState* UWDMapViewWidget::GetWDGameState() const
@@ -221,6 +321,27 @@ int32 UWDMapViewWidget::NativePaint(const FPaintArgs& Args, const FGeometry& All
 			ESlateDrawEffect::None, OwnMarker, true, 2.5f);
 	}
 
+	// 지점 고르기: 사용자 둘레 사거리와 커서 자리
+	if (const AWDDeviceWeapon* Device = GetTargetDevice(); Device && LocalPawn)
+	{
+		const float Range = Device->GetMapTargetRange();
+		if (Range > 0.f)
+		{
+			// 사거리 원은 지도 밖으로 나가지 않게 자른다
+			OutDrawElements.PushClip(FSlateClippingZone(AllottedGeometry.ToPaintGeometry(FVector2f(Size), FSlateLayoutTransform(Origin))));
+			DrawCircle(OutDrawElements, LayerId, AllottedGeometry, ToMap(LocalPawn->GetActorLocation()), Range / static_cast<float>(Image.Extent) * Size, TargetRange, 2.f, 64);
+			OutDrawElements.PopClip();
+		}
+		if (HoverWorld.IsSet())
+		{
+			const FVector2f Point = ToMap(WorldXYToLocation(HoverWorld.GetValue()));
+			const FLinearColor Color = IsInTargetRange(HoverWorld.GetValue()) ? TargetOk : TargetBad;
+			DrawCircle(OutDrawElements, LayerId, AllottedGeometry, Point, 12.f, Color, 2.5f, 24);
+			DrawLine(OutDrawElements, LayerId, AllottedGeometry, Point - FVector2f(18.f, 0.f), Point + FVector2f(18.f, 0.f), Color, 1.5f);
+			DrawLine(OutDrawElements, LayerId, AllottedGeometry, Point - FVector2f(0.f, 18.f), Point + FVector2f(0.f, 18.f), Color, 1.5f);
+		}
+	}
+
 	// 테두리
 	const FLinearColor Frame(1.f, 1.f, 1.f, 0.3f);
 	const FVector2f Corners[] = { Origin, Origin + FVector2f(Size, 0.f), Origin + FVector2f(Size), Origin + FVector2f(0.f, Size) };
@@ -247,9 +368,39 @@ void UWDMapWidget::NativeOnInitialized()
 	{
 		BuildDefaultLayout();
 	}
+	UpdateTitle();
+}
+
+void UWDMapWidget::BeginTargeting(uint8 AbilitySlot)
+{
+	if (MapView)
+	{
+		MapView->BeginTargeting(AbilitySlot, FSimpleDelegate::CreateWeakLambda(this, [this]() { DeactivateWidget(); }));
+	}
+	UpdateTitle();
+}
+
+void UWDMapWidget::NativeOnDeactivated()
+{
+	// 닫으면 고르기를 취소한다. 다음에 지도 키로 열면 보통 지도
+	if (MapView)
+	{
+		MapView->EndTargeting();
+	}
+	UpdateTitle();
+	Super::NativeOnDeactivated();
+}
+
+void UWDMapWidget::UpdateTitle()
+{
 	if (TitleText)
 	{
-		TitleText->SetText(LOCTEXT("MapTitle", "MAP"));
+		TitleText->SetText(MapView && MapView->IsTargeting() ? LOCTEXT("TargetTitle", "CHOOSE A SPOT") : LOCTEXT("MapTitle", "MAP"));
+	}
+	if (TargetHintText)
+	{
+		TargetHintText->SetText(LOCTEXT("TargetHint", "Click inside the circle to place. Red is out of range."));
+		TargetHintText->SetVisibility(MapView && MapView->IsTargeting() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 }
 
@@ -292,6 +443,12 @@ void UWDMapWidget::BuildDefaultLayout()
 	Rows->AddChildToVerticalBox(TitleText);
 	CloseHintText = MakeText(*WidgetTree, 11, DimText);
 	Rows->AddChildToVerticalBox(CloseHintText);
+	TargetHintText = MakeText(*WidgetTree, 12, TargetOk);
+	TargetHintText->SetAutoWrapText(true);
+	if (UVerticalBoxSlot* HintSlot = Rows->AddChildToVerticalBox(TargetHintText))
+	{
+		HintSlot->SetPadding(FMargin(0.f, PanelPadding, 0.f, 0.f));
+	}
 
 	UVerticalBox* Legend = WidgetTree->ConstructWidget<UVerticalBox>();
 	if (UVerticalBoxSlot* LegendSlot = Rows->AddChildToVerticalBox(Legend))

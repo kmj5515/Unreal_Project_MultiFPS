@@ -531,6 +531,15 @@ void AWDPlayerController::Input_SlotKey(int32 Slot)
 		OnFootCharacter->UseDeviceAtOnce(*Device);
 		return;
 	}
+	// 지도 지정 능력도 꺼내지 않는다. 지도에서 고른 지점을 서버로 보낸다(ServerUseMapTarget)
+	if (const AWDDeviceWeapon* Device = Cast<AWDDeviceWeapon>(Equipment->GetWeapon(static_cast<EWDWeaponSlot>(Slot))); Device && Device->UsesMapTarget())
+	{
+		if (Device->GetAmmo() > 0 && OnFootCharacter->CanUseWeapons())
+		{
+			OnMapTargetRequested.Broadcast(static_cast<uint8>(Slot));
+		}
+		return;
+	}
 	const AWDWeapon* Held = Equipment->GetCurrentWeapon();
 	if (Held && static_cast<int32>(Held->Slot) == Slot && !WDWeaponSlots::IsArmament(Held->Slot))
 	{
@@ -538,6 +547,16 @@ void AWDPlayerController::Input_SlotKey(int32 Slot)
 		return;
 	}
 	Equipment->EquipSlot(Slot);
+}
+
+void AWDPlayerController::ServerUseMapTarget_Implementation(uint8 Slot, FVector2D Target)
+{
+	AWDCharacter* OnFootCharacter = Cast<AWDCharacter>(GetPawn());
+	AWDDeviceWeapon* Device = OnFootCharacter ? Cast<AWDDeviceWeapon>(OnFootCharacter->GetEquipment()->GetWeapon(static_cast<EWDWeaponSlot>(Slot))) : nullptr;
+	if (Device && Device->UsesMapTarget())
+	{
+		Device->UseAtMapTarget(*OnFootCharacter, Target);
+	}
 }
 
 void AWDPlayerController::ClientAddKillfeedEntry_Implementation(const FWDKillfeedEntry& Entry)

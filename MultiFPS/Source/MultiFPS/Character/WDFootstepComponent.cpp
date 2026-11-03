@@ -4,9 +4,11 @@
 #include "Character/WDCharacter.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Perception/AISense_Hearing.h"
 #include "TimerManager.h"
+#include "Weapon/WDFogZone.h"
 #include "MultiFPS.h"
 
 namespace WDFootsteps
@@ -97,6 +99,15 @@ void UWDFootstepComponent::Step()
 	if (GetNetMode() == NM_DedicatedServer || Sounds.IsEmpty())
 	{
 		return;
+	}
+	// 적의 짙은 안개 안에 있는 로컬 플레이어는 남의 발소리를 못 듣는다
+	if (!Owner->IsLocallyControlled())
+	{
+		const APlayerController* LocalPlayer = GetWorld()->GetFirstPlayerController();
+		if (LocalPlayer && UWDFogZoneSubsystem::IsPawnFogged(LocalPlayer->GetPawn()))
+		{
+			return;
+		}
 	}
 	int32 Pick = FMath::RandRange(0, Sounds.Num() - 1);
 	if (Pick == LastSound && Sounds.Num() > 1)

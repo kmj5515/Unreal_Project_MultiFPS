@@ -21,6 +21,9 @@ namespace WDBotCombat
 	static TAutoConsoleVariable<bool> CVarPassive(TEXT("WD.BotsPassive"), false,
 		TEXT("Bots pick no targets, so they never shoot. Server."), ECVF_Cheat);
 
+	// 시야가 좁아진 봇이 목표로 고르는 거리(cm)
+	constexpr float NearsightedRange = 800.f;
+
 	// 목표 비용(m 단위): 시선을 1도 더 돌리는 값, 지금 목표를 계속 노리는 값, 설치 · 해체 중인 적, 나를 겨누는 적
 	constexpr float TurnCostPerDegree = 0.1f;
 	constexpr float KeepTargetBonus = 10.f;
@@ -171,10 +174,13 @@ void AWDBotController::UpdateTarget()
 	float BestCost = TNumericLimits<float>::Max();
 	// 섬광에 눈이 멀면 본 것은 기억하지만 다시 볼 수 있을 때까지 목표로 고르지 않는다. 수동 봇은 고르지 않는다
 	const bool bPicksNone = GetBotCharacter()->IsBlinded() || WDBotCombat::CVarPassive.GetValueOnGameThread();
+	// 시야가 좁아지면 가까운 적만 고른다
+	const bool bNearsighted = GetBotCharacter()->IsNearsighted();
 	for (const TWeakObjectPtr<AWDCharacter>& Seen : SeenCharacters)
 	{
 		AWDCharacter* Enemy = Seen.Get();
-		if (bPicksNone || !IsEnemy(Enemy))
+		if (bPicksNone || !IsEnemy(Enemy)
+			|| (bNearsighted && FVector::DistSquared(Enemy->GetActorLocation(), GetBotCharacter()->GetActorLocation()) > FMath::Square(WDBotCombat::NearsightedRange)))
 		{
 			continue;
 		}

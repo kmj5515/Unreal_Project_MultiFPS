@@ -302,6 +302,36 @@ private:
 	double ScopedTime = -1.0;
 };
 
+/**
+ * 시야 좁힘(아틀라스 Q): 걸린 동안 화면 가장자리부터 짙게 어두워져 가운데만 보인다. 끝나기 전 FadeOutTime 동안 걷힌다.
+ * 걸리거나 늘 때(OnNearsighted) 켜고, 끝 시각에 타이머로 끈다.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDNearsightWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeOnInitialized() override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	/** 화면 높이 대비 맑게 보이는 가운데 지름. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.05", ClampMax = "1"))
+	float ClearDiameter = 0.35f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float FadeOutTime = 0.6f;
+
+private:
+	void HandleNearsighted(AWDCharacter* Character);
+	/** 서버 시계로 남은 시간. */
+	float GetTimeLeft() const;
+
+	FTimerHandle HideTimer;
+};
+
 /** 조준선 둘레에서 피해가 온 방향을 가리키는 호. 시야에 따라 돈다. Paint에서 그린다. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDDamageIndicatorWidget : public UWDHUDElementWidget

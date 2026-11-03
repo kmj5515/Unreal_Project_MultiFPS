@@ -17,6 +17,7 @@
 #include "Components/OverlaySlot.h"
 #include "Components/Overlay.h"
 #include "Components/Image.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -1216,6 +1217,75 @@ int32 UWDScopeWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Allot
 		WDUIStyle::DrawBox(OutDrawElements, LayerId + 1, AllottedGeometry, FVector2f::ZeroVector, Size, FLinearColor(0.f, 0.f, 0.f, 1.f - FadeAge / FadeInTime));
 		++LayerId;
 	}
+	return LayerId;
+}
+
+// ---- 시야 좁힘
+
+void UWDNearsightWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	SetVisibility(ESlateVisibility::Collapsed);
+}
+
+void UWDNearsightWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter)
+{
+	if (OldCharacter)
+	{
+		OldCharacter->OnNearsighted.RemoveAll(this);
+	}
+	if (NewCharacter)
+	{
+		NewCharacter->OnNearsighted.AddUObject(this, &ThisClass::HandleNearsighted);
+	}
+	HandleNearsighted(NewCharacter);
+}
+
+float UWDNearsightWidget::GetTimeLeft() const
+{
+	const AWDCharacter* Character = GetCharacter();
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GameState = World ? World->GetGameState() : nullptr;
+	if (!Character || !GameState || Character->IsDead())
+	{
+		return 0.f;
+	}
+	return static_cast<float>(Character->GetNearsightedUntil() - GameState->GetServerWorldTimeSeconds());
+}
+
+void UWDNearsightWidget::HandleNearsighted(AWDCharacter* Character)
+{
+	const float Left = Character == GetCharacter() ? GetTimeLeft() : 0.f;
+	if (Left <= 0.f)
+	{
+		GetWorld()->GetTimerManager().ClearTimer(HideTimer);
+		SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+	SetVisibility(ESlateVisibility::HitTestInvisible);
+	// 늘어나면 다시 걸어 끝 시각을 맞춘다. 죽어도 다음 캐릭터 변경에서 꺼진다
+	GetWorld()->GetTimerManager().SetTimer(HideTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { HandleNearsighted(GetCharacter()); }), Left + 0.05f, false);
+}
+
+int32 UWDNearsightWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
+{
+	LayerId = Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+
+	const float Left = GetTimeLeft();
+	if (Left <= 0.f)
+	{
+		return LayerId;
+	}
+	// 끝나기 전 FadeOutTime 동안 걷힌다. HUD는 매 프레임 다시 그려지므로 시간으로 계산한다
+	const float Strength = FadeOutTime > 0.f ? FMath::Clamp(Left / FadeOutTime, 0.f, 1.f) : 1.f;
+	const FVector2f Size = AllottedGeometry.GetLocalSize();
+	const FVector2f Center = Size * 0.5f;
+	const float Clear = Size.Y * ClearDiameter * 0.5f;
+	const float Dark = FMath::Lerp(Size.Size() * 0.5f, Clear * 1.8f, Strength);
+	const FLinearColor Shade(0.02f, 0.03f, 0.05f, 0.97f * Strength);
+	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Center, Clear, Dark, FLinearColor(Shade.R, Shade.G, Shade.B, 0.f), Shade);
+	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Center, Dark, Size.Size(), Shade, Shade);
 	return LayerId;
 }
 

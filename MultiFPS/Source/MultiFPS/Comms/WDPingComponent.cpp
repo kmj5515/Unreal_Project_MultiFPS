@@ -9,6 +9,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Player/WDPlayerState.h"
 #include "Sound/SoundBase.h"
+#include "Weapon/WDFogZone.h"
 
 namespace WDPing
 {
@@ -78,6 +79,12 @@ void UWDPingComponent::ServerPing_Implementation(FVector_NetQuantize Location, A
 
 void UWDPingComponent::ClientReceivePing_Implementation(const FWDPing& Ping)
 {
+	// 적의 짙은 안개 안에서는 남의 핑을 받지 못한다
+	const APlayerController* Controller = Cast<APlayerController>(GetOwner());
+	if (Controller && Ping.Pinger.Get() != Controller->PlayerState && UWDFogZoneSubsystem::IsPawnFogged(Controller->GetPawn()))
+	{
+		return;
+	}
 	Pings.RemoveAll([&Ping](const FShownPing& Shown) { return Shown.Ping.Pinger == Ping.Pinger; });
 	Pings.Add({ Ping, GetWorld()->GetTimeSeconds() + Ping.Lifetime });
 

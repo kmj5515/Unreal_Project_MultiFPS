@@ -36,6 +36,18 @@ public:
 	 */
 	virtual void Use(AWDCharacter& User, bool bAuthority) {}
 
+	/**
+	 * 키를 누르면 꺼내지 않고 지도를 열어, 플레이어가 고른 지점에 쓴다(AWDPlayerController::ServerUseMapTarget).
+	 * 봇은 지점을 정해 서버에서 바로 UseAtMapTarget을 부른다.
+	 */
+	virtual bool UsesMapTarget() const { return false; }
+
+	/** 지도에서 고를 수 있는 사용자 둘레 거리(수평). 0이면 제한 없음. */
+	virtual float GetMapTargetRange() const { return 0.f; }
+
+	/** 서버: 지도에서 고른 월드 XY에 쓰고 충전 하나를 쓴다. 쓸 수 없으면 false. */
+	virtual bool UseAtMapTarget(AWDCharacter& User, const FVector2D& Target) { return false; }
+
 	/** 우클릭 사용(UWDGameplayAbility_UseDeviceAlt). 쓰는 장치는 AltFireAbility를 정하고 둘 다 덮어쓴다. */
 	virtual bool CanUseAlternate(const AWDCharacter& User) const { return false; }
 	virtual void UseAlternate(AWDCharacter& User, bool bAuthority) {}
