@@ -78,6 +78,13 @@
   - Live Coding 뒤 SlateInspector 스크린샷이 빈 이미지로 온다(재현됨, 2026-11-03). 화면 확인이 필요하면 Live Coding 말고 재시작.
   - 구매 메뉴(CommonUI) 버튼은 SlateInspector `Click`(좌 · 우)도, 포커스 후 `Enter`도 안 눌린다. 구매 · 되팔기 화면 시험은 사람이 한다. 메뉴는 콘솔 `ToggleShop`으로 열 수 있다.
   - `EditorPerformanceSettings`의 백그라운드 절전 속성은 Python `set_editor_property`로 못 바꾼다(노출 안 됨, 2026-11-03).
+  - 블루프린트 CDO 값을 `set_properties`로 바꿔도 이미 기본값과 같던 칸(예: 0이던 회전)은 새로 스폰한 인스턴스에 안 들어간다. BP 클래스는 "네이티브 기본값과 다른 칸" 목록을 컴파일 때 만들어 그것만 복사하기 때문. CDO를 바꾼 뒤엔 BP를 컴파일(`BlueprintEditorLibrary.compile_blueprint`)하고 PIE를 새로 시작한다(2026-11-03).
+  - 손 회전처럼 축이 헷갈리는 값은 화면 보고 찍지 말고, 본 위치(손 · 손가락 뿌리)를 Python으로 읽어 계산한다. 찍어 맞추기는 열 번 넘게 걸렸고 계산은 한 번에 맞았다.
+  - 재질 그래프 Python: `MaterialExpressionNoise`의 입력 이름 "Position"은 연결이 조용히 실패한다(빈 이름 ""은 됨). `connect_material_expressions`의 반환값을 꼭 확인할 것. Fresnel 속성은 `base_reflect_fraction_in`이 아니다.
+  - OBJ 가져오기는 파일 좌표를 Z-up 그대로 쓰고 Y만 뒤집는다. Y-up으로 쓰면 메시가 누워서 들어온다.
+  - 콘솔 `py "<파일>"`로 에디터 안 Python을 돌릴 수 있고, `unreal.register_slate_post_tick_callback`으로 여러 프레임에 걸친 순서(능력 꺼내기 → 설치될 때까지 쏘기 → 피해)를 엔진 안에서 빠르게 돌릴 수 있다. MCP로 명령을 하나씩 치면 한 번에 몇 초씩 걸려 라운드가 먼저 끝난다.
+  - 로그 파일(`MultiFPS.log`)은 늦게 써질 때가 있다. 방금 일을 확인할 땐 MCP `LogsToolset.GetLogEntries`가 정확하다.
+  - 재질 · 메시 모양은 PIE 대신 에디터 레벨에 임시 액터를 두고 `CaptureViewport`(카메라 위치 지정)로 보면 빠르다. 끝나면 지우고 레벨은 저장하지 않는다.
 
 ## 같이 일하는 방법
 
