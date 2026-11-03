@@ -137,6 +137,16 @@ void UWDBuyButtonWidget::HandleClicked()
 	OnClicked.ExecuteIfBound();
 }
 
+FReply UWDBuyButtonWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (InMouseEvent.GetEffectingButton() == EKeys::RightMouseButton && OnRightClicked.IsBound())
+	{
+		OnRightClicked.Execute();
+		return FReply::Handled();
+	}
+	return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+}
+
 // ---- 화면
 
 UWDBuyMenuWidget::UWDBuyMenuWidget(const FObjectInitializer& ObjectInitializer)
@@ -464,7 +474,8 @@ void UWDBuyMenuWidget::RebuildButtons()
 			if (UWDBuyButtonWidget* WeaponButton = MakeButton(*SlotRow, Weapon->DisplayName, FormatPrice(Item.Price), WeaponButtonWidth))
 			{
 				const TSubclassOf<AWDWeapon> WeaponClass = Item.WeaponClass;
-				WeaponButton->OnClicked.BindUObject(this, &ThisClass::Click, WeaponClass);
+				WeaponButton->OnClicked.BindUObject(this, &ThisClass::BuyWeapon, WeaponClass);
+				WeaponButton->OnRightClicked.BindUObject(this, &ThisClass::SellWeapon, WeaponClass);
 				WeaponButtons.Add({ WeaponButton, WeaponClass, Item.Price });
 			}
 		}
@@ -489,7 +500,8 @@ void UWDBuyMenuWidget::RebuildButtons()
 		UWDBuyButtonWidget* ArmorButton = MakeButton(*ArmorRow, Item.DisplayName, FormatPrice(Item.Price), ArmorButtonWidth);
 		if (ArmorButton)
 		{
-			ArmorButton->OnClicked.BindUObject(this, &ThisClass::ClickArmor, Index);
+			ArmorButton->OnClicked.BindUObject(this, &ThisClass::BuyArmor, Index);
+			ArmorButton->OnRightClicked.BindUObject(this, &ThisClass::SellArmor, Index);
 		}
 		ArmorButtons.Add(ArmorButton);
 	}
@@ -525,7 +537,8 @@ void UWDBuyMenuWidget::BuildAbilityRow()
 		}
 		if (UWDBuyButtonWidget* AbilityButton = MakeButton(*AbilityRow, Weapon->DisplayName, FormatPrice(Ability.Price), WeaponButtonWidth))
 		{
-			AbilityButton->OnClicked.BindUObject(this, &ThisClass::ClickAbility, Weapon->Slot);
+			AbilityButton->OnClicked.BindUObject(this, &ThisClass::BuyAbility, Weapon->Slot);
+			AbilityButton->OnRightClicked.BindUObject(this, &ThisClass::SellAbility, Weapon->Slot);
 			AbilityButtons.Add({ AbilityButton, Weapon->Slot });
 		}
 	}
@@ -556,7 +569,7 @@ void UWDBuyMenuWidget::Refresh()
 	if (StatusText)
 	{
 		StatusText->SetText(!ListedCatalog.IsValid() ? LOCTEXT("NoCatalog", "Nothing for sale.")
-			: bOpen ? LOCTEXT("Open", "What you buy is yours at once. Click what you bought this buy phase to sell it back.")
+			: bOpen ? LOCTEXT("OpenRightClick", "Left-click to buy. Right-click what you bought this buy phase to sell it back.")
 			: LOCTEXT("Closed", "Buying opens in the next buy phase."));
 		StatusText->SetColorAndOpacity(FSlateColor(bOpen ? DimText : Warning));
 	}
@@ -605,19 +618,21 @@ void UWDBuyMenuWidget::Refresh()
 		const int32 Refund = Carried ? Carried->GetRefundPrice() : 0;
 		const FText Label = FText::Format(LOCTEXT("AbilityLabel", "[{0}] {1}  {2}/{3}"), WDHUD::GetSlotKeyName(Controller.Get(), Entry.Slot),
 			Weapon->DisplayName, FText::AsNumber(Charges), FText::AsNumber(Weapon->MagazineSize));
+		// 우클릭은 충전 1회씩 되판다
+		const int32 ChargeRefund = FMath::Min(Ability->Price, Refund);
 		Widget->SetOwned(Charges > 0);
 		if (Charges >= Weapon->MagazineSize)
 		{
-			Widget->SetLabel(Label, Refund > 0 ? FText::Format(LOCTEXT("Sell", "SELL +${0}"), FText::AsNumber(Refund)) : LOCTEXT("Full", "FULL"));
-			Widget->SetDetailColor(Refund > 0 ? Warning : DimText);
-			Widget->SetClickable(bOpen && Refund > 0);
+			Widget->SetLabel(Label, ChargeRefund > 0 ? FText::Format(LOCTEXT("Sell", "SELL +${0}"), FText::AsNumber(ChargeRefund)) : LOCTEXT("Full", "FULL"));
+			Widget->SetDetailColor(ChargeRefund > 0 ? Warning : DimText);
+			Widget->SetClickable(bOpen && ChargeRefund > 0);
 		}
 		else
 		{
 			const bool bAffordable = Balance >= Ability->Price;
 			Widget->SetLabel(Label, FormatPrice(Ability->Price));
 			Widget->SetDetailColor(bAffordable ? Money : Bad);
-			Widget->SetClickable(bOpen && bAffordable);
+			Widget->SetClickable(bOpen && (bAffordable || ChargeRefund > 0));
 		}
 	}
 
@@ -661,60 +676,71 @@ void UWDBuyMenuWidget::Refresh()
 	}
 }
 
-void UWDBuyMenuWidget::Click(TSubclassOf<AWDWeapon> WeaponClass)
+const AWDWeapon* UWDBuyMenuWidget::FindCarried(TSubclassOf<AWDWeapon> WeaponClass) const
+{
+	const UWDEquipmentComponent* SoldierEquipment = Equipment.Get();
+	const AWDWeapon* Carried = SoldierEquipment && WeaponClass ? SoldierEquipment->GetWeapon(GetDefault<AWDWeapon>(WeaponClass)->Slot) : nullptr;
+	return Carried && Carried->GetClass() == WeaponClass ? Carried : nullptr;
+}
+
+void UWDBuyMenuWidget::BuyWeapon(TSubclassOf<AWDWeapon> WeaponClass)
 {
 	AWDPlayerController* WDController = Controller.Get();
-	if (!WDController || !WeaponClass)
-	{
-		return;
-	}
-	const AWDWeapon* Weapon = GetDefault<AWDWeapon>(WeaponClass);
-	const UWDEquipmentComponent* SoldierEquipment = Equipment.Get();
-	const AWDWeapon* Carried = SoldierEquipment ? SoldierEquipment->GetWeapon(Weapon->Slot) : nullptr;
-	if (Carried && Carried->GetClass() == WeaponClass)
-	{
-		WDController->ServerSellWeapon(static_cast<uint8>(Weapon->Slot));
-	}
-	else
+	if (WDController && WeaponClass && !FindCarried(WeaponClass))
 	{
 		WDController->ServerBuyWeapon(WeaponClass);
 	}
 }
 
-void UWDBuyMenuWidget::ClickAbility(EWDWeaponSlot AbilitySlot)
+void UWDBuyMenuWidget::SellWeapon(TSubclassOf<AWDWeapon> WeaponClass)
+{
+	AWDPlayerController* WDController = Controller.Get();
+	const AWDWeapon* Carried = FindCarried(WeaponClass);
+	if (WDController && Carried && Carried->GetRefundPrice() > 0)
+	{
+		WDController->ServerSellWeapon(static_cast<uint8>(Carried->Slot));
+	}
+}
+
+void UWDBuyMenuWidget::BuyAbility(EWDWeaponSlot AbilitySlot)
 {
 	AWDPlayerController* WDController = Controller.Get();
 	const UWDEquipmentComponent* SoldierEquipment = Equipment.Get();
 	const AWDWeapon* Carried = SoldierEquipment ? SoldierEquipment->GetWeapon(AbilitySlot) : nullptr;
-	if (!WDController || !Carried)
-	{
-		return;
-	}
-	if (Carried->GetAmmo() >= Carried->MagazineSize)
-	{
-		WDController->ServerSellWeapon(static_cast<uint8>(AbilitySlot));
-	}
-	else
+	if (WDController && Carried && Carried->GetAmmo() < Carried->MagazineSize)
 	{
 		WDController->ServerBuyAbilityCharge(static_cast<uint8>(AbilitySlot));
 	}
 }
 
-void UWDBuyMenuWidget::ClickArmor(int32 Index)
+void UWDBuyMenuWidget::SellAbility(EWDWeaponSlot AbilitySlot)
+{
+	AWDPlayerController* WDController = Controller.Get();
+	const UWDEquipmentComponent* SoldierEquipment = Equipment.Get();
+	const AWDWeapon* Carried = SoldierEquipment ? SoldierEquipment->GetWeapon(AbilitySlot) : nullptr;
+	if (WDController && Carried && Carried->GetRefundPrice() > 0)
+	{
+		WDController->ServerSellWeapon(static_cast<uint8>(AbilitySlot));
+	}
+}
+
+void UWDBuyMenuWidget::BuyArmor(int32 Index)
 {
 	AWDPlayerController* WDController = Controller.Get();
 	const AWDPlayerState* WDPlayerState = PlayerState.Get();
-	if (!WDController || !WDPlayerState)
-	{
-		return;
-	}
-	if (WDPlayerState->GetPurchasedArmorIndex() == Index)
-	{
-		WDController->ServerSellArmor();
-	}
-	else
+	if (WDController && WDPlayerState && WDPlayerState->GetPurchasedArmorIndex() != Index)
 	{
 		WDController->ServerBuyArmor(static_cast<uint8>(Index));
+	}
+}
+
+void UWDBuyMenuWidget::SellArmor(int32 Index)
+{
+	AWDPlayerController* WDController = Controller.Get();
+	const AWDPlayerState* WDPlayerState = PlayerState.Get();
+	if (WDController && WDPlayerState && WDPlayerState->GetPurchasedArmorIndex() == Index)
+	{
+		WDController->ServerSellArmor();
 	}
 }
 

@@ -95,13 +95,17 @@ EWDBuyResult AWDGameMode::SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot
 	}
 	if (WDWeaponSlots::IsAbility(Slot))
 	{
-		// 능력 무기는 그대로 두고 이번에 산 충전만 돌려받는다. 구매 단계엔 능력을 못 써서 산 만큼 남아 있다
+		// 능력 무기는 그대로 두고 이번에 산 충전을 한 번에 1회씩 돌려받는다. 구매 단계엔 능력을 못 써서 산 만큼 남아 있다
 		const UWDAgentDefinition* Agent = Seller->GetAgent();
 		const FWDAgentAbility* Ability = Agent ? Agent->FindAbility(Slot) : nullptr;
-		const int32 Bought = Ability && Ability->Price > 0 ? Refund / Ability->Price : 0;
-		Seller->SetMoney(Seller->GetMoney() + Refund);
-		Weapon->SetAmmo(Weapon->GetAmmo() - Bought);
-		Weapon->SetPurchase(0, nullptr);
+		const int32 Price = Ability ? FMath::Min(Ability->Price, Refund) : Refund;
+		if (Price <= 0)
+		{
+			return EWDBuyResult::NothingToSell;
+		}
+		Seller->SetMoney(Seller->GetMoney() + Price);
+		Weapon->SetAmmo(Weapon->GetAmmo() - 1);
+		Weapon->SetPurchase(Refund - Price, nullptr);
 		return EWDBuyResult::Sold;
 	}
 	const TSubclassOf<AWDWeapon> Replaced = Weapon->GetReplacedClass();

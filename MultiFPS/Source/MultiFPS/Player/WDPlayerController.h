@@ -97,6 +97,10 @@ public:
 	UFUNCTION(Exec)
 	void SelectSlot(int32 Slot) { Input_SlotKey(Slot); }
 
+	/** 상점 키와 같은 일을 하는 콘솔 명령(구매 메뉴 열기/닫기). */
+	UFUNCTION(Exec)
+	void ToggleShop() { Input_ToggleShop(); }
+
 	/** 지금부터 게임을 Culture(예: "ko")로 보여주는 콘솔 명령. 인자가 없으면 쓸 수 있는 언어를 나열한다. */
 	UFUNCTION(Exec)
 	void Language(const FString& Culture = TEXT(""));

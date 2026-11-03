@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-02 23:44\n"
-"PO-Revision-Date: 2026-11-02 23:44\n"
+"POT-Creation-Date: 2026-11-03 01:37\n"
+"PO-Revision-Date: 2026-11-03 01:37\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -1113,8 +1113,8 @@ msgid "{0}   {1}"
 msgstr "{0}   {1}"
 
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(168)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(168)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(178)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(178)
 msgctxt "WDBuyMenu,Title"
 msgid "BUY"
 msgstr "BUY"
@@ -1141,15 +1141,15 @@ msgid "MELEE"
 msgstr "MELEE"
 
 #. Key:	Armor
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(480)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(480)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(491)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(491)
 msgctxt "WDBuyMenu,Armor"
 msgid "ARMOR"
 msgstr "ARMOR"
 
 #. Key:	Abilities
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(519)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(519)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(531)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(531)
 msgctxt "WDBuyMenu,Abilities"
 msgid "ABILITIES"
 msgstr "ABILITIES"
@@ -1169,64 +1169,64 @@ msgid "${0}"
 msgstr "${0}"
 
 #. Key:	Balance
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(552)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(552)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(565)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(565)
 msgctxt "WDBuyMenu,Balance"
 msgid "${0}"
 msgstr "${0}"
 
 #. Key:	NoCatalog
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(558)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(558)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(571)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(571)
 msgctxt "WDBuyMenu,NoCatalog"
 msgid "Nothing for sale."
 msgstr "Nothing for sale."
 
-#. Key:	Open
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(559)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(559)
-msgctxt "WDBuyMenu,Open"
-msgid "What you buy is yours at once. Click what you bought this buy phase to sell it back."
-msgstr "What you buy is yours at once. Click what you bought this buy phase to sell it back."
+#. Key:	OpenRightClick
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(572)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(572)
+msgctxt "WDBuyMenu,OpenRightClick"
+msgid "Left-click to buy. Right-click what you bought this buy phase to sell it back."
+msgstr "Left-click to buy. Right-click what you bought this buy phase to sell it back."
 
 #. Key:	Closed
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(560)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(560)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(573)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(573)
 msgctxt "WDBuyMenu,Closed"
 msgid "Buying opens in the next buy phase."
 msgstr "Buying opens in the next buy phase."
 
 #. Key:	Owned
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(579)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(579)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(592)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(592)
 msgctxt "WDBuyMenu,Owned"
 msgid "OWNED"
 msgstr "OWNED"
 
 #. Key:	Sell
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(579)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(579)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(592)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(592)
 msgctxt "WDBuyMenu,Sell"
 msgid "SELL +${0}"
 msgstr "SELL +${0}"
 
 #. Key:	AbilityLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(606)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(606)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(619)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(619)
 msgctxt "WDBuyMenu,AbilityLabel"
 msgid "[{0}] {1}  {2}/{3}"
 msgstr "[{0}] {1}  {2}/{3}"
 
 #. Key:	Full
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(611)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(611)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(626)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(626)
 msgctxt "WDBuyMenu,Full"
 msgid "FULL"
 msgstr "FULL"
 
 #. Key:	ArmorLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(637)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(637)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(652)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(652)
 msgctxt "WDBuyMenu,ArmorLabel"
 msgid "{0} ({1})"
 msgstr "{0} ({1})"
