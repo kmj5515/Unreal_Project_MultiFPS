@@ -7,6 +7,7 @@
 #include "WDWeaponCatalog.generated.h"
 
 class AWDWeapon;
+class UTexture2D;
 
 /** 구매 메뉴가 제시하는 무기 하나와 가격. */
 USTRUCT(BlueprintType)
@@ -36,6 +37,10 @@ struct FWDArmorShopItem
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0"))
 	int32 Price = 0;
+
+	/** 구매 메뉴 버튼 그림(흰 실루엣, 투명 바탕). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop")
+	TSoftObjectPtr<UTexture2D> Icon;
 };
 
 /**

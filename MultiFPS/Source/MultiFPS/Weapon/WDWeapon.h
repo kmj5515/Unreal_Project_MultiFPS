@@ -176,7 +176,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	FText DisplayName;
 
-	/** HUD 능력 칸 등에 쓰는 정사각형 그림. 없으면 이름을 글자로 보인다. */
+	/** 능력 · 폭탄은 HUD 칸에 쓰는 정사각형 그림(없으면 이름을 글자로), 총은 구매 메뉴에 쓰는 옆모습 흰 실루엣(가로 2.5:1). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSoftObjectPtr<UTexture2D> Icon;
 

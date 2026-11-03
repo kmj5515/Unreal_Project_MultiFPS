@@ -9,10 +9,12 @@
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Game/WDGameState.h"
 #include "Input/WDInputConfig.h"
@@ -37,6 +39,11 @@ namespace WDBuyMenuStyle
 	constexpr float ArmorButtonWidth = 230.f;
 	// 들지 않은 무기는 어둡게 해서 든 것이 눈에 띄게 한다
 	const FLinearColor NotOwned(0.35f, 0.35f, 0.35f, 1.f);
+	const FLinearColor NotOwnedIcon(1.f, 1.f, 1.f, 0.7f);
+	// 버튼 그림 크기(px). 총 실루엣은 가로 2.5:1(AWDWeapon::Icon). 에디터에선 텍스처가 비동기로 준비되는 동안
+	// 크기를 임시값으로 돌려주므로 텍스처 크기에서 읽지 않고 여기서 정한다
+	const FVector2D GunIconSize(110.f, 44.f);
+	const FVector2D SquareIconSize(44.f, 44.f);
 
 	FText GetSlotName(EWDWeaponSlot Slot)
 	{
@@ -79,8 +86,17 @@ void UWDBuyButtonWidget::BuildDefaultLayout()
 	Button = MakeButton(*WidgetTree, FText::GetEmpty(), 13);
 	WidgetTree->RootWidget = Button;
 
-	// 왼쪽에 이름, 오른쪽에 세부 정보. 기본 라벨 대신
+	// 위에 그림(있을 때만), 아래 줄 왼쪽에 이름 · 오른쪽에 세부 정보. 기본 라벨 대신
+	UVerticalBox* Card = WidgetTree->ConstructWidget<UVerticalBox>();
+	IconImage = WidgetTree->ConstructWidget<UImage>();
+	IconImage->SetVisibility(ESlateVisibility::Collapsed);
+	if (UVerticalBoxSlot* IconSlot = Card->AddChildToVerticalBox(IconImage))
+	{
+		IconSlot->SetHorizontalAlignment(HAlign_Center);
+		IconSlot->SetPadding(FMargin(0.f, 6.f, 0.f, 6.f));
+	}
 	UHorizontalBox* Content = WidgetTree->ConstructWidget<UHorizontalBox>();
+	Card->AddChildToVerticalBox(Content);
 	LabelText = MakeText(*WidgetTree, 13, Text);
 	if (UHorizontalBoxSlot* LabelSlot = Content->AddChildToHorizontalBox(LabelText))
 	{
@@ -93,7 +109,27 @@ void UWDBuyButtonWidget::BuildDefaultLayout()
 		DetailSlot->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
 		DetailSlot->SetVerticalAlignment(VAlign_Center);
 	}
-	Button->SetContent(Content);
+	Button->SetContent(Card);
+}
+
+void UWDBuyButtonWidget::SetIcon(const TSoftObjectPtr<UTexture2D>& Texture, const FVector2D& Size)
+{
+	if (!IconImage)
+	{
+		return;
+	}
+	UTexture2D* Loaded = Texture.LoadSynchronous();
+	if (!Loaded)
+	{
+		IconImage->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+	// 원하는 크기는 브러시 ImageSize로 정한다(기본 32x32)
+	FSlateBrush Brush;
+	Brush.SetResourceObject(Loaded);
+	Brush.ImageSize = Size;
+	IconImage->SetBrush(Brush);
+	IconImage->SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 
 void UWDBuyButtonWidget::SetLabel(const FText& Label, const FText& Detail)
@@ -113,6 +149,10 @@ void UWDBuyButtonWidget::SetOwned(bool bOwned)
 	if (Button)
 	{
 		Button->SetBackgroundColor(bOwned ? FLinearColor::White : WDBuyMenuStyle::NotOwned);
+	}
+	if (IconImage)
+	{
+		IconImage->SetColorAndOpacity(bOwned ? FLinearColor::White : WDBuyMenuStyle::NotOwnedIcon);
 	}
 }
 
@@ -400,7 +440,7 @@ void UWDBuyMenuWidget::HandleArmorPurchaseChanged(AWDPlayerState* InPlayerState)
 	Refresh();
 }
 
-UWDBuyButtonWidget* UWDBuyMenuWidget::MakeButton(UPanelWidget& Parent, const FText& Label, const FText& Detail, float Width)
+UWDBuyButtonWidget* UWDBuyMenuWidget::MakeButton(UPanelWidget& Parent, const FText& Label, const FText& Detail, float Width, const TSoftObjectPtr<UTexture2D>& Icon, const FVector2D& IconSize)
 {
 	UWDBuyButtonWidget* Widget = CreateWidget<UWDBuyButtonWidget>(this, ButtonClass ? ButtonClass.Get() : UWDBuyButtonWidget::StaticClass());
 	if (!Widget)
@@ -408,6 +448,7 @@ UWDBuyButtonWidget* UWDBuyMenuWidget::MakeButton(UPanelWidget& Parent, const FTe
 		return nullptr;
 	}
 	Widget->SetLabel(Label, Detail);
+	Widget->SetIcon(Icon, IconSize);
 
 	USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>();
 	Box->SetWidthOverride(Width);
@@ -471,7 +512,7 @@ void UWDBuyMenuWidget::RebuildButtons()
 				}
 			}
 			++ButtonsInRow;
-			if (UWDBuyButtonWidget* WeaponButton = MakeButton(*SlotRow, Weapon->DisplayName, FormatPrice(Item.Price), WeaponButtonWidth))
+			if (UWDBuyButtonWidget* WeaponButton = MakeButton(*SlotRow, Weapon->DisplayName, FormatPrice(Item.Price), WeaponButtonWidth, Weapon->Icon, GunIconSize))
 			{
 				const TSubclassOf<AWDWeapon> WeaponClass = Item.WeaponClass;
 				WeaponButton->OnClicked.BindUObject(this, &ThisClass::BuyWeapon, WeaponClass);
@@ -497,7 +538,7 @@ void UWDBuyMenuWidget::RebuildButtons()
 	for (int32 Index = 0; Index < Catalog->Armors.Num(); ++Index)
 	{
 		const FWDArmorShopItem& Item = Catalog->Armors[Index];
-		UWDBuyButtonWidget* ArmorButton = MakeButton(*ArmorRow, Item.DisplayName, FormatPrice(Item.Price), ArmorButtonWidth);
+		UWDBuyButtonWidget* ArmorButton = MakeButton(*ArmorRow, Item.DisplayName, FormatPrice(Item.Price), ArmorButtonWidth, Item.Icon, SquareIconSize);
 		if (ArmorButton)
 		{
 			ArmorButton->OnClicked.BindUObject(this, &ThisClass::BuyArmor, Index);
@@ -535,7 +576,7 @@ void UWDBuyMenuWidget::BuildAbilityRow()
 				RowSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing));
 			}
 		}
-		if (UWDBuyButtonWidget* AbilityButton = MakeButton(*AbilityRow, Weapon->DisplayName, FormatPrice(Ability.Price), WeaponButtonWidth))
+		if (UWDBuyButtonWidget* AbilityButton = MakeButton(*AbilityRow, Weapon->DisplayName, FormatPrice(Ability.Price), WeaponButtonWidth, Weapon->Icon, SquareIconSize))
 		{
 			AbilityButton->OnClicked.BindUObject(this, &ThisClass::BuyAbility, Weapon->Slot);
 			AbilityButton->OnRightClicked.BindUObject(this, &ThisClass::SellAbility, Weapon->Slot);
