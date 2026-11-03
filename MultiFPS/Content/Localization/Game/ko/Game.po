@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-03 02:08\n"
-"PO-Revision-Date: 2026-11-03 02:08\n"
+"POT-Creation-Date: 2026-11-03 04:45\n"
+"PO-Revision-Date: 2026-11-03 04:45\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -657,23 +657,30 @@ msgctxt "Callouts,Outpost_BSite"
 msgid "B Site"
 msgstr "B 사이트"
 
-#. Key:	Outpost_BackHall
+#. Key:	Outpost_BChoke
 #. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(10).Callouts.Name
 #: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(10).Callouts.Name
+msgctxt "Callouts,Outpost_BChoke"
+msgid "B Choke"
+msgstr "B 길목"
+
+#. Key:	Outpost_BackHall
+#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(11).Callouts.Name
+#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(11).Callouts.Name
 msgctxt "Callouts,Outpost_BackHall"
 msgid "Back Hall"
 msgstr "뒷복도"
 
 #. Key:	Outpost_AttackerSpawn
-#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(11).Callouts.Name
-#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(11).Callouts.Name
+#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(12).Callouts.Name
+#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(12).Callouts.Name
 msgctxt "Callouts,Outpost_AttackerSpawn"
 msgid "Attacker Spawn"
 msgstr "공격 진영"
 
 #. Key:	Outpost_DefenderSpawn
-#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(12).Callouts.Name
-#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(12).Callouts.Name
+#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(13).Callouts.Name
+#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(13).Callouts.Name
 msgctxt "Callouts,Outpost_DefenderSpawn"
 msgid "Defender Spawn"
 msgstr "수비 진영"
@@ -706,33 +713,33 @@ msgctxt "Callouts,Outpost_Mid"
 msgid "Mid"
 msgstr "미드"
 
-#. Key:	Outpost_Courtyard
+#. Key:	Outpost_MidDoor
 #. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(6).Callouts.Name
 #: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(6).Callouts.Name
+msgctxt "Callouts,Outpost_MidDoor"
+msgid "Mid Door"
+msgstr "미드 문"
+
+#. Key:	Outpost_Courtyard
+#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(7).Callouts.Name
+#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(7).Callouts.Name
 msgctxt "Callouts,Outpost_Courtyard"
 msgid "Courtyard"
 msgstr "안뜰"
 
 #. Key:	Outpost_Tower
-#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(7).Callouts.Name
-#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(7).Callouts.Name
+#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(8).Callouts.Name
+#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(8).Callouts.Name
 msgctxt "Callouts,Outpost_Tower"
 msgid "Tower"
 msgstr "타워"
 
 #. Key:	Outpost_AChoke
-#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(8).Callouts.Name
-#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(8).Callouts.Name
+#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(9).Callouts.Name
+#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(9).Callouts.Name
 msgctxt "Callouts,Outpost_AChoke"
 msgid "A Choke"
 msgstr "A 길목"
-
-#. Key:	Outpost_BChoke
-#. SourceLocation:	/Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(9).Callouts.Name
-#: /Game/Maps/L_Outpost.L_Outpost:PersistentLevel.WDMapInfo_0.Callouts(9).Callouts.Name
-msgctxt "Callouts,Outpost_BChoke"
-msgid "B Choke"
-msgstr "B 길목"
 
 #. Key:	TestRange_ASite
 #. SourceLocation:	/Game/Maps/L_TestRange.L_TestRange:PersistentLevel.WDMapInfo_0.Callouts(0).Callouts.Name
@@ -2548,11 +2555,18 @@ msgid "{0}%"
 msgstr "{0}%"
 
 #. Key:	HealTargetHealth
-#. SourceLocation:	Source/MultiFPS/Weapon/WDAgentDevices.cpp(233)
-#: Source/MultiFPS/Weapon/WDAgentDevices.cpp(233)
+#. SourceLocation:	Source/MultiFPS/Weapon/WDAgentDevices.cpp(237)
+#: Source/MultiFPS/Weapon/WDAgentDevices.cpp(237)
 msgctxt "WDDevices,HealTargetHealth"
 msgid "Health {0}/{1}"
 msgstr "체력 {0}/{1}"
+
+#. Key:	HealTargetFull
+#. SourceLocation:	Source/MultiFPS/Weapon/WDAgentDevices.cpp(238)
+#: Source/MultiFPS/Weapon/WDAgentDevices.cpp(238)
+msgctxt "WDDevices,HealTargetFull"
+msgid "Health {0}/{1} (full)"
+msgstr "체력 {0}/{1} (가득)"
 
 #. Key:	Bomb
 #. SourceLocation:	Source/MultiFPS/Weapon/WDBombWeapon.cpp(12)

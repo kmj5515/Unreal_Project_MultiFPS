@@ -108,7 +108,7 @@ public:
 
 /**
  * 치료. TargetRange가 0이면 사용자와 Radius 안 시야에 있는 살아 있는 팀원을 치료한다(방어구도 채울 수 있다).
- * TargetRange가 있으면 좌클릭은 조준선의 다친 팀원만, 우클릭은 자기 자신을 SelfHealAmount만큼 치료한다.
+ * TargetRange가 있으면 좌클릭은 조준한 팀원(다쳤을 때만, 가득 차면 충전을 쓰지 않음), 우클릭은 자기 자신을 SelfHealAmount만큼 치료한다.
  * 체력은 HealTime에 걸쳐 오른다(0이면 즉시). 방어구는 즉시.
  */
 UCLASS()
@@ -124,7 +124,7 @@ public:
 	virtual bool CanUseAlternate(const AWDCharacter& User) const override;
 	virtual void UseAlternate(AWDCharacter& User, bool bAuthority) override;
 
-	/** 조준선(TargetConeAngle 안)에 있고 TargetRange 안이며 보이는, 다친 팀원. 가장 조준선에 가까운 하나. */
+	/** 조준선(TargetConeAngle 안)에 있고 TargetRange 안이며 보이는 팀원. 가장 조준선에 가까운 하나. 체력이 가득해도 고른다(누구에게 쓸지 보이게). */
 	AWDCharacter* FindTarget(const AWDCharacter& User) const;
 
 	virtual bool UsesAimTarget() const override { return TargetRange > 0.f; }

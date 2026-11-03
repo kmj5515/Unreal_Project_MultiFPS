@@ -173,7 +173,8 @@ bool AWDHealDevice::CanUse(const AWDCharacter& User) const
 {
 	if (TargetRange > 0.f)
 	{
-		return FindTarget(User) != nullptr;
+		const AWDCharacter* Target = FindTarget(User);
+		return Target && WDAgentDevices::IsHurt(*Target);
 	}
 	// 체력이 가득하고 치료할 다른 사람도 없으면 소모하지 않는다
 	return Radius > 0.f || ArmorAmount > 0.f || WDAgentDevices::IsHurt(User);
@@ -206,7 +207,7 @@ AWDCharacter* AWDHealDevice::FindTarget(const AWDCharacter& User) const
 	{
 		const FVector ToTeammate = Teammate.GetActorLocation() - Eye;
 		const float Cos = FVector::DotProduct(Aim, ToTeammate.GetSafeNormal());
-		if (Cos < BestCos || ToTeammate.Size() > TargetRange || !WDAgentDevices::IsHurt(Teammate))
+		if (Cos < BestCos || ToTeammate.Size() > TargetRange)
 		{
 			return;
 		}
@@ -230,8 +231,11 @@ FText AWDHealDevice::GetAimTargetDetail(const AWDCharacter& Target) const
 	{
 		return FText::GetEmpty();
 	}
-	return FText::Format(NSLOCTEXT("WDDevices", "HealTargetHealth", "Health {0}/{1}"),
-		FText::AsNumber(FMath::CeilToInt(Attributes->GetHealth())), FText::AsNumber(FMath::RoundToInt(Attributes->GetMaxHealth())));
+	const FText Health = FText::AsNumber(FMath::CeilToInt(Attributes->GetHealth()));
+	const FText MaxHealth = FText::AsNumber(FMath::RoundToInt(Attributes->GetMaxHealth()));
+	return WDAgentDevices::IsHurt(Target)
+		? FText::Format(NSLOCTEXT("WDDevices", "HealTargetHealth", "Health {0}/{1}"), Health, MaxHealth)
+		: FText::Format(NSLOCTEXT("WDDevices", "HealTargetFull", "Health {0}/{1} (full)"), Health, MaxHealth);
 }
 
 void AWDHealDevice::Use(AWDCharacter& User, bool bAuthority)
@@ -242,7 +246,8 @@ void AWDHealDevice::Use(AWDCharacter& User, bool bAuthority)
 	}
 	if (TargetRange > 0.f)
 	{
-		if (AWDCharacter* Target = FindTarget(User))
+		AWDCharacter* Target = FindTarget(User);
+		if (Target && WDAgentDevices::IsHurt(*Target))
 		{
 			Heal(*Target, HealAmount);
 		}
