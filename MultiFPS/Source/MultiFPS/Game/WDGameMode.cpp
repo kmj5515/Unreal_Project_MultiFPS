@@ -101,11 +101,18 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 	Super::InitGame(MapName, Options, ErrorMessage);
 
 	bFromLobby = UGameplayStatics::HasOption(Options, AWDLobbyGameMode::FromLobbyOption);
+	MatchMode = bFromLobby ? WDMatchMode::Parse(UGameplayStatics::ParseOption(Options, WDMatchMode::Option)) : EWDMatchMode::Bots;
+	FixedTeamBots.Reset();
+	for (int32 Team = 0; bFromLobby && MatchMode == EWDMatchMode::Normal && Team < NumTeams; ++Team)
+	{
+		FixedTeamBots.Add(FMath::Clamp(UGameplayStatics::GetIntOption(Options, FString::Printf(TEXT("%s%d"), WDMatchMode::TeamBotsOption, Team), 0), 0, MaxTeamSize));
+	}
 
-	// URL이 요청한 값이되 팀 정원을 넘지 않게 한다. 로비에서 왔으면 플레이어 팀 정원까지만
+	// URL이 요청한 값이되 팀 정원을 넘지 않게 한다. Bots 로비에서 왔으면 플레이어 팀 정원까지만
 	if (GameSession)
 	{
-		GameSession->MaxPlayers = FMath::Min(GameSession->MaxPlayers, bFromLobby ? MaxTeamSize : MaxTeamSize * NumTeams);
+		const bool bOneTeam = bFromLobby && MatchMode == EWDMatchMode::Bots;
+		GameSession->MaxPlayers = FMath::Min(GameSession->MaxPlayers, bOneTeam ? MaxTeamSize : MaxTeamSize * NumTeams);
 	}
 
 	const FString RulesName = UGameplayStatics::ParseOption(Options, RulesOption);
@@ -500,8 +507,14 @@ void AWDGameMode::FinishMatch()
 	const FString Lobby = UWDMapSettings::GetMapName(GetDefault<UWDMapSettings>()->LobbyMap);
 	if (bFromLobby && !Lobby.IsEmpty())
 	{
+		// 같은 모드 · 봇 수로 로비를 다시 연다
+		FString URL = FString::Printf(TEXT("%s?listen?%s=%s"), *Lobby, WDMatchMode::Option, WDMatchMode::ToOptionValue(MatchMode));
+		for (int32 Team = 0; Team < FixedTeamBots.Num(); ++Team)
+		{
+			URL += FString::Printf(TEXT("?%s%d=%d"), WDMatchMode::TeamBotsOption, Team, FixedTeamBots[Team]);
+		}
 		UE_LOGF(LogMultiFPS, Log, "Match over; back to the lobby");
-		GetWorld()->ServerTravel(Lobby + TEXT("?listen"));
+		GetWorld()->ServerTravel(URL);
 		return;
 	}
 	RestartGame();

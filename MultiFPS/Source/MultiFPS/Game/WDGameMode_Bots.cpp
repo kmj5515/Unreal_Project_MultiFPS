@@ -29,8 +29,8 @@
 
 uint8 AWDGameMode::ChooseTeamFor(const AWDPlayerState* PlayerState) const
 {
-	// 로비에서 온 매치에 들어온다는 것은 그 플레이어들이 봇에 맞서 들어온다는 뜻이다
-	if (bFromLobby)
+	// Bots 로비에서 온 매치의 플레이어는 모두 봇에 맞선다. Normal 로비의 플레이어는 로비에서 정한 팀을 가져온다
+	if (bFromLobby && MatchMode == EWDMatchMode::Bots)
 	{
 		return static_cast<uint8>(AWDLobbyGameMode::PlayersTeam);
 	}
@@ -110,10 +110,11 @@ void AWDGameMode::UpdateBots(const AController* Leaving)
 		RemoveBot(Stray);
 	}
 
-	// 봇은 플레이어의 상대를 채운다. 플레이어가 없으면 매치만 붙잡고 있게 된다
+	// 봇은 플레이어의 상대를 채운다(Normal 로비에서 왔으면 로비가 정한 수만큼). 플레이어가 없으면 매치만 붙잡고 있게 된다
 	for (int32 Team = 0; Team < NumTeams; ++Team)
 	{
-		const int32 Wanted = bAnyPlayer ? FMath::Max(0, FMath::Min(BotFillTeamSize, MaxTeamSize) - PlayerCounts[Team]) : 0;
+		const int32 Fill = FixedTeamBots.IsValidIndex(Team) ? FixedTeamBots[Team] : FMath::Min(BotFillTeamSize, MaxTeamSize) - PlayerCounts[Team];
+		const int32 Wanted = bAnyPlayer ? FMath::Clamp(Fill, 0, MaxTeamSize - PlayerCounts[Team]) : 0;
 		TArray<AWDBotController*>& Current = TeamBots[Team];
 		while (Current.Num() > Wanted)
 		{

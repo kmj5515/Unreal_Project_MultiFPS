@@ -7,6 +7,7 @@
 #include "Game/WDEconomyTypes.h"
 #include "GenericTeamAgentInterface.h"
 #include "Progression/WDProgressionTypes.h"
+#include "Game/WDMatchMode.h"
 #include "WDGameMode.generated.h"
 
 enum class EWDDeathCause : uint8;
@@ -423,6 +424,10 @@ private:
 	FTimerHandle RestartTimer;
 	/** 로비에서 시작했다 (FromLobby URL 옵션). 끝나면 플레이어를 로비로 돌려보낸다. */
 	bool bFromLobby = false;
+	/** 로비가 넘긴 게임 모드 (WDMatchMode URL 옵션). 로비에서 오지 않았으면 Bots. */
+	EWDMatchMode MatchMode = EWDMatchMode::Bots;
+	/** Normal 로비가 정한 팀별 봇 수. 비어 있으면 BotFillTeamSize까지 자동으로 채운다. */
+	TArray<int32> FixedTeamBots;
 
 	/** 워밍업이 끝나는 월드 시간. 플레이어를 기다리는 중이면 음수. */
 	double WarmupEndTime = -1.0;

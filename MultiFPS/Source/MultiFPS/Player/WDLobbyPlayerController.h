@@ -21,6 +21,14 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerStartMatch();
 
+	/** Normal 로비 전용. 빈자리가 있는 팀으로 옮긴다. */
+	UFUNCTION(Server, Reliable)
+	void ServerChangeTeam(int32 Team);
+
+	/** Normal 로비, 리더 전용. Team의 봇을 Delta만큼 넣거나 뺀다. */
+	UFUNCTION(Server, Reliable)
+	void ServerChangeBots(int32 Team, int32 Delta);
+
 	/** 이 플레이어의 프로필 이름(UWDProfileSubsystem). 비어 있으면 무시한다. */
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerName(const FString& Name);

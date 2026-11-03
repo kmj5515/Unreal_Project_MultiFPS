@@ -53,6 +53,22 @@ void AWDLobbyPlayerController::ServerSelectMap_Implementation(int32 Index)
 	}
 }
 
+void AWDLobbyPlayerController::ServerChangeTeam_Implementation(int32 Team)
+{
+	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())
+	{
+		GameMode->ChangeTeam(this, Team);
+	}
+}
+
+void AWDLobbyPlayerController::ServerChangeBots_Implementation(int32 Team, int32 Delta)
+{
+	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())
+	{
+		GameMode->ChangeBots(this, Team, Delta);
+	}
+}
+
 void AWDLobbyPlayerController::ServerStartMatch_Implementation()
 {
 	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())

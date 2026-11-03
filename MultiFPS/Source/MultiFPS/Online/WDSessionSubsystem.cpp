@@ -15,6 +15,8 @@ namespace WDSession
 {
 	/** 세션 설정에 담긴 호스트 이름. */
 	const FName HostNameKey(TEXT("WDHOSTNAME"));
+	/** WDMatchMode::ToOptionValue 값. */
+	const FName ModeKey(TEXT("WDMODE"));
 	constexpr int32 MaxResults = 20;
 }
 
@@ -25,7 +27,7 @@ UWDSessionSubsystem* UWDSessionSubsystem::Get(const UObject* WorldContextObject)
 	return GameInstance ? GameInstance->GetSubsystem<UWDSessionSubsystem>() : nullptr;
 }
 
-void UWDSessionSubsystem::AdvertiseGame(int32 MaxPlayers)
+void UWDSessionSubsystem::AdvertiseGame(int32 MaxPlayers, EWDMatchMode Mode)
 {
 	const UWorld* World = GetWorld();
 	const IOnlineSessionPtr Sessions = Online::GetSessionInterface(World);
@@ -51,8 +53,9 @@ void UWDSessionSubsystem::AdvertiseGame(int32 MaxPlayers)
 	Settings.bAllowJoinInProgress = false;
 	Settings.bUsesPresence = false;
 	Settings.Set(WDSession::HostNameKey, HostName, EOnlineDataAdvertisementType::ViaOnlineService);
+	Settings.Set(WDSession::ModeKey, FString(WDMatchMode::ToOptionValue(Mode)), EOnlineDataAdvertisementType::ViaOnlineService);
 	const bool bCreated = Sessions->CreateSession(0, NAME_GameSession, Settings);
-	UE_LOGF(LogMultiFPS, Log, "Advertising %ls's game for %d players: %ls", *HostName, MaxPlayers, bCreated ? TEXT("ok") : TEXT("failed"));
+	UE_LOGF(LogMultiFPS, Log, "Advertising %ls's %ls game for %d players: %ls", *HostName, WDMatchMode::ToOptionValue(Mode), MaxPlayers, bCreated ? TEXT("ok") : TEXT("failed"));
 }
 
 void UWDSessionSubsystem::LeaveGame()
@@ -107,6 +110,9 @@ void UWDSessionSubsystem::HandleFindComplete(bool bSucceeded)
 		}
 		Game.MaxPlayers = Result.Session.SessionSettings.NumPublicConnections;
 		Game.Players = FMath::Max(0, Game.MaxPlayers - Result.Session.NumOpenPublicConnections);
+		FString ModeValue;
+		Result.Session.SessionSettings.Get(WDSession::ModeKey, ModeValue);
+		Game.Mode = WDMatchMode::Parse(ModeValue);
 	}
 	UE_LOGF(LogMultiFPS, Log, "Game search %ls: %d found", bSucceeded ? TEXT("done") : TEXT("failed"), FoundGames.Num());
 	OnGamesFound.Broadcast(bSucceeded);

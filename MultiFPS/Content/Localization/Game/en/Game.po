@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-03 04:45\n"
-"PO-Revision-Date: 2026-11-03 04:45\n"
+"POT-Creation-Date: 2026-11-03 07:33\n"
+"PO-Revision-Date: 2026-11-03 07:33\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -908,6 +908,34 @@ msgstr "Team {0}"
 msgctxt "WDKillfeed,Unknown"
 msgid "Unknown"
 msgstr "Unknown"
+
+#. Key:	NormalDescription
+#. SourceLocation:	Source/MultiFPS/Game/WDMatchMode.cpp(14)
+#: Source/MultiFPS/Game/WDMatchMode.cpp(14)
+msgctxt "WDMatchMode,NormalDescription"
+msgid "5v5 against other players. The leader can add bots to empty places."
+msgstr "5v5 against other players. The leader can add bots to empty places."
+
+#. Key:	BotsDescription
+#. SourceLocation:	Source/MultiFPS/Game/WDMatchMode.cpp(15)
+#: Source/MultiFPS/Game/WDMatchMode.cpp(15)
+msgctxt "WDMatchMode,BotsDescription"
+msgid "Your team against a team of bots. Bots also fill your empty places."
+msgstr "Your team against a team of bots. Bots also fill your empty places."
+
+#. Key:	Bots
+#. SourceLocation:	Source/MultiFPS/Game/WDMatchMode.cpp(9)
+#: Source/MultiFPS/Game/WDMatchMode.cpp(9)
+msgctxt "WDMatchMode,Bots"
+msgid "BOT MATCH"
+msgstr "BOT MATCH"
+
+#. Key:	Normal
+#. SourceLocation:	Source/MultiFPS/Game/WDMatchMode.cpp(9)
+#: Source/MultiFPS/Game/WDMatchMode.cpp(9)
+msgctxt "WDMatchMode,Normal"
+msgid "NORMAL MATCH"
+msgstr "NORMAL MATCH"
 
 #. Key:	BuyClosed
 #. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(389)
@@ -1834,225 +1862,302 @@ msgid "{0} → {1}  ·  {2}"
 msgstr "{0} → {1}  ·  {2}"
 
 #. Key:	Start
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(119)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(119)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(150)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(150)
 msgctxt "WDLobby,Start"
 msgid "START MATCH"
 msgstr "START MATCH"
 
 #. Key:	Settings
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(120)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(120)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(151)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(151)
 msgctxt "WDLobby,Settings"
 msgid "SETTINGS"
 msgstr "SETTINGS"
 
 #. Key:	Leave
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(121)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(121)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(152)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(152)
 msgctxt "WDLobby,Leave"
 msgid "LEAVE"
 msgstr "LEAVE"
 
-#. Key:	TeamHeaderAllBots
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(228)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(228)
-msgctxt "WDLobby,TeamHeaderAllBots"
-msgid "{0}   {1} bots"
-msgstr "{0}   {1} bots"
+#. Key:	JoinTeam
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(185)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(185)
+msgctxt "WDLobby,JoinTeam"
+msgid "JOIN"
+msgstr "JOIN"
 
-#. Key:	TeamHeaderBots
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(230)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(230)
-msgctxt "WDLobby,TeamHeaderBots"
-msgid "{0}  {1}/{2}   +{3} bots"
-msgstr "{0}  {1}/{2}   +{3} bots"
+#. Key:	RemoveBot
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(186)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(186)
+msgctxt "WDLobby,RemoveBot"
+msgid "- BOT"
+msgstr "- BOT"
 
-#. Key:	TeamHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(232)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(232)
-msgctxt "WDLobby,TeamHeader"
+#. Key:	AddBot
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(187)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(187)
+msgctxt "WDLobby,AddBot"
+msgid "+ BOT"
+msgstr "+ BOT"
+
+#. Key:	TeamTitle
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(352)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(352)
+msgctxt "WDLobby,TeamTitle"
 msgid "{0}  {1}/{2}"
 msgstr "{0}  {1}/{2}"
 
 #. Key:	LeaderName
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(243)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(243)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(364)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(364)
 msgctxt "WDLobby,LeaderName"
 msgid "{0}  (leader)"
 msgstr "{0}  (leader)"
 
+#. Key:	BotSeat
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(369)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(369)
+msgctxt "WDLobby,BotSeat"
+msgid "Bot"
+msgstr "Bot"
+
+#. Key:	EmptySeat
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(373)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(373)
+msgctxt "WDLobby,EmptySeat"
+msgid "Empty"
+msgstr "Empty"
+
 #. Key:	Connecting
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(291)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(291)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(435)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(435)
 msgctxt "WDLobby,Connecting"
 msgid "Joining the lobby..."
 msgstr "Joining the lobby..."
 
 #. Key:	Starting
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(295)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(295)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(439)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(439)
 msgctxt "WDLobby,Starting"
 msgid "Starting the match..."
 msgstr "Starting the match..."
 
 #. Key:	Countdown
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(300)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(300)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(444)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(444)
 msgctxt "WDLobby,Countdown"
-msgid "The team is full. The match starts in {0}..."
-msgstr "The team is full. The match starts in {0}..."
+msgid "The lobby is full. The match starts in {0}..."
+msgstr "The lobby is full. The match starts in {0}..."
 
-#. Key:	CanStart
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(304)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(304)
-msgctxt "WDLobby,CanStart"
+#. Key:	WaitingLeader
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(448)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(448)
+msgctxt "WDLobby,WaitingLeader"
+msgid "The match starts when the lobby is full, or when the leader starts it."
+msgstr "The match starts when the lobby is full, or when the leader starts it."
+
+#. Key:	TeamEmpty
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(452)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(452)
+msgctxt "WDLobby,TeamEmpty"
+msgid "Each team needs at least one player or bot. Add a bot to start."
+msgstr "Each team needs at least one player or bot. Add a bot to start."
+
+#. Key:	CanStartNormal
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(457)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(457)
+msgctxt "WDLobby,CanStartNormal"
+msgid "Wait for players, or add bots to the empty places and start when you like."
+msgstr "Wait for players, or add bots to the empty places and start when you like."
+
+#. Key:	CanStartBots
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(458)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(458)
+msgctxt "WDLobby,CanStartBots"
 msgid "Start the match when you like; bots take the empty places. It starts by itself when the team is full."
 msgstr "Start the match when you like; bots take the empty places. It starts by itself when the team is full."
 
-#. Key:	WaitingTeam
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(305)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(305)
-msgctxt "WDLobby,WaitingTeam"
-msgid "The match starts when the team is full, or when the leader starts it."
-msgstr "The match starts when the team is full, or when the leader starts it."
-
 #. Key:	Map
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(67)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(67)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(91)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(91)
 msgctxt "WDLobby,Map"
 msgid "Map"
 msgstr "Map"
 
-#. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(93)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(93)
-msgctxt "WDLobby,Title"
-msgid "LOBBY"
-msgstr "LOBBY"
-
-#. Key:	Host
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(149)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(149)
-msgctxt "WDMainMenu,Host"
-msgid "HOST GAME"
-msgstr "HOST GAME"
-
-#. Key:	AddressHint
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(155)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(155)
-msgctxt "WDMainMenu,AddressHint"
-msgid "Address, e.g. 192.168.0.10"
-msgstr "Address, e.g. 192.168.0.10"
-
-#. Key:	Join
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(162)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(162)
-msgctxt "WDMainMenu,Join"
-msgid "JOIN"
-msgstr "JOIN"
-
-#. Key:	Find
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(167)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(167)
-msgctxt "WDMainMenu,Find"
-msgid "FIND GAMES"
-msgstr "FIND GAMES"
-
-#. Key:	JoinGame
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(171)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(171)
-msgctxt "WDMainMenu,JoinGame"
-msgid "JOIN"
-msgstr "JOIN"
-
 #. Key:	Settings
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(175)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(175)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(196)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(196)
 msgctxt "WDMainMenu,Settings"
 msgid "SETTINGS"
 msgstr "SETTINGS"
 
 #. Key:	Quit
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(177)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(177)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(198)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(198)
 msgctxt "WDMainMenu,Quit"
-msgid "QUIT GAME"
-msgstr "QUIT GAME"
+msgid "QUIT"
+msgstr "QUIT"
+
+#. Key:	ModeHeader
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(216)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(216)
+msgctxt "WDMainMenu,ModeHeader"
+msgid "GAME MODE"
+msgstr "GAME MODE"
+
+#. Key:	Play
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(239)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(239)
+msgctxt "WDMainMenu,Play"
+msgid "START"
+msgstr "START"
+
+#. Key:	JoinHeader
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(277)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(277)
+msgctxt "WDMainMenu,JoinHeader"
+msgid "JOIN DIRECTLY"
+msgstr "JOIN DIRECTLY"
+
+#. Key:	AddressHint
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(282)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(282)
+msgctxt "WDMainMenu,AddressHint"
+msgid "Address, e.g. 192.168.0.10"
+msgstr "Address, e.g. 192.168.0.10"
+
+#. Key:	Join
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(289)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(289)
+msgctxt "WDMainMenu,Join"
+msgid "JOIN"
+msgstr "JOIN"
+
+#. Key:	Find
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(293)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(293)
+msgctxt "WDMainMenu,Find"
+msgid "FIND GAMES"
+msgstr "FIND GAMES"
+
+#. Key:	JoinGame
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(297)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(297)
+msgctxt "WDMainMenu,JoinGame"
+msgid "JOIN"
+msgstr "JOIN"
+
+#. Key:	MatchFound
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(403)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(403)
+msgctxt "WDMainMenu,MatchFound"
+msgid "MATCH FOUND"
+msgstr "MATCH FOUND"
+
+#. Key:	Queueing
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(404)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(404)
+msgctxt "WDMainMenu,Queueing"
+msgid "Finding a {0}   {1}:{2}"
+msgstr "Finding a {0}   {1}:{2}"
+
+#. Key:	CancelQueue
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(410)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(410)
+msgctxt "WDMainMenu,CancelQueue"
+msgid "CANCEL"
+msgstr "CANCEL"
+
+#. Key:	JoiningLobby
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(507)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(507)
+msgctxt "WDMainMenu,JoiningLobby"
+msgid "Joining {0}'s lobby..."
+msgstr "Joining {0}'s lobby..."
 
 #. Key:	NoLobby
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(242)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(242)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(522)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(522)
 msgctxt "WDMainMenu,NoLobby"
 msgid "No lobby map is set up."
 msgstr "No lobby map is set up."
 
-#. Key:	Hosting
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(245)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(245)
-msgctxt "WDMainMenu,Hosting"
+#. Key:	HostingNormal
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(527)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(527)
+msgctxt "WDMainMenu,HostingNormal"
+msgid "No open lobby found. Opening a new lobby for other players..."
+msgstr "No open lobby found. Opening a new lobby for other players..."
+
+#. Key:	HostingBots
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(528)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(528)
+msgctxt "WDMainMenu,HostingBots"
 msgid "Starting the lobby..."
 msgstr "Starting the lobby..."
 
 #. Key:	NoAddress
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(254)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(254)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(548)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(548)
 msgctxt "WDMainMenu,NoAddress"
 msgid "Enter the address of the game to join."
 msgstr "Enter the address of the game to join."
 
 #. Key:	Joining
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(264)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(264)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(558)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(558)
 msgctxt "WDMainMenu,Joining"
 msgid "Connecting to {0}..."
 msgstr "Connecting to {0}..."
 
 #. Key:	Searching
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(282)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(282)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(576)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(576)
 msgctxt "WDMainMenu,Searching"
 msgid "Looking for games on the local network..."
 msgstr "Looking for games on the local network..."
 
 #. Key:	FoundGame
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(303)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(303)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(597)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(597)
 msgctxt "WDMainMenu,FoundGame"
-msgid "{0}  {1}/{2}"
-msgstr "{0}  {1}/{2}"
+msgid "{0}  {1}  {2}/{3}"
+msgstr "{0}  {1}  {2}/{3}"
 
 #. Key:	SearchFailed
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(327)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(327)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(628)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(628)
 msgctxt "WDMainMenu,SearchFailed"
 msgid "Could not look for games."
 msgstr "Could not look for games."
 
 #. Key:	NoGames
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(331)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(331)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(632)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(632)
 msgctxt "WDMainMenu,NoGames"
 msgid "No games found on the local network."
 msgstr "No games found on the local network."
 
 #. Key:	GamesFound
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(335)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(335)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(636)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(636)
 msgctxt "WDMainMenu,GamesFound"
 msgid "{0} {0}|plural(one=game,other=games) found."
 msgstr "{0} {0}|plural(one=game,other=games) found."
 
 #. Key:	JoiningGame
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(346)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(346)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(647)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(647)
 msgctxt "WDMainMenu,JoiningGame"
 msgid "Joining {0}..."
 msgstr "Joining {0}..."
 
 #. Key:	JoinGameFailed
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(356)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(356)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(663)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(663)
 msgctxt "WDMainMenu,JoinGameFailed"
 msgid "Could not join that game. Look for games again."
 msgstr "Could not join that game. Look for games again."

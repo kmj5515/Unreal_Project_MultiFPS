@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Game/WDMatchMode.h"
 #include "WDSessionSubsystem.generated.h"
 
 class FOnlineSessionSearch;
@@ -14,6 +15,9 @@ struct FWDFoundGame
 	FString HostName;
 	int32 Players = 0;
 	int32 MaxPlayers = 0;
+	EWDMatchMode Mode = EWDMatchMode::Bots;
+
+	bool IsFull() const { return Players >= MaxPlayers; }
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnGamesFound, bool /*bSucceeded*/);
@@ -33,8 +37,8 @@ class MULTIFPS_API UWDSessionSubsystem : public UGameInstanceSubsystem
 public:
 	static UWDSessionSubsystem* Get(const UObject* WorldContextObject);
 
-	/** 서버: 이 게임을 알린다. 이미 알리고 있으면 하지 않는다. */
-	void AdvertiseGame(int32 MaxPlayers);
+	/** 서버: 이 게임을 알린다. 이미 알리고 있으면 하지 않는다. Mode는 매칭이 같은 모드의 로비를 고르는 데 쓴다. */
+	void AdvertiseGame(int32 MaxPlayers, EWDMatchMode Mode);
 
 	/** 이 게임이 호스트하거나 접속한 세션이 있으면 나간다. */
 	void LeaveGame();

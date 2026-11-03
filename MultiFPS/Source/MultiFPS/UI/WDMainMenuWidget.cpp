@@ -2,23 +2,30 @@
 
 #include "UI/WDMainMenuWidget.h"
 #include "Blueprint/WidgetTree.h"
+#include "Brushes/SlateColorBrush.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
+#include "Components/ButtonSlot.h"
 #include "Components/EditableTextBox.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/SizeBox.h"
+#include "Components/Spacer.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/GameInstance.h"
+#include "Engine/World.h"
 #include "Game/WDGameInstance.h"
+#include "Game/WDLobbyGameMode.h"
 #include "Game/WDMapSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Online/WDSessionSubsystem.h"
 #include "Settings/WDGameUserSettings.h"
+#include "TimerManager.h"
 #include "UI/WDLayoutHUD.h"
 #include "UI/WDProfileWidget.h"
 #include "UI/WDSettingsWidget.h"
@@ -30,10 +37,53 @@ namespace WDMainMenuStyle
 {
 	using namespace WDUIStyle;
 
-	constexpr float PanelWidth = 440.f;
-	constexpr float ButtonHeight = 40.f;
-	constexpr float JoinButtonWidth = 100.f;
+	inline const FLinearColor HomeBackdrop(0.01f, 0.015f, 0.03f, 0.75f);
+	inline const FLinearColor Card(1.f, 1.f, 1.f, 0.06f);
+	inline const FLinearColor CardHovered(1.f, 1.f, 1.f, 0.12f);
+	inline const FLinearColor CardSelected(0.2f, 0.45f, 0.25f, 0.9f);
+	inline const FLinearColor CardSelectedHovered(0.3f, 0.6f, 0.35f, 1.f);
+	inline const FLinearColor QueueColor(1.f, 0.8f, 0.2f);
+
+	constexpr float TopBarHeight = 64.f;
+	constexpr float TopButtonWidth = 120.f;
+	constexpr float TopButtonHeight = 36.f;
+	constexpr float BodyPadding = 48.f;
+	constexpr float CardWidth = 300.f;
+	constexpr float CardHeight = 160.f;
+	constexpr float CardGap = 16.f;
+	constexpr float PlayWidth = 380.f;
+	constexpr float PlayHeight = 72.f;
+	constexpr float SideWidth = 380.f;
+	constexpr float ButtonHeight = 36.f;
+	constexpr float JoinButtonWidth = 90.f;
 	constexpr float ButtonGap = 4.f;
+	/** 매칭 시간 표시 갱신 간격(초). */
+	constexpr float QueueClockInterval = 0.5f;
+
+	void SetCardStyle(UButton* CardButton, bool bSelected)
+	{
+		if (CardButton)
+		{
+			FButtonStyle Style = CardButton->GetStyle();
+			Style.SetNormal(FSlateColorBrush(bSelected ? CardSelected : Card));
+			Style.SetHovered(FSlateColorBrush(bSelected ? CardSelectedHovered : CardHovered));
+			Style.SetPressed(FSlateColorBrush(CardSelected));
+			CardButton->SetStyle(Style);
+		}
+	}
+
+	void AddFixed(UWidgetTree& Tree, UHorizontalBox& Box, UWidget* Content, float Width, float Height, const FMargin& Padding)
+	{
+		USizeBox* Size = Tree.ConstructWidget<USizeBox>();
+		Size->SetWidthOverride(Width);
+		Size->SetHeightOverride(Height);
+		Size->SetContent(Content);
+		if (UHorizontalBoxSlot* BoxSlot = Box.AddChildToHorizontalBox(Size))
+		{
+			BoxSlot->SetVerticalAlignment(VAlign_Center);
+			BoxSlot->SetPadding(Padding);
+		}
+	}
 }
 
 UWDMainMenuWidget::UWDMainMenuWidget(const FObjectInitializer& ObjectInitializer)
@@ -53,9 +103,17 @@ void UWDMainMenuWidget::NativeOnInitialized()
 	{
 		BuildDefaultLayout();
 	}
-	if (HostButton)
+	if (NormalModeButton)
 	{
-		HostButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleHostClicked);
+		NormalModeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNormalModeClicked);
+	}
+	if (BotsModeButton)
+	{
+		BotsModeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleBotsModeClicked);
+	}
+	if (PlayButton)
+	{
+		PlayButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePlayClicked);
 	}
 	if (JoinButton)
 	{
@@ -101,6 +159,8 @@ void UWDMainMenuWidget::NativeOnInitialized()
 	{
 		QuitButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleQuitClicked);
 	}
+	SelectMode(SelectedMode);
+	RefreshQueue();
 }
 
 void UWDMainMenuWidget::BuildDefaultLayout()
@@ -108,81 +168,163 @@ void UWDMainMenuWidget::BuildDefaultLayout()
 	using namespace WDMainMenuStyle;
 
 	UBorder* Root = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Root"));
-	Root->SetBrushColor(Backdrop);
-	Root->SetHorizontalAlignment(HAlign_Center);
-	Root->SetVerticalAlignment(VAlign_Center);
+	Root->SetBrushColor(HomeBackdrop);
+	Root->SetPadding(FMargin(0.f));
 	WidgetTree->RootWidget = Root;
 
-	// 메뉴, 오른쪽에 프로필
-	UHorizontalBox* Columns = WidgetTree->ConstructWidget<UHorizontalBox>();
-	Root->SetContent(Columns);
+	UVerticalBox* Page = WidgetTree->ConstructWidget<UVerticalBox>();
+	Root->SetContent(Page);
 
-	UBorder* Background = WidgetTree->ConstructWidget<UBorder>();
-	Background->SetBrushColor(Panel);
-	Background->SetPadding(FMargin(PanelPadding));
-	if (UHorizontalBoxSlot* MenuSlot = Columns->AddChildToHorizontalBox(Background))
+	// 위쪽 막대: 로고, 오른쪽에 설정 · 종료
+	UBorder* TopBar = MakePanel(*WidgetTree, Panel, 0.f);
+	TopBar->SetPadding(FMargin(BodyPadding * 0.75f, 0.f));
+	TopBar->SetVerticalAlignment(VAlign_Center);
+	USizeBox* TopHeight = WidgetTree->ConstructWidget<USizeBox>();
+	TopHeight->SetHeightOverride(TopBarHeight);
+	TopHeight->SetContent(TopBar);
+	Page->AddChildToVerticalBox(TopHeight);
+
+	UHorizontalBox* TopRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+	TopBar->SetContent(TopRow);
+	UTextBlock* Logo = MakeText(*WidgetTree, 26, Text);
+	Logo->SetText(FText::AsCultureInvariant(TEXT("MULTIFPS")));
+	if (UHorizontalBoxSlot* LogoSlot = TopRow->AddChildToHorizontalBox(Logo))
 	{
-		MenuSlot->SetVerticalAlignment(VAlign_Top);
+		LogoSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		LogoSlot->SetVerticalAlignment(VAlign_Center);
+	}
+	SettingsButton = MakeButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 13);
+	AddFixed(*WidgetTree, *TopRow, SettingsButton, TopButtonWidth, TopButtonHeight, FMargin(ButtonGap, 0.f));
+	QuitButton = MakeButton(*WidgetTree, LOCTEXT("Quit", "QUIT"), 13);
+	AddFixed(*WidgetTree, *TopRow, QuitButton, TopButtonWidth, TopButtonHeight, FMargin(ButtonGap, 0.f));
+
+	// 본문: 왼쪽 모드 · 시작, 오른쪽 프로필 · 직접 참가
+	UHorizontalBox* Body = WidgetTree->ConstructWidget<UHorizontalBox>();
+	if (UVerticalBoxSlot* BodySlot = Page->AddChildToVerticalBox(Body))
+	{
+		BodySlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		BodySlot->SetPadding(FMargin(BodyPadding));
+	}
+
+	UVerticalBox* PlayColumn = WidgetTree->ConstructWidget<UVerticalBox>();
+	if (UHorizontalBoxSlot* PlaySlot = Body->AddChildToHorizontalBox(PlayColumn))
+	{
+		PlaySlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+	}
+
+	UTextBlock* ModeHeader = MakeText(*WidgetTree, 14, DimText);
+	ModeHeader->SetText(LOCTEXT("ModeHeader", "GAME MODE"));
+	if (UVerticalBoxSlot* HeaderSlot = PlayColumn->AddChildToVerticalBox(ModeHeader))
+	{
+		HeaderSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing * 2.f));
+	}
+	UHorizontalBox* Cards = WidgetTree->ConstructWidget<UHorizontalBox>();
+	NormalModeButton = MakeModeCard(EWDMatchMode::Normal);
+	AddFixed(*WidgetTree, *Cards, NormalModeButton, CardWidth, CardHeight, FMargin(0.f, 0.f, CardGap, 0.f));
+	BotsModeButton = MakeModeCard(EWDMatchMode::Bots);
+	AddFixed(*WidgetTree, *Cards, BotsModeButton, CardWidth, CardHeight, FMargin(0.f));
+	PlayColumn->AddChildToVerticalBox(Cards);
+
+	// 시작 버튼은 아래쪽에
+	USpacer* Gap = WidgetTree->ConstructWidget<USpacer>();
+	if (UVerticalBoxSlot* GapSlot = PlayColumn->AddChildToVerticalBox(Gap))
+	{
+		GapSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+	}
+	QueueText = MakeText(*WidgetTree, 18, QueueColor);
+	if (UVerticalBoxSlot* QueueSlot = PlayColumn->AddChildToVerticalBox(QueueText))
+	{
+		QueueSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing * 2.f));
+	}
+	PlayButton = MakeButton(*WidgetTree, LOCTEXT("Play", "START"), 26);
+	PlayLabel = Cast<UTextBlock>(PlayButton->GetContent());
+	USizeBox* PlaySize = WidgetTree->ConstructWidget<USizeBox>();
+	PlaySize->SetWidthOverride(PlayWidth);
+	PlaySize->SetHeightOverride(PlayHeight);
+	PlaySize->SetContent(PlayButton);
+	if (UVerticalBoxSlot* PlayButtonSlot = PlayColumn->AddChildToVerticalBox(PlaySize))
+	{
+		PlayButtonSlot->SetHorizontalAlignment(HAlign_Left);
+	}
+	MessageText = MakeText(*WidgetTree, 12, Text);
+	MessageText->SetAutoWrapText(true);
+	if (UVerticalBoxSlot* MessageSlot = PlayColumn->AddChildToVerticalBox(MessageText))
+	{
+		MessageSlot->SetPadding(FMargin(0.f, RowSpacing * 2.f, 0.f, 0.f));
+	}
+
+	UVerticalBox* Side = WidgetTree->ConstructWidget<UVerticalBox>();
+	USizeBox* SideSize = WidgetTree->ConstructWidget<USizeBox>();
+	SideSize->SetWidthOverride(SideWidth);
+	SideSize->SetContent(Side);
+	if (UHorizontalBoxSlot* SideSlot = Body->AddChildToHorizontalBox(SideSize))
+	{
+		SideSlot->SetPadding(FMargin(BodyPadding, 0.f, 0.f, 0.f));
 	}
 
 	ProfilePanel = WidgetTree->ConstructWidget<UWDProfileWidget>(UWDProfileWidget::StaticClass(), TEXT("ProfilePanel"));
-	if (UHorizontalBoxSlot* ProfileSlot = Columns->AddChildToHorizontalBox(ProfilePanel))
+	Side->AddChildToVerticalBox(ProfilePanel);
+
+	// 직접 참가: 주소, 또는 로컬 네트워크에서 찾은 게임
+	UBorder* JoinPanel = MakePanel(*WidgetTree, Panel, PanelPadding);
+	if (UVerticalBoxSlot* JoinPanelSlot = Side->AddChildToVerticalBox(JoinPanel))
 	{
-		ProfileSlot->SetPadding(FMargin(PanelPadding, 0.f, 0.f, 0.f));
-		ProfileSlot->SetVerticalAlignment(VAlign_Top);
+		JoinPanelSlot->SetPadding(FMargin(0.f, PanelPadding, 0.f, 0.f));
 	}
+	UVerticalBox* JoinRows = WidgetTree->ConstructWidget<UVerticalBox>();
+	JoinPanel->SetContent(JoinRows);
+	UTextBlock* JoinHeader = MakeText(*WidgetTree, 13, DimText);
+	JoinHeader->SetText(LOCTEXT("JoinHeader", "JOIN DIRECTLY"));
+	JoinRows->AddChildToVerticalBox(JoinHeader);
 
-	USizeBox* Width = WidgetTree->ConstructWidget<USizeBox>();
-	Width->SetWidthOverride(PanelWidth);
-	Background->SetContent(Width);
-
-	UVerticalBox* Rows = WidgetTree->ConstructWidget<UVerticalBox>();
-	Width->SetContent(Rows);
-
-	UTextBlock* Title = MakeText(*WidgetTree, 28, Text);
-	Title->SetText(FText::AsCultureInvariant(TEXT("MULTIFPS")));
-	if (UVerticalBoxSlot* TitleSlot = Rows->AddChildToVerticalBox(Title))
-	{
-		TitleSlot->SetPadding(FMargin(0.f, 0.f, 0.f, PanelPadding * 0.5f));
-	}
-
-	HostButton = MakeButton(*WidgetTree, LOCTEXT("Host", "HOST GAME"), 14);
-	AddButtonRow(*WidgetTree, *Rows, HostButton, ButtonHeight);
-
-	// 주소와 접속을 나란히
-	UHorizontalBox* JoinRow = WidgetTree->ConstructWidget<UHorizontalBox>();
-	AddressBox = MakeTextBox(*WidgetTree, 14);
+	UHorizontalBox* AddressRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+	AddressBox = MakeTextBox(*WidgetTree, 13);
 	AddressBox->SetHintText(LOCTEXT("AddressHint", "Address, e.g. 192.168.0.10"));
-	if (UHorizontalBoxSlot* AddressSlot = JoinRow->AddChildToHorizontalBox(AddressBox))
+	if (UHorizontalBoxSlot* AddressSlot = AddressRow->AddChildToHorizontalBox(AddressBox))
 	{
 		AddressSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		AddressSlot->SetVerticalAlignment(VAlign_Center);
 		AddressSlot->SetPadding(FMargin(0.f, 0.f, ButtonGap, 0.f));
 	}
-	JoinButton = MakeButton(*WidgetTree, LOCTEXT("Join", "JOIN"), 14);
-	AddColumn(*WidgetTree, JoinRow, JoinButton, JoinButtonWidth);
-	AddButtonRow(*WidgetTree, *Rows, JoinRow, ButtonHeight);
+	JoinButton = MakeButton(*WidgetTree, LOCTEXT("Join", "JOIN"), 13);
+	AddColumn(*WidgetTree, AddressRow, JoinButton, JoinButtonWidth);
+	AddButtonRow(*WidgetTree, *JoinRows, AddressRow, ButtonHeight);
 
-	// 로컬 네트워크 게임: 검색한 뒤 하나를 골라 접속
-	FindButton = MakeButton(*WidgetTree, LOCTEXT("Find", "FIND GAMES"), 14);
-	AddButtonRow(*WidgetTree, *Rows, FindButton, ButtonHeight);
+	FindButton = MakeButton(*WidgetTree, LOCTEXT("Find", "FIND GAMES"), 13);
+	AddButtonRow(*WidgetTree, *JoinRows, FindButton, ButtonHeight);
 	UHorizontalBox* FoundRow = WidgetTree->ConstructWidget<UHorizontalBox>();
 	GameRow = FoundRow;
-	JoinGameButton = MakeButton(*WidgetTree, LOCTEXT("JoinGame", "JOIN"), 14);
+	JoinGameButton = MakeButton(*WidgetTree, LOCTEXT("JoinGame", "JOIN"), 13);
 	AddColumn(*WidgetTree, FoundRow, JoinGameButton, JoinButtonWidth);
-	AddButtonRow(*WidgetTree, *Rows, FoundRow, ButtonHeight);
+	AddButtonRow(*WidgetTree, *JoinRows, FoundRow, ButtonHeight);
+}
 
-	SettingsButton = MakeButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 14);
-	AddButtonRow(*WidgetTree, *Rows, SettingsButton, ButtonHeight);
-	QuitButton = MakeButton(*WidgetTree, LOCTEXT("Quit", "QUIT GAME"), 14);
-	AddButtonRow(*WidgetTree, *Rows, QuitButton, ButtonHeight);
+UButton* UWDMainMenuWidget::MakeModeCard(EWDMatchMode Mode)
+{
+	using namespace WDMainMenuStyle;
 
-	MessageText = MakeText(*WidgetTree, 12, Text);
-	MessageText->SetAutoWrapText(true);
-	if (UVerticalBoxSlot* MessageSlot = Rows->AddChildToVerticalBox(MessageText))
+	UButton* CardButton = MakeButton(*WidgetTree, FText::GetEmpty(), 12);
+	UVerticalBox* Lines = WidgetTree->ConstructWidget<UVerticalBox>();
+	UTextBlock* Name = MakeText(*WidgetTree, 22, Text);
+	Name->SetText(WDMatchMode::GetDisplayName(Mode));
+	Lines->AddChildToVerticalBox(Name);
+	UTextBlock* Description = MakeText(*WidgetTree, 12, DimText);
+	Description->SetText(WDMatchMode::GetDescription(Mode));
+	Description->SetAutoWrapText(true);
+	if (UVerticalBoxSlot* DescriptionSlot = Lines->AddChildToVerticalBox(Description))
 	{
-		MessageSlot->SetPadding(FMargin(0.f, RowSpacing, 0.f, 0.f));
+		DescriptionSlot->SetPadding(FMargin(0.f, RowSpacing, 0.f, 0.f));
 	}
+	if (UButtonSlot* LinesSlot = Cast<UButtonSlot>(CardButton->SetContent(Lines)))
+	{
+		LinesSlot->SetHorizontalAlignment(HAlign_Fill);
+		LinesSlot->SetVerticalAlignment(VAlign_Top);
+	}
+	FButtonStyle Style = CardButton->GetStyle();
+	Style.SetNormalPadding(FMargin(PanelPadding));
+	Style.SetPressedPadding(FMargin(PanelPadding));
+	CardButton->SetStyle(Style);
+	return CardButton;
 }
 
 void UWDMainMenuWidget::NativeOnActivated()
@@ -209,6 +351,12 @@ void UWDMainMenuWidget::NativeOnActivated()
 	Super::NativeOnActivated();
 }
 
+void UWDMainMenuWidget::NativeOnDeactivated()
+{
+	CancelQueue();
+	Super::NativeOnDeactivated();
+}
+
 void UWDMainMenuWidget::NativeDestruct()
 {
 	if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))
@@ -216,12 +364,16 @@ void UWDMainMenuWidget::NativeDestruct()
 		Sessions->OnGamesFound.RemoveAll(this);
 		Sessions->OnJoinGameFailed.RemoveAll(this);
 	}
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearAllTimersForObject(this);
+	}
 	Super::NativeDestruct();
 }
 
 UWidget* UWDMainMenuWidget::NativeGetDesiredFocusTarget() const
 {
-	return HostButton ? HostButton.Get() : Super::NativeGetDesiredFocusTarget();
+	return PlayButton ? PlayButton.Get() : Super::NativeGetDesiredFocusTarget();
 }
 
 void UWDMainMenuWidget::ShowMessage(const FText& Message, const FLinearColor& Color)
@@ -233,17 +385,159 @@ void UWDMainMenuWidget::ShowMessage(const FText& Message, const FLinearColor& Co
 	}
 }
 
-void UWDMainMenuWidget::HandleHostClicked()
+void UWDMainMenuWidget::SelectMode(EWDMatchMode Mode)
 {
-	const UWDMapSettings* MapSettings = GetDefault<UWDMapSettings>();
-	const FString Lobby = UWDMapSettings::GetMapName(MapSettings->LobbyMap);
+	SelectedMode = Mode;
+	WDMainMenuStyle::SetCardStyle(NormalModeButton, Mode == EWDMatchMode::Normal);
+	WDMainMenuStyle::SetCardStyle(BotsModeButton, Mode == EWDMatchMode::Bots);
+}
+
+void UWDMainMenuWidget::RefreshQueue()
+{
+	const bool bIdle = QueueState == EQueueState::Idle;
+	if (QueueText)
+	{
+		const int32 Seconds = FMath::FloorToInt(FPlatformTime::Seconds() - QueueStartTime);
+		FNumberFormattingOptions TwoDigits;
+		TwoDigits.MinimumIntegralDigits = 2;
+		QueueText->SetText(QueueState == EQueueState::Leaving ? LOCTEXT("MatchFound", "MATCH FOUND")
+			: FText::Format(LOCTEXT("Queueing", "Finding a {0}   {1}:{2}"), WDMatchMode::GetDisplayName(SelectedMode),
+				FText::AsNumber(Seconds / 60), FText::AsNumber(Seconds % 60, &TwoDigits)));
+		QueueText->SetVisibility(bIdle ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
+	}
+	if (PlayLabel)
+	{
+		PlayLabel->SetText(bIdle ? LOCTEXT("Play", "START") : LOCTEXT("CancelQueue", "CANCEL"));
+	}
+	if (PlayButton)
+	{
+		PlayButton->SetIsEnabled(QueueState != EQueueState::Leaving);
+	}
+	for (UWidget* IdleOnly : { static_cast<UWidget*>(NormalModeButton.Get()), static_cast<UWidget*>(BotsModeButton.Get()),
+		static_cast<UWidget*>(JoinButton.Get()), static_cast<UWidget*>(JoinGameButton.Get()), static_cast<UWidget*>(AddressBox.Get()) })
+	{
+		if (IdleOnly)
+		{
+			IdleOnly->SetIsEnabled(bIdle);
+		}
+	}
+}
+
+void UWDMainMenuWidget::HandlePlayClicked()
+{
+	if (QueueState == EQueueState::Idle)
+	{
+		StartQueue();
+	}
+	else if (QueueState == EQueueState::Searching)
+	{
+		CancelQueue();
+	}
+}
+
+void UWDMainMenuWidget::StartQueue()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	QueueState = EQueueState::Searching;
+	QueueStartTime = FPlatformTime::Seconds();
+	bMinQueueTimePassed = false;
+	bQueueSearchDone = true;
+	ShowMessage(FText::GetEmpty(), WDUIStyle::Text);
+
+	// 일반전은 같은 모드의 로비를 찾는다. 이미 검색 중이면 그 결과를 쓴다
+	if (SelectedMode == EWDMatchMode::Normal)
+	{
+		if (UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this))
+		{
+			bQueueSearchDone = false;
+			Sessions->FindGames();
+		}
+	}
+
+	FTimerManager& TimerManager = World->GetTimerManager();
+	TimerManager.SetTimer(QueueClockTimer, this, &ThisClass::RefreshQueue, WDMainMenuStyle::QueueClockInterval, true);
+	TimerManager.SetTimer(MinQueueTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		bMinQueueTimePassed = true;
+		TryFinishQueue();
+	}), FMath::Max(MinQueueTime, KINDA_SMALL_NUMBER), false);
+	RefreshQueue();
+}
+
+void UWDMainMenuWidget::CancelQueue()
+{
+	if (QueueState == EQueueState::Leaving)
+	{
+		return;
+	}
+	QueueState = EQueueState::Idle;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(QueueClockTimer);
+		World->GetTimerManager().ClearTimer(MinQueueTimer);
+	}
+	RefreshQueue();
+}
+
+void UWDMainMenuWidget::TryFinishQueue()
+{
+	if (QueueState != EQueueState::Searching || !bMinQueueTimePassed || !bQueueSearchDone)
+	{
+		return;
+	}
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(QueueClockTimer);
+	}
+
+	// 자리가 남은 같은 모드의 로비가 있으면 들어가고, 없으면 내가 로비를 연다
+	if (SelectedMode == EWDMatchMode::Normal)
+	{
+		UWDSessionSubsystem* Sessions = UWDSessionSubsystem::Get(this);
+		const TArray<FWDFoundGame> Games = Sessions ? Sessions->GetFoundGames() : TArray<FWDFoundGame>();
+		for (int32 Index = 0; Index < Games.Num(); ++Index)
+		{
+			if (Games[Index].Mode == EWDMatchMode::Normal && !Games[Index].IsFull() && Sessions->JoinGame(Index))
+			{
+				QueueState = EQueueState::Leaving;
+				ShowMessage(FText::Format(LOCTEXT("JoiningLobby", "Joining {0}'s lobby..."), FText::AsCultureInvariant(Games[Index].HostName)), WDUIStyle::Text);
+				RefreshQueue();
+				return;
+			}
+		}
+	}
+	HostLobby(SelectedMode);
+}
+
+void UWDMainMenuWidget::HostLobby(EWDMatchMode Mode)
+{
+	const FString Lobby = UWDMapSettings::GetMapName(GetDefault<UWDMapSettings>()->LobbyMap);
 	if (Lobby.IsEmpty())
 	{
+		CancelQueue();
 		ShowMessage(LOCTEXT("NoLobby", "No lobby map is set up."), WDUIStyle::Bad);
 		return;
 	}
-	ShowMessage(LOCTEXT("Hosting", "Starting the lobby..."), WDUIStyle::Text);
-	UGameplayStatics::OpenLevel(this, FName(*Lobby), true, FString::Printf(TEXT("listen?MaxPlayers=%d"), MapSettings->MaxPlayers));
+	QueueState = EQueueState::Leaving;
+	RefreshQueue();
+	ShowMessage(Mode == EWDMatchMode::Normal ? LOCTEXT("HostingNormal", "No open lobby found. Opening a new lobby for other players...")
+		: LOCTEXT("HostingBots", "Starting the lobby..."), WDUIStyle::Text);
+	UGameplayStatics::OpenLevel(this, FName(*Lobby), true, FString::Printf(TEXT("listen?MaxPlayers=%d?%s=%s"),
+		AWDLobbyGameMode::GetCapacity(Mode), WDMatchMode::Option, WDMatchMode::ToOptionValue(Mode)));
+}
+
+void UWDMainMenuWidget::HandleNormalModeClicked()
+{
+	SelectMode(EWDMatchMode::Normal);
+}
+
+void UWDMainMenuWidget::HandleBotsModeClicked()
+{
+	SelectMode(EWDMatchMode::Bots);
 }
 
 void UWDMainMenuWidget::HandleJoinClicked()
@@ -268,7 +562,7 @@ void UWDMainMenuWidget::HandleJoinClicked()
 
 void UWDMainMenuWidget::HandleAddressCommitted(const FText& InText, ETextCommit::Type CommitMethod)
 {
-	if (CommitMethod == ETextCommit::OnEnter)
+	if (CommitMethod == ETextCommit::OnEnter && QueueState == EQueueState::Idle)
 	{
 		HandleJoinClicked();
 	}
@@ -300,7 +594,7 @@ void UWDMainMenuWidget::HandleGamesFound(bool bSucceeded)
 	TArray<FText> Names;
 	for (const FWDFoundGame& Game : Games)
 	{
-		Names.Add(FText::Format(LOCTEXT("FoundGame", "{0}  {1}/{2}"), FText::AsCultureInvariant(Game.HostName),
+		Names.Add(FText::Format(LOCTEXT("FoundGame", "{0}  {1}  {2}/{3}"), FText::AsCultureInvariant(Game.HostName), WDMatchMode::GetDisplayName(Game.Mode),
 			FText::AsNumber(Game.Players), FText::AsNumber(Game.MaxPlayers)));
 	}
 	if (GameChoice)
@@ -316,6 +610,13 @@ void UWDMainMenuWidget::HandleGamesFound(bool bSucceeded)
 			Shown = Holder;
 		}
 		Shown->SetVisibility(Games.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	}
+
+	// 매칭이 시작한 검색의 결과
+	if (QueueState == EQueueState::Searching && !bQueueSearchDone && Sessions && !Sessions->IsSearching())
+	{
+		bQueueSearchDone = true;
+		TryFinishQueue();
 	}
 
 	// 플레이어가 시작한 검색의 결과
@@ -353,6 +654,12 @@ void UWDMainMenuWidget::HandleJoinGameClicked()
 
 void UWDMainMenuWidget::HandleJoinGameFailed()
 {
+	// 매칭이 찾은 로비에 못 들어가면 내 로비를 연다
+	if (QueueState == EQueueState::Leaving && SelectedMode == EWDMatchMode::Normal)
+	{
+		HostLobby(EWDMatchMode::Normal);
+		return;
+	}
 	ShowMessage(LOCTEXT("JoinGameFailed", "Could not join that game. Look for games again."), WDUIStyle::Bad);
 }
 

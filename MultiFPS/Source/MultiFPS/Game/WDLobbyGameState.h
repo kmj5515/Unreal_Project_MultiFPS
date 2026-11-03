@@ -4,13 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameStateBase.h"
+#include "Game/WDMatchMode.h"
 #include "WDLobbyGameState.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FWDOnLobbyChanged);
 
 /**
- * 모든 플레이어가 보는 로비 상태: 참가자, 방장(맵을 고르고 매치를 시작), 고른 맵
- * (UWDMapSettings::MatchMaps 인덱스), 정원이 찼을 때 카운트다운 종료 시각, 매치 시작 여부.
+ * 모든 플레이어가 보는 로비 상태: 참가자, 방장(맵을 고르고 매치를 시작), 게임 모드, 팀마다 매치에 들어갈 봇 수,
+ * 고른 맵(UWDMapSettings::MatchMaps 인덱스), 정원이 찼을 때 카운트다운 종료 시각, 매치 시작 여부.
  * 이 중 무엇이든, 또는 플레이어의 팀·이름이 바뀔 때마다 OnLobbyChanged가 로비 화면에 알린다.
  */
 UCLASS()
@@ -26,6 +27,8 @@ public:
 	APlayerState* GetLeader() const { return Leader; }
 	int32 GetSelectedMap() const { return SelectedMap; }
 	bool IsStarting() const { return bStarting; }
+	EWDMatchMode GetMode() const { return Mode; }
+	int32 GetTeamBots(int32 Team) const { return TeamBots.IsValidIndex(Team) ? TeamBots[Team] : 0; }
 
 	/** 매치가 자동으로 시작하는 서버 월드 시간 (GetServerWorldTimeSeconds). 카운트다운 중이 아니면 음수. */
 	double GetCountdownEndTime() const { return CountdownEndTime; }
@@ -35,6 +38,8 @@ public:
 	void SetLeader(APlayerState* NewLeader);
 	void SetSelectedMap(int32 Index);
 	void SetStarting();
+	void SetMode(EWDMatchMode InMode);
+	void SetTeamBots(int32 Team, int32 Count);
 	/** 음수면 카운트다운을 멈춘다. */
 	void SetCountdownEndTime(double EndTime);
 
@@ -52,6 +57,13 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
 	int32 SelectedMap = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
+	EWDMatchMode Mode = EWDMatchMode::Bots;
+
+	/** 팀 인덱스별. */
+	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
+	TArray<int32> TeamBots;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
 	double CountdownEndTime = -1.0;

@@ -2,10 +2,10 @@
 
 #include "UI/WDLobbyWidget.h"
 #include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
-#include "Components/ScrollBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -29,12 +29,36 @@ namespace WDLobbyStyle
 {
 	using namespace WDUIStyle;
 
-	constexpr float PanelWidth = 640.f;
-	constexpr float ListHeight = 420.f;
+	constexpr float PanelWidth = 900.f;
 	/** 카운트다운 갱신 간격(초). */
 	constexpr float CountdownInterval = 0.25f;
 	constexpr float ButtonGap = 4.f;
-	constexpr float ButtonHeight = 36.f;
+	constexpr float ButtonHeight = 40.f;
+	constexpr float SeatHeight = 40.f;
+	constexpr float TeamGap = 24.f;
+	constexpr float TeamButtonWidth = 64.f;
+	constexpr float TeamButtonHeight = 28.f;
+	inline const FLinearColor EmptySeat(1.f, 1.f, 1.f, 0.03f);
+	inline const FLinearColor BotSeat(1.f, 1.f, 1.f, 0.06f);
+	inline const FLinearColor OwnSeat(0.55f, 0.9f, 0.45f, 0.18f);
+	inline const FLinearColor PlayerSeat(1.f, 1.f, 1.f, 0.12f);
+	inline const FLinearColor FaintText(1.f, 1.f, 1.f, 0.3f);
+
+	void ShowButton(UButton* Target, bool bShown, bool bEnabled)
+	{
+		if (Target)
+		{
+			// 기본 레이아웃은 버튼마다 SizeBox로 감싸는데 그것도 숨긴다
+			UWidget* Shown = Target;
+			if (USizeBox* Holder = Cast<USizeBox>(Target->GetParent()))
+			{
+				Shown = Holder;
+			}
+			Shown->SetVisibility(bShown ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+			Target->SetVisibility(bShown ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+			Target->SetIsEnabled(bEnabled);
+		}
+	}
 }
 
 UWDLobbyWidget::UWDLobbyWidget(const FObjectInitializer& ObjectInitializer)
@@ -89,9 +113,11 @@ void UWDLobbyWidget::BuildDefaultLayout()
 
 	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth);
 
-	UTextBlock* Title = MakeText(*WidgetTree, 20, Text);
-	Title->SetText(LOCTEXT("Title", "LOBBY"));
-	Rows->AddChildToVerticalBox(Title);
+	TitleText = MakeText(*WidgetTree, 24, Text);
+	Rows->AddChildToVerticalBox(TitleText);
+	ModeText = MakeText(*WidgetTree, 12, DimText);
+	ModeText->SetAutoWrapText(true);
+	Rows->AddChildToVerticalBox(ModeText);
 
 	UVerticalBox* Map = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("MapRow"));
 	if (UVerticalBoxSlot* MapSlot = Rows->AddChildToVerticalBox(Map))
@@ -100,23 +126,28 @@ void UWDLobbyWidget::BuildDefaultLayout()
 	}
 	MapRow = Map;
 
-	USizeBox* ListHeightBox = WidgetTree->ConstructWidget<USizeBox>();
-	ListHeightBox->SetHeightOverride(ListHeight);
-	Rows->AddChildToVerticalBox(ListHeightBox);
-	UScrollBox* Scroll = WidgetTree->ConstructWidget<UScrollBox>();
-	ListHeightBox->SetContent(Scroll);
-	UVerticalBox* List = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("PlayerList"));
-	Scroll->AddChild(List);
-	PlayerList = List;
+	// 두 팀을 나란히
+	UHorizontalBox* TeamRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+	Teams.SetNum(AWDLobbyGameMode::NumTeams);
+	for (int32 Team = 0; Team < AWDLobbyGameMode::NumTeams; ++Team)
+	{
+		if (UHorizontalBoxSlot* TeamSlot = TeamRow->AddChildToHorizontalBox(BuildTeamColumn(Team)))
+		{
+			TeamSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+			TeamSlot->SetPadding(FMargin(Team > 0 ? TeamGap * 0.5f : 0.f, 0.f, Team + 1 < AWDLobbyGameMode::NumTeams ? TeamGap * 0.5f : 0.f, 0.f));
+		}
+	}
+	Rows->AddChildToVerticalBox(TeamRow);
 
-	StatusText = MakeText(*WidgetTree, 12, DimText);
+	StatusText = MakeText(*WidgetTree, 13, DimText);
+	StatusText->SetAutoWrapText(true);
 	if (UVerticalBoxSlot* StatusSlot = Rows->AddChildToVerticalBox(StatusText))
 	{
-		StatusSlot->SetPadding(FMargin(0.f, RowSpacing));
+		StatusSlot->SetPadding(FMargin(0.f, PanelPadding * 0.75f, 0.f, RowSpacing));
 	}
 
 	UHorizontalBox* Footer = WidgetTree->ConstructWidget<UHorizontalBox>();
-	StartButton = MakeButton(*WidgetTree, LOCTEXT("Start", "START MATCH"), 13);
+	StartButton = MakeButton(*WidgetTree, LOCTEXT("Start", "START MATCH"), 14);
 	SettingsButton = MakeButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 13);
 	LeaveButton = MakeButton(*WidgetTree, LOCTEXT("Leave", "LEAVE"), 13);
 	for (UButton* FooterButton : { StartButton.Get(), SettingsButton.Get(), LeaveButton.Get() })
@@ -126,11 +157,69 @@ void UWDLobbyWidget::BuildDefaultLayout()
 		Height->SetContent(FooterButton);
 		if (UHorizontalBoxSlot* ButtonSlot = Footer->AddChildToHorizontalBox(Height))
 		{
-			ButtonSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+			// 시작이 가장 넓다
+			FSlateChildSize Size(ESlateSizeRule::Fill);
+			Size.Value = FooterButton == StartButton ? 2.f : 1.f;
+			ButtonSlot->SetSize(Size);
 			ButtonSlot->SetPadding(FMargin(ButtonGap, 0.f));
 		}
 	}
 	Rows->AddChildToVerticalBox(Footer);
+}
+
+UWidget* UWDLobbyWidget::BuildTeamColumn(int32 Team)
+{
+	using namespace WDLobbyStyle;
+
+	FTeamColumn& Column = Teams[Team];
+	UVerticalBox* ColumnBox = WidgetTree->ConstructWidget<UVerticalBox>();
+
+	// 제목, 오른쪽에 이 팀으로 · 봇 빼기 · 봇 넣기
+	UHorizontalBox* Header = WidgetTree->ConstructWidget<UHorizontalBox>();
+	Column.Title = MakeText(*WidgetTree, 16, Text);
+	if (UHorizontalBoxSlot* TitleSlot = Header->AddChildToHorizontalBox(Column.Title))
+	{
+		TitleSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		TitleSlot->SetVerticalAlignment(VAlign_Center);
+	}
+	Column.JoinButton = MakeButton(*WidgetTree, LOCTEXT("JoinTeam", "JOIN"), 11);
+	Column.RemoveBotButton = MakeButton(*WidgetTree, LOCTEXT("RemoveBot", "- BOT"), 11);
+	Column.AddBotButton = MakeButton(*WidgetTree, LOCTEXT("AddBot", "+ BOT"), 11);
+	for (UButton* TeamButton : { Column.JoinButton.Get(), Column.RemoveBotButton.Get(), Column.AddBotButton.Get() })
+	{
+		USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>();
+		Size->SetWidthOverride(TeamButtonWidth);
+		Size->SetHeightOverride(TeamButtonHeight);
+		Size->SetContent(TeamButton);
+		if (UHorizontalBoxSlot* ButtonSlot = Header->AddChildToHorizontalBox(Size))
+		{
+			ButtonSlot->SetVerticalAlignment(VAlign_Center);
+			ButtonSlot->SetPadding(FMargin(ButtonGap, 0.f, 0.f, 0.f));
+		}
+	}
+	if (UVerticalBoxSlot* HeaderSlot = ColumnBox->AddChildToVerticalBox(Header))
+	{
+		HeaderSlot->SetPadding(FMargin(0.f, 0.f, 0.f, RowSpacing));
+	}
+
+	UVerticalBox* Seats = WidgetTree->ConstructWidget<UVerticalBox>();
+	ColumnBox->AddChildToVerticalBox(Seats);
+	Column.Seats = Seats;
+
+	// 동적 델리게이트는 인자가 없어 팀마다 따로 묶는다
+	if (Team == 0)
+	{
+		Column.JoinButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleJoinTeam0);
+		Column.AddBotButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAddBot0);
+		Column.RemoveBotButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRemoveBot0);
+	}
+	else
+	{
+		Column.JoinButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleJoinTeam1);
+		Column.AddBotButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAddBot1);
+		Column.RemoveBotButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRemoveBot1);
+	}
+	return ColumnBox;
 }
 
 void UWDLobbyWidget::NativeOnActivated()
@@ -193,73 +282,29 @@ void UWDLobbyWidget::Refresh()
 	using namespace WDLobbyStyle;
 
 	const AWDLobbyGameState* Lobby = LobbyState.Get();
-	const APlayerState* Me = GetOwningPlayerState();
-	const bool bLeader = Lobby && Me && Lobby->GetLeader() == Me;
+	const bool bLeader = Lobby && GetOwningPlayerState() && Lobby->GetLeader() == GetOwningPlayerState();
 	const bool bStarting = Lobby && Lobby->IsStarting();
-	const AWDLobbyPlayerState* MyLobbyState = Cast<AWDLobbyPlayerState>(Me);
+	const EWDMatchMode Mode = Lobby ? Lobby->GetMode() : EWDMatchMode::Bots;
 
+	if (TitleText)
+	{
+		TitleText->SetText(WDMatchMode::GetDisplayName(Mode));
+	}
+	if (ModeText)
+	{
+		ModeText->SetText(WDMatchMode::GetDescription(Mode));
+	}
 	if (MapChoice)
 	{
 		MapChoice->SetSelected(Lobby ? Lobby->GetSelectedMap() : 0);
 		MapChoice->SetIsEnabled(bLeader && !bStarting);
 	}
-
-	// 팀마다, 그 팀 플레이어당 텍스트 하나. 플레이어가 들고 나는 대로 다시 만든다
-	const int32 MyTeam = MyLobbyState ? MyLobbyState->GetTeam() : INDEX_NONE;
-	if (PlayerList)
+	for (int32 Team = 0; Team < Teams.Num(); ++Team)
 	{
-		PlayerList->ClearChildren();
-	}
-	for (int32 Team = 0; PlayerList && Team < AWDLobbyGameMode::NumTeams; ++Team)
-	{
-		TArray<const AWDLobbyPlayerState*> Members;
-		for (const APlayerState* PlayerState : Lobby ? Lobby->PlayerArray : TArray<TObjectPtr<APlayerState>>())
-		{
-			const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
-			if (LobbyPlayer && !LobbyPlayer->IsOnlyASpectator() && LobbyPlayer->GetTeam() == Team)
-			{
-				Members.Add(LobbyPlayer);
-			}
-		}
-
-		const int32 Bots = AWDLobbyGameMode::MaxTeamSize - Members.Num();
-		UTextBlock* TeamText = MakeText(*WidgetTree, 15, GetTeamColor(Team, MyTeam));
-		TeamText->SetText(Members.IsEmpty()
-			? FText::Format(LOCTEXT("TeamHeaderAllBots", "{0}   {1} bots"), AWDGameState::GetTeamName(Team), FText::AsNumber(Bots))
-			: Bots > 0
-			? FText::Format(LOCTEXT("TeamHeaderBots", "{0}  {1}/{2}   +{3} bots"), AWDGameState::GetTeamName(Team), FText::AsNumber(Members.Num()),
-				FText::AsNumber(AWDLobbyGameMode::MaxTeamSize), FText::AsNumber(Bots))
-			: FText::Format(LOCTEXT("TeamHeader", "{0}  {1}/{2}"), AWDGameState::GetTeamName(Team), FText::AsNumber(Members.Num()),
-				FText::AsNumber(AWDLobbyGameMode::MaxTeamSize)));
-		if (UVerticalBoxSlot* TeamSlot = Cast<UVerticalBoxSlot>(PlayerList->AddChild(TeamText)))
-		{
-			TeamSlot->SetPadding(FMargin(0.f, Team > 0 ? RowSpacing * 2.f : 0.f, 0.f, RowSpacing * 0.5f));
-		}
-
-		for (const AWDLobbyPlayerState* LobbyPlayer : Members)
-		{
-			UTextBlock* NameText = MakeText(*WidgetTree, 14, LobbyPlayer == Me ? Money : Text);
-			NameText->SetText(LobbyPlayer == Lobby->GetLeader()
-				? FText::Format(LOCTEXT("LeaderName", "{0}  (leader)"), FText::AsCultureInvariant(LobbyPlayer->GetPlayerName()))
-				: FText::AsCultureInvariant(LobbyPlayer->GetPlayerName()));
-			if (UVerticalBoxSlot* RowSlot = Cast<UVerticalBoxSlot>(PlayerList->AddChild(NameText)))
-			{
-				RowSlot->SetPadding(FMargin(0.f, RowSpacing * 0.5f));
-			}
-		}
+		RefreshTeam(Team);
 	}
 
-	// 시작은 리더만. 기본 레이아웃은 버튼마다 SizeBox로 감싸는데 그것도 제거한다
-	if (StartButton)
-	{
-		const bool bShown = bLeader;
-		StartButton->SetVisibility(bShown ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-		if (USizeBox* Holder = Cast<USizeBox>(StartButton->GetParent()))
-		{
-			Holder->SetVisibility(bShown ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
-		}
-		StartButton->SetIsEnabled(bLeader && !bStarting);
-	}
+	ShowButton(StartButton, bLeader, bLeader && !bStarting && AreTeamsReady());
 
 	RefreshStatus();
 	if (UWorld* World = GetWorld())
@@ -275,6 +320,105 @@ void UWDLobbyWidget::Refresh()
 			TimerManager.ClearTimer(CountdownTimer);
 		}
 	}
+}
+
+void UWDLobbyWidget::RefreshTeam(int32 Team)
+{
+	using namespace WDLobbyStyle;
+
+	const FTeamColumn& Column = Teams[Team];
+	const AWDLobbyGameState* Lobby = LobbyState.Get();
+	const APlayerState* Me = GetOwningPlayerState();
+	const AWDLobbyPlayerState* MyLobbyState = Cast<AWDLobbyPlayerState>(Me);
+	const int32 MyTeam = MyLobbyState ? MyLobbyState->GetTeam() : INDEX_NONE;
+	const bool bLeader = Lobby && Me && Lobby->GetLeader() == Me;
+	const bool bNormal = Lobby && Lobby->GetMode() == EWDMatchMode::Normal;
+	const bool bCanEdit = Lobby && !Lobby->IsStarting();
+
+	TArray<const AWDLobbyPlayerState*> Members;
+	for (const APlayerState* PlayerState : Lobby ? Lobby->PlayerArray : TArray<TObjectPtr<APlayerState>>())
+	{
+		const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
+		if (LobbyPlayer && !LobbyPlayer->IsOnlyASpectator() && LobbyPlayer->GetTeam() == Team)
+		{
+			Members.Add(LobbyPlayer);
+		}
+	}
+	const int32 Bots = Lobby ? Lobby->GetTeamBots(Team) : 0;
+	const int32 Free = FMath::Max(AWDLobbyGameMode::MaxTeamSize - Members.Num() - Bots, 0);
+
+	if (Column.Title)
+	{
+		Column.Title->SetText(FText::Format(LOCTEXT("TeamTitle", "{0}  {1}/{2}"), AWDGameState::GetTeamName(Team),
+			FText::AsNumber(Members.Num() + Bots), FText::AsNumber(AWDLobbyGameMode::MaxTeamSize)));
+		Column.Title->SetColorAndOpacity(FSlateColor(GetTeamColor(Team, MyTeam)));
+	}
+
+	// 플레이어, 봇, 빈자리 순. 플레이어가 들고 나는 대로 다시 만든다
+	if (UPanelWidget* Seats = Column.Seats)
+	{
+		Seats->ClearChildren();
+		for (const AWDLobbyPlayerState* LobbyPlayer : Members)
+		{
+			const FText Name = FText::AsCultureInvariant(LobbyPlayer->GetPlayerName());
+			AddSeat(*Seats, LobbyPlayer == Lobby->GetLeader() ? FText::Format(LOCTEXT("LeaderName", "{0}  (leader)"), Name) : Name,
+				LobbyPlayer == Me ? Money : Text, LobbyPlayer == Me ? OwnSeat : PlayerSeat);
+		}
+		for (int32 Index = 0; Index < Bots; ++Index)
+		{
+			AddSeat(*Seats, LOCTEXT("BotSeat", "Bot"), DimText, BotSeat);
+		}
+		for (int32 Index = 0; Index < Free; ++Index)
+		{
+			AddSeat(*Seats, LOCTEXT("EmptySeat", "Empty"), FaintText, EmptySeat);
+		}
+	}
+
+	ShowButton(Column.JoinButton, bNormal && MyTeam != Team, bCanEdit && Free > 0);
+	ShowButton(Column.AddBotButton, bNormal && bLeader, bCanEdit && Free > 0);
+	ShowButton(Column.RemoveBotButton, bNormal && bLeader, bCanEdit && Bots > 0);
+}
+
+void UWDLobbyWidget::AddSeat(UPanelWidget& Seats, const FText& Label, const FLinearColor& LabelColor, const FLinearColor& Background)
+{
+	using namespace WDLobbyStyle;
+
+	UBorder* Seat = MakePanel(*WidgetTree, Background, RowPadding);
+	Seat->SetVerticalAlignment(VAlign_Center);
+	UTextBlock* LabelText = MakeText(*WidgetTree, 14, LabelColor);
+	LabelText->SetText(Label);
+	Seat->SetContent(LabelText);
+
+	USizeBox* Height = WidgetTree->ConstructWidget<USizeBox>();
+	Height->SetHeightOverride(SeatHeight);
+	Height->SetContent(Seat);
+	if (UVerticalBoxSlot* SeatSlot = Cast<UVerticalBoxSlot>(Seats.AddChild(Height)))
+	{
+		SeatSlot->SetPadding(FMargin(0.f, 2.f));
+	}
+}
+
+bool UWDLobbyWidget::AreTeamsReady() const
+{
+	const AWDLobbyGameState* Lobby = LobbyState.Get();
+	if (!Lobby)
+	{
+		return false;
+	}
+	for (int32 Team = 0; Team < AWDLobbyGameMode::NumTeams; ++Team)
+	{
+		bool bHasMember = Lobby->GetTeamBots(Team) > 0;
+		for (const APlayerState* PlayerState : Lobby->PlayerArray)
+		{
+			const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
+			bHasMember |= LobbyPlayer && !LobbyPlayer->IsOnlyASpectator() && LobbyPlayer->GetTeam() == Team;
+		}
+		if (!bHasMember)
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 void UWDLobbyWidget::RefreshStatus()
@@ -297,14 +441,39 @@ void UWDLobbyWidget::RefreshStatus()
 	else if (Lobby->IsCountingDown())
 	{
 		const int32 Seconds = FMath::CeilToInt(FMath::Max(Lobby->GetCountdownEndTime() - Lobby->GetServerWorldTimeSeconds(), 0.0));
-		Status = FText::Format(LOCTEXT("Countdown", "The team is full. The match starts in {0}..."), FText::AsNumber(Seconds));
+		Status = FText::Format(LOCTEXT("Countdown", "The lobby is full. The match starts in {0}..."), FText::AsNumber(Seconds));
+	}
+	else if (!bLeader)
+	{
+		Status = LOCTEXT("WaitingLeader", "The match starts when the lobby is full, or when the leader starts it.");
+	}
+	else if (!AreTeamsReady())
+	{
+		Status = LOCTEXT("TeamEmpty", "Each team needs at least one player or bot. Add a bot to start.");
 	}
 	else
 	{
-		Status = bLeader ? LOCTEXT("CanStart", "Start the match when you like; bots take the empty places. It starts by itself when the team is full.")
-			: LOCTEXT("WaitingTeam", "The match starts when the team is full, or when the leader starts it.");
+		Status = Lobby->GetMode() == EWDMatchMode::Normal
+			? LOCTEXT("CanStartNormal", "Wait for players, or add bots to the empty places and start when you like.")
+			: LOCTEXT("CanStartBots", "Start the match when you like; bots take the empty places. It starts by itself when the team is full.");
 	}
 	StatusText->SetText(Status);
+}
+
+void UWDLobbyWidget::RequestBots(int32 Team, int32 Delta)
+{
+	if (AWDLobbyPlayerController* Controller = GetOwningPlayer<AWDLobbyPlayerController>())
+	{
+		Controller->ServerChangeBots(Team, Delta);
+	}
+}
+
+void UWDLobbyWidget::RequestTeam(int32 Team)
+{
+	if (AWDLobbyPlayerController* Controller = GetOwningPlayer<AWDLobbyPlayerController>())
+	{
+		Controller->ServerChangeTeam(Team);
+	}
 }
 
 void UWDLobbyWidget::HandleMapChanged(int32 Index)

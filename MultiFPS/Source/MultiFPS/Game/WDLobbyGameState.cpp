@@ -9,6 +9,8 @@ void AWDLobbyGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 
 	DOREPLIFETIME(AWDLobbyGameState, Leader);
 	DOREPLIFETIME(AWDLobbyGameState, SelectedMap);
+	DOREPLIFETIME(AWDLobbyGameState, Mode);
+	DOREPLIFETIME(AWDLobbyGameState, TeamBots);
 	DOREPLIFETIME(AWDLobbyGameState, CountdownEndTime);
 	DOREPLIFETIME(AWDLobbyGameState, bStarting);
 }
@@ -41,6 +43,29 @@ void AWDLobbyGameState::SetStarting()
 {
 	bStarting = true;
 	NotifyLobbyChanged();
+}
+
+void AWDLobbyGameState::SetMode(EWDMatchMode InMode)
+{
+	Mode = InMode;
+	NotifyLobbyChanged();
+}
+
+void AWDLobbyGameState::SetTeamBots(int32 Team, int32 Count)
+{
+	if (Team < 0)
+	{
+		return;
+	}
+	if (!TeamBots.IsValidIndex(Team))
+	{
+		TeamBots.SetNumZeroed(Team + 1);
+	}
+	if (TeamBots[Team] != Count)
+	{
+		TeamBots[Team] = Count;
+		NotifyLobbyChanged();
+	}
 }
 
 void AWDLobbyGameState::SetCountdownEndTime(double EndTime)
