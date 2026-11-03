@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-03 09:04\n"
-"PO-Revision-Date: 2026-11-03 09:04\n"
+"POT-Creation-Date: 2026-11-03 10:47\n"
+"PO-Revision-Date: 2026-11-03 10:47\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -19,6 +19,13 @@ msgstr ""
 msgctxt "WDWeapon,Barrage"
 msgid "Barrage"
 msgstr "Barrage"
+
+#. Key:	Barricade
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.DisplayName
+msgctxt "WDWeapon,Barricade"
+msgid "Barricade"
+msgstr "Barricade"
 
 #. Key:	Barrier
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barrier.Default__BP_Ability_Barrier_C.DisplayName
@@ -41,12 +48,12 @@ msgctxt "WDWeapon,Boost"
 msgid "Boost"
 msgstr "Boost"
 
-#. Key:	ColdOrb
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_ColdOrb.Default__BP_Ability_ColdOrb_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_ColdOrb.Default__BP_Ability_ColdOrb_C.DisplayName
-msgctxt "WDWeapon,ColdOrb"
-msgid "Cold Orb"
-msgstr "Cold Orb"
+#. Key:	Defibrillator
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Defibrillator.Default__BP_Ability_Defibrillator_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_Defibrillator.Default__BP_Ability_Defibrillator_C.DisplayName
+msgctxt "WDWeapon,Defibrillator"
+msgid "Defibrillator"
+msgstr "Defibrillator"
 
 #. Key:	DenseFog
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_DenseFog.Default__BP_Ability_DenseFog_C.DisplayName
@@ -69,13 +76,6 @@ msgctxt "WDWeapon,FogStep"
 msgid "Fog Step"
 msgstr "Fog Step"
 
-#. Key:	IceWall
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_IceWall.Default__BP_Ability_IceWall_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_IceWall.Default__BP_Ability_IceWall_C.DisplayName
-msgctxt "WDWeapon,IceWall"
-msgid "Ice Wall"
-msgstr "Ice Wall"
-
 #. Key:	LightningFlash
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_LightningFlash.Default__BP_Ability_LightningFlash_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_LightningFlash.Default__BP_Ability_LightningFlash_C.DisplayName
@@ -90,12 +90,12 @@ msgctxt "WDWeapon,LightningPad"
 msgid "Lightning Pad"
 msgstr "Lightning Pad"
 
-#. Key:	Mend
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Mend.Default__BP_Ability_Mend_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Mend.Default__BP_Ability_Mend_C.DisplayName
-msgctxt "WDWeapon,Mend"
-msgid "Mend"
-msgstr "Mend"
+#. Key:	MedKit
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_MedKit.Default__BP_Ability_MedKit_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_MedKit.Default__BP_Ability_MedKit_C.DisplayName
+msgctxt "WDWeapon,MedKit"
+msgid "Med Kit"
+msgstr "Med Kit"
 
 #. Key:	Overdrive
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Overdrive.Default__BP_Ability_Overdrive_C.DisplayName
@@ -111,12 +111,12 @@ msgctxt "WDWeapon,Rally"
 msgid "Rally"
 msgstr "Rally"
 
-#. Key:	Revive
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Revive.Default__BP_Ability_Revive_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Revive.Default__BP_Ability_Revive_C.DisplayName
-msgctxt "WDWeapon,Revive"
-msgid "Revive"
-msgstr "Revive"
+#. Key:	RazorWire
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_RazorWire.Default__BP_Ability_RazorWire_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_RazorWire.Default__BP_Ability_RazorWire_C.DisplayName
+msgctxt "WDWeapon,RazorWire"
+msgid "Razor Wire"
+msgstr "Razor Wire"
 
 #. Key:	Sonar
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Sonar.Default__BP_Ability_Sonar_C.DisplayName
@@ -241,8 +241,8 @@ msgstr "Volt"
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Description
 #: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Description
 msgctxt "WDAgent,WardenDescription"
-msgid "Walls off a lane with a barrier, tends wounds, and gets the whole team back on its feet."
-msgstr "Walls off a lane with a barrier, tends wounds, and gets the whole team back on its feet."
+msgid "Throws up a steel barricade, strings razor wire across a lane, patches wounds from a med kit and shocks fallen teammates back into the fight."
+msgstr "Throws up a steel barricade, strings razor wire across a lane, patches wounds from a med kit and shocks fallen teammates back into the fight."
 
 #. Key:	Warden
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.DisplayName

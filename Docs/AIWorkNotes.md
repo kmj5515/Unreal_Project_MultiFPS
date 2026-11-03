@@ -94,6 +94,9 @@
   - MCP `save_assets`는 PIE가 도는 동안 모든 에셋에 "Asset does not exist"로 실패한다. PIE를 끄고 저장한다.
   - Python으로 넣은 FText(`set_editor_property("display_name", "...")`)에는 번역 키가 없어 GatherText에 안 잡힌다. MCP `set_properties`에 `NSLOCTEXT("WDWeapon", "Key", "글")` 문자열을 주면 키가 붙는다.
   - 라운드가 빨리 넘어가서 콘솔로 순서대로 시험하기 어려운 상태(구매 시간 · 팀 이동 · 라운드 끝)는 그 상태를 바로 만드는 치트(`WDEnemyFog`, `WDNearsight`)를 먼저 만드는 편이 빠르다.
+  - 에디터가 뒤에 있으면 3fps쯤으로 돌아, MCP 콘솔 명령 하나(10초 안팎) 사이에 봇이 폭탄을 설치 · 해체해 라운드가 끝난다(`WD.BotsPassive`는 쏘지만 않음). 능력 모양 시험은 PIE 전에 Python으로 게임 모드 CDO의 `bot_fill_team_size`를 0으로(저장 안 함, 끝나면 되돌림) 봇 없이 띄우고, 명령 순서는 에디터 Python `register_slate_post_tick_callback`으로 초 단위로 실행하면 어긋나지 않는다(2026-11-03).
+  - `SelectSlot N`을 이미 든 슬롯에 다시 보내면 이전 무기로 돌아간다. 엔진 `Summon`으로 만든 능력 액터는 초기화(`Init` · 끝 시각)가 없어 바로 사라진다. 엔진 `Pause`는 늦게 걸려 순서가 꼬인다 — 멈춤은 `slomo 0.0001`.
+  - Git Bash에서 `/Game/...` 인자는 `C:/Program Files/Git/Game/...`로 바뀐다. `MSYS_NO_PATHCONV=1`을 켠다.
 
 ## 같이 일하는 방법
 

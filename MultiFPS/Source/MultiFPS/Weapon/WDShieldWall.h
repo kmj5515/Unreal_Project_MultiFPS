@@ -70,6 +70,20 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
 	FVector2D ShardThickness = FVector2D(0.6f, 1.2f);
 
+	/**
+	 * 있으면 칸마다 이 메시를 칸 상자에 맞춰 늘려 보이고 충돌 상자는 숨긴다(충돌 · 판정 · 솟기는 상자 그대로).
+	 * 재질은 칸 재질(Mesh의 재질)을 쓰고 맞은 정도를 같이 받는다.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
+	TObjectPtr<UStaticMesh> SegmentLookMesh;
+
+	/**
+	 * 있으면 칸마다 앞뒤 밑동에 이 메시를 제 재질 그대로 눕힌다(예: 모래주머니 줄). 가장 긴 수평 축이 벽 폭을 따르고
+	 * 길이가 칸 폭이 되게 비율을 지켜 줄인다. 충돌 없음, 솟지 않고 처음부터 놓인다. 칸이 부서지면 같이 사라진다.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
+	TObjectPtr<UStaticMesh> BaseDressingMesh;
+
 	/** 칸이 부서질 때 칸 가운데에 낸다. 크기는 칸 크기(미터)에 비례. */
 	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
 	TObjectPtr<UParticleSystem> BreakEffect;
@@ -109,6 +123,10 @@ private:
 
 	/** 칸마다 장식 조각을 만든다(OnConstruction). */
 	void BuildShards();
+	/** 칸마다 보이는 메시와 밑동 장식을 만든다(OnConstruction). */
+	void BuildSegmentLooks();
+	/** 칸 Index가 보이는 부품들(상자 또는 보이는 메시, 장식 조각, 밑동 장식). */
+	void ForEachSegmentPart(int32 Index, TFunctionRef<void(UStaticMeshComponent&)> Visit) const;
 	/** Segment 칸과 그 조각들의 재질 데이터 0번(맞은 정도). */
 	void SetSegmentDamageParameter(int32 Segment, float Damage);
 
@@ -161,4 +179,12 @@ private:
 	/** Shards와 같은 순서. */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> ShardMeshes;
+
+	/** 칸마다 하나(SegmentLookMesh가 있을 때). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> LookMeshes;
+
+	/** 칸마다 앞 · 뒤 둘(BaseDressingMesh가 있을 때). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> BaseDressings;
 };

@@ -91,75 +91,64 @@ def star_points(cx, cy, r_out, r_in, n, rot=-90):
     return pts
 
 
-# ---- 워든 (얼음 · 치유)
+# ---- 워든 (바리게이트 · 의무)
 
-def ice_wall():
+def barricade():
     m, d = canvas()
     a, ad = canvas()
-    # 얼음 기둥 네 개, 가운데가 높다
-    base = 760
-    for x, top, wd in ((250, 420, 120), (400, 300, 130), (560, 260, 130), (710, 380, 120)):
-        d.polygon([(x - wd / 2, base), (x - wd / 2, top + 70), (x, top), (x + wd / 2, top + 70), (x + wd / 2, base)], fill=255)
-    # 바닥 선은 요원 색
-    ad.rounded_rectangle([170, base + 30, 854, base + 30 + LW], radius=LW // 2, fill=255)
-    # 기둥 사이 틈
-    for x in (325, 480, 635):
-        d.line([(x, base), (x, 250)], fill=0, width=18)
+    # 방탄판 세 칸: 굵은 틀 안에 가로 보강대, 가운데 칸 위에 관측창
+    top, base = 250, 700
+    for x0 in (190, 405, 620):
+        d.rectangle([x0, top, x0 + 205, base], fill=255)
+        d.rectangle([x0 + 34, top + 34, x0 + 171, base - 34], fill=0)
+        d.rectangle([x0 + 34, top + 230, x0 + 171, top + 262], fill=255)
+    d.rectangle([450, top + 80, 580, top + 125], fill=255)
+    # 밑동 모래주머니 줄(요원 색)
+    for i, x in enumerate(range(170, 830, 110)):
+        ad.rounded_rectangle([x, base + 20, x + 104, base + 95], radius=34, fill=255)
     return compose(m, ICE, a)
 
 
-def cold_orb():
+def razor_wire():
     m, d = canvas()
     a, ad = canvas()
-    cx, cy, r = 512, 450, 230
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
-    # 구 안의 눈꽃(속을 파냄)
-    for k in range(3):
-        ang = math.radians(90 + k * 60)
-        dx, dy = math.cos(ang) * 150, math.sin(ang) * 150
-        d.line([(cx - dx, cy - dy), (cx + dx, cy + dy)], fill=0, width=34)
-        for s in (-1, 1):
-            px, py = cx + s * dx * 0.55, cy + s * dy * 0.55
-            for t in (-1, 1):
-                ang2 = ang + s * t * math.radians(40) + (math.pi if s < 0 else 0)
-                d.line([(px, py), (px + math.cos(ang2) * 55, py + math.sin(ang2) * 55)], fill=0, width=26)
-    # 아래 둔화 지역 고리
-    ad.ellipse([200, 690, 824, 830], outline=255, width=LW)
-    ad.rectangle([330, 640, 694, 720], fill=0)
+    # 옆으로 늘인 철조망 코일: 겹친 고리들 + 가시
+    cy = 520
+    for k in range(5):
+        cx = 250 + k * 130
+        d.ellipse([cx - 120, cy - 180, cx + 120, cy + 180], outline=255, width=40)
+    for k in range(9):
+        x = 220 + k * 73
+        y = cy - 180 if k % 2 == 0 else cy + 180
+        d.line([(x - 28, y - 28), (x + 28, y + 28)], fill=255, width=26)
+        d.line([(x - 28, y + 28), (x + 28, y - 28)], fill=255, width=26)
+    # 아래 둔화 지역 선
+    ad.rounded_rectangle([160, 800, 864, 800 + LW], radius=LW // 2, fill=255)
     return compose(m, ICE, a)
 
 
-def mend():
+def med_kit():
     m, d = canvas()
     a, ad = canvas()
-    cx, cy, arm, th = 512, 512, 190, 130
-    d.rounded_rectangle([cx - th / 2, cy - arm, cx + th / 2, cy + arm], radius=26, fill=255)
-    d.rounded_rectangle([cx - arm, cy - th / 2, cx + arm, cy + th / 2], radius=26, fill=255)
-    # 둘레를 도는 회복 화살표 두 개
-    r = 330
-    for start in (200, 20):
-        ad.arc([cx - r, cy - r, cx + r, cy + r], start, start + 120, fill=255, width=LW)
-        ang = math.radians(start + 120)
-        tx, ty = cx + r * math.cos(ang), cy + r * math.sin(ang)
-        tan = ang + math.pi / 2
-        ad.polygon([
-            (tx + math.cos(tan) * 70, ty + math.sin(tan) * 70),
-            (tx + math.cos(ang) * 65, ty + math.sin(ang) * 65),
-            (tx - math.cos(ang) * 65, ty - math.sin(ang) * 65),
-        ], fill=255)
+    # 손잡이 달린 상자, 가운데 십자는 요원 색
+    d.rounded_rectangle([190, 330, 834, 790], radius=60, fill=255)
+    d.rounded_rectangle([390, 220, 634, 330], radius=40, outline=255, width=LW)
+    d.rectangle([190, 470, 834, 488], fill=0)
+    cx, cy, arm, th = 512, 560, 130, 84
+    d.rectangle([cx - arm - 20, cy - arm - 20, cx + arm + 20, cy + arm + 20], fill=0)
+    ad.rounded_rectangle([cx - th / 2, cy - arm, cx + th / 2, cy + arm], radius=16, fill=255)
+    ad.rounded_rectangle([cx - arm, cy - th / 2, cx + arm, cy + th / 2], radius=16, fill=255)
     return compose(m, ICE, a)
 
 
-def revive():
+def defibrillator():
     m, d = canvas()
     a, ad = canvas()
-    # 일어서는 사람: 머리 + 어깨, 아래 바닥 선, 위로 화살표
-    d.ellipse([432, 300, 592, 460], fill=255)
-    d.pieslice([292, 500, 732, 940], 180, 360, fill=255)
-    d.rectangle([292, 715, 732, 760], fill=0)
-    ad.rounded_rectangle([200, 760, 824, 760 + LW], radius=LW // 2, fill=255)
-    chevron(ad, 512, 200, 120, 90)
-    chevron(ad, 512, 110, 80, 60, w=40)
+    # 패들 두 개(손잡이 + 판), 사이를 가로지르는 심전도 선(요원 색)
+    for x in (300, 724):
+        d.rounded_rectangle([x - 110, 520, x + 110, 600], radius=24, fill=255)
+        d.rounded_rectangle([x - 40, 330, x + 40, 520], radius=30, fill=255)
+    poly_line(ad, [(150, 760), (360, 760), (420, 660), (490, 880), (560, 700), (610, 760), (874, 760)], w=46)
     return compose(m, ICE, a)
 
 
@@ -298,10 +287,10 @@ def bomb():
 
 
 ICONS = {
-    "T_SkillIcon_Warden_IceWall": ice_wall,
-    "T_SkillIcon_Warden_ColdOrb": cold_orb,
-    "T_SkillIcon_Warden_Mend": mend,
-    "T_SkillIcon_Warden_Revive": revive,
+    "T_SkillIcon_Warden_Barricade": barricade,
+    "T_SkillIcon_Warden_RazorWire": razor_wire,
+    "T_SkillIcon_Warden_MedKit": med_kit,
+    "T_SkillIcon_Warden_Defibrillator": defibrillator,
     "T_SkillIcon_Volt_LightningPad": lightning_pad,
     "T_SkillIcon_Volt_LightningFlash": lightning_flash,
     "T_SkillIcon_Volt_ThunderDash": thunder_dash,

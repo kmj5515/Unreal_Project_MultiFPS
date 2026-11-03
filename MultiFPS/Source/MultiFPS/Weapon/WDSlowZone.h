@@ -8,7 +8,10 @@
 #include "WDSlowZone.generated.h"
 
 class UDecalComponent;
+class UMaterialInterface;
 class UNiagaraComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
 
 /**
  * 바닥에 깔린 둔화 지역. 원기둥 안에 선 캐릭터는 이동 속도와 점프가 줄어든다(겹쳐도 가장 센 것 하나만).
@@ -58,6 +61,23 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Slow Zone")
 	bool bAffectsAllies = true;
 
+	/**
+	 * 있으면 지역 바닥에 이 메시를 DressingCount개 흩어 놓는다(예: 철조망 뭉치). 표시 전용(충돌 없음)이고
+	 * 지역 위치로 배치를 정해 머신마다 같다. 끝날 때 바닥 표시와 함께 사라진다.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects")
+	TObjectPtr<UStaticMesh> DressingMesh;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (ClampMin = "0", ClampMax = "32"))
+	int32 DressingCount = 6;
+
+	/** 메시의 모든 재질 슬롯을 덮는다. 맵 장식과 같은 메시를 쓰되 능력임이 잘 보이게 할 때. 비우면 메시 재질. */
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects")
+	TObjectPtr<UMaterialInterface> DressingMaterial;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (ClampMin = "0.1"))
+	float DressingScale = 1.f;
+
 	/** 끝나기 전 이 시간 동안 바닥 표시가 옅어진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (ClampMin = "0", Units = "s"))
 	float FadeOutTime = 0.5f;
@@ -80,6 +100,14 @@ private:
 
 	/** 모든 머신: 남은 시간에 맞춰 바닥 표시가 옅어지게 한다. */
 	void ScheduleFadeOut();
+	/** 모든 머신: DressingMesh를 흩어 놓는다. */
+	void PlaceDressing();
+	void HideDressing();
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Dressings;
+
+	FTimerHandle DressingTimer;
 
 	UPROPERTY(Replicated)
 	uint8 SourceTeam = FGenericTeamId::NoTeam.GetId();

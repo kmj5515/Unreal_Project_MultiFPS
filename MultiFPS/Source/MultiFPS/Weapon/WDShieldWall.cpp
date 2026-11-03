@@ -53,7 +53,9 @@ void AWDShieldWall::OnConstruction(const FTransform& Transform)
 	Super::OnConstruction(Transform);
 
 	const int32 Count = FMath::Clamp(Segments, 1, 32);
-	if (SegmentMeshes.Num() != Count)
+	// 에디터에서 블루프린트를 다시 컴파일하면 만들어 둔 칸이 사라진 채 배열만 남는다
+	const bool bStale = SegmentMeshes.ContainsByPredicate([](const UStaticMeshComponent* Segment) { return !IsValid(Segment); });
+	if (SegmentMeshes.Num() != Count || bStale)
 	{
 		for (UStaticMeshComponent* Segment : SegmentMeshes)
 		{
@@ -85,6 +87,100 @@ void AWDShieldWall::OnConstruction(const FTransform& Transform)
 		SegmentMeshes[Index]->SetRelativeScale3D(FVector(Size.X, Width, Size.Z) / 100.f);
 	}
 	BuildShards();
+	BuildSegmentLooks();
+}
+
+void AWDShieldWall::BuildSegmentLooks()
+{
+	for (UStaticMeshComponent* Part : LookMeshes)
+	{
+		if (Part)
+		{
+			Part->DestroyComponent();
+		}
+	}
+	for (UStaticMeshComponent* Part : BaseDressings)
+	{
+		if (Part)
+		{
+			Part->DestroyComponent();
+		}
+	}
+	LookMeshes.Reset();
+	BaseDressings.Reset();
+
+	const auto MakePart = [this](const TCHAR* Prefix, int32 Index, UStaticMesh* PartMesh)
+	{
+		UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("%s%d"), Prefix, Index));
+		Part->SetupAttachment(RootComponent);
+		Part->SetStaticMesh(PartMesh);
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Part->SetCanEverAffectNavigation(false);
+		Part->RegisterComponent();
+		return Part;
+	};
+
+	const int32 Count = SegmentMeshes.Num();
+	const float Width = Size.Y / FMath::Max(Count, 1);
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		// 상자는 충돌과 판정만 맡는다. 숨겨도 충돌은 남는다
+		SegmentMeshes[Index]->SetVisibility(!SegmentLookMesh);
+		if (SegmentLookMesh)
+		{
+			UStaticMeshComponent* Look = MakePart(TEXT("Look"), Index, SegmentLookMesh);
+			Look->SetMaterial(0, Mesh->GetMaterial(0));
+			LookMeshes.Add(Look);
+		}
+		if (BaseDressingMesh)
+		{
+			// 가장 긴 수평 축을 벽 폭(Y)에 맞춘다
+			const FBox Bounds = BaseDressingMesh->GetBoundingBox();
+			const FVector Extent = Bounds.GetSize();
+			const bool bAlongX = Extent.X > Extent.Y;
+			const float Length = FMath::Max(bAlongX ? Extent.X : Extent.Y, 1.f);
+			const float Depth = bAlongX ? Extent.Y : Extent.X;
+			const float Scale = Width / Length;
+			const FRotator Turn(0.f, bAlongX ? 90.f : 0.f, 0.f);
+			const FVector Center = Turn.RotateVector(Bounds.GetCenter()) * Scale;
+			const float CenterY = (Index + 0.5f) * Width - Size.Y * 0.5f;
+			for (const float Side : { 1.f, -1.f })
+			{
+				UStaticMeshComponent* Dressing = MakePart(Side > 0.f ? TEXT("BaseFront") : TEXT("BaseBack"), Index, BaseDressingMesh);
+				Dressing->SetRelativeRotation(Turn);
+				Dressing->SetRelativeScale3D(FVector(Scale));
+				Dressing->SetRelativeLocation(FVector(Side * (Size.X + Depth * Scale) * 0.5f - Center.X, CenterY - Center.Y, -Bounds.Min.Z * Scale));
+				BaseDressings.Add(Dressing);
+			}
+		}
+	}
+	ApplyHeight(GetHeightAlpha());
+}
+
+void AWDShieldWall::ForEachSegmentPart(int32 Index, TFunctionRef<void(UStaticMeshComponent&)> Visit) const
+{
+	if (SegmentMeshes.IsValidIndex(Index))
+	{
+		Visit(*SegmentMeshes[Index]);
+	}
+	if (LookMeshes.IsValidIndex(Index))
+	{
+		Visit(*LookMeshes[Index]);
+	}
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		if (BaseDressings.IsValidIndex(Index * 2 + Side))
+		{
+			Visit(*BaseDressings[Index * 2 + Side]);
+		}
+	}
+	for (int32 ShardIndex = 0; ShardIndex < Shards.Num() && ShardIndex < ShardMeshes.Num(); ++ShardIndex)
+	{
+		if (Shards[ShardIndex].Segment == Index)
+		{
+			Visit(*ShardMeshes[ShardIndex]);
+		}
+	}
 }
 
 void AWDShieldWall::BuildShards()
@@ -236,6 +332,18 @@ void AWDShieldWall::ApplyHeight(float Alpha)
 		SegmentMeshes[Index]->SetRelativeLocation(FVector(0.f, (Index + 0.5f) * Width - Size.Y * 0.5f, Height * 0.5f));
 		SegmentMeshes[Index]->SetRelativeScale3D(FVector(Size.X, Width, Height) / 100.f);
 	}
+	// 보이는 메시는 상자를 그대로 채운다
+	if (SegmentLookMesh)
+	{
+		const FBox Bounds = SegmentLookMesh->GetBoundingBox();
+		const FVector Scale = FVector(Size.X, Width, Height) / Bounds.GetSize().ComponentMax(FVector(1.f));
+		for (int32 Index = 0; Index < LookMeshes.Num(); ++Index)
+		{
+			const FVector BoxCenter(0.f, (Index + 0.5f) * Width - Size.Y * 0.5f, Height * 0.5f);
+			LookMeshes[Index]->SetRelativeScale3D(Scale);
+			LookMeshes[Index]->SetRelativeLocation(BoxCenter - Bounds.GetCenter() * Scale);
+		}
+	}
 
 	// 위 조각은 꼭대기를 따라 오르고, 모든 조각이 높이에 맞춰 자란다
 	const float Grow = FMath::Max(Alpha, 0.01f);
@@ -261,6 +369,8 @@ void AWDShieldWall::SetPreview(UMaterialInterface* Material)
 	SetCanBeDamaged(false);
 	TArray<UStaticMeshComponent*> Parts(SegmentMeshes);
 	Parts.Append(ShardMeshes);
+	Parts.Append(LookMeshes);
+	Parts.Append(BaseDressings);
 	for (UStaticMeshComponent* Part : Parts)
 	{
 		Part->SetCastShadow(false);
@@ -313,15 +423,8 @@ void AWDShieldWall::OnRep_BrokenSegments()
 		{
 			continue;
 		}
-		SegmentMeshes[Index]->SetVisibility(false);
+		ForEachSegmentPart(Index, [](UStaticMeshComponent& Part) { Part.SetVisibility(false); });
 		SegmentMeshes[Index]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		for (int32 ShardIndex = 0; ShardIndex < Shards.Num() && ShardIndex < ShardMeshes.Num(); ++ShardIndex)
-		{
-			if (Shards[ShardIndex].Segment == Index)
-			{
-				ShardMeshes[ShardIndex]->SetVisibility(false);
-			}
-		}
 		if (bShowBreakEffects && !(ShownBrokenSegments & Bit) && GetNetMode() != NM_DedicatedServer)
 		{
 			const FVector Center = SegmentMeshes[Index]->GetComponentLocation();
@@ -349,15 +452,5 @@ void AWDShieldWall::OnRep_SegmentDamage()
 
 void AWDShieldWall::SetSegmentDamageParameter(int32 Segment, float Damage)
 {
-	if (SegmentMeshes.IsValidIndex(Segment))
-	{
-		SegmentMeshes[Segment]->SetCustomPrimitiveDataFloat(0, Damage);
-	}
-	for (int32 Index = 0; Index < Shards.Num() && Index < ShardMeshes.Num(); ++Index)
-	{
-		if (Shards[Index].Segment == Segment)
-		{
-			ShardMeshes[Index]->SetCustomPrimitiveDataFloat(0, Damage);
-		}
-	}
+	ForEachSegmentPart(Segment, [Damage](UStaticMeshComponent& Part) { Part.SetCustomPrimitiveDataFloat(0, Damage); });
 }
