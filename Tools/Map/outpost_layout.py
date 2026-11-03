@@ -11,9 +11,13 @@ BLOCKS = {
     # Attackers' spawn: a room open towards the lanes
     "AttackCorner_A": (-7500, -5500, -6000, -3000, BUILDING),
     "AttackCorner_B": (-7500, -5500, 3000, 6000, BUILDING),
-    # Between the lanes
-    "Block_AMid": (-5500, -500, -3500, -1500, BUILDING),
-    "Block_BMid": (-5500, 500, 1500, 3500, BUILDING),
+    # Between the lanes. 스폰 앞 7m(x -5500~-4800)를 비워 세 길이 거기서 꺾여 나간다
+    "Block_AMid": (-4800, -500, -3500, -1500, BUILDING),
+    "Block_BMid": (-4800, 500, 1500, 3500, BUILDING),
+    # 미드 입구는 8m 문, 그 앞을 미드 건물이 가려 스폰에서 미드 끝까지 곧게 보이지 않는다. 미드는 건물 양옆 7m 골목 둘
+    "MidGate_A": (-4800, -4200, -1500, -300, BUILDING),
+    "MidGate_B": (-4800, -4200, 500, 1500, BUILDING),
+    "Mid_Building": (-2800, -1400, -800, 800, BUILDING),
     "Narrow_AMain": (-4000, -1000, -6000, -5000, BUILDING),
     "Narrow_BMain": (-3500, -1500, 5000, 6000, BUILDING),
     # Chokes onto the sites
@@ -31,7 +35,8 @@ BLOCKS = {
     "Wall_BShort_2": (2900, 4300, 1700, 2000, WALL),
     "Wall_BBack_1": (4000, 4300, 2000, 2800, WALL),
     "Wall_BBack_2": (4000, 4300, 3500, 6000, WALL),
-    # Defenders' spawn
+    # Defenders' spawn. 가운데 가림벽이 미드 골목 → 코트야드 → 수비 스폰으로 이어지는 긴 시야를 끊는다
+    "DefenseSpawn_Wall": (5900, 6300, -1500, 1500, BUILDING),
     "DefenseCorner_A": (5500, 7500, -6000, -3000, BUILDING),
     "DefenseCorner_B": (5500, 7500, 3000, 6000, BUILDING),
 }
@@ -41,7 +46,7 @@ COVER = {
     "Crate_AMain_1": (-2500, -4200, 200, 200),
     "Crate_AMain_2": (-200, -4400, 300, 300),
     "Crate_ALink": (0, -2500, 200, 150),
-    "Crate_Mid_1": (-2500, 0, 600, 120),
+    "Crate_Mid_1": (-3500, -1100, 200, 120),
     "Crate_Mid_2": (-500, 900, 200, 200),
     "Crate_Mid_3": (1000, -700, 300, 300),
     "Crate_BMain_1": (-2500, 4300, 200, 200),
@@ -74,6 +79,7 @@ CALLOUTS = [
     ("BMain", "B Main", (-2500, 4750), (3000, 1250)),
     ("ALink", "A Link", (0, -2500), (500, 1000)),
     ("Mid", "Mid", (-2500, 0), (3000, 1500)),
+    ("MidDoor", "Mid Door", (-4500, 100), (300, 400)),
     ("Courtyard", "Courtyard", (2750, 0), (2250, 1700)),
     ("Tower", "Tower", (3000, 0), (1000, 1000)),
     ("AChoke", "A Choke", (1000, -4300), (500, 500)),

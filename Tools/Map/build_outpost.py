@@ -4,8 +4,9 @@
 # and game objects) with new geometry, spawns, bomb sites and callouts. Running it again rebuilds the level.
 #
 # +X runs from the attackers (bottom of the map) to the defenders (top), +Y from A (left) to B (right).
-# Three lanes leave the attackers' spawn: A Main, Mid and B Main. A Link joins Mid and A Main just before A's choke;
-# Mid opens into the Courtyard round the Tower, with short doors onto both sites; the defenders reach the sites
+# Three lanes leave the attackers' spawn: A Main, Mid and B Main, each turning off a strip in front of the spawn.
+# Mid enters by a door and splits round a building, so no line of sight runs down it. A Link joins Mid and A Main just
+# before A's choke; Mid opens into the Courtyard round the Tower, with short doors onto both sites; the defenders reach the sites
 # from the Back Hall behind them. The layout lives in outpost_layout.py; dress_outpost.py dresses the result.
 import os
 import sys
@@ -20,9 +21,9 @@ SOURCE = "/Game/Maps/L_TestRange"
 LEVEL = "/Game/Maps/L_Outpost"
 
 assets = unreal.EditorAssetLibrary
-if assets.does_asset_exist(LEVEL):
-    assets.delete_asset(LEVEL)
-assets.duplicate_asset(SOURCE, LEVEL)
+# 레벨이 있으면 그 자리에서 다시 짓는다(지울 땐 참조 때문에 실패한다). 지형 · 스폰 · 꾸미기는 아래에서 모두 지우고 새로 만든다
+if not assets.does_asset_exist(LEVEL):
+    assets.duplicate_asset(SOURCE, LEVEL)
 unreal.EditorLoadingAndSavingUtils.load_map(LEVEL)
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 cube = unreal.load_asset("/Engine/BasicShapes/Cube")
