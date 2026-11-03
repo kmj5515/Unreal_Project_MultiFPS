@@ -19,6 +19,8 @@ AWDBombWeapon::AWDBombWeapon()
 	MovingSpreadAngle = 0.f;
 	AirSpreadAngle = 0.f;
 	NoiseRange = 0.f;
+	// 블루프린트 없이 쓰는 클래스라 스킬 바 아이콘을 여기서 정한다 (SourceArt/SkillIcons)
+	Icon = TSoftObjectPtr<UTexture2D>(FSoftObjectPath(TEXT("/Game/UI/SkillIcons/T_SkillIcon_Bomb.T_SkillIcon_Bomb")));
 
 	// 앞쪽 낮게 들고, 다른 무기 메시처럼 +Y를 향한다
 	FirstPersonMesh->SetRelativeLocationAndRotation(FVector(32.f, 12.f, -14.f), FRotator(0.f, -90.f, 0.f));
