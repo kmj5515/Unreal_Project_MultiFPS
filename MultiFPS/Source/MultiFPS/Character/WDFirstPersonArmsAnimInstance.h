@@ -5,9 +5,10 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "Weapon/WDWeapon.h"
 #include "WDFirstPersonArmsAnimInstance.generated.h"
 
-/** UWDFirstPersonArmsAnimInstance의 워커 스레드 쪽. 손을 든 무기에 얹는다. */
+/** UWDFirstPersonArmsAnimInstance의 워커 스레드 쪽. 손을 든 무기에 얹거나 무기의 FirstPersonHands대로 편다. */
 struct FWDFirstPersonArmsAnimInstanceProxy : public FAnimInstanceProxy
 {
 	FWDFirstPersonArmsAnimInstanceProxy() = default;
@@ -25,6 +26,7 @@ private:
 	/** 왼손이 쥐는 곳. 무기 메시 공간. */
 	FVector LeftHandGrip = FVector::ZeroVector;
 	FTransform WeaponSocket = FTransform::Identity;
+	FWDFirstPersonHandPose HandPose;
 };
 
 /**

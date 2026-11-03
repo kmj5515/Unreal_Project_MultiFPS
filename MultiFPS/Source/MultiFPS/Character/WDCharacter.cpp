@@ -79,7 +79,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	FirstPersonMesh->SetOnlyOwnerSee(true);
 	FirstPersonMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FirstPersonMesh->CastShadow = false;
-	// 팔은 소유자만 보므로 다른 사람에게는 포즈를 잡을 필요가 없다
+	// 팔은 소유자만 보므로 다른 사람에게는 포즈를 잡을 필요가 없다. 로컬 플레이어는 NotifyControllerChanged에서 바꾼다
 	FirstPersonMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 
 	FirstPersonSleeves = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FirstPersonSleeves"));
@@ -233,6 +233,10 @@ void AWDCharacter::NotifyControllerChanged()
 
 	// 1인칭 애니메이션은 이 카메라를 보는 플레이어만 본다
 	FirstPersonAnim->SetComponentTickEnabled(bLocalPlayer);
+	// 기준 포즈의 팔은 시야 아래라 그려질 때만 포즈를 잡으면 영영 화면에 못 들어온다
+	FirstPersonMesh->VisibilityBasedAnimTickOption = bLocalPlayer
+		? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones
+		: EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 }
 
 void AWDCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

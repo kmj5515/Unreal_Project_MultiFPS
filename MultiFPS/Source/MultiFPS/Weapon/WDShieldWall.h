@@ -7,6 +7,9 @@
 #include "WDShieldWall.generated.h"
 
 class UMaterialInterface;
+class UParticleSystem;
+class USoundBase;
+class UStaticMesh;
 class UStaticMeshComponent;
 
 /**
@@ -14,6 +17,7 @@ class UStaticMeshComponent;
  * 폭을 Segments칸으로 나눌 수 있고, SegmentHealth가 있으면 칸마다 총에 맞아 따로 부서진다(누구 총이든).
  * 서버가 스폰해 복제하며, 다음 라운드에 정리된다. 설치 미리보기는 소유 클라이언트가 로컬로 스폰한다(SetPreview).
  * RiseTime 동안 바닥에서 솟고 수명 마지막 SinkTime 동안 가라앉는다(충돌도 함께). 서버 시간 기준이라 머신마다 같다.
+ * 칸이 맞은 정도(0~1)는 칸 메시 · 조각의 커스텀 프리미티브 데이터 0번으로 재질에 넘긴다(금 가는 표시).
  */
 UCLASS()
 class MULTIFPS_API AWDShieldWall : public AActor
@@ -40,6 +44,38 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Shield", meta = (ClampMin = "0", Units = "s"))
 	float SinkTime = 1.f;
+
+	/**
+	 * 칸 위 가장자리와 밑동에 박는 장식 조각(충돌 없음, 칸 재질). 원점이 밑동이고 +Z로 100cm 솟은 메시.
+	 * 배치는 칸 번호와 벽 위치로 정해 머신마다 같다. 없으면 장식 없음.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
+	TObjectPtr<UStaticMesh> ShardMesh;
+
+	/** 칸마다 위 가장자리 조각 수. */
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look", meta = (ClampMin = "0", ClampMax = "8"))
+	int32 TopShards = 3;
+
+	/** 칸마다 밑동 조각 수. 앞뒤 면에 번갈아 바깥으로 기운다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look", meta = (ClampMin = "0", ClampMax = "8"))
+	int32 BaseShards = 2;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look", meta = (Units = "cm"))
+	FVector2D TopShardHeight = FVector2D(40.f, 110.f);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look", meta = (Units = "cm"))
+	FVector2D BaseShardHeight = FVector2D(30.f, 70.f);
+
+	/** 조각 굵기 배율(메시 기준). */
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
+	FVector2D ShardThickness = FVector2D(0.6f, 1.2f);
+
+	/** 칸이 부서질 때 칸 가운데에 낸다. 크기는 칸 크기(미터)에 비례. */
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
+	TObjectPtr<UParticleSystem> BreakEffect;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
+	TObjectPtr<USoundBase> BreakSound;
 
 	/** 서버: 지금부터 Lifetime 뒤 사라진다. 마지막 SinkTime 동안 가라앉는다. */
 	void SetLifetime(float Lifetime);
@@ -68,6 +104,14 @@ private:
 	UFUNCTION()
 	void OnRep_EndTime();
 
+	UFUNCTION()
+	void OnRep_SegmentDamage();
+
+	/** 칸마다 장식 조각을 만든다(OnConstruction). */
+	void BuildShards();
+	/** Segment 칸과 그 조각들의 재질 데이터 0번(맞은 정도). */
+	void SetSegmentDamageParameter(int32 Segment, float Damage);
+
 	/** 지금 높이 비율(0~1): 솟는 중 · 서 있음 · 가라앉는 중. */
 	float GetHeightAlpha() const;
 	void ApplyHeight(float Alpha);
@@ -95,4 +139,26 @@ private:
 	/** 부서진 칸 비트. */
 	UPROPERTY(ReplicatedUsing = OnRep_BrokenSegments)
 	int32 BrokenSegments = 0;
+
+	/** 효과를 이미 낸 부서진 칸 비트. 늦게 들어온 클라이언트는 이미 부서진 칸에 효과를 내지 않는다. */
+	int32 ShownBrokenSegments = 0;
+	bool bShowBreakEffects = false;
+
+	/** 칸마다 맞은 정도, 0~255 = 0~1. */
+	UPROPERTY(ReplicatedUsing = OnRep_SegmentDamage)
+	TArray<uint8> SegmentDamage;
+
+	struct FShard
+	{
+		int32 Segment = 0;
+		bool bTop = false;
+		/** 다 섰을 때 루트 공간 위치. */
+		FVector Location = FVector::ZeroVector;
+		FVector Scale = FVector::OneVector;
+	};
+	TArray<FShard> Shards;
+
+	/** Shards와 같은 순서. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> ShardMeshes;
 };

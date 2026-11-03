@@ -78,6 +78,7 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 	WeaponSocket = Socket->GetSocketLocalTransform();
 	bTwoHanded = CurrentWeapon->bTwoHandedHold;
 	LeftHandGrip = CurrentWeapon->LeftHandGripLocation;
+	HandPose = CurrentWeapon->FirstPersonHands;
 }
 
 bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
@@ -91,18 +92,41 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		return true;
 	}
 
+	const FTransform SocketInverse = WeaponSocket.Inverse();
+	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+	if (HandPose.bOpenHands)
+	{
+		WDHandPose::CurlFingers(Output.Pose, TEXT("r"), HandPose.FingerCurl);
+		if (HandPose.bMirrorLeftHand)
+		{
+			WDHandPose::CurlFingers(Output.Pose, TEXT("l"), HandPose.FingerCurl);
+		}
+		FCSPose<FCompactPose> Pose;
+		Pose.InitPose(Output.Pose);
+
+		const FTransform HandR = SocketInverse * FTransform(HandPose.RightHandRotation, HandPose.RightHandLocation);
+		SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), HandR, FVector(-ElbowOut, 0.f, -ElbowDown));
+		if (HandPose.bMirrorLeftHand)
+		{
+			// 몸 가운데(X = 0) 평면에 대해 반전. 반전된 왼쪽 본의 축은 오른쪽 본 축을 X 둘레로 반 바퀴 돌린 것이다
+			const FVector Location = HandR.GetLocation();
+			const FTransform HandL(FQuat(FVector::XAxisVector, PI) * HandR.GetRotation(), FVector(-Location.X, Location.Y, Location.Z));
+			SolveArm(Pose, Bones, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), HandL, FVector(ElbowOut, 0.f, -ElbowDown));
+		}
+		FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);
+		return true;
+	}
+
 	WDHandPose::CurlFingers(Output.Pose, TEXT("r"), FingerCurl);
 	if (bTwoHanded)
 	{
 		WDHandPose::CurlFingers(Output.Pose, TEXT("l"), FingerCurl);
 	}
 
-	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
 	FCSPose<FCompactPose> Pose;
 	Pose.InitPose(Output.Pose);
 
 	// 무기 메시는 팔처럼 +Y를 향하고 +Z가 위여서, 몸과 같은 방식으로 손 소켓이 그립에 맞는다
-	const FTransform SocketInverse = WeaponSocket.Inverse();
 	SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), SocketInverse * Weapon, FVector(-ElbowOut, 0.f, -ElbowDown));
 
 	if (bTwoHanded)

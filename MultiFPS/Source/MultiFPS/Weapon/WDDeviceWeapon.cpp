@@ -59,6 +59,12 @@ void AWDDeviceWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// 손을 펴는 포즈는 쥔 것이 없는 모양이라 임시 장치를 숨긴다
+	if (FirstPersonHands.bOpenHands)
+	{
+		FirstPersonDeviceMesh->SetHiddenInGame(true);
+	}
+
 	AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
 	UAbilitySystemComponent* AbilitySystem = Character ? Character->GetAbilitySystemComponent() : nullptr;
 	if (bUseAtOnce && HasAuthority() && AbilitySystem)

@@ -55,6 +55,42 @@ namespace WDWeaponSlots
 	inline bool IsAbility(EWDWeaponSlot Slot) { return Slot >= EWDWeaponSlot::Ability1 && Slot < EWDWeaponSlot::MAX; }
 }
 
+/**
+ * 1인칭 손 자세. bOpenHands가 아니면 오른손(bTwoHandedHold면 양손)이 무기 메시의 그립을 쥔다.
+ * 펴는 손은 팔 메시 공간에 둔다: 팔은 1인칭 리그에 달려 있어 스웨이 · 꺼내기 동작을 무기와 똑같이 따른다.
+ */
+USTRUCT(BlueprintType)
+struct FWDFirstPersonHandPose
+{
+	GENERATED_BODY()
+
+	/** 무기를 쥐지 않고 손을 RightHand 자리에 편다(능력 준비 자세 등). 무기 메시는 그대로 보이므로 필요하면 숨긴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Hands")
+	bool bOpenHands = false;
+
+	/**
+	 * 오른손 그립 소켓(팔 메시의 Weapon 소켓)이 놓일 곳. 팔 메시 공간: +X 몸 왼쪽, +Y 앞, +Z 위.
+	 * 팔 메시 원점은 눈에서 약 168cm 아래(BP_Character)라 가슴 높이가 Z 155 안팎이다.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Hands", meta = (EditCondition = "bOpenHands", Units = "cm"))
+	FVector RightHandLocation = FVector(-16.f, 48.f, 157.f);
+
+	/**
+	 * 그 소켓의 방향. 0이면 앞을 향한 무기를 쥘 때와 같은 손 방향(손가락 앞, 손바닥 몸 안쪽).
+	 * 손가락 위 · 손바닥 앞(벽 미는 자세)은 (P -11, Y 87, R -87).
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Hands", meta = (EditCondition = "bOpenHands"))
+	FRotator RightHandRotation = FRotator::ZeroRotator;
+
+	/** 왼손을 오른손과 좌우 대칭으로 든다. 아니면 늘어뜨린다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Hands", meta = (EditCondition = "bOpenHands"))
+	bool bMirrorLeftHand = true;
+
+	/** 손가락 마디마다 굽히는 각도. 쥘 때는 45 정도. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Hands", meta = (EditCondition = "bOpenHands", Units = "deg"))
+	float FingerCurl = 8.f;
+};
+
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnAmmoChanged, AWDWeapon*);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnReloadStarted, AWDWeapon*);
 
@@ -333,6 +369,10 @@ public:
 	/** 왼손이 잡는 위치(무기 메시 공간). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (EditCondition = "bTwoHandedHold", Units = "cm"))
 	FVector LeftHandGripLocation = FVector::ZeroVector;
+
+	/** 1인칭 손 자세. 기본은 그립을 쥔다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
+	FWDFirstPersonHandPose FirstPersonHands;
 
 	/** 긴 무기를 왼손이 잡도록 상체를 오른쪽으로 이만큼 돌린다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (Units = "deg"))

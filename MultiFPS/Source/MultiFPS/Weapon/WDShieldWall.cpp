@@ -7,6 +7,9 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/GameStateBase.h"
+#include "Kismet/GameplayStatics.h"
+#include "Particles/ParticleSystem.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "Materials/MaterialInterface.h"
 #include "MultiFPS.h"
@@ -42,6 +45,7 @@ void AWDShieldWall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 	DOREPLIFETIME(AWDShieldWall, BrokenSegments);
 	DOREPLIFETIME(AWDShieldWall, StartTime);
 	DOREPLIFETIME(AWDShieldWall, EndTime);
+	DOREPLIFETIME(AWDShieldWall, SegmentDamage);
 }
 
 void AWDShieldWall::OnConstruction(const FTransform& Transform)
@@ -80,6 +84,73 @@ void AWDShieldWall::OnConstruction(const FTransform& Transform)
 		SegmentMeshes[Index]->SetRelativeLocation(FVector(0.f, (Index + 0.5f) * Width - Size.Y * 0.5f, Size.Z * 0.5f));
 		SegmentMeshes[Index]->SetRelativeScale3D(FVector(Size.X, Width, Size.Z) / 100.f);
 	}
+	BuildShards();
+}
+
+void AWDShieldWall::BuildShards()
+{
+	for (UStaticMeshComponent* Shard : ShardMeshes)
+	{
+		if (Shard)
+		{
+			Shard->DestroyComponent();
+		}
+	}
+	ShardMeshes.Reset();
+	Shards.Reset();
+	if (!ShardMesh)
+	{
+		return;
+	}
+
+	const int32 Count = SegmentMeshes.Num();
+	const float Width = Size.Y / FMath::Max(Count, 1);
+	// 벽마다 모양이 달라지게 위치를 섞되, 복제된 같은 위치면 머신마다 같다
+	const FVector Origin = GetActorLocation();
+	const int32 WallSeed = FMath::RoundToInt(Origin.X) * 73856093 ^ FMath::RoundToInt(Origin.Y) * 19349663 ^ FMath::RoundToInt(Origin.Z) * 83492791;
+	for (int32 Segment = 0; Segment < Count; ++Segment)
+	{
+		FRandomStream Stream(WallSeed + Segment * 7919);
+		const float CenterY = (Segment + 0.5f) * Width - Size.Y * 0.5f;
+		for (int32 Index = 0; Index < TopShards + BaseShards; ++Index)
+		{
+			const bool bTop = Index < TopShards;
+			FShard Shard;
+			Shard.Segment = Segment;
+			Shard.bTop = bTop;
+			const float Height = bTop ? Stream.FRandRange(TopShardHeight.X, TopShardHeight.Y) : Stream.FRandRange(BaseShardHeight.X, BaseShardHeight.Y);
+			const float Thickness = Stream.FRandRange(ShardThickness.X, ShardThickness.Y);
+			Shard.Scale = FVector(Thickness, Thickness, Height / 100.f);
+			const FQuat Yaw(FVector::UpVector, Stream.FRandRange(0.f, 2.f * PI));
+			FQuat Lean;
+			if (bTop)
+			{
+				// 위 가장자리에서 조금 박힌 채 아무 쪽으로나 살짝 기운다
+				Shard.Location = FVector(Stream.FRandRange(-0.3f, 0.3f) * Size.X, CenterY + Stream.FRandRange(-0.45f, 0.45f) * Width, Size.Z - 15.f);
+				Lean = FQuat(FVector::XAxisVector, FMath::DegreesToRadians(Stream.FRandRange(-25.f, 25.f)))
+					* FQuat(FVector::YAxisVector, FMath::DegreesToRadians(Stream.FRandRange(-15.f, 15.f)));
+			}
+			else
+			{
+				// 밑동은 앞뒤 면에 번갈아, 벽 바깥으로 눕는다
+				const float Side = Index % 2 == 0 ? 1.f : -1.f;
+				Shard.Location = FVector(Side * Size.X * 0.4f, CenterY + Stream.FRandRange(-0.45f, 0.45f) * Width, -5.f);
+				Lean = FQuat(FVector::YAxisVector, Side * FMath::DegreesToRadians(Stream.FRandRange(25.f, 50.f)));
+			}
+
+			UStaticMeshComponent* ShardComponent = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Shard%d_%d"), Segment, Index));
+			ShardComponent->SetupAttachment(RootComponent);
+			ShardComponent->SetStaticMesh(ShardMesh);
+			ShardComponent->SetMaterial(0, Mesh->GetMaterial(0));
+			ShardComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			ShardComponent->SetCanEverAffectNavigation(false);
+			ShardComponent->SetRelativeRotation(Lean * Yaw);
+			ShardComponent->RegisterComponent();
+			ShardMeshes.Add(ShardComponent);
+			Shards.Add(Shard);
+		}
+	}
+	ApplyHeight(GetHeightAlpha());
 }
 
 void AWDShieldWall::BeginPlay()
@@ -89,10 +160,13 @@ void AWDShieldWall::BeginPlay()
 	SetCanBeDamaged(SegmentHealth > 0.f);
 	SegmentHealthLeft.Init(SegmentHealth, SegmentMeshes.Num());
 	OnRep_BrokenSegments();
+	bShowBreakEffects = true;
 	if (HasAuthority())
 	{
 		StartTime = GetServerTime();
+		SegmentDamage.Init(0, SegmentMeshes.Num());
 	}
+	OnRep_SegmentDamage();
 	UpdateMotion();
 }
 
@@ -162,6 +236,20 @@ void AWDShieldWall::ApplyHeight(float Alpha)
 		SegmentMeshes[Index]->SetRelativeLocation(FVector(0.f, (Index + 0.5f) * Width - Size.Y * 0.5f, Height * 0.5f));
 		SegmentMeshes[Index]->SetRelativeScale3D(FVector(Size.X, Width, Height) / 100.f);
 	}
+
+	// 위 조각은 꼭대기를 따라 오르고, 모든 조각이 높이에 맞춰 자란다
+	const float Grow = FMath::Max(Alpha, 0.01f);
+	for (int32 Index = 0; Index < Shards.Num() && Index < ShardMeshes.Num(); ++Index)
+	{
+		const FShard& Shard = Shards[Index];
+		FVector Location = Shard.Location;
+		if (Shard.bTop)
+		{
+			Location.Z = Height - (Size.Z - Shard.Location.Z);
+		}
+		ShardMeshes[Index]->SetRelativeLocation(Location);
+		ShardMeshes[Index]->SetRelativeScale3D(Shard.Scale * Grow);
+	}
 }
 
 void AWDShieldWall::SetPreview(UMaterialInterface* Material)
@@ -171,12 +259,14 @@ void AWDShieldWall::SetPreview(UMaterialInterface* Material)
 	ApplyHeight(1.f);
 	SetActorEnableCollision(false);
 	SetCanBeDamaged(false);
-	for (UStaticMeshComponent* Segment : SegmentMeshes)
+	TArray<UStaticMeshComponent*> Parts(SegmentMeshes);
+	Parts.Append(ShardMeshes);
+	for (UStaticMeshComponent* Part : Parts)
 	{
-		Segment->SetCastShadow(false);
+		Part->SetCastShadow(false);
 		if (Material)
 		{
-			Segment->SetMaterial(0, Material);
+			Part->SetMaterial(0, Material);
 		}
 	}
 }
@@ -196,13 +286,19 @@ float AWDShieldWall::TakeDamage(float DamageAmount, const FDamageEvent& DamageEv
 
 	SegmentHealthLeft[Index] -= DamageAmount;
 	UE_LOGF(LogMultiFPS, Verbose, "%ls segment %d took %.0f, %.0f left", *GetName(), Index, DamageAmount, SegmentHealthLeft[Index]);
+	if (SegmentDamage.IsValidIndex(Index))
+	{
+		SegmentDamage[Index] = static_cast<uint8>(FMath::RoundToInt(255.f * FMath::Clamp(1.f - SegmentHealthLeft[Index] / SegmentHealth, 0.f, 1.f)));
+		OnRep_SegmentDamage();
+	}
 	if (SegmentHealthLeft[Index] <= 0.f)
 	{
 		BrokenSegments |= 1 << Index;
 		OnRep_BrokenSegments();
 		if (BrokenSegments == static_cast<int32>((1ull << SegmentMeshes.Num()) - 1))
 		{
-			Destroy();
+			// 바로 없애면 클라이언트가 마지막 칸이 깨지는 걸 못 받는다. 충돌은 이미 다 꺼졌다
+			SetLifeSpan(0.5f);
 		}
 	}
 	return DamageAmount;
@@ -212,10 +308,56 @@ void AWDShieldWall::OnRep_BrokenSegments()
 {
 	for (int32 Index = 0; Index < SegmentMeshes.Num(); ++Index)
 	{
-		if (BrokenSegments & (1 << Index))
+		const int32 Bit = 1 << Index;
+		if (!(BrokenSegments & Bit))
 		{
-			SegmentMeshes[Index]->SetVisibility(false);
-			SegmentMeshes[Index]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			continue;
+		}
+		SegmentMeshes[Index]->SetVisibility(false);
+		SegmentMeshes[Index]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		for (int32 ShardIndex = 0; ShardIndex < Shards.Num() && ShardIndex < ShardMeshes.Num(); ++ShardIndex)
+		{
+			if (Shards[ShardIndex].Segment == Index)
+			{
+				ShardMeshes[ShardIndex]->SetVisibility(false);
+			}
+		}
+		if (bShowBreakEffects && !(ShownBrokenSegments & Bit) && GetNetMode() != NM_DedicatedServer)
+		{
+			const FVector Center = SegmentMeshes[Index]->GetComponentLocation();
+			if (BreakEffect)
+			{
+				const FVector Extent = SegmentMeshes[Index]->GetComponentScale();
+				UGameplayStatics::SpawnEmitterAtLocation(this, BreakEffect, Center, GetActorRotation(), FVector(FMath::Max(Extent.Y, Extent.Z)));
+			}
+			if (BreakSound)
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, BreakSound, Center);
+			}
+		}
+	}
+	ShownBrokenSegments = BrokenSegments;
+}
+
+void AWDShieldWall::OnRep_SegmentDamage()
+{
+	for (int32 Index = 0; Index < SegmentDamage.Num(); ++Index)
+	{
+		SetSegmentDamageParameter(Index, SegmentDamage[Index] / 255.f);
+	}
+}
+
+void AWDShieldWall::SetSegmentDamageParameter(int32 Segment, float Damage)
+{
+	if (SegmentMeshes.IsValidIndex(Segment))
+	{
+		SegmentMeshes[Segment]->SetCustomPrimitiveDataFloat(0, Damage);
+	}
+	for (int32 Index = 0; Index < Shards.Num() && Index < ShardMeshes.Num(); ++Index)
+	{
+		if (Shards[Index].Segment == Segment)
+		{
+			ShardMeshes[Index]->SetCustomPrimitiveDataFloat(0, Damage);
 		}
 	}
 }
