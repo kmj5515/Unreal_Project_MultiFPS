@@ -18,6 +18,7 @@
 #include "Weapon/WDAtlasDevices.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDFogZone.h"
+#include "Weapon/WDSmokeProjectile.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponCatalog.h"
 #include "MultiFPS.h"
@@ -218,7 +219,7 @@ void UWDCheatManager::WDEnemyFog()
 	{
 		return;
 	}
-	// 요원 목록에서 짙은 안개 장치의 안개를 찾는다
+	// 요원 목록에서 전파 방해기의 지역을 찾는다
 	TSubclassOf<AWDFogZone> ZoneClass;
 	for (const UWDAgentDefinition* Agent : WDGameState->GetAgents())
 	{
@@ -236,7 +237,7 @@ void UWDCheatManager::WDEnemyFog()
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDCheatFog), false, Character);
 	if (!ZoneClass || !GetWorld()->LineTraceSingleByChannel(Ground, Feet, Feet - FVector(0.f, 0.f, 500.f), ECC_Visibility, Params))
 	{
-		UE_LOGF(LogMultiFPS, Log, "Cheat: no dense fog to spread");
+		UE_LOGF(LogMultiFPS, Log, "Cheat: no jammer zone to place");
 		return;
 	}
 	FActorSpawnParameters SpawnParams;
@@ -245,7 +246,47 @@ void UWDCheatManager::WDEnemyFog()
 	{
 		// 두 팀(0, 1) 중 상대 팀
 		Zone->Init(1 - Character->GetGenericTeamId().GetId());
-		UE_LOGF(LogMultiFPS, Log, "Cheat: enemy dense fog at %ls", *Ground.Location.ToCompactString());
+		UE_LOGF(LogMultiFPS, Log, "Cheat: enemy jammer zone at %ls", *Ground.Location.ToCompactString());
+	}
+}
+
+void UWDCheatManager::WDSmokeHere()
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	if (!HasServerAuthority() || !Character || !WDGameState)
+	{
+		return;
+	}
+	TSubclassOf<AWDSmokeProjectile> SmokeClass;
+	for (const UWDAgentDefinition* Agent : WDGameState->GetAgents())
+	{
+		for (const FWDAgentAbility& Ability : Agent ? Agent->Abilities : TArray<FWDAgentAbility>())
+		{
+			const AWDFogOrbDevice* Device = Ability.WeaponClass ? Cast<AWDFogOrbDevice>(Ability.WeaponClass->GetDefaultObject()) : nullptr;
+			if (Device && Device->SmokeClass)
+			{
+				SmokeClass = Device->SmokeClass;
+			}
+		}
+	}
+	FHitResult Ground;
+	const FVector Feet = Character->GetActorLocation();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDCheatSmoke), false, Character);
+	if (!SmokeClass || !GetWorld()->LineTraceSingleByChannel(Ground, Feet, Feet - FVector(0.f, 0.f, 500.f), ECC_Visibility, Params))
+	{
+		UE_LOGF(LogMultiFPS, Log, "Cheat: no smoke to place");
+		return;
+	}
+	FActorSpawnParameters SpawnParams;
+	// 연막 주인은 Instigator의 PlayerState
+	SpawnParams.Owner = Character;
+	SpawnParams.Instigator = Character;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	if (AWDSmokeProjectile* Smoke = GetWorld()->SpawnActor<AWDSmokeProjectile>(SmokeClass, Ground.Location + FVector(0.f, 0.f, 10.f), FRotator::ZeroRotator, SpawnParams))
+	{
+		Smoke->PlaceCloud();
+		UE_LOGF(LogMultiFPS, Log, "Cheat: smoke at %ls", *Ground.Location.ToCompactString());
 	}
 }
 

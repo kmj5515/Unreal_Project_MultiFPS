@@ -8,55 +8,30 @@
 
 class AWDFogZone;
 class AWDSmokeProjectile;
-class UParticleSystem;
-class USoundBase;
 
 /**
- * 안개 걸음(아틀라스 C): 내 연막 안에 서서 조준선 가까이 보이는 다른 내 연막을 겨누고, 시전(CastTime) 뒤 그
- * 연막 바닥으로 순간이동한다. 시전을 시작할 때 고른 연막에 붙고, 끝날 때 그 연막이 남아 있어야 한다.
- * 시전 중과 도착 때 양쪽 자리에서 효과 · 소리가 나서 상대도 알 수 있다. 이동은 서버가 하고 클라이언트는 보정받는다.
+ * 연막 잠행(아틀라스 C, 즉시 사용): Duration 동안 자기 연막 안에 있으면 최고 속도 ×MoveSpeedScale이고 발소리가 나지 않는다
+ * (AWDCharacter::StartSmokeStealth). 연막 밖에서는 효과가 없다.
  */
 UCLASS()
-class MULTIFPS_API AWDFogStepDevice : public AWDDeviceWeapon
+class MULTIFPS_API AWDSmokeStealthDevice : public AWDDeviceWeapon
 {
 	GENERATED_BODY()
 
 public:
-	AWDFogStepDevice();
+	AWDSmokeStealthDevice();
 
-	virtual bool CanUse(const AWDCharacter& User) const override;
 	virtual void Use(AWDCharacter& User, bool bAuthority) override;
-	virtual void BeginCast(AWDCharacter& User) override;
-	virtual bool CanFinishCast(const AWDCharacter& User, bool bAlternate) const override;
 
-	/** 지금 쓰면 갈 연막. 사용자가 자기 연막 안에 있어야 하고, Range 안 · 조준선에서 TargetConeAngle 안의 다른 자기 연막 중 조준선에 가장 가까운 것. */
-	AWDSmokeProjectile* FindDestination(const AWDCharacter& User) const;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0.1", Units = "s"))
+	float Duration = 12.f;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "cm"))
-	float Range = 4000.f;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "deg"))
-	float TargetConeAngle = 10.f;
-
-	/** 시전을 시작할 때 출발 · 도착 자리에 나는 효과와 소리. */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device")
-	TObjectPtr<UParticleSystem> StepEffect;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device")
-	TObjectPtr<USoundBase> StepSound;
-
-private:
-	UFUNCTION(NetMulticast, Unreliable)
-	void MulticastStepEffects(FVector_NetQuantize From, FVector_NetQuantize To);
-
-	/** 연막 바닥에서 캐릭터가 설 자리. */
-	bool FindLanding(const AWDCharacter& User, const AWDSmokeProjectile& Cloud, FVector& OutLocation) const;
-
-	TWeakObjectPtr<AWDSmokeProjectile> CastDestination;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "1", ClampMax = "2"))
+	float MoveSpeedScale = 1.2f;
 };
 
 /**
- * 안개 구체(아틀라스 E): 키를 누르면 지도가 열리고, 고른 곳(사용자에서 MapRange 안)의 바닥에 SmokeClass 연막이 바로
+ * 연막 투하(아틀라스 E): 키를 누르면 지도가 열리고, 고른 곳(사용자에서 MapRange 안)의 바닥에 SmokeClass 연막이 바로
  * 퍼진다. 라운드마다 무료 충전만 쓰고 재충전은 없다(요원 데이터).
  */
 UCLASS()
@@ -76,7 +51,7 @@ public:
 	float MapRange = 6000.f;
 };
 
-/** 짙은 안개(아틀라스 X): 조준한 바닥(PlaceRange 안)에 AWDFogZone을 편다. */
+/** 전파 방해기(아틀라스 X): 조준한 바닥(PlaceRange 안)에 방해 지역 AWDFogZone을 놓는다. */
 UCLASS()
 class MULTIFPS_API AWDFogZoneDevice : public AWDDeviceWeapon
 {

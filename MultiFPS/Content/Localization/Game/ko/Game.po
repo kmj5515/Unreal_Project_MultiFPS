@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-04 05:26\n"
-"PO-Revision-Date: 2026-11-04 05:26\n"
+"POT-Creation-Date: 2026-11-04 06:07\n"
+"PO-Revision-Date: 2026-11-04 06:07\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -41,13 +41,6 @@ msgctxt "WDWeapon,Barrier"
 msgid "Barrier"
 msgstr "방벽"
 
-#. Key:	BlindOrb
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_BlindOrb.Default__BP_Ability_BlindOrb_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_BlindOrb.Default__BP_Ability_BlindOrb_C.DisplayName
-msgctxt "WDWeapon,BlindOrb"
-msgid "Blind Orb"
-msgstr "가림 구체"
-
 #. Key:	Boost
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Boost.Default__BP_Ability_Boost_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Boost.Default__BP_Ability_Boost_C.DisplayName
@@ -69,13 +62,6 @@ msgctxt "WDWeapon,Defibrillator"
 msgid "Defibrillator"
 msgstr "제세동기"
 
-#. Key:	DenseFog
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_DenseFog.Default__BP_Ability_DenseFog_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_DenseFog.Default__BP_Ability_DenseFog_C.DisplayName
-msgctxt "WDWeapon,DenseFog"
-msgid "Dense Fog"
-msgstr "짙은 안개"
-
 #. Key:	Flashbang
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Flashbang.Default__BP_Ability_Flashbang_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Flashbang.Default__BP_Ability_Flashbang_C.DisplayName
@@ -83,26 +69,19 @@ msgctxt "WDWeapon,Flashbang"
 msgid "Flashbang"
 msgstr "섬광탄"
 
-#. Key:	FogOrb
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_FogOrb.Default__BP_Ability_FogOrb_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_FogOrb.Default__BP_Ability_FogOrb_C.DisplayName
-msgctxt "WDWeapon,FogOrb"
-msgid "Fog Orb"
-msgstr "안개 구체"
-
-#. Key:	FogStep
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_FogStep.Default__BP_Ability_FogStep_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_FogStep.Default__BP_Ability_FogStep_C.DisplayName
-msgctxt "WDWeapon,FogStep"
-msgid "Fog Step"
-msgstr "안개 걸음"
-
 #. Key:	GasPad
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_GasPad.Default__BP_Ability_GasPad_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_GasPad.Default__BP_Ability_GasPad_C.DisplayName
 msgctxt "WDWeapon,GasPad"
 msgid "Gas Pad"
 msgstr "가스 발판"
+
+#. Key:	Jammer
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Jammer.Default__BP_Ability_Jammer_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_Jammer.Default__BP_Ability_Jammer_C.DisplayName
+msgctxt "WDWeapon,Jammer"
+msgid "Jammer"
+msgstr "전파 방해기"
 
 #. Key:	MedKit
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_MedKit.Default__BP_Ability_MedKit_C.DisplayName
@@ -132,12 +111,33 @@ msgctxt "WDWeapon,RazorWire"
 msgid "Razor Wire"
 msgstr "철조망"
 
+#. Key:	SmokeDrop
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_SmokeDrop.Default__BP_Ability_SmokeDrop_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_SmokeDrop.Default__BP_Ability_SmokeDrop_C.DisplayName
+msgctxt "WDWeapon,SmokeDrop"
+msgid "Smoke Drop"
+msgstr "연막 투하"
+
+#. Key:	SmokeStealth
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_SmokeStealth.Default__BP_Ability_SmokeStealth_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_SmokeStealth.Default__BP_Ability_SmokeStealth_C.DisplayName
+msgctxt "WDWeapon,SmokeStealth"
+msgid "Smoke Stealth"
+msgstr "연막 잠행"
+
 #. Key:	Sonar
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Sonar.Default__BP_Ability_Sonar_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Sonar.Default__BP_Ability_Sonar_C.DisplayName
 msgctxt "WDWeapon,Sonar"
 msgid "Sonar"
 msgstr "소나"
+
+#. Key:	TearGas
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_TearGas.Default__BP_Ability_TearGas_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_TearGas.Default__BP_Ability_TearGas_C.DisplayName
+msgctxt "WDWeapon,TearGas"
+msgid "Tear Gas"
+msgstr "최루탄"
 
 #. Key:	WideSweep
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_WideSweep.Default__BP_Ability_WideSweep_C.DisplayName
@@ -269,8 +269,8 @@ msgstr "에코"
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Description
 #: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Description
 msgctxt "WDAgent,AtlasDescription"
-msgid "Blinds and blocks the way with grenades and smoke, then calls shells down on those who hold their ground."
-msgstr "수류탄과 연막으로 눈을 가리고 길을 막은 뒤, 버티는 적에게 포격을 내립니다."
+msgid "Controls the field with smoke and signals: drops smoke anywhere on the map, slips through it fast and silent, floods chokepoints with tear gas, and plants a jammer that cuts enemies off from their team's information."
+msgstr "연막과 전파로 전장을 다룹니다. 지도 어디든 연막을 떨구고, 그 속을 빠르고 조용히 빠져나가며, 길목을 최루 가스로 채우고, 전파 방해기를 놓아 적을 팀 정보에서 끊어 냅니다."
 
 #. Key:	Atlas
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.DisplayName

@@ -192,7 +192,7 @@ def adrenaline():
     return compose(m, VOLT, a)
 
 
-# ---- 아틀라스 (안개)
+# ---- 아틀라스 (연막 · 전파 장비)
 
 def cloud(d, cx, cy, w, fill=255):
     """뭉게구름: 아래가 평평한 원 세 개 + 둥근 바닥."""
@@ -203,57 +203,67 @@ def cloud(d, cx, cy, w, fill=255):
     d.rounded_rectangle([cx - w * 0.5, cy, cx + w * 0.5, cy + h * 0.5], radius=int(h * 0.25), fill=fill)
 
 
-def fog_step():
+def footprint(d, cx, cy, size, fill=255):
+    """발자국 하나: 발바닥 타원 + 발가락 점 셋."""
+    d.ellipse([cx - size * 0.32, cy - size * 0.2, cx + size * 0.32, cy + size * 0.6], fill=fill)
+    for k, dx in enumerate((-0.28, 0.0, 0.28)):
+        r = size * (0.12 if k != 1 else 0.14)
+        d.ellipse([cx + dx * size - r, cy - size * 0.48 - r, cx + dx * size + r, cy - size * 0.48 + r], fill=fill)
+
+
+def smoke_stealth():
     m, d = canvas()
     a, ad = canvas()
-    # 연막 둘 사이를 건너뛰는 점선 호
-    cloud(d, 270, 690, 330)
-    cloud(d, 754, 690, 330)
-    r = 250
-    for k in range(5):
-        start = 200 + k * 28
-        ad.arc([512 - r, 600 - r, 512 + r, 600 + r], start, start + 16, fill=255, width=LW)
-    ad.polygon([(700, 330), (800, 450), (650, 470)], fill=255)
+    # 연막 속 발자국에 빗금 = 연막 안에서 소리 없이 움직임
+    cloud(d, 512, 730, 600)
+    footprint(ad, 400, 360, 250)
+    footprint(ad, 630, 260, 250)
+    ad.line([(250, 560), (800, 110)], fill=0, width=int(LW * 1.6))
+    poly_line(ad, [(265, 545), (785, 125)], w=40)
     return compose(m, FOG, a)
 
 
-def blind_orb():
+def tear_gas():
     m, d = canvas()
     a, ad = canvas()
-    # 눈 + 사방에서 좁혀 오는 모서리 = 시야가 좁아짐
-    d.chord([212, 352, 812, 812], 200, 340, fill=255)
-    d.chord([212, 212, 812, 672], 20, 160, fill=255)
-    d.polygon([(250, 512), (380, 440), (644, 440), (774, 512), (644, 584), (380, 584)], fill=255)
-    d.ellipse([432, 432, 592, 592], fill=0)
-    d.ellipse([472, 472, 552, 552], fill=255)
-    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-        x0, y0 = 512 + sx * 380, 512 + sy * 380
-        poly_line(ad, [(x0, y0 - sy * 150), (x0, y0), (x0 - sx * 150, y0)])
+    # 원통 가스탄에서 피어오르는 가스 + 눈물방울
+    d.rounded_rectangle([250, 520, 450, 860], radius=36, fill=255)
+    d.rectangle([250, 600, 450, 630], fill=0)
+    d.rectangle([310, 470, 390, 520], fill=255)
+    cloud(d, 600, 520, 380)
+    cloud(d, 690, 330, 260)
+    ad.polygon([(790, 600), (720, 730), (860, 730)], fill=255)
+    ad.ellipse([716, 660, 864, 808], fill=255)
     return compose(m, FOG, a)
 
 
-def fog_orb():
+def smoke_drop():
     m, d = canvas()
     a, ad = canvas()
-    # 고른 자리에 내려앉는 연막: 위치 핀 + 아래 구름
-    cloud(d, 512, 700, 600)
-    ad.ellipse([392, 150, 632, 390], fill=255)
-    ad.polygon([(405, 320), (619, 320), (512, 520)], fill=255)
-    ad.ellipse([462, 220, 562, 320], fill=0)
+    # 위에서 떨어지는 연막통 + 내려앉아 퍼지는 구름
+    cloud(d, 512, 740, 640)
+    ad.rounded_rectangle([452, 160, 572, 400], radius=24, fill=255)
+    ad.rectangle([452, 220, 572, 240], fill=0)
+    for x in (380, 644):
+        ad.line([(x, 160), (x, 330)], fill=255, width=30)
+    poly_line(ad, [(432, 440), (512, 500), (592, 440)], w=40)
     return compose(m, FOG, a)
 
 
-def dense_fog():
+def jammer():
     m, d = canvas()
     a, ad = canvas()
-    # 넓게 깔린 안개 띠 + 끊긴 신호(정보 차단)
-    for y, x0, x1 in ((600, 170, 854), (720, 230, 794), (840, 300, 724)):
-        d.rounded_rectangle([x0, y - LW * 0.75, x1, y + LW * 0.75], radius=int(LW * 0.75), fill=255)
+    # 안테나 둘 달린 방해기 상자 + 끊긴 신호 호
+    d.rounded_rectangle([260, 560, 764, 840], radius=40, fill=255)
+    d.rectangle([330, 640, 520, 760], fill=0)
+    d.ellipse([600, 660, 680, 740], fill=0)
+    d.line([(330, 560), (270, 300)], fill=255, width=32)
+    d.line([(694, 560), (754, 300)], fill=255, width=32)
     cx, cy = 512, 470
-    for rr in (110, 210, 310):
-        ad.arc([cx - rr, cy - rr, cx + rr, cy + rr], 225, 315, fill=255, width=LW)
-    ad.line([(330, 130), (700, 500)], fill=0, width=LW * 2)
-    poly_line(ad, [(350, 150), (680, 480)])
+    for rr in (100, 190, 280):
+        ad.arc([cx - rr, cy - rr, cx + rr, cy + rr], 235, 305, fill=255, width=LW)
+    ad.line([(360, 120), (680, 440)], fill=0, width=LW * 2)
+    poly_line(ad, [(380, 140), (660, 420)])
     return compose(m, FOG, a)
 
 
@@ -282,10 +292,10 @@ ICONS = {
     "T_SkillIcon_Volt_Flashbang": flashbang,
     "T_SkillIcon_Volt_BreachDash": breach_dash,
     "T_SkillIcon_Volt_Adrenaline": adrenaline,
-    "T_SkillIcon_Atlas_FogStep": fog_step,
-    "T_SkillIcon_Atlas_BlindOrb": blind_orb,
-    "T_SkillIcon_Atlas_FogOrb": fog_orb,
-    "T_SkillIcon_Atlas_DenseFog": dense_fog,
+    "T_SkillIcon_Atlas_SmokeStealth": smoke_stealth,
+    "T_SkillIcon_Atlas_TearGas": tear_gas,
+    "T_SkillIcon_Atlas_SmokeDrop": smoke_drop,
+    "T_SkillIcon_Atlas_Jammer": jammer,
     "T_SkillIcon_Bomb": bomb,
 }
 

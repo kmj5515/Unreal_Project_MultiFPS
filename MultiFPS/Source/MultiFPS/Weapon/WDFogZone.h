@@ -10,7 +10,7 @@
 class UStaticMeshComponent;
 
 /**
- * 짙은 안개(아틀라스 궁극기): 바닥에 Radius · Height 원기둥으로 Duration 동안 깔린다. 안에 있는 SourceTeam의 적은
+ * 전파 방해 지역(아틀라스 궁극기 전파 방해기): 바닥의 방해기(DeviceMesh) 둘레 Radius · Height 원기둥으로 Duration 동안 있다. 안에 있는 SourceTeam의 적은
  * 정보가 끊긴다 — 미니맵에 팀원 · 핑 · 폭탄이 안 나오고, 핑을 받지 못하며, 남의 발소리가 들리지 않는다. 봇은 소리를
  * 듣지 못한다. 시야는 막지 않는다(연막과 다르다).
  * 끝 시각은 서버 시계로 복제되므로 판정은 모든 머신에서 같다(UWDFogZoneSubsystem::IsFogged).
@@ -43,9 +43,13 @@ public:
 	float Duration = 15.f;
 
 protected:
-	/** 안개 모양. 엔진 원기둥을 Radius · Height에 맞춰 늘린다. 재질은 블루프린트에서. */
+	/** 지역 경계. 엔진 원기둥을 Radius · Height에 맞춰 늘린다. 재질은 블루프린트에서. */
 	UPROPERTY(VisibleAnywhere, Category = "Fog")
 	TObjectPtr<UStaticMeshComponent> Volume;
+
+	/** 가운데 바닥에 놓인 방해기 모양(충돌 없음). 메시는 블루프린트에서, 끝나면 경계와 함께 숨는다. */
+	UPROPERTY(VisibleAnywhere, Category = "Fog")
+	TObjectPtr<UStaticMeshComponent> DeviceMesh;
 
 private:
 	UFUNCTION()

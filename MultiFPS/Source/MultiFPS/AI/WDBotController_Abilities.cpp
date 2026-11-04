@@ -392,6 +392,13 @@ bool AWDBotController::WantsToUseDevice(const AWDDeviceWeapon& Device, const FAb
 		}
 		return true;
 	}
+	// 연막 잠행은 자기 연막 안에서 움직일 때
+	if (Cast<AWDSmokeStealthDevice>(&Device))
+	{
+		const UWDSmokeSubsystem* Smoke = GetWorld()->GetSubsystem<UWDSmokeSubsystem>();
+		return bMoving && Smoke && BotCharacter->GetPlayerState() && Smoke->FindCloud(Situation.Location, BotCharacter->GetPlayerState())
+			&& !BotCharacter->IsSmokeStealthed();
+	}
 	// 폭주는 싸움이 붙으면 바로, 아니면 가속처럼 구역으로 가는 길에
 	const bool bSurge = Cast<AWDSurgeDevice>(&Device) != nullptr;
 	if (bSurge && TargetCharacter)

@@ -84,7 +84,9 @@ void UWDFootstepComponent::HandleLanded(const FHitResult& Hit)
 void UWDFootstepComponent::Step()
 {
 	ACharacter* Owner = Character.Get();
-	if (!Owner)
+	const AWDCharacter* Soldier = Cast<AWDCharacter>(Owner);
+	// 연막 잠행 중에는 소리도 봇 청각 소음도 없다
+	if (!Owner || (Soldier && Soldier->IsSmokeStealthed()))
 	{
 		return;
 	}

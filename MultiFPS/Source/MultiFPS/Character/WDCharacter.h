@@ -64,6 +64,19 @@ struct FWDSurgeState
 	float KillExtension = 0.f;
 };
 
+/** 연막 잠행(AWDCharacter::StartSmokeStealth). 끝 시각은 서버 시계. */
+USTRUCT()
+struct FWDSmokeStealthState
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	double EndTime = 0.0;
+
+	UPROPERTY()
+	float MoveSpeedScale = 1.f;
+};
+
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnCharacterStateChanged, AWDCharacter* /*Character*/);
 
 /**
@@ -172,7 +185,7 @@ public:
 	/** 지금 스캔으로 적에게 병사가 보이는지. */
 	bool IsRevealed() const;
 
-	/** 서버: Duration초 동안 시야가 좁아진다(아틀라스 Q). 플레이어는 화면 가장자리가 어두워지고 봇은 가까운 적만 고른다. */
+	/** 서버: Duration초 동안 시야가 좁아진다(아틀라스 Q 최루탄). 늘리기만 한다. 플레이어는 화면 가장자리가 어두워지고 봇은 가까운 적만 고른다. */
 	void Nearsight(float Duration);
 	/** 시야가 좁아진 상태인지(모든 머신). */
 	bool IsNearsighted() const;
@@ -193,6 +206,15 @@ public:
 	float GetReloadTimeScale() const { return IsSurging() ? Surge.ReloadTimeScale : 1.f; }
 	/** 폭주 남은 초. 아니면 0. */
 	float GetSurgeTimeLeft() const;
+
+	/**
+	 * 연막 잠행: Duration 동안 자기 연막 안에 있으면 최고 속도 ×MoveSpeedScale, 발소리 없음. 소유 클라이언트(예측)와 서버가 각각 부른다.
+	 * 연막 판정은 복제된 구름 시작 시각으로 하므로 머신마다 같다.
+	 */
+	void StartSmokeStealth(float Duration, float MoveSpeedScale);
+	/** 잠행 중이고 지금 자기 연막 안이다(모든 머신). */
+	bool IsSmokeStealthed() const;
+	float GetSmokeStealthMoveSpeedScale() const { return IsSmokeStealthed() ? SmokeStealth.MoveSpeedScale : 1.f; }
 
 	/** 서버: 어시스트용으로, 이 병사를 해친 플레이어(자기 자신 제외). */
 	const TArray<TWeakObjectPtr<AWDPlayerState>>& GetAttackers() const { return Attackers; }
@@ -405,6 +427,9 @@ protected:
 
 	UPROPERTY(Replicated)
 	FWDSurgeState Surge;
+
+	UPROPERTY(Replicated)
+	FWDSmokeStealthState SmokeStealth;
 
 private:
 	/** 로컬 플레이어가 적을 볼 때 몸에 EnemyHighlightMaterial을 씌우고, 아니면 뗀다. */

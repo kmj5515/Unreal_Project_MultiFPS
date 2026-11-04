@@ -122,7 +122,8 @@ float UWDCharacterMovementComponent::GetMaxSpeed() const
 	// 무기 전환은 소유 클라이언트가 먼저 하고 서버에 알리므로 예측과 서버가 거의 같은 무기로 계산한다
 	const AWDWeapon* Weapon = Character && Character->GetEquipment() ? Character->GetEquipment()->GetCurrentWeapon() : nullptr;
 	const float Boost = (IsSpeedBoosted() ? SpeedBoostScale : 1.f) * (SlowZone ? SlowZone->MoveSpeedScale : 1.f)
-		* (Character ? Character->GetSurgeMoveSpeedScale() : 1.f) * (Weapon ? Weapon->HeldMoveSpeedScale : 1.f);
+		* (Character ? Character->GetSurgeMoveSpeedScale() * Character->GetSmokeStealthMoveSpeedScale() : 1.f)
+		* (Weapon ? Weapon->HeldMoveSpeedScale : 1.f);
 	if (IsSlowWalking())
 	{
 		return FMath::Min(MaxSlowWalkSpeed, Super::GetMaxSpeed()) * Boost;

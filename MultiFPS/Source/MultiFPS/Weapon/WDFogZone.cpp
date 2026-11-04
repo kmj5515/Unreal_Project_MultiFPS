@@ -23,6 +23,9 @@ AWDFogZone::AWDFogZone()
 	Volume->SetupAttachment(RootComponent);
 	Volume->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Volume->SetCastShadow(false);
+	DeviceMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DeviceMesh"));
+	DeviceMesh->SetupAttachment(RootComponent);
+	DeviceMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	if (Cylinder.Succeeded())
 	{
@@ -74,10 +77,10 @@ void AWDFogZone::OnRep_EndTime()
 	const float Left = static_cast<float>(EndTime - GetServerTime());
 	if (Left <= 0.f)
 	{
-		Volume->SetVisibility(false);
+		SetActorHiddenInGame(true);
 		return;
 	}
-	GetWorldTimerManager().SetTimer(HideTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { Volume->SetVisibility(false); }), Left, false);
+	GetWorldTimerManager().SetTimer(HideTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { SetActorHiddenInGame(true); }), Left, false);
 }
 
 double AWDFogZone::GetServerTime() const

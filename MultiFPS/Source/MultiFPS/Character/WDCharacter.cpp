@@ -295,6 +295,7 @@ void AWDCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDCharacter, RevealedUntil);
 	DOREPLIFETIME(AWDCharacter, NearsightedUntil);
 	DOREPLIFETIME(AWDCharacter, Surge);
+	DOREPLIFETIME(AWDCharacter, SmokeStealth);
 }
 
 void AWDCharacter::Reveal(float Duration)
@@ -319,7 +320,7 @@ void AWDCharacter::Nearsight(float Duration)
 	{
 		NearsightedUntil = FMath::Max(NearsightedUntil, GameState->GetServerWorldTimeSeconds() + Duration);
 		OnRep_NearsightedUntil();
-		UE_LOGF(LogMultiFPS, Log, "%ls nearsighted for %.1f s", *GetName(), Duration);
+		UE_LOGF(LogMultiFPS, Verbose, "%ls nearsighted for %.1f s", *GetName(), Duration);
 	}
 }
 
@@ -360,6 +361,30 @@ float AWDCharacter::GetSurgeTimeLeft() const
 {
 	const AGameStateBase* GameState = GetWorld() ? GetWorld()->GetGameState() : nullptr;
 	return GameState && !IsDead() ? FMath::Max(static_cast<float>(Surge.EndTime - GameState->GetServerWorldTimeSeconds()), 0.f) : 0.f;
+}
+
+void AWDCharacter::StartSmokeStealth(float Duration, float MoveSpeedScale)
+{
+	const AGameStateBase* GameState = GetWorld()->GetGameState();
+	if (!GameState || Duration <= 0.f)
+	{
+		return;
+	}
+	SmokeStealth.EndTime = GameState->GetServerWorldTimeSeconds() + Duration;
+	SmokeStealth.MoveSpeedScale = MoveSpeedScale;
+}
+
+bool AWDCharacter::IsSmokeStealthed() const
+{
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GameState = World ? World->GetGameState() : nullptr;
+	// 끝 시각을 먼저 봐서 잠행 중이 아닐 때(대부분)는 연막을 찾지 않는다
+	if (!GameState || IsDead() || GameState->GetServerWorldTimeSeconds() >= SmokeStealth.EndTime)
+	{
+		return false;
+	}
+	const UWDSmokeSubsystem* Smoke = World->GetSubsystem<UWDSmokeSubsystem>();
+	return Smoke && GetPlayerState() && Smoke->FindCloud(GetActorLocation(), GetPlayerState()) != nullptr;
 }
 
 UAbilitySystemComponent* AWDCharacter::GetAbilitySystemComponent() const
