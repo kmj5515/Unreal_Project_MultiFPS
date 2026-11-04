@@ -257,7 +257,8 @@ float AWDWeapon::GetCurrentSpreadAngle() const
 		}
 		else
 		{
-			const float MoveRange = FMath::Max(Movement->MaxWalkSpeed - AccurateMoveSpeed, 1.f);
+			// 무거운 무기는 제 최고 속도에서 산포가 가득 찬다
+			const float MoveRange = FMath::Max(Movement->MaxWalkSpeed * HeldMoveSpeedScale - AccurateMoveSpeed, 1.f);
 			Spread += MovingSpreadAngle * FMath::Clamp((Movement->Velocity.Size2D() - AccurateMoveSpeed) / MoveRange, 0.f, 1.f);
 			if (Character->bIsCrouched)
 			{

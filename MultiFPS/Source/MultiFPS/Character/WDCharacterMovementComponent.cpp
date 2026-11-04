@@ -5,8 +5,10 @@
 #include "Game/WDGameState.h"
 #include "GameFramework/Character.h"
 #include "Player/WDPlayerState.h"
+#include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDSlowZone.h"
 #include "Weapon/WDSlowZoneSubsystem.h"
+#include "Weapon/WDWeapon.h"
 
 class FWDSavedMove : public FSavedMove_Character
 {
@@ -117,8 +119,10 @@ float UWDCharacterMovementComponent::GetMaxSpeed() const
 	}
 	const AWDSlowZone* SlowZone = GetSlowZone();
 	const AWDCharacter* Character = Cast<AWDCharacter>(CharacterOwner);
+	// 무기 전환은 소유 클라이언트가 먼저 하고 서버에 알리므로 예측과 서버가 거의 같은 무기로 계산한다
+	const AWDWeapon* Weapon = Character && Character->GetEquipment() ? Character->GetEquipment()->GetCurrentWeapon() : nullptr;
 	const float Boost = (IsSpeedBoosted() ? SpeedBoostScale : 1.f) * (SlowZone ? SlowZone->MoveSpeedScale : 1.f)
-		* (Character ? Character->GetSurgeMoveSpeedScale() : 1.f);
+		* (Character ? Character->GetSurgeMoveSpeedScale() : 1.f) * (Weapon ? Weapon->HeldMoveSpeedScale : 1.f);
 	if (IsSlowWalking())
 	{
 		return FMath::Min(MaxSlowWalkSpeed, Super::GetMaxSpeed()) * Boost;

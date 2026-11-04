@@ -274,6 +274,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0"))
 	float SpreadRecoveryRate = 4.f;
 
+	/** 들고 있을 때 최고 속도 배율. 달리기 · 걷기(Shift) · 앉기 모두에 곱한다. 무거운 무기일수록 낮게. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement", meta = (ClampMin = "0.1", ClampMax = "2"))
+	float HeldMoveSpeedScale = 1.f;
+
 	/** 이보다 느리게 움직이면 정확도 손실이 없고, 걷기(Shift)는 조금이라, 탄이 조준 근처에 모인다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Movement Spread", meta = (ClampMin = "0", Units = "cm/s"))
 	float AccurateMoveSpeed = 200.f;
