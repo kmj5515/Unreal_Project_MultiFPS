@@ -408,6 +408,7 @@ void UWDGameplayAbility_UseDevice::ActivateAbility(const FGameplayAbilitySpecHan
 		bCasting = true;
 		Character->BeginCast(Weapon->CastTime, Weapon->CastMoveSpeedScale);
 		Weapon->BeginCast(*Character);
+		Weapon->SetCastSoundPlaying(true);
 		UAbilityTask_WaitDelay* Cast = UAbilityTask_WaitDelay::WaitDelay(this, Weapon->CastTime);
 		Cast->OnFinish.AddDynamic(this, &ThisClass::OnCastFinished);
 		Cast->ReadyForActivation();
@@ -424,6 +425,10 @@ void UWDGameplayAbility_UseDevice::OnCastFinished()
 	if (Character)
 	{
 		Character->EndCast();
+	}
+	if (Weapon)
+	{
+		Weapon->SetCastSoundPlaying(false);
 	}
 	if (!Weapon || !Character || !Weapon->CanFinishCast(*Character, bAlternate))
 	{
@@ -443,6 +448,10 @@ void UWDGameplayAbility_UseDevice::EndAbility(const FGameplayAbilitySpecHandle H
 		if (AWDCharacter* Character = GetCharacter(ActorInfo))
 		{
 			Character->EndCast();
+		}
+		if (AWDDeviceWeapon* Weapon = GetDevice(Handle, ActorInfo))
+		{
+			Weapon->SetCastSoundPlaying(false);
 		}
 	}
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);

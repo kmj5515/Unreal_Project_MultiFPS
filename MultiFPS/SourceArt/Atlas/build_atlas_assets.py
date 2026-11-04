@@ -93,13 +93,15 @@ def hold(cdo, mesh, location, scale, rotation):
 
 
 def grenade_look(weapon_cdo, projectile_cdo, mesh):
-    """손에 든 수류탄과 날아가는 탄을 같은 메시로. 위치 · 크기는 원래 수류탄에 맞춘 값을 그대로 둔다."""
+    """손에 든 수류탄과 날아가는 탄을 같은 메시로(실제 크기). 위치는 원래 수류탄 값 그대로."""
     parts = [weapon_cdo.get_editor_property("first_person_grenade_mesh"), weapon_cdo.get_editor_property("third_person_grenade_mesh"),
              projectile_cdo.get_editor_property("mesh")]
     for part in parts:
         part.set_static_mesh(mesh)
         for index in range(mesh.get_num_sections(0)):
             part.set_material(index, None)
+    # 1인칭 손은 카메라에 가까워 실제 크기면 커 보인다
+    parts[0].set_editor_property("relative_scale3d", ue.Vector(0.75, 0.75, 0.75))
 
 
 def connect(a, a_out, b, b_in):

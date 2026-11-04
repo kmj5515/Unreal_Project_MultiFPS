@@ -12,6 +12,7 @@
 #include "UI/WDGameMenuWidget.h"
 #include "UI/WDMapWidget.h"
 #include "UI/WDPlayerHUDWidget.h"
+#include "UI/WDRoundAnnouncer.h"
 
 namespace WDHUDStyle
 {
@@ -27,6 +28,7 @@ AWDHUD::AWDHUD()
 	GameMenuClass = UWDGameMenuWidget::StaticClass();
 	ChatClass = UWDChatWidget::StaticClass();
 	AgentSelectClass = UWDAgentSelectWidget::StaticClass();
+	Announcer = CreateDefaultSubobject<UWDRoundAnnouncer>(TEXT("Announcer"));
 }
 
 void AWDHUD::OpenChat()
@@ -94,6 +96,7 @@ void AWDHUD::HandleGameStateSet(AGameStateBase* GameState)
 	}
 	BoundGameState = WDGameState;
 	WDGameState->OnPhaseChanged.AddUObject(this, &AWDHUD::HandlePhaseChanged);
+	Announcer->SetGameState(WDGameState);
 	HandlePhaseChanged(WDGameState);
 }
 

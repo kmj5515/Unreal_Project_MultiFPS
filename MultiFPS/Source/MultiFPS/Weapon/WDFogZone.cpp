@@ -1,12 +1,14 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Weapon/WDFogZone.h"
+#include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "GenericTeamAgentInterface.h"
+#include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -77,10 +79,23 @@ void AWDFogZone::OnRep_EndTime()
 	const float Left = static_cast<float>(EndTime - GetServerTime());
 	if (Left <= 0.f)
 	{
-		SetActorHiddenInGame(true);
+		Finish();
 		return;
 	}
-	GetWorldTimerManager().SetTimer(HideTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { SetActorHiddenInGame(true); }), Left, false);
+	if (LoopSound && !LoopAudio.IsValid() && GetNetMode() != NM_DedicatedServer)
+	{
+		LoopAudio = UGameplayStatics::SpawnSoundAttached(LoopSound, RootComponent);
+	}
+	GetWorldTimerManager().SetTimer(HideTimer, this, &ThisClass::Finish, Left, false);
+}
+
+void AWDFogZone::Finish()
+{
+	SetActorHiddenInGame(true);
+	if (UAudioComponent* Audio = LoopAudio.Get())
+	{
+		Audio->FadeOut(0.5f, 0.f);
+	}
 }
 
 double AWDFogZone::GetServerTime() const

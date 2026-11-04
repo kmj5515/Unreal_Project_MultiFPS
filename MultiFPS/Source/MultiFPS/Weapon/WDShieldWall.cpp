@@ -264,6 +264,17 @@ void AWDShieldWall::BeginPlay()
 	}
 	OnRep_SegmentDamage();
 	UpdateMotion();
+	if (RiseSound && GetServerTime() - StartTime < RiseTime + 0.2)
+	{
+		// 미리보기는 스폰 직후 SetPreview로 정해지므로 한 틱 뒤에 본다
+		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (!bPreview)
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, RiseSound, GetActorLocation());
+			}
+		}));
+	}
 }
 
 void AWDShieldWall::SetLifetime(float Lifetime)

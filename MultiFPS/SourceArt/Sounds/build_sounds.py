@@ -1,0 +1,103 @@
+"""make_sounds.py가 만든 WAV를 가져와 능력 BP에 넣는다(에디터 콘솔 `py "<이 파일>"`). 다시 돌려도 된다.
+
+  /Game/Audio/Abilities  능력 소리(SC_Effects, 3D 감쇠)
+  /Game/Audio/Announcer  라운드 알림(SC_Interface, 2D) — 연결은 DefaultGame.ini [/Script/MultiFPS.WDRoundAnnouncer]
+"""
+import os
+import unreal as ue
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WAV = os.path.join(HERE, "Wav")
+ABILITY_SOUNDS = "/Game/Audio/Abilities"
+ANNOUNCER_SOUNDS = "/Game/Audio/Announcer"
+ABILITIES = "/Game/Blueprints/Abilities/"
+WEAPONS = "/Game/Blueprints/Weapons/"
+ATTENUATION = "/Game/MilitaryWeapSilver/Sound/Attenuation/"
+assets = ue.EditorAssetLibrary
+
+# 소리 → 감쇠. 터지는 소리는 멀리, 손에서 나는 소리는 가까이
+ABILITY = {
+    "S_Gear_Deploy": "WeaponHandling_att",
+    "S_Grenade_Throw": "WeaponHandling_att",
+    "S_Barricade_Rise": "WeaponHandling_att",
+    "S_Barricade_Break": "Explosion_att",
+    "S_RazorWire_Deploy": "ProjectileImpact_att",
+    "S_MedKit_Use": "WeaponHandling_att",
+    "S_Defib_Charge": "WeaponHandling_att",
+    "S_Defib_Shock": "ProjectileImpact_att",
+    "S_GasPad_Launch": "ProjectileImpact_att",
+    "S_Flashbang_Bang": "Explosion_att",
+    "S_BreachDash": "WeaponHandling_att",
+    "S_Adrenaline": "WeaponHandling_att",
+    "S_SmokeStealth": "WeaponHandling_att",
+    "S_TearGas_Pop": "ProjectileImpact_att",
+    "S_Smoke_Burst": "ProjectileImpact_att",
+    "S_TearGas_Loop": "WeaponHandling_att",
+    "S_Jammer_Loop": "WeaponHandling_att",
+}
+ANNOUNCER = ["S_Announce_Buy", "S_Announce_MatchPoint", "S_Announce_RoundStart", "S_Announce_RoundWon", "S_Announce_RoundLost",
+             "S_Announce_BombPlanted", "S_Announce_BombDefused", "S_Announce_Victory", "S_Announce_Defeat"]
+
+# BP → {속성: 소리}
+WIRING = {
+    ABILITIES + "BP_Ability_Barricade": {"fire_sound": "S_Gear_Deploy"},
+    ABILITIES + "BP_Barricade": {"rise_sound": "S_Barricade_Rise", "break_sound": "S_Barricade_Break"},
+    ABILITIES + "BP_Ability_RazorWire": {"fire_sound": "S_Grenade_Throw"},
+    ABILITIES + "BP_RazorWireProjectile": {"detonation_sound": "S_RazorWire_Deploy", "bounce_sound": "/Game/MilitaryWeapSilver/Sound/GrenadeLauncher/Cues/GrenadeLauncher_Bounce_Cue"},
+    ABILITIES + "BP_Ability_MedKit": {"fire_sound": "S_MedKit_Use"},
+    ABILITIES + "BP_Ability_Defibrillator": {"cast_sound": "S_Defib_Charge", "fire_sound": "S_Defib_Shock"},
+    ABILITIES + "BP_Ability_GasPad": {"fire_sound": "S_Gear_Deploy"},
+    ABILITIES + "BP_GasPad": {"launch_sound": "S_GasPad_Launch"},
+    ABILITIES + "BP_Ability_Flashbang": {"fire_sound": "S_Grenade_Throw"},
+    ABILITIES + "BP_FlashbangProjectile": {"detonation_sound": "S_Flashbang_Bang"},
+    ABILITIES + "BP_Ability_BreachDash": {"fire_sound": "S_BreachDash"},
+    ABILITIES + "BP_Ability_Adrenaline": {"fire_sound": "S_Adrenaline"},
+    ABILITIES + "BP_Ability_SmokeStealth": {"fire_sound": "S_SmokeStealth"},
+    ABILITIES + "BP_Ability_TearGas": {"fire_sound": "S_Grenade_Throw"},
+    ABILITIES + "BP_TearGasProjectile": {"detonation_sound": "S_TearGas_Pop", "gas_sound": "S_TearGas_Loop"},
+    WEAPONS + "BP_SmokeGrenadeProjectile": {"detonation_sound": "S_Smoke_Burst"},
+    ABILITIES + "BP_Ability_Jammer": {"fire_sound": "S_Gear_Deploy"},
+    ABILITIES + "BP_JamZone": {"loop_sound": "S_Jammer_Loop"},
+}
+
+
+def import_wav(name, folder):
+    task = ue.AssetImportTask()
+    task.filename = os.path.join(WAV, name + ".wav")
+    task.destination_path = folder
+    task.destination_name = name
+    task.replace_existing = True
+    task.automated = True
+    task.save = False
+    ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    sound = ue.load_asset(folder + "/" + name)
+    assert sound, name
+    return sound
+
+
+effects = ue.load_asset("/Game/Audio/SC_Effects")
+interface = ue.load_asset("/Game/Audio/SC_Interface")
+saved = []
+for name, attenuation in ABILITY.items():
+    sound = import_wav(name, ABILITY_SOUNDS)
+    sound.set_editor_property("looping", name.endswith("Loop"))
+    sound.set_editor_property("sound_class_object", effects)
+    sound.set_editor_property("attenuation_settings", ue.load_asset(ATTENUATION + attenuation))
+    saved.append(sound.get_path_name())
+for name in ANNOUNCER:
+    sound = import_wav(name, ANNOUNCER_SOUNDS)
+    sound.set_editor_property("sound_class_object", interface)
+    saved.append(sound.get_path_name())
+
+for bp_path, props in WIRING.items():
+    bp = ue.load_asset(bp_path)
+    cdo = ue.get_default_object(bp.generated_class())
+    for prop, sound in props.items():
+        path = sound if sound.startswith("/Game/") else ABILITY_SOUNDS + "/" + sound
+        cdo.set_editor_property(prop, ue.load_asset(path))
+    ue.BlueprintEditorLibrary.compile_blueprint(bp)
+    saved.append(bp_path)
+
+for path in saved:
+    assets.save_asset(path, only_if_is_dirty=False)
+ue.log("Sounds built: %d assets" % len(saved))

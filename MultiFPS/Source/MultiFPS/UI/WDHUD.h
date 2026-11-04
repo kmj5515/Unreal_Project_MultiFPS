@@ -11,6 +11,7 @@ class AWDCharacter;
 class AWDGameState;
 class UCommonActivatableWidget;
 class UWDPlayerHUDWidget;
+class UWDRoundAnnouncer;
 
 /**
  * 로컬 플레이어의 UMG를 화면에 올린다: HUD(UWDPlayerHUDWidget, 이벤트로 플레이어 상태를 따라감)와,
@@ -66,6 +67,10 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UWDPlayerHUDWidget> PlayerHUD;
+
+	/** 라운드 흐름 알림 소리. */
+	UPROPERTY(VisibleAnywhere, Category = "HUD")
+	TObjectPtr<UWDRoundAnnouncer> Announcer;
 
 	TWeakObjectPtr<AWDGameState> BoundGameState;
 };

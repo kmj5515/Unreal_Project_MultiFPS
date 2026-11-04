@@ -55,6 +55,7 @@ Desktop.ini
 # Precompiled Assets
 MultiFPS/SourceArt/**/*.png
 MultiFPS/SourceArt/**/*.tga
+MultiFPS/SourceArt/**/*.wav
 
 # Binary Files
 MultiFPS/Binaries/

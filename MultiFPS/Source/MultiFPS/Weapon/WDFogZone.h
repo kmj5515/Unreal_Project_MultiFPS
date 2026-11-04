@@ -7,6 +7,8 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "WDFogZone.generated.h"
 
+class UAudioComponent;
+class USoundBase;
 class UStaticMeshComponent;
 
 /**
@@ -42,6 +44,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Fog", meta = (ClampMin = "1", Units = "s"))
 	float Duration = 15.f;
 
+	/** 켜져 있는 동안 가운데에서 나는 반복음(방해기 잡음). 반복은 소리 에셋에서 켠다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Fog")
+	TObjectPtr<USoundBase> LoopSound;
+
 protected:
 	/** 지역 경계. 엔진 원기둥을 Radius · Height에 맞춰 늘린다. 재질은 블루프린트에서. */
 	UPROPERTY(VisibleAnywhere, Category = "Fog")
@@ -55,6 +61,8 @@ private:
 	UFUNCTION()
 	void OnRep_EndTime();
 	double GetServerTime() const;
+	/** 끝났다: 경계 · 방해기를 숨기고 소리를 줄인다. */
+	void Finish();
 
 	UPROPERTY(Replicated)
 	int32 SourceTeam = INDEX_NONE;
@@ -64,6 +72,7 @@ private:
 	double EndTime = -1.0;
 
 	FTimerHandle HideTimer;
+	TWeakObjectPtr<UAudioComponent> LoopAudio;
 };
 
 /** 월드의 짙은 안개들. 정보를 그리거나 내는 곳(미니맵 · 핑 · 발소리 · 봇 청각)이 그때그때 묻는다. */

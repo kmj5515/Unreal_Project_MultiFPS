@@ -39,8 +39,8 @@ namespace WDAgentSelectStyle
 	constexpr float AbilityIconSize = 52.f;
 	constexpr float TeamPortraitSize = 44.f;
 
-	/** 뒤의 빈 게임을 거의 가린다. */
-	const FLinearColor Screen(0.012f, 0.016f, 0.024f, 0.94f);
+	/** 불투명: 뒤의 HUD가 비치지 않게. */
+	const FLinearColor Screen(0.012f, 0.016f, 0.024f, 1.f);
 	const FLinearColor Surface(1.f, 1.f, 1.f, 0.035f);
 	const FLinearColor SurfaceStrong(1.f, 1.f, 1.f, 0.07f);
 	const FLinearColor CardNormal(0.06f, 0.07f, 0.09f, 1.f);

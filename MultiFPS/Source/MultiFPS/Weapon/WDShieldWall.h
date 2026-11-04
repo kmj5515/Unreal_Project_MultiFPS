@@ -91,6 +91,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
 	TObjectPtr<USoundBase> BreakSound;
 
+	/** 솟아오를 때 벽 가운데에서. 이미 서 있는 벽을 늦게 받은 머신은 내지 않는다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Shield|Look")
+	TObjectPtr<USoundBase> RiseSound;
+
 	/** 서버: 지금부터 Lifetime 뒤 사라진다. 마지막 SinkTime 동안 가라앉는다. */
 	void SetLifetime(float Lifetime);
 

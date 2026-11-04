@@ -1,0 +1,485 @@
+"""능력 · 라운드 알림 소리를 합성해 WAV(44.1kHz 16비트 모노)로 쓴다. 표준 라이브러리만 쓴다. 사용: py -3 make_sounds.py
+가져오기 · BP 연결은 build_sounds.py(에디터). 이름이 Loop로 끝나는 것은 끝과 처음을 겹쳐 이음매 없이 반복된다.
+"""
+import math
+import os
+import random
+import struct
+import wave
+
+RATE = 44100
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Wav")
+random.seed(7)
+
+
+def silence(seconds):
+    return [0.0] * int(seconds * RATE)
+
+
+def mix(base, other, at=0.0, gain=1.0):
+    """base의 at초 자리에 other를 더한다. 길이가 모자라면 늘린다."""
+    start = int(at * RATE)
+    end = start + len(other)
+    if end > len(base):
+        base.extend([0.0] * (end - len(base)))
+    for i, v in enumerate(other):
+        base[start + i] += v * gain
+    return base
+
+
+def env(n, attack, release, curve=4.0):
+    """빠르게 올라가고 지수로 줄어드는 봉투. attack · release는 초."""
+    a = max(1, int(attack * RATE))
+    out = []
+    for i in range(n):
+        if i < a:
+            out.append(i / a)
+        else:
+            t = (i - a) / RATE
+            out.append(math.exp(-curve * t / max(release, 1e-4)))
+    return out
+
+
+def bell(n, peak=0.5):
+    """가운데가 볼록한 봉투(peak는 0~1 위치)."""
+    p = max(1, int(n * peak))
+    return [math.sin(0.5 * math.pi * i / p) if i < p else math.cos(0.5 * math.pi * (i - p) / max(1, n - p)) for i in range(n)]
+
+
+def tone(freq, seconds, wave_shape="sine", phase=0.0):
+    """freq는 숫자 또는 시간(초) → Hz 함수."""
+    n = int(seconds * RATE)
+    out = []
+    ph = phase
+    for i in range(n):
+        f = freq(i / RATE) if callable(freq) else freq
+        ph += 2 * math.pi * f / RATE
+        if wave_shape == "sine":
+            out.append(math.sin(ph))
+        elif wave_shape == "square":
+            out.append(1.0 if math.sin(ph) >= 0 else -1.0)
+        elif wave_shape == "saw":
+            out.append(((ph / (2 * math.pi)) % 1.0) * 2 - 1)
+        elif wave_shape == "tri":
+            x = (ph / (2 * math.pi)) % 1.0
+            out.append(4 * abs(x - 0.5) - 1)
+    return out
+
+
+def noise(seconds):
+    return [random.uniform(-1, 1) for _ in range(int(seconds * RATE))]
+
+
+def apply(signal, envelope):
+    return [s * e for s, e in zip(signal, envelope)]
+
+
+def lowpass(signal, cutoff):
+    """한 극 저역 통과. cutoff는 Hz 또는 시간 함수."""
+    out, y = [], 0.0
+    for i, x in enumerate(signal):
+        c = cutoff(i / RATE) if callable(cutoff) else cutoff
+        a = 1 - math.exp(-2 * math.pi * c / RATE)
+        y += a * (x - y)
+        out.append(y)
+    return out
+
+
+def highpass(signal, cutoff):
+    low = lowpass(signal, cutoff)
+    return [x - l for x, l in zip(signal, low)]
+
+
+def bandpass(signal, center, q=2.0):
+    """2차 대역 통과(RBJ). center는 Hz 또는 시간 함수."""
+    out = []
+    x1 = x2 = y1 = y2 = 0.0
+    for i, x in enumerate(signal):
+        f = center(i / RATE) if callable(center) else center
+        w = 2 * math.pi * min(f, RATE * 0.45) / RATE
+        alpha = math.sin(w) / (2 * q)
+        b0, b2 = alpha, -alpha
+        a0, a1, a2 = 1 + alpha, -2 * math.cos(w), 1 - alpha
+        y = (b0 * x + b2 * x2 - a1 * y1 - a2 * y2) / a0
+        x2, x1, y2, y1 = x1, x, y1, y
+        out.append(y)
+    return out
+
+
+def metal(seconds, partials, decay):
+    """금속 울림: 비정수배 부분음이 각자 줄어든다."""
+    out = silence(seconds)
+    for k, (f, g) in enumerate(partials):
+        mix(out, apply(tone(f, seconds), env(len(out), 0.001, decay * (1 - 0.12 * k))), gain=g)
+    return out
+
+
+def thump(freq, seconds, drop=0.5):
+    """낮은 쿵: 주파수가 내려가는 사인."""
+    return apply(tone(lambda t: freq * (1 + drop * math.exp(-t * 30)), seconds), env(int(seconds * RATE), 0.002, seconds * 0.5))
+
+
+def click(seconds=0.012, center=3500):
+    return apply(bandpass(noise(seconds), center, 1.5), env(int(seconds * RATE), 0.0005, seconds * 0.4))
+
+
+def normalize(signal, peak=0.89):
+    m = max(1e-9, max(abs(x) for x in signal))
+    return [x * peak / m for x in signal]
+
+
+def fade(signal, seconds=0.01):
+    n = min(len(signal) // 2, int(seconds * RATE))
+    for i in range(n):
+        signal[-1 - i] *= i / n
+    return signal
+
+
+def make_loop(signal, overlap=0.25):
+    """끝 overlap초를 처음에 겹쳐 반복 이음매를 없앤다."""
+    n = int(overlap * RATE)
+    body = signal[:-n]
+    tail = signal[-n:]
+    for i in range(n):
+        w = i / n
+        body[i] = body[i] * w + tail[i] * (1 - w)
+    return body
+
+
+def write(name, signal, peak=0.89, loop=False):
+    signal = normalize(signal, peak)
+    if not loop:
+        signal = fade(signal)
+    os.makedirs(OUT, exist_ok=True)
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(RATE)
+        f.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, x)) * 32767)) for x in signal))
+    print("ok", name, "%.2fs" % (len(signal) / RATE))
+
+
+def note(name):
+    """'A4' 같은 음 이름 → Hz."""
+    names = {"C": -9, "D": -7, "E": -5, "F": -4, "G": -2, "A": 0, "B": 2}
+    semis = names[name[0]] + (1 if "#" in name else 0) + 12 * (int(name[-1]) - 4)
+    return 440.0 * 2 ** (semis / 12)
+
+
+def chime(freq, seconds):
+    """종소리: 기음 + 비정수배 부분음."""
+    return metal(seconds, [(freq, 1.0), (freq * 2.0, 0.35), (freq * 2.76, 0.2), (freq * 5.4, 0.08)], seconds * 0.6)
+
+
+# ── 장비 공용 ─────────────────────────────────────────────
+
+def gear_deploy():
+    """장비를 바닥에 놓고 잠금: 금속 딸깍 둘 + 둔탁한 쿵."""
+    s = silence(0.45)
+    mix(s, metal(0.2, [(1250, 1), (2710, 0.6), (4150, 0.3)], 0.05), 0.0, 0.5)
+    mix(s, thump(95, 0.25), 0.02, 0.9)
+    mix(s, click(0.015, 4200), 0.16, 0.6)
+    mix(s, metal(0.15, [(1900, 1), (3300, 0.5)], 0.03), 0.17, 0.35)
+    return s
+
+
+def grenade_throw():
+    """핀 뽑는 쇳소리 + 던지는 바람."""
+    s = silence(0.55)
+    mix(s, metal(0.12, [(3100, 1), (5200, 0.5)], 0.03), 0.0, 0.4)
+    mix(s, click(0.01, 6000), 0.06, 0.5)
+    whoosh = apply(bandpass(noise(0.35), lambda t: 500 + 2400 * math.sin(math.pi * t / 0.35), 1.2), bell(int(0.35 * RATE), 0.4))
+    mix(s, whoosh, 0.18, 1.0)
+    return s
+
+
+# ── 워든 ─────────────────────────────────────────────────
+
+def barricade_rise():
+    """유압으로 강판이 솟고 끝에 철컥."""
+    n = 0.75
+    hiss = apply(lowpass(noise(n), lambda t: 300 + 2500 * t / n), bell(int(n * RATE), 0.7))
+    hum = apply(tone(lambda t: 55 + 50 * t / n, n, "saw"), bell(int(n * RATE), 0.8))
+    s = silence(1.0)
+    mix(s, hiss, 0.0, 0.6)
+    mix(s, lowpass(hum, 400), 0.0, 0.5)
+    mix(s, metal(0.4, [(420, 1), (960, 0.7), (1730, 0.4), (2600, 0.2)], 0.12), 0.55, 0.9)
+    mix(s, thump(70, 0.3), 0.55, 0.8)
+    return s
+
+
+def barricade_break():
+    """강판이 찢어지며 쾅 + 파편 튐."""
+    s = silence(1.0)
+    mix(s, apply(lowpass(noise(0.4), 3000), env(int(0.4 * RATE), 0.001, 0.12)), 0.0, 0.9)
+    mix(s, metal(0.8, [(310, 1), (743, 0.8), (1290, 0.6), (2110, 0.4), (3350, 0.25)], 0.3), 0.0, 0.8)
+    mix(s, thump(60, 0.35), 0.0, 0.9)
+    for _ in range(9):
+        mix(s, metal(0.08, [(random.uniform(1800, 5200), 1)], 0.02), random.uniform(0.08, 0.7), random.uniform(0.15, 0.35))
+    return s
+
+
+def razor_wire_deploy():
+    """통이 터지며 철조망이 튀어나옴: 퉁 + 용수철 + 쇠사슬 달그락."""
+    s = silence(0.9)
+    mix(s, thump(110, 0.2), 0.0, 0.8)
+    mix(s, apply(bandpass(noise(0.08), 2000, 1.0), env(int(0.08 * RATE), 0.001, 0.03)), 0.0, 0.6)
+    spring = apply(tone(lambda t: 700 * math.exp(-t * 3) + 180 + 60 * math.sin(2 * math.pi * 23 * t), 0.5, "tri"), env(int(0.5 * RATE), 0.002, 0.25))
+    mix(s, spring, 0.03, 0.45)
+    for k in range(14):
+        mix(s, metal(0.05, [(random.uniform(2500, 6000), 1), (random.uniform(4000, 8000), 0.4)], 0.015), 0.05 + k * 0.045 + random.uniform(0, 0.02), 0.4 * (1 - k / 16))
+    return s
+
+
+def medkit_use():
+    """벨크로 뜯는 소리 + 주사기 칙."""
+    s = silence(0.8)
+    rip_len = 0.28
+    rip = highpass(noise(rip_len), 1500)
+    gate = [1.0 if random.random() < 0.35 else 0.15 for _ in range(int(rip_len * RATE) // 60 + 1)]
+    rip = [x * gate[i // 60] for i, x in enumerate(rip)]
+    mix(s, apply(rip, bell(len(rip), 0.2)), 0.0, 0.7)
+    mix(s, click(0.012, 2500), 0.42, 0.6)
+    mix(s, apply(highpass(noise(0.3), 4000), env(int(0.3 * RATE), 0.01, 0.15)), 0.44, 0.45)
+    return s
+
+
+def defib_charge():
+    """충전하며 높아지는 윙: 1.5초 시전."""
+    n = 1.5
+    whine = tone(lambda t: 500 + 2800 * (t / n) ** 1.6, n)
+    whine2 = tone(lambda t: 1000 + 5600 * (t / n) ** 1.6, n)
+    up = [min(1, (i / RATE) / n * 1.2) ** 1.5 for i in range(int(n * RATE))]
+    s = silence(n)
+    mix(s, apply(whine, up), 0, 0.6)
+    mix(s, apply(whine2, up), 0, 0.15)
+    mix(s, apply(lowpass(noise(n), 3000), [0.15 * u for u in up]), 0, 1.0)
+    return s
+
+
+def defib_shock():
+    """쿵 하는 전기 충격: 낮은 쿵 + 지직."""
+    s = silence(0.7)
+    mix(s, thump(55, 0.4, 1.2), 0.0, 1.0)
+    zap = apply(bandpass(noise(0.18), 2200, 0.8), env(int(0.18 * RATE), 0.001, 0.06))
+    mix(s, zap, 0.0, 0.8)
+    buzz = apply(lowpass(tone(120, 0.2, "square"), 2500), env(int(0.2 * RATE), 0.001, 0.08))
+    mix(s, buzz, 0.0, 0.35)
+    return s
+
+
+# ── 볼트 ─────────────────────────────────────────────────
+
+def gas_pad_launch():
+    """압축 가스가 뿜으며 튕겨 올림."""
+    n = 0.5
+    burst = apply(lowpass(noise(n), lambda t: 7000 * math.exp(-t * 6) + 600), env(int(n * RATE), 0.002, 0.18))
+    s = silence(0.6)
+    mix(s, burst, 0, 1.0)
+    mix(s, thump(80, 0.25), 0, 0.7)
+    mix(s, metal(0.15, [(820, 1), (1530, 0.5)], 0.04), 0, 0.25)
+    return s
+
+
+def flashbang_bang():
+    """날카로운 쾅 + 귀울림."""
+    s = silence(1.6)
+    mix(s, apply(noise(0.25), env(int(0.25 * RATE), 0.0005, 0.05)), 0.0, 1.0)
+    mix(s, apply(lowpass(noise(0.6), 1500), env(int(0.6 * RATE), 0.001, 0.2)), 0.0, 0.8)
+    mix(s, thump(70, 0.5, 1.0), 0.0, 0.9)
+    ring = apply(tone(3800, 1.5), [0.0 if i < 0.05 * RATE else math.exp(-((i / RATE) - 0.05) * 1.6) for i in range(int(1.5 * RATE))])
+    mix(s, ring, 0.0, 0.12)
+    return s
+
+
+def breach_dash():
+    """짧은 돌진 바람 + 장비 덜컥."""
+    n = 0.45
+    s = silence(0.55)
+    mix(s, apply(bandpass(noise(n), lambda t: 350 + 1900 * math.sin(math.pi * t / n), 1.0), bell(int(n * RATE), 0.35)), 0, 1.0)
+    mix(s, click(0.015, 1800), 0.0, 0.5)
+    mix(s, metal(0.08, [(2300, 1)], 0.02), 0.03, 0.25)
+    return s
+
+
+def adrenaline():
+    """주사 딸깍 + 칙 + 심장 두 번."""
+    s = silence(1.0)
+    mix(s, click(0.01, 3000), 0.0, 0.7)
+    mix(s, apply(highpass(noise(0.22), 3500), env(int(0.22 * RATE), 0.005, 0.1)), 0.01, 0.5)
+    for at in (0.38, 0.58):
+        mix(s, thump(48, 0.18, 0.8), at, 1.0)
+    return s
+
+
+# ── 아틀라스 ─────────────────────────────────────────────
+
+def smoke_stealth():
+    """천이 스치는 부드러운 숨: 연막 속으로 숨어듦."""
+    n = 0.7
+    s = silence(0.8)
+    mix(s, apply(lowpass(noise(n), lambda t: 500 + 1200 * math.sin(math.pi * t / n)), bell(int(n * RATE), 0.3)), 0, 1.0)
+    mix(s, apply(highpass(noise(n), 5000), bell(int(n * RATE), 0.3)), 0, 0.15)
+    return s
+
+
+def tear_gas_pop():
+    """통이 퐁 터지며 가스가 뿜어짐."""
+    s = silence(0.9)
+    mix(s, thump(140, 0.15, 0.6), 0.0, 0.9)
+    mix(s, apply(bandpass(noise(0.06), 1200, 1.0), env(int(0.06 * RATE), 0.0005, 0.02)), 0.0, 0.7)
+    mix(s, apply(highpass(noise(0.8), 2500), env(int(0.8 * RATE), 0.02, 0.4)), 0.03, 0.6)
+    return s
+
+
+def smoke_burst():
+    """연막통이 굴러 떨어져 크게 뿜음."""
+    s = silence(1.5)
+    mix(s, thump(90, 0.2), 0.0, 0.7)
+    mix(s, metal(0.12, [(1600, 1), (2900, 0.4)], 0.03), 0.0, 0.3)
+    burst = apply(lowpass(noise(1.4), lambda t: 6000 * math.exp(-t * 1.5) + 900), env(int(1.4 * RATE), 0.04, 0.6, 3.0))
+    mix(s, burst, 0.05, 1.0)
+    return s
+
+
+def tear_gas_loop():
+    """가스가 새어 나오는 쉬익(반복)."""
+    n = 2.25
+    hiss = highpass(noise(n), 2200)
+    wobble = [0.75 + 0.25 * math.sin(2 * math.pi * 1.5 * i / RATE + math.sin(2 * math.pi * 0.37 * i / RATE)) for i in range(len(hiss))]
+    return make_loop(apply(hiss, wobble))
+
+
+def jammer_loop():
+    """전파 방해기 잡음: 웅 + 지직이는 무선 잡음(반복)."""
+    n = 2.25
+    s = silence(n)
+    mix(s, tone(50, n), 0, 0.35)
+    mix(s, tone(100, n), 0, 0.15)
+    buzz = lowpass(tone(220, n, "square"), 1800)
+    trem = [0.5 + 0.5 * math.sin(2 * math.pi * 7 * i / RATE) for i in range(len(buzz))]
+    mix(s, apply(buzz, trem), 0, 0.12)
+    static = bandpass(noise(n), 1600, 0.7)
+    crackle = []
+    level = 0.3
+    for i in range(len(static)):
+        if i % 441 == 0:
+            level = random.choice((0.15, 0.3, 0.3, 0.6, 1.0))
+        crackle.append(static[i] * level)
+    mix(s, crackle, 0, 0.5)
+    return make_loop(s)
+
+
+# ── 라운드 알림 ───────────────────────────────────────────
+
+def announce_buy():
+    s = silence(1.0)
+    mix(s, chime(note("E5"), 0.8), 0.0, 0.8)
+    mix(s, chime(note("B5"), 0.8), 0.14, 0.7)
+    return s
+
+
+def announce_match_point():
+    s = silence(1.4)
+    for k in range(3):
+        mix(s, chime(note("A5"), 0.25), k * 0.13, 0.5)
+    for f in ("A4", "C#5", "E5"):
+        mix(s, chime(note(f), 1.0), 0.42, 0.45)
+    return s
+
+
+def announce_round_start():
+    """짧은 금관 같은 화음."""
+    n = 0.9
+    s = silence(1.0)
+    for f in ("C4", "G4", "C5", "E5"):
+        voice = lowpass(tone(note(f), n, "saw"), lambda t: 900 + 2600 * math.exp(-t * 4))
+        mix(s, apply(voice, env(int(n * RATE), 0.03, 0.45, 3.0)), 0, 0.3)
+    return s
+
+
+def announce_round_won():
+    s = silence(1.4)
+    for k, f in enumerate(("C5", "E5", "G5", "C6")):
+        mix(s, chime(note(f), 0.9), k * 0.09, 0.6)
+    return s
+
+
+def announce_round_lost():
+    s = silence(1.4)
+    for k, f in enumerate(("A4", "F4", "D4")):
+        voice = apply(tone(note(f), 0.9, "tri"), env(int(0.9 * RATE), 0.02, 0.4))
+        mix(s, lowpass(voice, 1800), k * 0.16, 0.6)
+    return s
+
+
+def announce_bomb_planted():
+    s = silence(1.3)
+    for k in range(4):
+        f = 880 if k % 2 == 0 else 660
+        beep = apply(lowpass(tone(f, 0.22, "square"), 3500), env(int(0.22 * RATE), 0.005, 0.18, 2.0))
+        mix(s, beep, k * 0.27, 0.5)
+    return s
+
+
+def announce_bomb_defused():
+    s = silence(1.2)
+    for k, f in enumerate((1320, 990, 660)):
+        beep = apply(tone(f, 0.15, "tri"), env(int(0.15 * RATE), 0.004, 0.1, 2.0))
+        mix(s, beep, k * 0.13, 0.6)
+    mix(s, chime(note("G5"), 0.7), 0.42, 0.6)
+    return s
+
+
+def announce_victory():
+    n = 2.6
+    s = silence(n)
+    for f in ("C4", "E4", "G4", "C5", "E5"):
+        voice = lowpass(tone(note(f), n, "saw"), 2200)
+        mix(s, apply(voice, bell(int(n * RATE), 0.25)), 0, 0.22)
+    mix(s, chime(note("C6"), 1.6), 0.1, 0.4)
+    return s
+
+
+def announce_defeat():
+    n = 2.6
+    s = silence(n)
+    for f in ("A3", "C4", "E4"):
+        voice = lowpass(tone(lambda t, base=note(f): base * (1 - 0.03 * t / n), n, "saw"), 1200)
+        mix(s, apply(voice, bell(int(n * RATE), 0.2)), 0, 0.3)
+    return s
+
+
+SOUNDS = {
+    "S_Gear_Deploy": gear_deploy,
+    "S_Grenade_Throw": grenade_throw,
+    "S_Barricade_Rise": barricade_rise,
+    "S_Barricade_Break": barricade_break,
+    "S_RazorWire_Deploy": razor_wire_deploy,
+    "S_MedKit_Use": medkit_use,
+    "S_Defib_Charge": defib_charge,
+    "S_Defib_Shock": defib_shock,
+    "S_GasPad_Launch": gas_pad_launch,
+    "S_Flashbang_Bang": flashbang_bang,
+    "S_BreachDash": breach_dash,
+    "S_Adrenaline": adrenaline,
+    "S_SmokeStealth": smoke_stealth,
+    "S_TearGas_Pop": tear_gas_pop,
+    "S_Smoke_Burst": smoke_burst,
+    "S_TearGas_Loop": tear_gas_loop,
+    "S_Jammer_Loop": jammer_loop,
+    "S_Announce_Buy": announce_buy,
+    "S_Announce_MatchPoint": announce_match_point,
+    "S_Announce_RoundStart": announce_round_start,
+    "S_Announce_RoundWon": announce_round_won,
+    "S_Announce_RoundLost": announce_round_lost,
+    "S_Announce_BombPlanted": announce_bomb_planted,
+    "S_Announce_BombDefused": announce_bomb_defused,
+    "S_Announce_Victory": announce_victory,
+    "S_Announce_Defeat": announce_defeat,
+}
+
+if __name__ == "__main__":
+    for name, make in SOUNDS.items():
+        # 반복음은 주변에 깔리므로 작게
+        write(name, make(), peak=0.5 if name.endswith("Loop") else 0.89, loop=name.endswith("Loop"))

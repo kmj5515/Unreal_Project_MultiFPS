@@ -3,10 +3,12 @@
 #include "Weapon/WDDeviceWeapon.h"
 #include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
 #include "Character/WDCharacter.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Weapon/WDWeaponAbilities.h"
@@ -123,6 +125,41 @@ void AWDDeviceWeapon::SetShownAimTarget(AWDCharacter* Target)
 		Target->SetAbilityTargeted(true);
 	}
 	OnAimTargetChanged.Broadcast(this);
+}
+
+void AWDDeviceWeapon::SetCastSoundPlaying(bool bPlaying)
+{
+	if (IsHeldByLocalPlayer())
+	{
+		PlayCastSound(bPlaying);
+	}
+	if (HasAuthority())
+	{
+		MulticastCastSound(bPlaying);
+	}
+}
+
+void AWDDeviceWeapon::MulticastCastSound_Implementation(bool bPlaying)
+{
+	if (!IsHeldByLocalPlayer())
+	{
+		PlayCastSound(bPlaying);
+	}
+}
+
+void AWDDeviceWeapon::PlayCastSound(bool bPlaying)
+{
+	if (UAudioComponent* Audio = CastAudio.Get())
+	{
+		Audio->FadeOut(0.1f, 0.f);
+		CastAudio.Reset();
+	}
+	// 즉시 사용형은 손에 들지 않으므로 사용자 몸에 붙인다
+	const AActor* User = GetOwner();
+	if (bPlaying && CastSound && User && GetNetMode() != NM_DedicatedServer)
+	{
+		CastAudio = UGameplayStatics::SpawnSoundAttached(CastSound, User->GetRootComponent());
+	}
 }
 
 void AWDDeviceWeapon::EndPlay(const EEndPlayReason::Type EndPlayReason)

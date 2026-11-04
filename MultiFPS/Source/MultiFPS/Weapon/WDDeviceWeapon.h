@@ -9,6 +9,7 @@
 
 class AWDCharacter;
 class AWDDeviceWeapon;
+class UAudioComponent;
 class UStaticMeshComponent;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnDeviceAimTargetChanged, AWDDeviceWeapon* /*Device*/);
@@ -86,6 +87,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", ClampMax = "1"))
 	float CastMoveSpeedScale = 0.4f;
 
+	/** 시전 동안 사용자에게 붙어 나는 소리(제세동기 충전 등). 사용 순간의 소리는 FireSound. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Device")
+	TObjectPtr<USoundBase> CastSound;
+
+	/** 시전 소리를 켜거나 끈다. 소유 클라이언트와 서버가 각각 부르고, 서버가 다른 머신에 알린다. */
+	void SetCastSoundPlaying(bool bPlaying);
+
 	/** 사용 후 집어넣거나 다시 쓸 수 있을 때까지의 시간. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Device", meta = (ClampMin = "0", Units = "s"))
 	float UseRecoveryTime = 0.3f;
@@ -119,6 +127,11 @@ private:
 	void UpdateAimTarget();
 	void SetShownAimTarget(AWDCharacter* Target);
 
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastCastSound(bool bPlaying);
+	void PlayCastSound(bool bPlaying);
+
 	TWeakObjectPtr<AWDCharacter> ShownAimTarget;
+	TWeakObjectPtr<UAudioComponent> CastAudio;
 	FTimerHandle AimTargetTimer;
 };

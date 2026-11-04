@@ -6,6 +6,7 @@
 #include "Weapon/WDFlashProjectile.h"
 #include "WDNearsightProjectile.generated.h"
 
+class UAudioComponent;
 class UNiagaraComponent;
 class UNiagaraSystem;
 
@@ -42,6 +43,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Nearsight", meta = (ClampMin = "0.01"))
 	float GasEffectScale = 1.f;
 
+	/** 가스가 남아 있는 동안 그 자리에서 나는 반복음. GasTime 뒤 잦아든다. 반복은 소리 에셋에서 켠다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Nearsight")
+	TObjectPtr<USoundBase> GasSound;
+
 protected:
 	virtual void Detonate() override;
 	virtual void PlayDetonationEffects(const FVector& Origin) override;
@@ -55,5 +60,6 @@ private:
 	FTimerHandle GasTimer;
 
 	TWeakObjectPtr<UNiagaraComponent> GasComponent;
+	TWeakObjectPtr<UAudioComponent> GasAudio;
 	FTimerHandle GasEffectTimer;
 };

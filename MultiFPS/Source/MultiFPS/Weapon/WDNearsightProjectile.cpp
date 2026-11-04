@@ -2,9 +2,11 @@
 
 #include "Weapon/WDNearsightProjectile.h"
 #include "Character/WDCharacter.h"
+#include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GenericTeamAgentInterface.h"
+#include "Kismet/GameplayStatics.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "Perception/AISense_Hearing.h"
@@ -72,19 +74,29 @@ void AWDNearsightProjectile::PlayDetonationEffects(const FVector& Origin)
 {
 	Super::PlayDetonationEffects(Origin);
 
-	if (GetNetMode() == NM_DedicatedServer || !GasEffect)
+	if (GetNetMode() == NM_DedicatedServer)
 	{
 		return;
 	}
-	UNiagaraComponent* Gas = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, GasEffect, Origin, FRotator::ZeroRotator, FVector(GasEffectScale));
-	GasComponent = Gas;
-	if (Gas && GasTime > 0.f)
+	if (GasEffect)
+	{
+		GasComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, GasEffect, Origin, FRotator::ZeroRotator, FVector(GasEffectScale));
+	}
+	if (GasSound)
+	{
+		GasAudio = UGameplayStatics::SpawnSoundAtLocation(this, GasSound, Origin);
+	}
+	if (GasTime > 0.f && (GasComponent.IsValid() || GasAudio.IsValid()))
 	{
 		GetWorldTimerManager().SetTimer(GasEffectTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
 		{
 			if (UNiagaraComponent* Component = GasComponent.Get())
 			{
 				Component->Deactivate();
+			}
+			if (UAudioComponent* Audio = GasAudio.Get())
+			{
+				Audio->FadeOut(1.f, 0.f);
 			}
 		}), GasTime, false);
 	}
