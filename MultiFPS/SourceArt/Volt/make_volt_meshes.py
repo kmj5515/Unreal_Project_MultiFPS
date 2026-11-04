@@ -1,8 +1,10 @@
-"""볼트 장비 메시(OBJ)를 만든다. 실행: py -3 make_volt_meshes.py → 같은 폴더에 OBJ 1개.
+"""볼트 장비 메시(OBJ)를 만든다. 실행: py -3 make_volt_meshes.py → 같은 폴더에 OBJ 2개.
 단위 cm, 재질 슬롯은 usemtl 첫 등장 순서(../obj_mesh.py).
 
   SM_GasPad         압축가스 발판: 반지름 50 · 높이 6 팔각 판, 밑면 가운데가 원점(AWDLaunchPad가 Radius에 맞춰 가로로 늘림)
                     슬롯 0 판 · 슬롯 1 분사구 격자 · 슬롯 2 경고등 · 슬롯 3 경고 띠
+  SM_Flashbang      섬광탄: 구멍 뚫린 원통(가운데가 원점, 높이 축 Z). 손에 들 때 · 날아갈 때 같은 모양
+                    슬롯 0 몸통 · 슬롯 1 검정(구멍 · 신관) · 슬롯 2 흰 띠
 """
 import math, os, sys
 
@@ -30,3 +32,16 @@ for i in range(4):
     hx, hy = (2, 8) if i % 2 == 0 else (8, 2)
     g.box("Stripe", (x - hx, y - hy, 4), (x + hx, y + hy, 4.6))
 g.write(HERE)
+
+# ---- 섬광탄: 회색 원통 몸통에 구멍 세 줄, 위에 신관과 안전 손잡이, 흰 띠
+f = Mesh("SM_Flashbang")
+f.cylinder_z("Body", (0, 0, -5.5), 2.8, 10, sides=10)
+for z in (-3.5, -0.5, 2.5):
+    for k in range(6):
+        a = k * math.pi / 3
+        x, y = math.cos(a) * 2.75, math.sin(a) * 2.75
+        f.box("Black", (x - 0.45, y - 0.45, z - 0.45), (x + 0.45, y + 0.45, z + 0.45))
+f.cylinder_z("Band", (0, 0, 4.5), 2.9, 0.8, sides=10)
+f.cylinder_z("Black", (0, 0, 5.3), 1.4, 1.4, sides=8)
+f.box("Black", (0.8, -0.6, 5.3), (3.4, 0.6, 6.1))
+f.write(HERE)

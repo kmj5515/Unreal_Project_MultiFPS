@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-04 06:07\n"
-"PO-Revision-Date: 2026-11-04 06:07\n"
+"POT-Creation-Date: 2026-11-04 07:00\n"
+"PO-Revision-Date: 2026-11-04 07:00\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -1112,68 +1112,103 @@ msgctxt "WDSettings,EnemyYellow"
 msgid "Yellow"
 msgstr "Yellow"
 
+#. Key:	CostUltimate
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(114)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(114)
+msgctxt "WDAgentSelect,CostUltimate"
+msgid "Ultimate  ·  {0} points"
+msgstr "Ultimate  ·  {0} points"
+
+#. Key:	CostPrice
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(118)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(118)
+msgctxt "WDAgentSelect,CostPrice"
+msgid "${0} each  ·  up to {1}"
+msgstr "${0} each  ·  up to {1}"
+
+#. Key:	CostRecharge
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(122)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(122)
+msgctxt "WDAgentSelect,CostRecharge"
+msgid "Free {0} per round  ·  recharges in {1}s"
+msgstr "Free {0} per round  ·  recharges in {1}s"
+
+#. Key:	CostFree
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(125)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(125)
+msgctxt "WDAgentSelect,CostFree"
+msgid "Free {0} per round"
+msgstr "Free {0} per round"
+
+#. Key:	CardChosen
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
+msgctxt "WDAgentSelect,CardChosen"
+msgid "SELECTED"
+msgstr "SELECTED"
+
+#. Key:	CardTaken
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
+msgctxt "WDAgentSelect,CardTaken"
+msgid "TAKEN"
+msgstr "TAKEN"
+
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(182)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(182)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(297)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(297)
 msgctxt "WDAgentSelect,Title"
 msgid "CHOOSE YOUR AGENT"
 msgstr "CHOOSE YOUR AGENT"
 
 #. Key:	Hint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(196)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(196)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(300)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(300)
 msgctxt "WDAgentSelect,Hint"
 msgid "Teammates cannot play the same agent while another is free. Whoever has not chosen when the time runs out gets one."
 msgstr "Teammates cannot play the same agent while another is free. Whoever has not chosen when the time runs out gets one."
 
+#. Key:	TimeLabel
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(310)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(310)
+msgctxt "WDAgentSelect,TimeLabel"
+msgid "TIME LEFT"
+msgstr "TIME LEFT"
+
+#. Key:	AbilitiesTitle
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
+msgctxt "WDAgentSelect,AbilitiesTitle"
+msgid "ABILITIES"
+msgstr "ABILITIES"
+
 #. Key:	TeamTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(236)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(236)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
 msgctxt "WDAgentSelect,TeamTitle"
 msgid "YOUR TEAM"
 msgstr "YOUR TEAM"
 
-#. Key:	TeammateLine
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(383)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(383)
-msgctxt "WDAgentSelect,TeammateLine"
-msgid "{0}  -  {1}"
-msgstr "{0}  -  {1}"
+#. Key:	PickHint
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
+msgctxt "WDAgentSelect,PickHint"
+msgid "Click a card to choose. You can change until the time runs out."
+msgstr "Click a card to choose. You can change until the time runs out."
 
 #. Key:	Choosing
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(384)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(384)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(567)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(567)
 msgctxt "WDAgentSelect,Choosing"
 msgid "choosing..."
 msgstr "choosing..."
 
-#. Key:	AgentTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(409)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(409)
-msgctxt "WDAgentSelect,AgentTitle"
-msgid "{0}  ({1})"
-msgstr "{0}  ({1})"
-
 #. Key:	PickPrompt
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(410)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(410)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(617)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(617)
 msgctxt "WDAgentSelect,PickPrompt"
 msgid "Pick an agent"
 msgstr "Pick an agent"
-
-#. Key:	UltimateLine
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(432)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(432)
-msgctxt "WDAgentSelect,UltimateLine"
-msgid "{0}   {1}   (ultimate, {2} points)"
-msgstr "{0}   {1}   (ultimate, {2} points)"
-
-#. Key:	AbilityLine
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(433)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(433)
-msgctxt "WDAgentSelect,AbilityLine"
-msgid "{0}   {1}"
-msgstr "{0}   {1}"
 
 #. Key:	Title
 #. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(218)

@@ -1,7 +1,7 @@
 """아틀라스를 현대 장비로 바꾼다(에디터 콘솔 `py "<이 파일>"`). 다시 돌려도 된다.
 
   안개 걸음 → 연막 잠행      BP_Ability_SmokeStealth: 즉시 사용, 자기 연막 안에서 빠르고 발소리 없음(AWDSmokeStealthDevice)
-  가림 구체 → 최루탄         BP_Ability_TearGas · BP_TearGasProjectile: SM_TearGasCanister, 남는 가스(NS_SmokeGrenade 축소)
+  가림 구체 → 최루탄         BP_Ability_TearGas · BP_TearGasProjectile: 손 · 탄 모양 SM_TearGasCanister, 남는 가스(NS_SmokeGrenade 축소)
   안개 구체 → 연막 투하      BP_Ability_SmokeDrop: 지도에서 고른 곳에 연막(동작 그대로)
   짙은 안개 → 전파 방해기    BP_Ability_Jammer → BP_JamZone: 가운데 SM_Jammer, 경계는 붉은 띠가 흐르는 반투명 원기둥(M_JamZone)
 
@@ -90,6 +90,16 @@ def hold(cdo, mesh, location, scale, rotation):
         part.set_editor_property("relative_location", location)
         part.set_editor_property("relative_rotation", rotation)
         part.set_editor_property("relative_scale3d", ue.Vector(scale, scale, scale))
+
+
+def grenade_look(weapon_cdo, projectile_cdo, mesh):
+    """손에 든 수류탄과 날아가는 탄을 같은 메시로. 위치 · 크기는 원래 수류탄에 맞춘 값을 그대로 둔다."""
+    parts = [weapon_cdo.get_editor_property("first_person_grenade_mesh"), weapon_cdo.get_editor_property("third_person_grenade_mesh"),
+             projectile_cdo.get_editor_property("mesh")]
+    for part in parts:
+        part.set_static_mesh(mesh)
+        for index in range(mesh.get_num_sections(0)):
+            part.set_material(index, None)
 
 
 def connect(a, a_out, b, b_in):
@@ -192,10 +202,6 @@ native_device_meshes(cdo, ue.WDSmokeStealthDevice)
 # Q 최루탄: 날아가는 통, 터진 자리에 남는 가스
 projectile = rename("BP_NearsightProjectile", "BP_TearGasProjectile")
 cdo = defaults(projectile)
-mesh = cdo.get_editor_property("mesh")
-mesh.set_static_mesh(canister_mesh)
-for index in range(3):
-    mesh.set_material(index, None)
 cdo.set_editor_property("gas_effect", ue.load_asset(GAS))
 cdo.set_editor_property("gas_effect_scale", 0.55)
 cdo.set_editor_property("detonation_effect", None)
@@ -203,6 +209,7 @@ tear = rename("BP_Ability_BlindOrb", "BP_Ability_TearGas")
 cdo = defaults(tear)
 cdo.set_editor_property("icon", icons["TearGas"])
 cdo.set_editor_property("projectile_class", projectile.generated_class())
+grenade_look(cdo, defaults(projectile), canister_mesh)
 
 # E 연막 투하
 drop = rename("BP_Ability_FogOrb", "BP_Ability_SmokeDrop")

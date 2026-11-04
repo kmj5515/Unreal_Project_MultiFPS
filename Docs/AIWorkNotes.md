@@ -98,6 +98,7 @@
   - `SelectSlot N`을 이미 든 슬롯에 다시 보내면 이전 무기로 돌아간다. 엔진 `Summon`으로 만든 능력 액터는 초기화(`Init` · 끝 시각)가 없어 바로 사라진다. 엔진 `Pause`는 늦게 걸려 순서가 꼬인다 — 멈춤은 `slomo 0.0001`.
   - Git Bash에서 `/Game/...` 인자는 `C:/Program Files/Git/Game/...`로 바뀐다. `MSYS_NO_PATHCONV=1`을 켠다.
   - Python `EditorAssetLibrary.delete_asset`은 git이 추적하는 uasset에 True를 돌려줘도 파일이 디스크에 남았다(추적 안 되는 파일은 지워짐). 지운 뒤 `git status`로 확인하고 남았으면 `git rm`(2026-11-04).
+  - MCP `editor_toolset ... AssetTools`(창 없이 됨): `find_assets` · `get_referencers` · `exists`는 PIE 중엔 모든 에셋이 없다고 답한다 — PIE를 끄고 부를 것. `delete`는 true를 돌려주고도 에셋이 그대로 남는 경우가 있어 `exists`로 다시 확인한다. 창이 최소화되면 `CaptureEditorImage` · Slate 스크린샷 · 콘솔 입력이 모두 안 되지만, `ObjectTools.get_properties`/`set_properties`와 에셋 조회는 된다(2026-11-04).
   - 효과 고르기: Realistic Starter VFX의 `P_Steam_A`는 크기를 키워도 거의 안 보이고, `P_Explosion_Smoke`는 흙먼지 구름으로 잘 보인다. 붙여 둔 Cascade 컴포넌트를 `Deactivate`하면 떠 있던 입자까지 바로 사라지는 듯해 짧은 분출은 `SpawnEmitterAtLocation` 한 번으로 낸다. 효과는 이름 말고 화면으로 골라야 한다.
 
 ## 같이 일하는 방법

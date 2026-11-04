@@ -1,11 +1,11 @@
 """볼트를 현대 장비로 바꾼다(에디터 콘솔 `py "<이 파일>"`). 다시 돌려도 된다.
 
   번개 발판 → 가스 발판      BP_Ability_GasPad → BP_GasPad: SM_GasPad 판, 튕길 때 바닥 흙먼지가 뿜어짐(P_Explosion_Smoke)
-  번개 섬광 → 섬광탄         BP_Ability_Flashbang · BP_FlashbangProjectile: 번개 없음(BP_LightningFlashBolt 삭제)
+  번개 섬광 → 섬광탄         BP_Ability_Flashbang · BP_FlashbangProjectile: 번개 없음(BP_LightningFlashBolt 삭제), 손 · 탄 모양 SM_Flashbang
   섬전 질주 → 돌파 대시      BP_Ability_BreachDash → BP_DashTrail: 흔적은 바닥의 붉은 감지선(BP_SensorLine, 곧은 선)
   전류 폭주 → 아드레날린     BP_Ability_Adrenaline: 즉시 사용이라 손에 드는 모양 없음, 몸 번개 없음(코드에서 뺌)
 
-메시는 make_volt_meshes.py가 만든 OBJ(SM_GasPad), 재질은 워든이 만든 M_TacticalGear 인스턴스. 아이콘은 ../SkillIcons/make_icons.py.
+메시는 make_volt_meshes.py가 만든 OBJ(SM_GasPad · SM_Flashbang), 재질은 워든이 만든 M_TacticalGear 인스턴스. 아이콘은 ../SkillIcons/make_icons.py.
 이름(번역 키)은 MCP set_properties로 따로 넣는다.
 """
 import os
@@ -102,6 +102,16 @@ def hold(cdo, mesh, location, scale, rotation):
         part.set_editor_property("relative_scale3d", ue.Vector(scale, scale, scale))
 
 
+def grenade_look(weapon_cdo, projectile_cdo, mesh):
+    """손에 든 수류탄과 날아가는 탄을 같은 메시로. 위치 · 크기는 원래 수류탄에 맞춘 값을 그대로 둔다."""
+    parts = [weapon_cdo.get_editor_property("first_person_grenade_mesh"), weapon_cdo.get_editor_property("third_person_grenade_mesh"),
+             projectile_cdo.get_editor_property("mesh")]
+    for part in parts:
+        part.set_static_mesh(mesh)
+        for index in range(mesh.get_num_sections(0)):
+            part.set_material(index, None)
+
+
 master = ue.load_asset(GEAR + "/M_TacticalGear")
 glow = ue.load_asset(FOLDER + "/M_Lightning")
 steel = ue.load_asset(GEAR + "/MI_Gear_DarkSteel")
@@ -113,6 +123,9 @@ laser = instance(glow, "MI_Glow_SensorRed", {"Color": (1.0, 0.06, 0.03)}, {"Inte
 pad_mesh = import_mesh("SM_GasPad")
 for index, mat in enumerate((steel, black, amber, hazard)):
     pad_mesh.set_material(index, mat)
+flash_mesh = import_mesh("SM_Flashbang")
+for index, mat in enumerate((steel, black, ue.load_asset(GEAR + "/MI_Gear_White"))):
+    flash_mesh.set_material(index, mat)
 
 icons = {name: import_icon("T_SkillIcon_Volt_" + name) for name in ("GasPad", "Flashbang", "BreachDash", "Adrenaline")}
 
@@ -138,9 +151,10 @@ cdo.set_editor_property("icon", icons["GasPad"])
 hold(cdo, pad_mesh, ue.Vector(-1, 24, -6), 0.16, ue.Rotator(-60, 0, 0))
 
 # Q 섬광탄
-rename("BP_LightningFlashProjectile", "BP_FlashbangProjectile")
+flash_projectile = rename("BP_LightningFlashProjectile", "BP_FlashbangProjectile")
 flash = rename("BP_Ability_LightningFlash", "BP_Ability_Flashbang")
 defaults(flash).set_editor_property("icon", icons["Flashbang"])
+grenade_look(defaults(flash), defaults(flash_projectile), flash_mesh)
 
 # E 돌파 대시: 곧은 붉은 감지선
 line = child_blueprint("BP_SensorLine", ue.WDLightningBolt)

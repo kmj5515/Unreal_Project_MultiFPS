@@ -8,14 +8,17 @@
 #include "WDAgentSelectWidget.generated.h"
 
 class AWDGameState;
+class UBorder;
 class UButton;
 class UImage;
 class UPanelWidget;
 class UTextBlock;
 class UWDAgentDefinition;
+class UWidget;
 
 /**
- * 에이전트 선택 화면의 에이전트 카드: 버튼 위에 초상화, 이름, 역할을 보여준다. UWDAgentSelectWidget이
+ * 에이전트 선택 화면의 에이전트 카드: 초상화, 역할 색 띠, 이름, 상태(선택됨 · 팀원이 고름)를 보여준다. 고른 카드는 금색 테두리,
+ * 고를 수 없는 카드는 어둡다. UWDAgentSelectWidget이
  * 에이전트마다 하나씩 만들고 OnClicked와 OnHovered를 받는다.
  *
  * 디자이너 레이아웃이 없으면 위젯이 코드로 기본 레이아웃을 만든다. 블루프린트 서브클래스는 자체 레이아웃을 쓰고
@@ -50,6 +53,18 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> RoleText;
 
+	/** 카드 둘레. 고르면 금색. */
+	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
+	TObjectPtr<UBorder> Frame;
+
+	/** 초상화 아래 역할 색 띠. */
+	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
+	TObjectPtr<UImage> RoleBar;
+
+	/** "선택됨" · "팀원이 고름". 평소엔 비어 있다. */
+	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> StateText;
+
 private:
 	void BuildDefaultLayout();
 
@@ -62,8 +77,9 @@ private:
 };
 
 /**
- * 첫 라운드 전의 에이전트 선택 화면(AWDGameState::IsAgentSelectPhase): 에이전트별 카드, 남은
- * 시간, 가리키거나 고른 에이전트의 역할·설명·능력, 팀원들의 선택을 보여준다. 팀에 자리가 있으면 카드 클릭으로
+ * 첫 라운드 전의 에이전트 선택 화면(AWDGameState::IsAgentSelectPhase). 화면 전체를 덮고, 위에 제목 · 남은 시간,
+ * 가운데에 가리키거나 고른 에이전트의 큰 초상화 · 역할 · 설명 · 능력(아이콘 · 키 · 얻는 법), 오른쪽에 팀원들의 선택,
+ * 아래에 에이전트 카드 줄을 둔다. 팀에 자리가 있으면 카드 클릭으로
  * 선택하며(AWDPlayerController::ServerChooseAgent), 시간이 끝날 때까지 바꿀 수 있다. 끝나면
  * 게임 모드가 고르지 않은 모두의 에이전트를 대신 고른다.
  *
@@ -102,9 +118,23 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> DescriptionText;
 
-	/** 능력마다 한 줄: 키, 이름, 궁극기는 포인트. */
+	/** 상세의 큰 초상화와 역할 색 테두리. */
 	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> AbilitiesText;
+	TObjectPtr<UImage> DetailPortrait;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
+	TObjectPtr<UBorder> DetailFrame;
+
+	/** 역할 이름 딱지(역할 색 바탕). */
+	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
+	TObjectPtr<UBorder> RoleChip;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> RoleText;
+
+	/** 능력마다 한 줄을 만든다: 아이콘, 키, 이름, 얻는 법(가격 · 무료 충전 · 궁극기 점수). */
+	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
+	TObjectPtr<UPanelWidget> AbilityList;
 
 	/** 팀원마다 선택을 담은 한 줄을 만든다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
@@ -127,8 +157,12 @@ private:
 	/** 카드 상태, 상세 정보, 팀원들의 선택을 갱신한다. */
 	void Refresh();
 	void UpdateTime();
-	/** 에이전트의 상세 정보. null이면 로컬 플레이어가 고른 에이전트의 것. */
+	/** 에이전트의 상세 정보. null이면 로컬 플레이어가 고른 에이전트, 그것도 없으면 첫 에이전트의 것. */
 	void ShowDetails(const UWDAgentDefinition* Agent);
+	/** 능력 한 줄 위젯. */
+	UWidget* MakeAbilityRow(const struct FWDAgentAbility& Ability);
+	/** 팀원 한 줄 위젯. */
+	UWidget* MakeTeammateRow(const class AWDPlayerState& Teammate, bool bLocal);
 
 	void Choose(const UWDAgentDefinition* Agent);
 	const UWDAgentDefinition* GetChosenAgent() const;
