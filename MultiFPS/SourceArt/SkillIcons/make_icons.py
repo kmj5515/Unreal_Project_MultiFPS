@@ -65,19 +65,6 @@ def poly_line(d, pts, w=LW, closed=False):
         d.ellipse([p[0] - w / 2, p[1] - w / 2, p[0] + w / 2, p[1] + w / 2], fill=255)
 
 
-def bolt(cx, cy, h, w):
-    """번개 모양 다각형(위에서 아래로 꺾임)."""
-    return [
-        (cx + w * 0.15, cy - h / 2),
-        (cx - w * 0.45, cy + h * 0.06),
-        (cx - w * 0.02, cy + h * 0.06),
-        (cx - w * 0.2, cy + h / 2),
-        (cx + w * 0.45, cy - h * 0.1),
-        (cx + w * 0.04, cy - h * 0.1),
-        (cx + w * 0.3, cy - h / 2),
-    ]
-
-
 def chevron(d, cx, cy, half, rise, w=LW):
     poly_line(d, [(cx - half, cy + rise / 2), (cx, cy - rise / 2), (cx + half, cy + rise / 2)], w)
 
@@ -152,56 +139,56 @@ def defibrillator():
     return compose(m, ICE, a)
 
 
-# ---- 볼트 (번개)
+# ---- 볼트 (돌격 장비)
 
-def lightning_pad():
+def gas_pad():
     m, d = canvas()
     a, ad = canvas()
-    # 납작한 발판 + 위로 튀는 화살표
-    d.ellipse([200, 690, 824, 830], fill=255)
-    d.ellipse([270, 715, 754, 795], fill=0)
-    d.polygon(bolt(512, 755, 70, 120), fill=255)
+    # 납작한 발판(가운데 분사구) + 위로 뿜는 가스 화살표
+    d.ellipse([190, 690, 834, 840], fill=255)
+    d.ellipse([300, 725, 724, 805], fill=0)
+    d.ellipse([440, 745, 584, 785], fill=255)
     chevron(ad, 512, 560, 170, 120)
     chevron(ad, 512, 410, 130, 95, w=46)
     chevron(ad, 512, 280, 90, 70, w=38)
     return compose(m, VOLT, a)
 
 
-def lightning_flash():
+def flashbang():
     m, d = canvas()
     a, ad = canvas()
-    # 터지는 빛 별 + 가운데 번개
-    ad.polygon(star_points(512, 512, 400, 170, 8, rot=-90 + 22.5), fill=255)
-    ad.ellipse([512 - 230, 512 - 230, 512 + 230, 512 + 230], fill=0)
-    d.ellipse([512 - 200, 512 - 200, 512 + 200, 512 + 200], outline=255, width=LW)
-    d.polygon(bolt(512, 512, 300, 230), fill=255)
+    # 원통형 섬광탄(위에 신관 · 고리), 둘레로 터지는 빛
+    ad.polygon(star_points(512, 540, 430, 250, 8, rot=-90 + 22.5), fill=255)
+    ad.rounded_rectangle([340, 300, 684, 800], radius=60, fill=0)
+    d.rounded_rectangle([392, 370, 632, 760], radius=40, fill=255)
+    for y in (450, 560, 670):
+        d.rectangle([392, y, 632, y + 18], fill=0)
+    d.rectangle([462, 300, 562, 370], fill=255)
+    d.ellipse([560, 250, 680, 370], outline=255, width=30)
     return compose(m, VOLT, a)
 
 
-def thunder_dash():
+def breach_dash():
     m, d = canvas()
     a, ad = canvas()
-    # 오른쪽으로 달리는 번개 + 뒤에 남는 흔적 선
-    d.polygon([(p[0] + 100, p[1]) for p in bolt(560, 512, 520, 360)], fill=255)
-    for y, x0, x1 in ((360, 140, 430), (512, 200, 400), (664, 140, 430)):
-        ad.rounded_rectangle([x0, y - LW / 2, x1, y + LW / 2], radius=LW // 2, fill=255)
+    # 앞으로 달리는 겹화살표 + 뒤에 남는 점선(감지 센서 흔적)
+    for x in (470, 650):
+        poly_line(d, [(x - 120, 300), (x + 90, 512), (x - 120, 724)], w=70)
+    for x in (150, 250, 350):
+        ad.ellipse([x - 32, 512 - 32, x + 32, 512 + 32], fill=255)
     return compose(m, VOLT, a)
 
 
-def surge():
+def adrenaline():
     m, d = canvas()
     a, ad = canvas()
-    # 가운데 번개, 둘레로 터지는 전류 고리
-    d.polygon(bolt(512, 512, 460, 330), fill=255)
-    r = 360
-    for k in range(6):
-        start = k * 60 + 8
-        ad.arc([512 - r, 512 - r, 512 + r, 512 + r], start, start + 36, fill=255, width=LW)
-    for k in range(6):
-        ang = math.radians(k * 60 + 26 + 30)
-        x0, y0 = 512 + math.cos(ang) * 410, 512 + math.sin(ang) * 410
-        x1, y1 = 512 + math.cos(ang) * 470, 512 + math.sin(ang) * 470
-        poly_line(ad, [(x0, y0), (x1, y1)], w=40)
+    # 비스듬한 자동 주사기 + 뒤로 뛰는 맥박 선
+    body = [(300, 760), (230, 690), (640, 280), (710, 350)]
+    d.polygon(body, fill=255)
+    d.polygon([(640, 280), (710, 350), (770, 290), (700, 220)], fill=255)
+    d.line([(735, 255), (840, 150)], fill=255, width=22)
+    d.polygon([(420, 560), (480, 620), (560, 540), (500, 480)], fill=0)
+    poly_line(ad, [(150, 860), (400, 860), (460, 760), (530, 940), (600, 800), (650, 860), (874, 860)], w=40)
     return compose(m, VOLT, a)
 
 
@@ -291,10 +278,10 @@ ICONS = {
     "T_SkillIcon_Warden_RazorWire": razor_wire,
     "T_SkillIcon_Warden_MedKit": med_kit,
     "T_SkillIcon_Warden_Defibrillator": defibrillator,
-    "T_SkillIcon_Volt_LightningPad": lightning_pad,
-    "T_SkillIcon_Volt_LightningFlash": lightning_flash,
-    "T_SkillIcon_Volt_ThunderDash": thunder_dash,
-    "T_SkillIcon_Volt_Surge": surge,
+    "T_SkillIcon_Volt_GasPad": gas_pad,
+    "T_SkillIcon_Volt_Flashbang": flashbang,
+    "T_SkillIcon_Volt_BreachDash": breach_dash,
+    "T_SkillIcon_Volt_Adrenaline": adrenaline,
     "T_SkillIcon_Atlas_FogStep": fog_step,
     "T_SkillIcon_Atlas_BlindOrb": blind_orb,
     "T_SkillIcon_Atlas_FogOrb": fog_orb,

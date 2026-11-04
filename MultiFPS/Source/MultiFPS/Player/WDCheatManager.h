@@ -66,10 +66,6 @@ public:
 	UFUNCTION(Exec)
 	void WDTeleport(float X, float Y, float Z, const FString& Name = TEXT(""));
 
-	/** 앞 3m에 Seconds 동안 번개를 띄운다(연출 확인용). 든 무기가 번개 섬광이면 그 번개로. 이 머신에서만. */
-	UFUNCTION(Exec)
-	void WDLightning(float Seconds = 3.f);
-
 	/**
 	 * 클래스 이름에 Name(예: Shotgun)이 들어간 카탈로그 무기를 해당 슬롯의 무기 대신 지급하고 든다.
 	 * 서버 전용.

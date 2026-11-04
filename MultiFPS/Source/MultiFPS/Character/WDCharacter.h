@@ -245,14 +245,6 @@ protected:
 	UFUNCTION()
 	void OnRep_DeathState();
 
-	UFUNCTION()
-	void OnRep_Surge();
-
-	/** 폭주 중이면 몸 주위에 번개를 튀긴다. 1인칭으로 보는 자기 플레이어는 빼고 모든 머신. */
-	void UpdateSurgeSparks();
-	void SurgeSpark();
-	FTimerHandle SurgeSparkTimer;
-
 	/** 캐릭터를 멈추고 몸을 래그돌로 바꾼다. 모든 머신에서 실행된다. */
 	void ApplyDeath();
 
@@ -411,7 +403,7 @@ protected:
 	UFUNCTION()
 	void OnRep_NearsightedUntil() { OnNearsighted.Broadcast(this); }
 
-	UPROPERTY(ReplicatedUsing = OnRep_Surge)
+	UPROPERTY(Replicated)
 	FWDSurgeState Surge;
 
 private:

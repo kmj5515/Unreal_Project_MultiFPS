@@ -4,14 +4,21 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-03 10:47\n"
-"PO-Revision-Date: 2026-11-03 10:47\n"
+"POT-Creation-Date: 2026-11-04 05:26\n"
+"PO-Revision-Date: 2026-11-04 05:26\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+
+#. Key:	Adrenaline
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Adrenaline.Default__BP_Ability_Adrenaline_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_Adrenaline.Default__BP_Ability_Adrenaline_C.DisplayName
+msgctxt "WDWeapon,Adrenaline"
+msgid "Adrenaline"
+msgstr "아드레날린"
 
 #. Key:	Barrage
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barrage.Default__BP_Ability_Barrage_C.DisplayName
@@ -48,6 +55,13 @@ msgctxt "WDWeapon,Boost"
 msgid "Boost"
 msgstr "가속"
 
+#. Key:	BreachDash
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_BreachDash.Default__BP_Ability_BreachDash_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_BreachDash.Default__BP_Ability_BreachDash_C.DisplayName
+msgctxt "WDWeapon,BreachDash"
+msgid "Breach Dash"
+msgstr "돌파 대시"
+
 #. Key:	Defibrillator
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Defibrillator.Default__BP_Ability_Defibrillator_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Defibrillator.Default__BP_Ability_Defibrillator_C.DisplayName
@@ -61,6 +75,13 @@ msgstr "제세동기"
 msgctxt "WDWeapon,DenseFog"
 msgid "Dense Fog"
 msgstr "짙은 안개"
+
+#. Key:	Flashbang
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Flashbang.Default__BP_Ability_Flashbang_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_Flashbang.Default__BP_Ability_Flashbang_C.DisplayName
+msgctxt "WDWeapon,Flashbang"
+msgid "Flashbang"
+msgstr "섬광탄"
 
 #. Key:	FogOrb
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_FogOrb.Default__BP_Ability_FogOrb_C.DisplayName
@@ -76,19 +97,12 @@ msgctxt "WDWeapon,FogStep"
 msgid "Fog Step"
 msgstr "안개 걸음"
 
-#. Key:	LightningFlash
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_LightningFlash.Default__BP_Ability_LightningFlash_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_LightningFlash.Default__BP_Ability_LightningFlash_C.DisplayName
-msgctxt "WDWeapon,LightningFlash"
-msgid "Lightning Flash"
-msgstr "번개 섬광"
-
-#. Key:	LightningPad
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_LightningPad.Default__BP_Ability_LightningPad_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_LightningPad.Default__BP_Ability_LightningPad_C.DisplayName
-msgctxt "WDWeapon,LightningPad"
-msgid "Lightning Pad"
-msgstr "번개 발판"
+#. Key:	GasPad
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_GasPad.Default__BP_Ability_GasPad_C.DisplayName
+#: /Game/Blueprints/Abilities/BP_Ability_GasPad.Default__BP_Ability_GasPad_C.DisplayName
+msgctxt "WDWeapon,GasPad"
+msgid "Gas Pad"
+msgstr "가스 발판"
 
 #. Key:	MedKit
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_MedKit.Default__BP_Ability_MedKit_C.DisplayName
@@ -124,20 +138,6 @@ msgstr "철조망"
 msgctxt "WDWeapon,Sonar"
 msgid "Sonar"
 msgstr "소나"
-
-#. Key:	CurrentSurge
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Surge.Default__BP_Ability_Surge_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Surge.Default__BP_Ability_Surge_C.DisplayName
-msgctxt "WDWeapon,CurrentSurge"
-msgid "Current Surge"
-msgstr "전류 폭주"
-
-#. Key:	BoltDash
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Thruster.Default__BP_Ability_Thruster_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Thruster.Default__BP_Ability_Thruster_C.DisplayName
-msgctxt "WDWeapon,BoltDash"
-msgid "Bolt Dash"
-msgstr "섬전 질주"
 
 #. Key:	WideSweep
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_WideSweep.Default__BP_Ability_WideSweep_C.DisplayName
@@ -227,8 +227,8 @@ msgstr "저격소총"
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
 #: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
 msgctxt "WDAgent,VoltDescription"
-msgid "Rides the lightning into a site: springs over cover from a pad, blinds the defenders, and dashes through, leaving a trail that gives away anyone who crosses it."
-msgstr "번개를 타고 구역에 뛰어듭니다. 발판으로 엄폐물을 넘고, 수비를 섬광으로 눈멀게 하고, 질주로 꿰뚫으며, 그 흔적을 밟은 적은 모습이 드러납니다."
+msgid "Breaches a site with assault gear: vaults cover off a compressed-gas pad, blinds defenders with flashbangs, dashes in scattering sensors that give away anyone who crosses the trail, and keeps pushing on an adrenaline shot."
+msgstr "돌격 장비로 구역을 뚫습니다. 압축가스 발판으로 엄폐물을 넘고, 섬광탄으로 수비의 눈을 멀게 하고, 감지 센서를 뿌리며 돌진해 그 흔적을 밟은 적을 드러내고, 아드레날린 주사로 더 빠르게 몰아붙입니다."
 
 #. Key:	Volt
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.DisplayName

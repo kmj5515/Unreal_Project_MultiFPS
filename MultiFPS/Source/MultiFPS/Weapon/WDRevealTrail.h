@@ -10,7 +10,7 @@ class AWDCharacter;
 class AWDLightningBolt;
 
 /**
- * 돌진이 지나간 바닥의 전기 흔적. 서버가 처음 RecordTime 동안 주인의 발 위치를 점으로 남기고(복제),
+ * 돌진이 지나간 바닥에 뿌린 감지 센서 흔적. 서버가 처음 RecordTime 동안 주인의 발 위치를 점으로 남기고(복제),
  * Duration 동안 흔적을 밟은 적을 드러낸다(AWDCharacter::Reveal). 흔적 모양은 머신마다 점으로 그린다.
  */
 UCLASS()

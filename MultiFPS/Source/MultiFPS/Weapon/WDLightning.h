@@ -11,7 +11,7 @@ class UMaterialInstanceDynamic;
 class UPointLightComponent;
 
 /**
- * 번개 연출. 꺾인 선(Paths)을 원기둥 조각으로 그리고 FlickerInterval마다 다시 꺾어 지직거리게 하며,
+ * 빛나는 선 연출. 선(Paths)을 원기둥 조각으로 그리고 FlickerInterval마다 다시 꺾어 지직거리게 하며(Jitter 0이면 곧은 선),
  * Lifetime 동안 밝기가 줄다가 사라진다. 머신마다 따로 만드는 표시 전용 액터(복제 안 함)라 모양은 머신마다 다르다.
  */
 UCLASS()

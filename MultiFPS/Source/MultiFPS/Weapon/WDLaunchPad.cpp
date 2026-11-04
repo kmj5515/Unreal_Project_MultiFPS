@@ -6,21 +6,16 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
-#include "Materials/MaterialInstanceDynamic.h"
-#include "Materials/MaterialInterface.h"
-#include "TimerManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Particles/ParticleSystem.h"
 #include "UObject/ConstructorHelpers.h"
-#include "Weapon/WDLightning.h"
 #include "MultiFPS.h"
 
 namespace WDLaunchPad
 {
-	constexpr float PlateHeight = 4.f;
 	constexpr float TriggerHalfHeight = 40.f;
-	// 판은 은은하게, 번개만 밝게
-	constexpr float PlateGlow = 0.6f;
-	constexpr float LaunchBoltHeight = 350.f;
-	constexpr float LaunchBoltLifetime = 0.3f;
+	// Plate 메시의 반지름(cm). Radius / 이 값만큼 가로로 늘린다
+	constexpr float PlateMeshRadius = 50.f;
 }
 
 AWDLaunchPad::AWDLaunchPad()
@@ -28,8 +23,6 @@ AWDLaunchPad::AWDLaunchPad()
 	PrimaryActorTick.bCanEverTick = false;
 	bReplicates = true;
 	SetCanBeDamaged(false);
-	SparkClass = AWDLightningBolt::StaticClass();
-	LaunchBoltClass = AWDLightningBolt::StaticClass();
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 
@@ -43,16 +36,13 @@ AWDLaunchPad::AWDLaunchPad()
 	Plate = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Plate"));
 	Plate->SetupAttachment(RootComponent);
 	Plate->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Plate->CastShadow = false;
+	// 블루프린트가 메시를 정하지 않았을 때의 납작한 원판(엔진 원기둥은 지름 · 높이 100cm)
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	if (Cylinder.Succeeded())
 	{
 		Plate->SetStaticMesh(Cylinder.Object);
-	}
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Glow(TEXT("/Game/Blueprints/Abilities/M_Lightning.M_Lightning"));
-	if (Glow.Succeeded())
-	{
-		Plate->SetMaterial(0, Glow.Object);
+		Plate->SetRelativeLocation(FVector(0.f, 0.f, 2.f));
+		Plate->SetRelativeScale3D(FVector(1.f, 1.f, 0.04f));
 	}
 }
 
@@ -60,11 +50,10 @@ void AWDLaunchPad::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
-	// 크기는 Radius를 따른다. 엔진 원기둥은 지름 · 높이 100cm
 	Trigger->SetBoxExtent(FVector(Radius, Radius, WDLaunchPad::TriggerHalfHeight));
 	Trigger->SetRelativeLocation(FVector(0.f, 0.f, WDLaunchPad::TriggerHalfHeight));
-	Plate->SetRelativeScale3D(FVector(Radius / 50.f, Radius / 50.f, WDLaunchPad::PlateHeight / 100.f));
-	Plate->SetRelativeLocation(FVector(0.f, 0.f, WDLaunchPad::PlateHeight * 0.5f));
+	const float Spread = Radius / WDLaunchPad::PlateMeshRadius;
+	Plate->SetRelativeScale3D(FVector(Spread, Spread, Plate->GetRelativeScale3D().Z));
 }
 
 void AWDLaunchPad::BeginPlay()
@@ -76,21 +65,6 @@ void AWDLaunchPad::BeginPlay()
 	{
 		SetLifeSpan(Lifetime);
 	}
-	if (GetNetMode() != NM_DedicatedServer)
-	{
-		if (UMaterialInstanceDynamic* Material = Plate->CreateDynamicMaterialInstance(0))
-		{
-			Material->SetScalarParameterValue(TEXT("Intensity"), WDLaunchPad::PlateGlow);
-		}
-		GetWorldTimerManager().SetTimer(SparkTimer, this, &ThisClass::Spark, SparkInterval, true, FMath::FRandRange(0.f, SparkInterval));
-	}
-}
-
-void AWDLaunchPad::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	GetWorldTimerManager().ClearTimer(SparkTimer);
-
-	Super::EndPlay(EndPlayReason);
 }
 
 void AWDLaunchPad::SetLifetime(float Seconds)
@@ -118,22 +92,17 @@ void AWDLaunchPad::OnTriggerOverlap(UPrimitiveComponent* OverlappedComponent, AA
 		Character->LaunchCharacter(FVector(0.f, 0.f, LaunchSpeed), false, true);
 		UE_LOGF(LogMultiFPS, Verbose, "%ls launched %ls", *GetName(), *Character->GetName());
 	}
-	const FVector Base = GetActorLocation();
-	if (AWDLightningBolt* Bolt = AWDLightningBolt::SpawnLocal(GetWorld(), LaunchBoltClass, Base, WDLaunchPad::LaunchBoltLifetime))
+	if (GetNetMode() == NM_DedicatedServer)
 	{
-		Bolt->AddLine(Base, Base + FVector(0.f, 0.f, WDLaunchPad::LaunchBoltHeight));
+		return;
 	}
-}
-
-void AWDLaunchPad::Spark()
-{
-	// 판 가장자리 두 점을 잇는 낮은 호
-	const FVector Base = GetActorLocation() + FVector(0.f, 0.f, WDLaunchPad::PlateHeight);
-	const FVector From = Base + FVector(FMath::RandPointInCircle(Radius), 0.f);
-	const FVector To = Base + FVector(FMath::RandPointInCircle(Radius), 0.f);
-	const FVector Peak = (From + To) * 0.5f + FVector(0.f, 0.f, FMath::FRandRange(10.f, 30.f));
-	if (AWDLightningBolt* Bolt = AWDLightningBolt::SpawnLocal(GetWorld(), SparkClass, Base, SparkInterval * 0.6f))
+	// 겹침은 모든 머신에서 생기므로 보이는 것은 각자 낸다
+	if (LaunchEffect)
 	{
-		Bolt->AddPath({ From, Peak, To });
+		UGameplayStatics::SpawnEmitterAtLocation(this, LaunchEffect, GetActorLocation(), FRotator::ZeroRotator, FVector(LaunchEffectScale));
+	}
+	if (LaunchSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, LaunchSound, GetActorLocation());
 	}
 }

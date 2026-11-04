@@ -7,9 +7,9 @@
 #include "WDLaunchPad.generated.h"
 
 class AWDCharacter;
-class AWDLightningBolt;
 class UBoxComponent;
-class UMaterialInstanceDynamic;
+class UParticleSystem;
+class USoundBase;
 class UStaticMeshComponent;
 
 /**
@@ -40,25 +40,24 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Launch Pad", meta = (ClampMin = "0", Units = "s"))
 	float ReuseDelay = 0.5f;
 
-	/** 발판 위 잔 번개 간격. */
-	UPROPERTY(EditDefaultsOnly, Category = "Launch Pad|Effects", meta = (ClampMin = "0.05", Units = "s"))
-	float SparkInterval = 0.35f;
+	/** 튕길 때 판 위에서 한 번 재생하는 입자(가스 분출). 한 번 재생하고 끝나는 입자여야 한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Launch Pad|Effects")
+	TObjectPtr<UParticleSystem> LaunchEffect;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Launch Pad|Effects", meta = (ClampMin = "0.01"))
+	float LaunchEffectScale = 1.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Launch Pad|Effects")
-	TSubclassOf<AWDLightningBolt> SparkClass;
-
-	/** 튕길 때 위로 솟는 번개. */
-	UPROPERTY(EditDefaultsOnly, Category = "Launch Pad|Effects")
-	TSubclassOf<AWDLightningBolt> LaunchBoltClass;
+	TObjectPtr<USoundBase> LaunchSound;
 
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
-	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Launch Pad")
 	TObjectPtr<UBoxComponent> Trigger;
 
+	/** 바닥 판. 메시는 반지름 50cm로 만들고 Radius에 맞춰 가로로만 늘린다. */
 	UPROPERTY(VisibleAnywhere, Category = "Launch Pad")
 	TObjectPtr<UStaticMeshComponent> Plate;
 
@@ -66,8 +65,5 @@ private:
 	UFUNCTION()
 	void OnTriggerOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
-	void Spark();
-
 	TMap<TWeakObjectPtr<AWDCharacter>, double> LastLaunchTimes;
-	FTimerHandle SparkTimer;
 };

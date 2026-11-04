@@ -18,9 +18,6 @@
 #include "Weapon/WDAtlasDevices.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDFogZone.h"
-#include "Weapon/WDFlashProjectile.h"
-#include "Weapon/WDLightning.h"
-#include "Weapon/WDProjectileWeapon.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponCatalog.h"
 #include "MultiFPS.h"
@@ -347,30 +344,6 @@ void UWDCheatManager::WDTeleport(float X, float Y, float Z, const FString& Name)
 	const FVector Location(X, Y, Z + Character->GetSimpleCollisionHalfHeight() + 5.f);
 	Character->TeleportTo(Location, Character->GetActorRotation());
 	UE_LOGF(LogMultiFPS, Log, "Cheat: %ls teleported to %ls", *Character->GetName(), *Character->GetActorLocation().ToCompactString());
-}
-
-void UWDCheatManager::WDLightning(float Seconds)
-{
-	const AWDCharacter* Character = GetLocalCharacter();
-	if (!Character)
-	{
-		return;
-	}
-	TSubclassOf<AWDLightningBolt> Class = AWDLightningBolt::StaticClass();
-	const AWDProjectileWeapon* Thrower = Cast<AWDProjectileWeapon>(Character->GetEquipment()->GetCurrentWeapon());
-	const AWDFlashProjectile* Flash = Thrower && Thrower->ProjectileClass ? Cast<AWDFlashProjectile>(Thrower->ProjectileClass->GetDefaultObject()) : nullptr;
-	if (Flash && Flash->LightningClass)
-	{
-		Class = Flash->LightningClass;
-	}
-	const FVector Origin = Character->GetPawnViewLocation() + Character->GetAimDirection() * 300.f;
-	if (AWDLightningBolt* Bolt = AWDLightningBolt::SpawnLocal(GetWorld(), Class, Origin, Seconds))
-	{
-		for (int32 Index = 0; Index < 6; ++Index)
-		{
-			Bolt->AddLine(Origin, Origin + FMath::VRand() * 200.f);
-		}
-	}
 }
 
 void UWDCheatManager::WDDamageSelf(float Amount)

@@ -39,15 +39,9 @@
 #include "Weapon/WDDeviceWeapon.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDLagCompensation.h"
-#include "Weapon/WDLightning.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDSmokeSubsystem.h"
 #include "Weapon/WDWeaponAbilities.h"
-
-namespace WDCharacter
-{
-	constexpr float SurgeSparkInterval = 0.25f;
-}
 
 AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWDCharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
@@ -346,48 +340,6 @@ void AWDCharacter::StartSurge(float Duration, float MoveSpeedScale, float Reload
 	Surge.MoveSpeedScale = MoveSpeedScale;
 	Surge.ReloadTimeScale = ReloadTimeScale;
 	Surge.KillExtension = KillExtension;
-	UpdateSurgeSparks();
-}
-
-void AWDCharacter::OnRep_Surge()
-{
-	UpdateSurgeSparks();
-}
-
-void AWDCharacter::UpdateSurgeSparks()
-{
-	if (GetNetMode() == NM_DedicatedServer || (IsLocallyControlled() && IsPlayerControlled()))
-	{
-		return;
-	}
-	if (!IsSurging())
-	{
-		GetWorldTimerManager().ClearTimer(SurgeSparkTimer);
-	}
-	else if (!GetWorldTimerManager().IsTimerActive(SurgeSparkTimer))
-	{
-		GetWorldTimerManager().SetTimer(SurgeSparkTimer, this, &ThisClass::SurgeSpark, WDCharacter::SurgeSparkInterval, true);
-	}
-}
-
-void AWDCharacter::SurgeSpark()
-{
-	if (!IsSurging())
-	{
-		GetWorldTimerManager().ClearTimer(SurgeSparkTimer);
-		return;
-	}
-	// 캡슐 안 두 점을 잇는 짧은 번개
-	const float Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
-	const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	const auto RandomPoint = [&]()
-	{
-		return GetActorLocation() + FVector(FMath::RandPointInCircle(Radius), FMath::FRandRange(-HalfHeight, HalfHeight) * 0.8f);
-	};
-	if (AWDLightningBolt* Bolt = AWDLightningBolt::SpawnLocal(GetWorld(), AWDLightningBolt::StaticClass(), GetActorLocation(), WDCharacter::SurgeSparkInterval * 0.6f))
-	{
-		Bolt->AddLine(RandomPoint(), RandomPoint());
-	}
 }
 
 void AWDCharacter::ExtendSurgeOnKill()

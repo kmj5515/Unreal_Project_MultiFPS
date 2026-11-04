@@ -92,23 +92,23 @@ Slot = unreal.WDWeaponSlot
 smoke_effect = unreal.load_asset("/Game/Realistic_Starter_VFX_Pack_Vol2/Particles/Smoke/P_Smoke_A")
 
 # C: fog step
-step = blueprint_from(ABILITIES + "/BP_Ability_Thruster", "BP_Ability_FogStep", native("WDFogStepDevice"))
+step = blueprint_from(ABILITIES + "/BP_Ability_BreachDash", "BP_Ability_FogStep", native("WDFogStepDevice"))
 cdo = ability(step, Slot.ABILITY1, "Fog Step", "FogStep", 1)
 cdo.set_editor_property("cast_time", 1.0)
 cdo.set_editor_property("cast_move_speed_scale", 0.0)
 cdo.set_editor_property("step_effect", smoke_effect)
 
 # Q: blind orb, thrown like a flash
-orb_projectile = blueprint_from(ABILITIES + "/BP_LightningFlashProjectile", "BP_NearsightProjectile", native("WDNearsightProjectile"))
+orb_projectile = blueprint_from(ABILITIES + "/BP_FlashbangProjectile", "BP_NearsightProjectile", native("WDNearsightProjectile"))
 cdo = defaults(orb_projectile)
 cdo.set_editor_property("lightning_class", None)
 cdo.set_editor_property("detonation_effect", unreal.load_asset("/Game/Realistic_Starter_VFX_Pack_Vol2/Particles/Explosion/P_Explosion_Smoke"))
-blind = blueprint_from(ABILITIES + "/BP_Ability_LightningFlash", "BP_Ability_BlindOrb")
+blind = blueprint_from(ABILITIES + "/BP_Ability_Flashbang", "BP_Ability_BlindOrb")
 cdo = ability(blind, Slot.ABILITY2, "Blind Orb", "BlindOrb", 2)
 cdo.set_editor_property("projectile_class", orb_projectile.generated_class())
 
 # E: fog orb, placed from the map
-fog_orb = blueprint_from(ABILITIES + "/BP_Ability_Thruster", "BP_Ability_FogOrb", native("WDFogOrbDevice"))
+fog_orb = blueprint_from(ABILITIES + "/BP_Ability_BreachDash", "BP_Ability_FogOrb", native("WDFogOrbDevice"))
 cdo = ability(fog_orb, Slot.SIGNATURE, "Fog Orb", "FogOrb", 2)
 cdo.set_editor_property("smoke_class", unreal.load_asset("/Game/Blueprints/Weapons/BP_SmokeGrenadeProjectile").generated_class())
 

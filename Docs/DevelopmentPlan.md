@@ -101,7 +101,14 @@
     - [x] 1인칭 팔이 화면에 안 나오던 문제 — 팔 메시가 `OnlyTickPoseWhenRendered`라 시야 아래 기준 포즈에서 시작하면 영영 포즈를 안 잡음. 로컬 플레이어는 `AlwaysTickPoseAndRefreshBones`(`AWDCharacter::NotifyControllerChanged`). [x] PIE: 권총 쥔 손 · 능력 손 보임
     - [x] 부활 궁극기 — `AWDReviveDevice`(10m · 12도 안의 보이는 팀원 시체, 캡슐 자리로 판정해 머신마다 같음) → `AWDGameMode::Revive`: 시체는 남기고 같은 플레이어에게 새 병사를 그 자리에 `RestartPlayerAtTransform`(기본 무기 · 사망 때 남은 능력 충전 · 체력 가득, 방어구 없음). 치트 `WDRevive [이름]`. [x] PIE: 시체 조준 → Bot 4 부활. 봇: 교전 중이 아니고 사거리 0.9배 안에 보이는 팀원 시체가 있으면 겨눠 시전. [x] 사람 플레이어 부활(봇이 되살림 → 관전이 끝나고 1인칭 · HUD로 돌아옴, 화면 확인. 입력은 미확인), [ ] 효과 · 소리, [x] 시전 시간(1.5초, 봇 시전 1.7초 뒤 부활), [x] 봇 사용(`Bot 1 revived Bot 2`)
   - 볼트 · 아틀라스 능력 기준(2026-11-02): 플레이 느낌(빠르게 치고 빠지는 돌격 · 연막 깔고 옮겨 다니는 제어)만 참고하고, 발로란트 요원 하나의 능력 구성과 겹치지 않게 요원마다 고유 방식 1~2개. 수치는 ⑤ 수치표에서 맞춤
-  - [~] **볼트** (`DA_Agent_Entry`, 돌격 / 번개) — 빠르게 치고 빠지기. C 번개 발판 $200 · Q 번개 섬광 $250 최대 2 · E 섬전 질주(무료 1, 20초) · X 전류 폭주(7점). 요원 설명 · 이름 번역. 기능은 됨, 완성 기준 채우기
+  - [~] **볼트** (`DA_Agent_Entry`, 돌격 / 돌파 장비) — 빠르게 치고 빠지기. C 가스 발판 $200 · Q 섬광탄 $250 최대 2 · E 돌파 대시(무료 1, 20초) · X 아드레날린(7점). 기능은 됨, 완성 기준 채우기. 아래 번개 항목은 동작 설명(이름 · 모양은 옛것)
+    - [x] 현대 장비로 교체 — `SourceArt/Volt/make_volt_meshes.py`(공용 OBJ 도우미 `SourceArt/obj_mesh.py`, 워든도 이것) → `build_volt_assets.py`(에디터에서 실행, 다시 돌려도 됨). 코드에서 번개 빼기: 섬광탄 번개(`AWDFlashProjectile::LightningClass`) · 발판 잔 번개 · 아드레날린 몸 번개 · 치트 `WDLightning`. `AWDLightningBolt`는 선 연출로 남김(Jitter 0이면 곧은 선)
+      - C 가스 발판: `SM_GasPad`(팔각 강판 · 분사구 격자 · 주황 경고등 · 노란 경고 띠, `MI_Gear_Hazard` · `MI_Glow_Amber`), `BP_GasPad`(`AWDLaunchPad` 자식). 튈 때 `LaunchEffect`(흙먼지 `P_Explosion_Smoke` × 0.7, 한 번 뿜고 끝, 겹침은 모든 머신에서 생겨 각자 냄) · `LaunchSound`(비어 있음). 손에는 판 가장자리를 쥔 모양(무기 메시 공간 (−1, 24, −6) · 롤 −60 · 0.16배). `BP_Ability_GasPad`
+      - Q 섬광탄: `BP_Ability_Flashbang` · `BP_FlashbangProjectile`(번개 없음, `BP_LightningFlashBolt` 삭제)
+      - E 돌파 대시: 흔적은 바닥의 붉은 감지선 `BP_SensorLine`(곧은 선, `MI_Glow_SensorRed`) → `BP_DashTrail`. `BP_Ability_BreachDash`
+      - X 아드레날린: `BP_Ability_Adrenaline`(즉시 사용이라 손 모양 없음)
+      - 아이콘 4종 다시 그림(`make_icons.py`), 이름 · 설명 `NSLOCTEXT("WDWeapon"/"WDAgent", …)` · 한국어 번역
+      - [x] PIE: 발판 설치 · 튕김(내려올 때 또), 손 모양, 판 화면. [ ] 흙먼지 화면, [ ] 감지선 화면, [ ] 섬광탄 터지는 화면, [ ] HUD · 상점 아이콘 · 이름
     - [x] 번개 연출 `AWDLightningBolt` — 머신마다 따로 만드는 표시 전용 액터(`SpawnLocal`): 꺾인 선을 원기둥 조각(인스턴스 메시)으로 그리고 `FlickerInterval`마다 다시 꺾어 지직거림, `Lifetime` 동안 밝기 감소, 선택적 점광원. 재질 `M_Lightning`(언릿 발광, Color · Intensity, 인스턴스 메시 사용 표시 필수). 치트 `WDLightning [초]`(든 것이 번개 섬광이면 그 번개). [x] PIE 화면: 푸른 번개 · 빛
     - [x] C 번개 발판 — `AWDLaunchPadDevice`(조준한 바닥 8m 안) → `AWDLaunchPad`(반경 70cm, 15초, 다음 라운드에 치움): 밟은 사람(아군 · 적)을 위로 1000cm/s, 서버와 그 캐릭터의 소유 클라이언트가 각자 겹침을 보고 튕김(돌진처럼 예측). 같은 사람은 0.5초 뒤 다시(서 있으면 내려올 때마다 또 튐). 판 위 잔 번개 · 튈 때 솟는 번개. `BP_Ability_LightningPad`. 치트 `WDTeleport X Y Z [이름]`. [x] PIE: 설치 · 서버에서 올려 두면 튕김(내려와 한 번 더), 판 화면 확인. [ ] 소유 클라이언트가 걸어 올라가 튕길 때 보정 튐, [ ] 봇 사용(길찾기가 위로 못 감 — 안 씀), [ ] 소리
     - [x] Q 번개 섬광 — `AWDFlashProjectile::LightningClass`면 터질 때 주변 4.5m로 번개 6줄(벽 · 바닥까지), `BP_LightningFlashBolt`(0.35초, 빛 8000cd). `BP_Ability_LightningFlash` · `BP_LightningFlashProjectile`(기존 섬광 복제). [x] PIE: 봇이 던져 실명. [ ] 터지는 순간 화면(직접 던지면 내가 실명해 못 봄), [ ] 소리
