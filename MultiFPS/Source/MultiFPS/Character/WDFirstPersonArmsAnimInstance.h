@@ -21,9 +21,9 @@ private:
 	// PreUpdate에서 복사한 게임 스레드 상태
 	bool bHasWeapon = false;
 	bool bTwoHanded = false;
-	/** 팔 컴포넌트 공간에서의 무기 1인칭 메시. */
+	/** 팔 컴포넌트 공간에서의 무기 그립(1인칭 메시 × AWDWeapon::FirstPersonGrip). */
 	FTransform Weapon = FTransform::Identity;
-	/** 왼손이 쥐는 곳. 무기 메시 공간. */
+	/** 왼손이 쥐는 곳. 그립 공간. */
 	FVector LeftHandGrip = FVector::ZeroVector;
 	FTransform WeaponSocket = FTransform::Identity;
 	FWDFirstPersonHandPose HandPose;

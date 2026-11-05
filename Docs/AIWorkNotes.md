@@ -80,6 +80,9 @@
   - `EditorPerformanceSettings`의 백그라운드 절전 속성은 Python `set_editor_property`로 못 바꾼다(노출 안 됨, 2026-11-03).
   - 블루프린트 CDO 값을 `set_properties`로 바꿔도 이미 기본값과 같던 칸(예: 0이던 회전)은 새로 스폰한 인스턴스에 안 들어간다. BP 클래스는 "네이티브 기본값과 다른 칸" 목록을 컴파일 때 만들어 그것만 복사하기 때문. CDO를 바꾼 뒤엔 BP를 컴파일(`BlueprintEditorLibrary.compile_blueprint`)하고 PIE를 새로 시작한다(2026-11-03).
   - 손 회전처럼 축이 헷갈리는 값은 화면 보고 찍지 말고, 본 위치(손 · 손가락 뿌리)를 Python으로 읽어 계산한다. 찍어 맞추기는 열 번 넘게 걸렸고 계산은 한 번에 맞았다.
+  - 메시의 본 기준 자세 위치는 `unreal.AnimPoseExtensions.get_reference_pose(mesh.skeleton)` → `get_bone_pose(pose, 본, AnimPoseSpaces.WORLD)`. MCP `get_socket_transform`은 본 기준이라 절대 위치를 못 준다. 새 총 손잡이를 소총 방아쇠 본과 맞춰 계산했더니 첫 화면에서 거의 맞았다(2026-11-05).
+  - 에디터 Python은 창이 최소화되면 콘솔로 못 돌린다. 에디터를 꺼도 되는 일(에셋 가져오기 · BP 값 저장)은 커맨드릿 `UnrealEditor-Cmd ... -run=pythonscript -script=...`로 돌린다(GameFeatures 에러로 종료 코드 1이 나와도 스크립트는 돈다, 로그에서 확인). MCP `StaticMeshTools.import_file`은 OBJ 재질 슬롯을 하나로 합친다.
+  - C++ 생성자 기본값(손 위치 등)은 MCP `set_properties`로 `/Script/MultiFPS.Default__클래스` CDO에 넣으면 재시작 없이 PIE에서 시험해 볼 수 있다. 정한 값은 생성자에 옮겨 적는다.
   - 재질 그래프 Python: `MaterialExpressionNoise`의 입력 이름 "Position"은 연결이 조용히 실패한다(빈 이름 ""은 됨). `connect_material_expressions`의 반환값을 꼭 확인할 것. Fresnel 속성은 `base_reflect_fraction_in`이 아니다.
   - OBJ 가져오기는 파일 좌표를 Z-up 그대로 쓰고 Y만 뒤집는다. Y-up으로 쓰면 메시가 누워서 들어온다.
   - 콘솔 `py "<파일>"`로 에디터 안 Python을 돌릴 수 있고, `unreal.register_slate_post_tick_callback`으로 여러 프레임에 걸친 순서(능력 꺼내기 → 설치될 때까지 쏘기 → 피해)를 엔진 안에서 빠르게 돌릴 수 있다. MCP로 명령을 하나씩 치면 한 번에 몇 초씩 걸려 라운드가 먼저 끝난다.

@@ -26,30 +26,35 @@ AWDBombWeapon::AWDBombWeapon()
 	FirstPersonMesh->SetRelativeLocationAndRotation(FVector(32.f, 12.f, -14.f), FRotator(0.f, -90.f, 0.f));
 	ThirdPersonMesh->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
 
-	// 폭탄 모델이 생기기 전까지 AWDBomb과 같은 임시 모양, 그립 앞에 둔다
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	const FVector BombOffset(0.f, 8.f, -3.f);
-	const FVector BombScale(0.14f, 0.14f, 0.08f);
+	// 1인칭: 두 손바닥으로 장약 양옆을 받쳐 든다. 손 사이(팔 공간 X ±12.5)가 줄인 장약 폭(20cm)에 손 두께를 더한 만큼
+	FirstPersonHands.bOpenHands = true;
+	FirstPersonHands.RightHandLocation = FVector(-12.5f, 48.f, 147.f);
+	FirstPersonHands.FingerCurl = 20.f;
+
+	// AWDBomb과 같은 장약 모델(밑면 가운데가 원점). 1인칭은 0.85배로 두 손 사이(눈 앞 48 · 아래 21cm)를 무기 메시 공간으로 옮긴 값,
+	// 3인칭은 그립 앞. 화면(모델 +X)이 나를 보게 요 -90
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> ChargeMesh(TEXT("/Game/Blueprints/Game/SM_DemolitionCharge.SM_DemolitionCharge"));
+	const FRotator BombRotation(0.f, -90.f, 0.f);
 
 	FirstPersonBombMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FirstPersonBombMesh"));
 	FirstPersonBombMesh->SetupAttachment(FirstPersonMesh);
 	FirstPersonBombMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FirstPersonBombMesh->SetOnlyOwnerSee(true);
 	FirstPersonBombMesh->CastShadow = false;
-	FirstPersonBombMesh->SetRelativeLocation(BombOffset);
-	FirstPersonBombMesh->SetRelativeScale3D(BombScale);
+	FirstPersonBombMesh->SetRelativeLocationAndRotation(FVector(12.f, 16.f, -12.5f), BombRotation);
+	FirstPersonBombMesh->SetRelativeScale3D(FVector(0.85f));
 
 	ThirdPersonBombMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ThirdPersonBombMesh"));
 	ThirdPersonBombMesh->SetupAttachment(ThirdPersonMesh);
 	ThirdPersonBombMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	ThirdPersonBombMesh->SetOwnerNoSee(true);
-	ThirdPersonBombMesh->SetRelativeLocation(BombOffset);
-	ThirdPersonBombMesh->SetRelativeScale3D(BombScale);
+	ThirdPersonBombMesh->SetRelativeLocationAndRotation(FVector(0.f, 8.f, -8.f), BombRotation);
+	ThirdPersonBombMesh->SetRelativeScale3D(FVector(0.55f));
 
-	if (Cylinder.Succeeded())
+	if (ChargeMesh.Succeeded())
 	{
-		FirstPersonBombMesh->SetStaticMesh(Cylinder.Object);
-		ThirdPersonBombMesh->SetStaticMesh(Cylinder.Object);
+		FirstPersonBombMesh->SetStaticMesh(ChargeMesh.Object);
+		ThirdPersonBombMesh->SetStaticMesh(ChargeMesh.Object);
 	}
 }
 

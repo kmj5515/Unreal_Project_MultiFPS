@@ -73,8 +73,11 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 
 	// 둘 다 1인칭 리그에 달려 있어 리그가 어떻게 움직여도 안정적이다
 	bHasWeapon = true;
-	Weapon = CurrentWeapon->GetFirstPersonMesh()->GetComponentTransform().GetRelativeTransform(Mesh->GetComponentTransform());
-	Weapon.SetScale3D(FVector::OneVector);
+	FTransform WeaponMesh = CurrentWeapon->GetFirstPersonMesh()->GetComponentTransform().GetRelativeTransform(Mesh->GetComponentTransform());
+	WeaponMesh.SetScale3D(FVector::OneVector);
+	// 아래 계산은 손잡이가 원점 · +Y가 앞인 무기 기준이라, 그립 변환으로 그런 무기처럼 보이게 한다
+	const FTransform& Grip = CurrentWeapon->FirstPersonGrip;
+	Weapon = Grip * WeaponMesh;
 	WeaponSocket = Socket->GetSocketLocalTransform();
 	bTwoHanded = CurrentWeapon->bTwoHandedHold;
 	LeftHandGrip = CurrentWeapon->LeftHandGripLocation;

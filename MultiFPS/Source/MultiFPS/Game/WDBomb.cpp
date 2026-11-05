@@ -41,21 +41,20 @@ AWDBomb::AWDBomb()
 	PickupArea->OnComponentBeginOverlap.AddDynamic(this, &ThisClass::OnPickupOverlap);
 	RootComponent = PickupArea;
 
-	// 폭탄 전용 모델이 생기기 전까지 쓰는 임시 모양
+	// 폭파 장약 모델(SourceArt/Bomb): 밑면 가운데가 원점이라 바닥에 그대로 놓인다
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(PickupArea);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Mesh->SetRelativeScale3D(FVector(0.3f, 0.3f, 0.15f));
-	Mesh->SetRelativeLocation(FVector(0.f, 0.f, 7.5f));
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	if (Cylinder.Succeeded())
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> ChargeMesh(TEXT("/Game/Blueprints/Game/SM_DemolitionCharge.SM_DemolitionCharge"));
+	if (ChargeMesh.Succeeded())
 	{
-		Mesh->SetStaticMesh(Cylinder.Object);
+		Mesh->SetStaticMesh(ChargeMesh.Object);
 	}
 
 	BlinkLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("BlinkLight"));
 	BlinkLight->SetupAttachment(Mesh);
-	BlinkLight->SetRelativeLocation(FVector(0.f, 0.f, 60.f));
+	// 손잡이 위 표시등 바로 위(cm)
+	BlinkLight->SetRelativeLocation(FVector(0.f, 0.f, 20.f));
 	BlinkLight->SetLightColor(FLinearColor(1.f, 0.05f, 0.02f));
 	BlinkLight->SetIntensity(8000.f);
 	BlinkLight->SetAttenuationRadius(350.f);

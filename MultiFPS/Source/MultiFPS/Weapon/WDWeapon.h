@@ -370,13 +370,20 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person")
 	bool bTwoHandedHold = false;
 
-	/** 왼손이 잡는 위치(무기 메시 공간). */
+	/** 왼손이 잡는 위치. 그립 공간(손잡이가 원점, +Y가 앞) — 1인칭은 FirstPersonGrip 기준, 3인칭은 손의 Weapon 소켓 기준. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (EditCondition = "bTwoHandedHold", Units = "cm"))
 	FVector LeftHandGripLocation = FVector::ZeroVector;
 
 	/** 1인칭 손 자세. 기본은 그립을 쥔다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
 	FWDFirstPersonHandPose FirstPersonHands;
+
+	/**
+	 * 1인칭에서 오른손이 쥐는 곳 · 방향(무기 메시 공간). 원점이 손잡이고 컴포넌트 요 -90으로 앞을 보는 메시(+Y가 앞)는 그대로 둔다.
+	 * +X가 앞인 메시는 컴포넌트 요 0에 이 회전을 요 -90으로 둔다.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
+	FTransform FirstPersonGrip = FTransform::Identity;
 
 	/** 긴 무기를 왼손이 잡도록 상체를 오른쪽으로 이만큼 돌린다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (Units = "deg"))
@@ -511,7 +518,7 @@ protected:
 	USkeletalMeshComponent* GetVisibleMesh() const;
 	void EjectShell(USkeletalMeshComponent* Mesh) const;
 
-	/** 소유자가 1인칭 리그에서 본다. 그립이 컴포넌트 원점에 있다. */
+	/** 소유자가 1인칭 리그에서 본다. 오른손은 FirstPersonGrip(기본은 컴포넌트 원점)을 쥔다. */
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<USkeletalMeshComponent> FirstPersonMesh;
 
