@@ -62,7 +62,7 @@ protected:
 
 	/** Normal 모드 매치가 따르는 AWDGameMode::RulesPresets 항목. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Lobby")
-	FName NormalRules = TEXT("Full");
+	FName NormalRules = TEXT("Quick");
 
 	/** 정원이 차고 나서 매치가 시작될 때까지의 시간. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Lobby", meta = (ClampMin = "0", Units = "s"))
