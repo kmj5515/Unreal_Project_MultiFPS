@@ -1,4 +1,4 @@
-# L_Outpost 꾸미기 3차: 사이트 표지 · 길 안내(벽 데칼), 바닥 얼룩, 문 위 등, 바람 소리, 맵 밖 산.
+# L_Outpost 꾸미기 3차: 사이트 표지 · 길 안내(벽 데칼), 바닥 얼룩, 바람 소리, 맵 밖 산.
 # dress_outpost.dress()가 끝에 부른다(Dressing/Details 폴더라 다시 꾸미면 지우고 새로 놓는다). 게임 판정에 영향 없음: 모두 충돌 없음.
 # 그림 · 메시 · 소리 원본: make_map_decals.py(Decals/*.png), make_backdrop_mesh.py(OBJ), SourceArt/Sounds/make_sounds.py(S_Amb_Wind_Loop).
 import math
@@ -37,7 +37,6 @@ GUIDES = [
 # 그림별 칠 색 · 불투명도
 PAINT = {"Site": ((0.85, 0.58, 0.08), 0.9), "Guide": ((0.82, 0.8, 0.74), 0.85), "Stain": ((0.035, 0.03, 0.025), 0.75)}
 STAIN_COUNT = 60
-LAMP_HEIGHT = 330.0
 
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -143,36 +142,6 @@ def ground_stains(materials, rng, obstacles):
         count += 1
 
 
-def lamps(door_spots):
-    """문 위 벽등: 받침 상자 + 노란 전구 + 그림자 없는 작은 점광원."""
-    cube = unreal.load_asset("/Engine/BasicShapes/Cube")
-    trim = unreal.load_asset(ENV + "/MI_Outpost_Trim")
-    bulb = unreal.load_asset("/Game/Materials/Gear/MI_Glow_Amber")
-    for (x, y), (nx, ny) in door_spots:
-        for size, out, material in (((30, 18, 12), 9, trim), ((14, 10, 8), 22, bulb)):
-            actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x + nx * out, y + ny * out, LAMP_HEIGHT - (8 if material == bulb else 0)),
-                                                  unreal.Rotator(0, 0, math.degrees(math.atan2(ny, nx))))
-            actor.static_mesh_component.set_static_mesh(cube)
-            actor.static_mesh_component.set_material(0, material)
-            actor.static_mesh_component.set_collision_profile_name("NoCollision")
-            actor.static_mesh_component.set_editor_property("can_ever_affect_navigation", False)
-            actor.static_mesh_component.set_editor_property("cast_shadow", False)
-            actor.set_actor_scale3d(unreal.Vector(size[1] / 100, size[0] / 100, size[2] / 100))
-            actor.set_actor_label("Lamp_Body" if material == trim else "Lamp_Bulb")
-            actor.set_folder_path(FOLDER + "/Lamps")
-        light = actors.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x + nx * 45, y + ny * 45, LAMP_HEIGHT - 25))
-        component = light.point_light_component
-        component.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
-        # 낮에도 문 둘레만 은은하게: 세면 벽이 하얗게 날아간다
-        component.set_editor_property("intensity", 25.0)
-        component.set_editor_property("light_color", unreal.Color(255, 190, 120, 255))
-        component.set_editor_property("attenuation_radius", 450.0)
-        component.set_editor_property("cast_shadows", False)
-        component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-        light.set_actor_label("Lamp_Light")
-        light.set_folder_path(FOLDER + "/Lamps")
-
-
 def wind():
     sound = import_file(os.path.normpath(os.path.join(WAV, "S_Amb_Wind_Loop.wav")), "S_Amb_Wind_Loop", ASSETS)
     sound.set_editor_property("looping", True)
@@ -216,14 +185,13 @@ def backdrop():
     actor.set_folder_path(FOLDER + "/Backdrop")
 
 
-def dress_details(obstacles, door_spots):
+def dress_details(obstacles):
     rng = random.Random(SEED)
     master = decal_master()
     names = ["Site_A", "Site_B"] + ["Guide_%s_%s" % (l, d) for l in "AB" for d in "RL"] + ["Stain_%d" % i for i in (1, 2, 3)]
     materials = {name: decal_material(master, name) for name in names}
     wall_decals(materials)
     ground_stains(materials, rng, obstacles)
-    lamps(door_spots)
     wind()
     backdrop()
-    unreal.log("Outpost details: %d lamps" % len(door_spots))
+    unreal.log("Outpost details: %d wall decals" % (len(SITE_SIGNS) + len(GUIDES)))

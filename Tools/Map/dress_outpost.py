@@ -1,8 +1,9 @@
 # 에디터 안에서 실행: L_Outpost를 연 채로 에디터 Cmd에 py "<이 파일>". build_outpost.py도 끝에 부른다.
 # 그레이박스는 크기 · 위치를 그대로 두고(게임에 영향) 겉만 꾸민다: 표면 재질(make_outpost_materials.py), 건물 장식
-# (처마 · 굽도리 · 윗층 · 창문 · 문, 충돌 없음. 윗층은 손이 닿지 않는 높이라 충돌을 둔다), 벽을 따라 MilitaryTrench 소품,
+# (처마 · 굽도리 · 윗층 · 창문, 충돌 없음. 윗층은 손이 닿지 않는 높이라 충돌을 둔다), 벽을 따라 MilitaryTrench 소품,
 # 바닥 잔해, 바깥 벽 철조망, 조명 · 후처리. 소품 앞에는 OPEN_WIDTH 이상 비워 통로를 막지 않는다.
 # 같은 SEED면 같은 결과다. 다시 실행하면 이전 Dressing 폴더를 지우고 새로 놓는다.
+import importlib
 import math
 import os
 import random
@@ -13,6 +14,9 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outpost_layout import BLOCKS, BUILDING, COVER, HALF_X, HALF_Y, SITES, platform_boxes
 import dress_details
+
+# 에디터에서 다시 돌리면 예전 모듈이 남아 있으므로 새로 읽는다
+importlib.reload(dress_details)
 
 MATERIALS = "/Game/Materials/Environment/MI_Outpost_"
 FOLDER = "Dressing"
@@ -65,7 +69,6 @@ TOWER_EXTRA = 900.0
 WINDOW_SIZE = (120.0, 170.0)
 WINDOW_Z = 380.0
 WINDOW_SPACING = 450.0
-DOOR_SIZE = (160.0, 260.0)
 
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
@@ -168,10 +171,7 @@ def facade_box(side, along0, along1, out0, out1, z0, z1, surface, label):
 
 
 def dress_architecture(rng, obstacles):
-    """건물: 처마 · 굽도리, 높이가 다른 윗층, 창문 · 문. 사이트 벽 · 바깥 벽은 머리돌.
-    문 앞 자리(rect)와 문 위치(벽면 위 가운데 점, 바깥 법선)를 돌려준다."""
-    doors = []
-    door_spots = []
+    """건물: 처마 · 굽도리, 높이가 다른 윗층, 창문. 사이트 벽 · 바깥 벽은 머리돌."""
     for label, (x0, x1, y0, y1, height) in BLOCKS.items():
         if height < BUILDING:
             # 사이트를 두른 낮은 벽: 위에 머리돌
@@ -198,7 +198,7 @@ def dress_architecture(rng, obstacles):
             deco_box(label + "_UpperCornice", ux0 - CORNICE_OUT, ux1 + CORNICE_OUT, uy0 - CORNICE_OUT, uy1 + CORNICE_OUT,
                      height + extra - CORNICE_HEIGHT, height + extra + 10, "Trim")
 
-        # 길 쪽 벽면에 창문 줄과 문 하나
+        # 길 쪽 벽면에 창문 줄
         for side in block_sides(x0, x1, y0, y1):
             (sx, sy), (dx, dy), length, (nx, ny) = side
             if on_map_edge(side) or faces_obstacle(side, obstacles):
@@ -215,21 +215,11 @@ def dress_architecture(rng, obstacles):
                 facade_box(side, center - half - 10, center + half + 10, -5, 8, bottom - 10, top + 10, "Trim", tag + "Frame")
                 facade_box(side, center - half, center + half, -5, 11, bottom, top, "Window", tag + "Glass")
                 facade_box(side, center - half - 20, center + half + 20, -5, 18, bottom - 22, bottom - 10, "Trim", tag + "Sill")
-            if length >= 1000.0 and rng.random() < 0.6:
-                center = rng.uniform(250.0, length - 250.0)
-                half = DOOR_SIZE[0] / 2
-                facade_box(side, center - half - 12, center + half + 12, -5, 12, 0, DOOR_SIZE[1] + 12, "Trim", label + "_DoorFrame")
-                facade_box(side, center - half, center + half, -5, 15, 0, DOOR_SIZE[1], "Door", label + "_Door")
-                xs = [sx + dx * (center + s * (half + 12)) + nx * o for s in (-1, 1) for o in (0, 40)]
-                ys = [sy + dy * (center + s * (half + 12)) + ny * o for s in (-1, 1) for o in (0, 40)]
-                doors.append((min(xs), max(xs), min(ys), max(ys)))
-                door_spots.append(((sx + dx * center, sy + dy * center), (nx, ny)))
 
     # 바깥 벽 위 머리돌
     for x0, x1, y0, y1 in ((-HALF_X - 100, -HALF_X, -HALF_Y - 100, HALF_Y + 100), (HALF_X, HALF_X + 100, -HALF_Y - 100, HALF_Y + 100),
                            (-HALF_X, HALF_X, -HALF_Y - 100, -HALF_Y), (-HALF_X, HALF_X, HALF_Y, HALF_Y + 100)):
         deco_box("Outer_Cap", x0 - CAP_OUT, x1 + CAP_OUT, y0 - CAP_OUT, y1 + CAP_OUT, BUILDING - 5, BUILDING + CAP_HEIGHT, "Trim")
-    return doors, door_spots
 
 
 def block_sides(x0, x1, y0, y1):
@@ -263,11 +253,10 @@ def dress():
     obstacles = [(x0, x1, y0, y1) for (x0, x1, y0, y1, _) in BLOCKS.values()]
     obstacles += [(x - s / 2, x + s / 2, y - s / 2, y + s / 2) for (x, y, s, _) in COVER.values()]
     obstacles += [(x0, x1, y0, y1) for (_, x0, x1, y0, y1, _) in platform_boxes()]
-    doors, door_spots = dress_architecture(rng, obstacles)
+    dress_architecture(rng, obstacles)
     starts = [actor.get_actor_location() for actor in actors.get_all_level_actors() if isinstance(actor, unreal.PlayerStart)]
     sites = [center for center, _ in SITES.values()]
-    # 문 앞에는 소품을 놓지 않는다
-    placed = list(doors)
+    placed = []
 
     def clear_of_points(x0, x1, y0, y1):
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -347,7 +336,7 @@ def dress():
         count += 1
 
     dress_lighting()
-    dress_details.dress_details(obstacles, door_spots)
+    dress_details.dress_details(obstacles)
     unreal.log("Dressed L_Outpost: %d wall props, %d ground props" % (len(placed), count))
 
 
