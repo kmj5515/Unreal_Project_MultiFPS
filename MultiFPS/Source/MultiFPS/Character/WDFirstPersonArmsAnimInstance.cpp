@@ -76,7 +76,7 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 	FTransform WeaponMesh = CurrentWeapon->GetFirstPersonMesh()->GetComponentTransform().GetRelativeTransform(Mesh->GetComponentTransform());
 	WeaponMesh.SetScale3D(FVector::OneVector);
 	// 아래 계산은 손잡이가 원점 · +Y가 앞인 무기 기준이라, 그립 변환으로 그런 무기처럼 보이게 한다
-	const FTransform& Grip = CurrentWeapon->FirstPersonGrip;
+	const FTransform& Grip = CurrentWeapon->Grip;
 	Weapon = Grip * WeaponMesh;
 	WeaponSocket = Socket->GetSocketLocalTransform();
 	bTwoHanded = CurrentWeapon->bTwoHandedHold;

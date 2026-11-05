@@ -90,9 +90,10 @@ void AWDWeapon::AttachToCharacter(AWDCharacter* Character)
 {
 	AttachToComponent(Character->GetFirstPersonRig(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 
-	// 다른 플레이어는 몸의 오른손에 든 모습을 본다. 손 소켓은 +Y를 향하고 그립이
-	// 원점에 있는 메시에 맞춰져 있고, 이 무기들이 그렇다.
+	// 다른 플레이어는 몸의 오른손에 든 모습을 본다. 손 소켓은 +Y가 앞인 그립 공간이라
+	// 소켓에 붙여 상대 변환이 초기화된 뒤 Grip의 역변환을 넣어 손잡이가 소켓에 오게 한다.
 	ThirdPersonMesh->AttachToComponent(Character->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
+	ThirdPersonMesh->SetRelativeTransform(Grip.Inverse());
 }
 
 void AWDWeapon::SetEquipped(bool bEquipped)
