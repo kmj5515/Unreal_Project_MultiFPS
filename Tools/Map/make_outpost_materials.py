@@ -25,6 +25,8 @@ SURFACES = {
     "Door": (MUD, 150.0, 0.9, (0.42, 0.26, 0.16), 0.3),
     "Window": (MUD, 200.0, 1.0, (0.05, 0.06, 0.07), 0.1),
     "Concrete": (MUD, 250.0, 0.9, (0.78, 0.76, 0.72), 0.5),
+    # 맵 밖 산(dress_details.py): 크게 깔아 멀리서 무늬가 자글거리지 않게
+    "FarGround": (TRENCH + "/Surfaces/Mil_Trench_Ground_Dirt_Rough_02/Textures/T_Mil_Trench_Ground_Dirt_Rough_02", 8000.0, 0.35, (0.8, 0.7, 0.56), 0.4),
 }
 
 assets = unreal.EditorAssetLibrary

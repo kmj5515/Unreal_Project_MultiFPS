@@ -370,6 +370,20 @@ def jammer_loop():
     return make_loop(s)
 
 
+# ── 맵 환경음 ─────────────────────────────────────────────
+
+def wind_loop():
+    """사막 바람(반복): 낮게 깔린 바람 + 천천히 오가는 돌풍 + 가끔 높은 휘파람. 길어야 반복이 덜 들린다."""
+    n = 9.0
+    gust = lambda t: 0.55 + 0.3 * math.sin(2 * math.pi * t / 4.5) + 0.15 * math.sin(2 * math.pi * t / 1.7 + 1.0)
+    base = lowpass(noise(n), lambda t: 300 + 500 * gust(t))
+    s = apply(base, [gust(i / RATE) for i in range(len(base))])
+    whistle = bandpass(noise(n), lambda t: 900 + 400 * math.sin(2 * math.pi * t / 3.0), 8.0)
+    swell = [max(0.0, math.sin(2 * math.pi * i / RATE / 4.5 - 0.6)) ** 3 for i in range(len(whistle))]
+    mix(s, apply(whistle, swell), 0, 0.5)
+    return make_loop(s, overlap=1.0)
+
+
 # ── 라운드 알림 ───────────────────────────────────────────
 
 def announce_buy():
@@ -468,6 +482,7 @@ SOUNDS = {
     "S_Smoke_Burst": smoke_burst,
     "S_TearGas_Loop": tear_gas_loop,
     "S_Jammer_Loop": jammer_loop,
+    "S_Amb_Wind_Loop": wind_loop,
     "S_Announce_Buy": announce_buy,
     "S_Announce_MatchPoint": announce_match_point,
     "S_Announce_RoundStart": announce_round_start,
