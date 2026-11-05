@@ -23,9 +23,9 @@
 #include "Weapon/WDWeaponCatalog.h"
 #include "MultiFPS.h"
 
-void UWDCheatManager::WDGiveWeapon(const FString& Name)
+void UWDCheatManager::WDGiveWeapon(const FString& Name, const FString& Target)
 {
-	AWDCharacter* Character = GetLocalCharacter();
+	AWDCharacter* Character = FindLivingCharacter(Target);
 	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
 	if (!HasServerAuthority() || !Character || !Catalog || Name.IsEmpty())
@@ -49,7 +49,7 @@ void UWDCheatManager::WDGiveWeapon(const FString& Name)
 	}
 
 	Character->GetEquipment()->GiveWeapon(Given);
-	UE_LOGF(LogMultiFPS, Log, "Cheat: gave %ls", *Given->GetName());
+	UE_LOGF(LogMultiFPS, Log, "Cheat: gave %ls to %ls", *Given->GetName(), *Character->GetName());
 }
 
 void UWDCheatManager::WDAim(int32 Enable)
@@ -344,6 +344,23 @@ AWDCharacter* UWDCheatManager::GetLocalCharacter() const
 	return Controller ? Cast<AWDCharacter>(Controller->GetPawn()) : nullptr;
 }
 
+AWDCharacter* UWDCheatManager::FindLivingCharacter(const FString& Name) const
+{
+	if (Name.IsEmpty())
+	{
+		return GetLocalCharacter();
+	}
+	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
+	{
+		const APlayerState* State = It->GetPlayerState();
+		if (!It->IsDead() && State && State->GetPlayerName().Contains(Name))
+		{
+			return *It;
+		}
+	}
+	return nullptr;
+}
+
 bool UWDCheatManager::HasServerAuthority() const
 {
 	if (GetWorld()->GetNetMode() == NM_Client)
@@ -368,16 +385,7 @@ void UWDCheatManager::ApplyDamage(AWDCharacter& Target, float Amount)
 
 void UWDCheatManager::WDTeleport(float X, float Y, float Z, const FString& Name)
 {
-	AWDCharacter* Character = GetLocalCharacter();
-	for (TActorIterator<AWDCharacter> It(GetWorld()); !Name.IsEmpty() && It; ++It)
-	{
-		const APlayerState* State = It->GetPlayerState();
-		Character = !It->IsDead() && State && State->GetPlayerName().Contains(Name) ? *It : nullptr;
-		if (Character)
-		{
-			break;
-		}
-	}
+	AWDCharacter* Character = FindLivingCharacter(Name);
 	if (!HasServerAuthority() || !Character)
 	{
 		return;
@@ -404,15 +412,11 @@ void UWDCheatManager::WDKill(const FString& Name, float Amount)
 	{
 		return;
 	}
-	for (TActorIterator<AWDCharacter> It(GetWorld()); It; ++It)
+	if (AWDCharacter* Character = FindLivingCharacter(Name))
 	{
-		const APlayerState* State = It->GetPlayerState();
-		if (!It->IsDead() && State && State->GetPlayerName().Contains(Name))
-		{
-			ApplyDamage(**It, Amount);
-			UE_LOGF(LogMultiFPS, Log, "Cheat: %ls took %.0f damage", *State->GetPlayerName(), Amount);
-			return;
-		}
+		ApplyDamage(*Character, Amount);
+		UE_LOGF(LogMultiFPS, Log, "Cheat: %ls took %.0f damage", *Character->GetPlayerState()->GetPlayerName(), Amount);
+		return;
 	}
 	UE_LOGF(LogMultiFPS, Log, "Cheat: no living soldier like %ls", *Name);
 }

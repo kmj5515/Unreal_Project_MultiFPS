@@ -68,10 +68,10 @@ public:
 
 	/**
 	 * 클래스 이름에 Name(예: Shotgun)이 들어간 카탈로그 무기를 해당 슬롯의 무기 대신 지급하고 든다.
-	 * 서버 전용.
+	 * Target이 있으면 이름에 그것이 들어간 살아 있는 병사(봇 3인칭 모습 확인용). 서버 전용.
 	 */
 	UFUNCTION(Exec)
-	void WDGiveWeapon(const FString& Name);
+	void WDGiveWeapon(const FString& Name, const FString& Target = TEXT(""));
 
 	/** 로컬 플레이어 요원의 모든 능력을 최대 충전 수로 채운다. bBots면 살아 있는 봇 전부도. 서버 전용. */
 	UFUNCTION(Exec)
@@ -122,6 +122,8 @@ public:
 
 private:
 	AWDCharacter* GetLocalCharacter() const;
+	/** Name이 비면 로컬 캐릭터, 아니면 플레이어 이름에 Name이 들어간 살아 있는 병사(없으면 nullptr). */
+	AWDCharacter* FindLivingCharacter(const FString& Name) const;
 	/** 클라이언트에서는 서버 상태를 바꿀 수 없으므로 false. */
 	bool HasServerAuthority() const;
 	static void ApplyDamage(AWDCharacter& Target, float Amount);
