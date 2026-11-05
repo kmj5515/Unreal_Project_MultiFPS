@@ -385,9 +385,10 @@ void AWDShieldWall::SetPreview(UMaterialInterface* Material)
 	for (UStaticMeshComponent* Part : Parts)
 	{
 		Part->SetCastShadow(false);
-		if (Material)
+		// 칸 모양 · 모래주머니는 재질 칸이 여럿이라 0번만 바꾸면 틀 · 관측창이 진짜 재질로 남는다
+		for (int32 Index = 0; Material && Index < Part->GetNumMaterials(); ++Index)
 		{
-			Part->SetMaterial(0, Material);
+			Part->SetMaterial(Index, Material);
 		}
 	}
 }
