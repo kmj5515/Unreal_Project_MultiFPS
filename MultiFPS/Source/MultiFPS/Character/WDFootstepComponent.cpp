@@ -6,6 +6,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Perception/AISense_Hearing.h"
 #include "TimerManager.h"
 #include "Weapon/WDFogZone.h"
@@ -15,6 +16,8 @@ namespace WDFootsteps
 {
 	/** 이보다 빠르게 착지하면 이전 이동과 상관없이 한 걸음이다. */
 	constexpr float AudibleLandingSpeed = 300.f;
+	/** 발밑 표면을 찾을 때 발에서 아래로 재는 거리(cm). 계단 · 경사 끝에서도 닿게 넉넉히. */
+	constexpr float SurfaceProbeDepth = 40.f;
 	const FName NoiseTag(TEXT("Footstep"));
 }
 
@@ -98,7 +101,7 @@ void UWDFootstepComponent::Step()
 		UAISense_Hearing::ReportNoiseEvent(GetWorld(), Feet, 1.f, Owner, NoiseRange, WDFootsteps::NoiseTag);
 	}
 
-	if (GetNetMode() == NM_DedicatedServer || Sounds.IsEmpty())
+	if (GetNetMode() == NM_DedicatedServer)
 	{
 		return;
 	}
@@ -111,15 +114,51 @@ void UWDFootstepComponent::Step()
 			return;
 		}
 	}
-	int32 Pick = FMath::RandRange(0, Sounds.Num() - 1);
-	if (Pick == LastSound && Sounds.Num() > 1)
+	const TArray<TObjectPtr<USoundBase>>& Choices = FindSounds(Feet);
+	if (Choices.IsEmpty())
 	{
-		Pick = (Pick + 1) % Sounds.Num();
+		return;
+	}
+	int32 Pick = FMath::RandRange(0, Choices.Num() - 1);
+	if (Pick == LastSound && Choices.Num() > 1)
+	{
+		Pick = (Pick + 1) % Choices.Num();
 	}
 	LastSound = Pick;
-	if (USoundBase* Sound = Sounds[Pick])
+	if (USoundBase* Sound = Choices[Pick])
 	{
 		const float Scale = Owner->IsLocallyControlled() ? OwnVolume : 1.f;
 		UGameplayStatics::PlaySoundAtLocation(this, Sound, Feet, FRotator::ZeroRotator, Scale, FMath::FRandRange(0.92f, 1.08f), 0.f, Attenuation);
 	}
 }
+
+const TArray<TObjectPtr<USoundBase>>& UWDFootstepComponent::FindSounds(const FVector& Feet) const
+{
+	if (SurfaceSounds.IsEmpty())
+	{
+		return Sounds;
+	}
+	// 탄과 같은 복합 충돌: 메시 구역마다 재질이 달라도 밟은 곳의 것을 쓴다
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDFootstepSurface), true, GetOwner());
+	Params.bReturnPhysicalMaterial = true;
+	FHitResult Hit;
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Feet + FVector(0.f, 0.f, 10.f), Feet - FVector(0.f, 0.f, WDFootsteps::SurfaceProbeDepth), ECC_Visibility, Params))
+	{
+		return Sounds;
+	}
+	const EPhysicalSurface Surface = UPhysicalMaterial::DetermineSurfaceType(Hit.PhysMaterial.Get());
+	const FWDFootstepSounds* Found = SurfaceSounds.Find(Surface);
+	UE_LOGF(LogMultiFPS, Verbose, "%ls step on SurfaceType%d (%ls)", *GetNameSafe(GetOwner()), static_cast<int32>(Surface), Found ? TEXT("surface sounds") : TEXT("default sounds"));
+	return Found && !Found->Sounds.IsEmpty() ? Found->Sounds : Sounds;
+}
+
+#if WITH_EDITOR
+void UWDFootstepComponent::SetSurfaceSounds(int32 SurfaceIndex, const TArray<USoundBase*>& InSounds)
+{
+	if (SurfaceIndex >= 0 && SurfaceIndex < SurfaceType_Max)
+	{
+		Modify();
+		SurfaceSounds.FindOrAdd(static_cast<EPhysicalSurface>(SurfaceIndex)).Sounds = TArray<TObjectPtr<USoundBase>>(InSounds);
+	}
+}
+#endif

@@ -108,6 +108,8 @@
   - 효과 고르기: Realistic Starter VFX의 `P_Steam_A`는 크기를 키워도 거의 안 보이고, `P_Explosion_Smoke`는 흙먼지 구름으로 잘 보인다. 붙여 둔 Cascade 컴포넌트를 `Deactivate`하면 떠 있던 입자까지 바로 사라지는 듯해 짧은 분출은 `SpawnEmitterAtLocation` 한 번으로 낸다. 효과는 이름 말고 화면으로 골라야 한다.
   - UMG 글의 말줄임(`SetTextOverflowPolicy`)은 잘림 영역 기준이라 글 위젯에 `ClipToBounds`를 같이 켜야 동작한다(`WDUIStyle::ClipWithEllipsis`). 버튼 안이면 버튼 슬롯도 `HAlign_Fill`이어야 남은 너비로 줄어든다. 여러 줄 말줄임은 칸 높이가 줄 높이의 배수보다 조금이라도 작으면 한 줄 앞에서 잘리고, 한글 14pt 한 줄은 약 27px.
   - SlateInspector `Click` · `PressKey`(Enter · Space · 게임패드)로는 구매 메뉴 UButton이 안 눌렸다. 같은 서버 경로를 부르는 치트(`WDBuy`)로 시험하고, 짧은 구매 시간은 메뉴가 켜진 걸 본 순간 `slomo 0.02`로 늘린다(끝나면 `slomo 1`).
+  - 물리 재질: 머티리얼 인스턴스의 `phys_material`만 넣으면 무시된다. `override_phys_material`도 켜야 한다. 표면 이름 ini 섹션은 `[/Script/Engine.PhysicsSettings]`(PhysicsCore 아님). 파이썬은 이름 붙인 표면(SurfaceType1~)을 열거 값으로도 맵 키로도 못 쓰니 C++ 에디터 도우미를 둔다. 파이썬 `line_trace_single` 결과로는 물리 재질을 확인할 수 없었다(항상 None). 확인은 C++ 치트(`WDSurface`)로 한다(2026-11-05).
+  - MCP `load_level`은 에디터가 막 켜진 직후나 PIE 중에는 조용히 실패하거나 "level does not exist"라고 답한다. PIE를 끄고 다시 부른다.
 
 ## 같이 일하는 방법
 
