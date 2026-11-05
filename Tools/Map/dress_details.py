@@ -1,4 +1,4 @@
-# L_Outpost 꾸미기 3차: 사이트 표지 · 길 안내(벽 데칼), 바닥 얼룩, 바람 소리, 맵 밖 산.
+# L_Outpost 꾸미기 3차: 사이트 표지 · 길 안내(벽 데칼), 바닥 얼룩, 바람 소리, 맵 밖 산, 흙먼지(place_dust.py).
 # dress_outpost.dress()가 끝에 부른다(Dressing/Details 폴더라 다시 꾸미면 지우고 새로 놓는다). 게임 판정에 영향 없음: 모두 충돌 없음.
 # 그림 · 메시 · 소리 원본: make_map_decals.py(Decals/*.png), make_backdrop_mesh.py(OBJ), SourceArt/Sounds/make_sounds.py(S_Amb_Wind_Loop).
 import math
@@ -6,6 +6,8 @@ import os
 import random
 
 import unreal
+
+import place_dust
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WAV = os.path.join(os.path.dirname(HERE), "..", "MultiFPS", "SourceArt", "Sounds", "Wav")
@@ -194,4 +196,5 @@ def dress_details(obstacles):
     ground_stains(materials, rng, obstacles)
     wind()
     backdrop()
+    place_dust.place(FOLDER + "/Atmosphere")
     unreal.log("Outpost details: %d wall decals" % (len(SITE_SIGNS) + len(GUIDES)))
