@@ -114,6 +114,9 @@
   - 재질을 바꾼 직후의 스크린샷은 셰이더가 비동기로 컴파일되는 중이라 재질이 아예 안 보일 수 있다(오류도 없음). "안 보인다"고 판단하기 전에 30초쯤 기다린다(2026-11-05, 먼지 재질에서 헛디버깅).
   - 파이썬으로 나이아가라 시스템을 새로 만들 수 없다. 넓은 대기 효과(먼지 등)는 큰 상자에 시선을 따라 샘플링하는 커스텀 HLSL 재질로 만든다(`Tools/Map/place_dust.py`).
   - MCP `load_level`은 에디터가 막 켜진 직후나 PIE 중에는 조용히 실패하거나 "level does not exist"라고 답한다. PIE를 끄고 다시 부른다.
+  - `build_warden_assets.py`를 에디터 콘솔에서 다시 돌리면 `MaterialEditingLibrary.delete_all_material_expressions`(M_TacticalGear 다시 만들기)에서 `!IsRooted()`로 에디터가 죽었다. 이미 있는 재질을 지우고 다시 만드는 스크립트 전체를 돌리지 말고, 바꿀 부분만 작은 스크립트로 돌린다(예: `build_barricade_kit.py`, 2026-11-06).
+  - UE Python `unreal.Rotator(a, b, c)` 위치 인자는 (roll, pitch, yaw) 순서다. `Rotator(0, 0, 90)`은 yaw 90. 늘 이름(`roll=`, `pitch=`, `yaw=`)으로 넣는다(2026-11-06).
+  - 손에 든 장치 위치 맞추기: PIE 중 게임 월드의 능력 액터를 찾아 `FirstPersonDeviceMesh`의 상대 위치 · 회전 · 크기를 Python으로 바로 바꾸고 SlateInspector `Screenshot`(결과 `returnValue.data`가 base64 PNG)으로 보며 맞춘다. CDO를 바꿔도 이미 생긴 무기에는 안 들어간다. 정한 값은 빌드 스크립트에 옮긴다(2026-11-06).
 
 ## 같이 일하는 방법
 
