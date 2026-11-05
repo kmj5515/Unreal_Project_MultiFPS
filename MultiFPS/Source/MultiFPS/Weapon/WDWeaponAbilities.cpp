@@ -147,9 +147,10 @@ void UWDGameplayAbility_FireWeapon::TraceShot()
 	const float SpreadRadians = FMath::DegreesToRadians(Weapon->GetCurrentSpreadAngle());
 
 	FGameplayAbilityTargetDataHandle TargetData;
+	LocalWallHits.Reset();
 	for (int32 Bullet = 0; Bullet < Weapon->BulletsPerShot; ++Bullet)
 	{
-		const FHitResult Hit = WDWeaponHits::TraceBullet(*GetWorld(), Character, *Weapon, Start, FMath::VRandCone(Aim, SpreadRadians));
+		const FHitResult Hit = WDWeaponHits::TraceBullet(*GetWorld(), Character, *Weapon, Start, FMath::VRandCone(Aim, SpreadRadians), &LocalWallHits);
 
 		if (WDWeaponAbilities::bDrawDebug)
 		{
@@ -193,6 +194,10 @@ void UWDGameplayAbility_FireWeapon::OnTargetDataReady(const FGameplayAbilityTarg
 		if (Weapon->IsHeldByLocalPlayer())
 		{
 			Weapon->PlayFireEffects();
+			for (const FHitResult& WallHit : LocalWallHits)
+			{
+				Weapon->PlayImpactEffects(WallHit);
+			}
 			UWDShotEffects* ShotEffects = GetWorld()->GetSubsystem<UWDShotEffects>();
 			for (int32 Index = 0; Index < LocalData.Num(); ++Index)
 			{
@@ -219,6 +224,7 @@ void UWDGameplayAbility_FireWeapon::OnTargetDataReady(const FGameplayAbilityTarg
 		}
 	}
 
+	LocalWallHits.Reset();
 	AbilitySystem->ConsumeClientReplicatedTargetData(CurrentSpecHandle, CurrentActivationInfo.GetActivationPredictionKey());
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
 }

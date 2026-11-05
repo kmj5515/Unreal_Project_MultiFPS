@@ -21,17 +21,20 @@ namespace WDWeaponHits
 	MULTIFPS_API extern const FName ImpenetrableTag;
 
 	/**
-	 * 탄이 Entry에서 부딪힌 Wall의 Direction 쪽 반대면 위치. 그 자리 두께가 MaxThickness보다 크거나
+	 * 탄이 Entry에서 부딪힌 Wall의 Direction 쪽 반대면(ImpactPoint, 바깥을 향한 ImpactNormal). 그 자리 두께가 MaxThickness보다 크거나
 	 * 관통 불가(ImpenetrableTag)면 false. Wall 자체만 추적한다.
 	 */
-	bool FindWallExit(UPrimitiveComponent& Wall, const FVector& Entry, const FVector& Direction, float MaxThickness, FVector& OutExit);
+	bool FindWallExit(UPrimitiveComponent& Wall, const FVector& Entry, const FVector& Direction, float MaxThickness, FHitResult& OutExit);
 
 	/**
 	 * 소유 클라이언트: Weapon의 탄 하나를 Start에서 Direction으로 추적하며, 폰이 아닌 것은 무기의 PenetrationDepth까지 통과한다.
 	 * 명중은 처음 맞은 폰, 탄을 막은 벽, 또는 MaxRange에서의 빗나감이다.
 	 * TraceStart와 TraceEnd는 항상 탄 전체의 것이다(Start, Direction 방향 MaxRange).
+	 * OutWallHits가 있으면 뚫고 지나간 벽마다 들어간 곳과 나온 곳을 차례로 더한다(탄흔 연출용, 판정에는 안 씀).
+	 * 다른 머신도 같은 지형을 같은 식으로 추적하므로 사수와 같은 자리에 탄흔이 난다.
 	 */
-	FHitResult TraceBullet(const UWorld& World, const AActor* Shooter, const AWDWeapon& Weapon, const FVector& Start, const FVector& Direction);
+	FHitResult TraceBullet(const UWorld& World, const AActor* Shooter, const AWDWeapon& Weapon, const FVector& Start, const FVector& Direction,
+		TArray<FHitResult>* OutWallHits = nullptr);
 
 	/**
 	 * 서버: Start와 End 사이 레벨 지오메트리(스태틱 오브젝트)의 총 두께. Target은 제외하고, 탄이 지나갈 때처럼 잰다.

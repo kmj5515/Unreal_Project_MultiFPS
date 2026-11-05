@@ -27,24 +27,20 @@ namespace WDWeaponHits
 	// 벽 반대쪽 면에서 이만큼 지난 곳에서 탄을 다시 시작해, 같은 면에 다시 맞지 않게 한다
 	constexpr float ExitNudge = 0.5f;
 
-	bool FindWallExit(UPrimitiveComponent& Wall, const FVector& Entry, const FVector& Direction, float MaxThickness, FVector& OutExit)
+	bool FindWallExit(UPrimitiveComponent& Wall, const FVector& Entry, const FVector& Direction, float MaxThickness, FHitResult& OutExit)
 	{
 		if (MaxThickness <= 0.f || Wall.ComponentHasTag(ImpenetrableTag))
 		{
 			return false;
 		}
 		// 탄이 닿을 수 있는 가장 깊은 지점에서 되짚는다. 벽 안에서 시작하면 면을 못 찾으므로 너무 두껍다고 본다
-		FHitResult Exit;
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(WDWallExit), true);
-		if (!Wall.LineTraceComponent(Exit, Entry + Direction * MaxThickness, Entry, Params))
-		{
-			return false;
-		}
-		OutExit = Exit.ImpactPoint;
-		return true;
+		Params.bReturnPhysicalMaterial = true;
+		return Wall.LineTraceComponent(OutExit, Entry + Direction * MaxThickness, Entry, Params);
 	}
 
-	FHitResult TraceBullet(const UWorld& World, const AActor* Shooter, const AWDWeapon& Weapon, const FVector& Start, const FVector& Direction)
+	FHitResult TraceBullet(const UWorld& World, const AActor* Shooter, const AWDWeapon& Weapon, const FVector& Start, const FVector& Direction,
+		TArray<FHitResult>* OutWallHits)
 	{
 		const FVector End = Start + Direction * Weapon.MaxRange;
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(WDWeaponTrace), true, Shooter);
@@ -65,15 +61,20 @@ namespace WDWeaponHits
 				break;
 			}
 
-			FVector Exit;
+			FHitResult Exit;
 			UPrimitiveComponent* WallComponent = Hit.GetComponent();
 			const bool bWall = !Cast<APawn>(Hit.GetActor());
 			if (!bWall || Wall >= MaxWalls || !WallComponent || !FindWallExit(*WallComponent, Hit.ImpactPoint, Direction, DepthLeft, Exit))
 			{
 				break;
 			}
-			DepthLeft -= FVector::Dist(Hit.ImpactPoint, Exit);
-			From = Exit + Direction * ExitNudge;
+			if (OutWallHits)
+			{
+				OutWallHits->Add(Hit);
+				OutWallHits->Add(Exit);
+			}
+			DepthLeft -= FVector::Dist(Hit.ImpactPoint, Exit.ImpactPoint);
+			From = Exit.ImpactPoint + Direction * ExitNudge;
 		}
 		Hit.TraceStart = Start;
 		Hit.TraceEnd = End;
@@ -96,14 +97,14 @@ namespace WDWeaponHits
 			{
 				return true;
 			}
-			FVector Exit;
+			FHitResult Exit;
 			UPrimitiveComponent* WallComponent = Hit.GetComponent();
 			if (Wall >= MaxWalls || !WallComponent || !FindWallExit(*WallComponent, Hit.ImpactPoint, Direction, MaxThickness - OutThickness, Exit))
 			{
 				return false;
 			}
-			OutThickness += FVector::Dist(Hit.ImpactPoint, Exit);
-			From = Exit + Direction * ExitNudge;
+			OutThickness += FVector::Dist(Hit.ImpactPoint, Exit.ImpactPoint);
+			From = Exit.ImpactPoint + Direction * ExitNudge;
 		}
 	}
 

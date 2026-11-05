@@ -77,6 +77,9 @@ protected:
 
 private:
 	FDelegateHandle TargetDataDelegateHandle;
+
+	/** 소유 클라이언트: TraceShot이 뚫고 지나간 벽의 들어간 곳 · 나온 곳. 사격이 실제로 나갈 때 탄흔만 보이고 비운다. */
+	TArray<FHitResult> LocalWallHits;
 };
 
 /**

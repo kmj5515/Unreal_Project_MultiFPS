@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "MultiFPS.h"
 #include "Weapon/WDTracer.h"
+#include "Weapon/WDWeaponHits.h"
 #include "Weapon/WDWeapon.h"
 
 bool UWDShotEffects::ShouldCreateSubsystem(UObject* Outer) const
@@ -78,22 +79,18 @@ void UWDShotEffects::PlayShot(AWDCharacter* Shooter, AWDWeapon* Weapon, const FW
 		return;
 	}
 
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDShotEffectTrace), true, Shooter);
-	Params.bReturnPhysicalMaterial = true;
+	// 사수와 같은 관통 추적: 뚫은 벽의 탄흔과 벽 뒤까지 가는 예광
+	TArray<FHitResult> WallHits;
 	for (const FVector_NetQuantizeNormal& Direction : Shot.Directions)
 	{
-		const FVector Start = Shot.Origin;
-		const FVector End = Start + FVector(Direction) * Weapon->MaxRange;
-		FHitResult Hit;
-		const bool bHit = Weapon->TraceRadius > 0.f
-			? World->SweepSingleByChannel(Hit, Start, End, FQuat::Identity, WD_TRACE_CHANNEL_WEAPON, FCollisionShape::MakeSphere(Weapon->TraceRadius), Params)
-			: World->LineTraceSingleByChannel(Hit, Start, End, WD_TRACE_CHANNEL_WEAPON, Params);
-
-		if (bHit)
+		WallHits.Reset();
+		const FHitResult Hit = WDWeaponHits::TraceBullet(*World, Shooter, *Weapon, Shot.Origin, Direction, &WallHits);
+		for (const FHitResult& WallHit : WallHits)
 		{
-			Weapon->PlayImpactEffects(Hit);
+			Weapon->PlayImpactEffects(WallHit);
 		}
-		SpawnTracer(Weapon, bHit ? Hit.ImpactPoint : End);
+		Weapon->PlayImpactEffects(Hit);
+		SpawnTracer(Weapon, Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : FVector(Hit.TraceEnd));
 	}
 }
 

@@ -28,7 +28,7 @@ struct FWDShot
 
 /**
  * 사격 연출. 탄은 히트스캔이다. 사수의 머신이 발사 즉시 추적하고, 발사 어빌리티가 명중을 서버에 보낸다(UWDGameplayAbility_FireWeapon).
- * 여기서는 보여 주기만 한다. 다른 머신은 착탄 이펙트를 위해 각 탄을 다시 추적하고,
+ * 여기서는 보여 주기만 한다. 다른 머신은 착탄 이펙트를 위해 각 탄을 사수와 같은 관통 추적(WDWeaponHits::TraceBullet)으로 다시 추적하고,
  * 모든 머신이 총구에서 탄이 멈춘 곳까지 예광을 무기의 TracerSpeed로 날린다. 서브시스템은 예광이 날아가는 동안만 틱한다.
  */
 UCLASS()
@@ -45,7 +45,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual TStatId GetStatId() const override;
 
-	/** Shooter가 다른 머신에서 쏜 사격: 착탄 이펙트와 예광을 위해 탄을 다시 추적한다. */
+	/** Shooter가 다른 머신에서 쏜 사격: 뚫은 벽 · 착탄 이펙트와 예광을 위해 탄을 다시 추적한다. */
 	void PlayShot(AWDCharacter* Shooter, AWDWeapon* Weapon, const FWDShot& Shot);
 
 	/** Weapon의 총구에서 End까지의 예광. TracerMesh가 없는 무기나 데디케이티드 서버에서는 없다. */
