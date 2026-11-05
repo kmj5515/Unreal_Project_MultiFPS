@@ -76,6 +76,26 @@ AWDBomb::AWDBomb()
 		BeepAudio->SetSound(BeepSound.Object);
 	}
 
+	// 설치 · 해체 소리는 지점 근처에서만(비프음보다 가깝게): 소리로 상대의 설치 · 해체를 알아챈다
+	ActionAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("ActionAudio"));
+	ActionAudio->SetupAttachment(PickupArea);
+	ActionAudio->bAutoActivate = false;
+	ActionAudio->bOverrideAttenuation = true;
+	ActionAudio->AttenuationOverrides.bAttenuate = true;
+	ActionAudio->AttenuationOverrides.bSpatialize = true;
+	ActionAudio->AttenuationOverrides.AttenuationShapeExtents = FVector(600.f, 0.f, 0.f);
+	ActionAudio->AttenuationOverrides.FalloffDistance = 2400.f;
+	static ConstructorHelpers::FObjectFinder<USoundBase> PlantLoop(TEXT("/Game/Audio/Bomb/S_Bomb_Plant_Loop.S_Bomb_Plant_Loop"));
+	if (PlantLoop.Succeeded())
+	{
+		PlantSound = PlantLoop.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<USoundBase> DefuseLoop(TEXT("/Game/Audio/Bomb/S_Bomb_Defuse_Loop.S_Bomb_Defuse_Loop"));
+	if (DefuseLoop.Succeeded())
+	{
+		DefuseSound = DefuseLoop.Object;
+	}
+
 	static ConstructorHelpers::FObjectFinder<UParticleSystem> Blast(TEXT("/Game/MilitaryWeapSilver/FX/P_RocketLauncher_Explosion_01.P_RocketLauncher_Explosion_01"));
 	if (Blast.Succeeded())
 	{
@@ -431,9 +451,29 @@ void AWDBomb::EndBlink()
 	BlinkLight->SetVisibility(false);
 }
 
+void AWDBomb::UpdateActionSound()
+{
+	USoundBase* Wanted = nullptr;
+	if (ActionCharacter && GetNetMode() != NM_DedicatedServer)
+	{
+		Wanted = State == EWDBombState::Planted ? DefuseSound : PlantSound;
+	}
+	if (!Wanted)
+	{
+		ActionAudio->Stop();
+		return;
+	}
+	if (ActionAudio->GetSound() != Wanted || !ActionAudio->IsPlaying())
+	{
+		ActionAudio->SetSound(Wanted);
+		ActionAudio->Play();
+	}
+}
+
 void AWDBomb::OnRep_Changed()
 {
 	UpdateWarning();
+	UpdateActionSound();
 
 	AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	if (WDGameState && WDGameState->GetBomb() == this)

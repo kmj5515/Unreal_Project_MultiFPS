@@ -268,6 +268,53 @@ def defib_shock():
     return s
 
 
+def heal_loop():
+    """회복 받는 중(반복): 부드럽게 오르내리는 맑은 화음 + 옅은 숨결. 귀에 거슬리지 않게 낮은 음량."""
+    n = 2.0
+    s = silence(n)
+    swell = [0.55 + 0.45 * math.sin(2 * math.pi * i / RATE / 1.0 - math.pi / 2) for i in range(int(n * RATE))]
+    for f, g in ((note("E5"), 0.5), (note("B5"), 0.3), (note("E6"), 0.15)):
+        voice = tone(lambda t, base=f: base * (1 + 0.004 * math.sin(2 * math.pi * 5 * t)), n)
+        mix(s, apply(voice, swell), 0, g)
+    mix(s, apply(highpass(noise(n), 6000), [0.25 * w for w in swell]), 0, 0.3)
+    return make_loop(s)
+
+
+# ── 폭탄 ─────────────────────────────────────────────────
+
+def bomb_plant_loop():
+    """설치 중(반복): 장약을 내려놓고 키패드를 두드리는 소리 — 높낮이 다른 짧은 삑 + 버튼 딸깍."""
+    n = 2.25
+    s = silence(n)
+    keys = (1760, 1480, 1975, 1320, 1660, 2090)
+    for k in range(9):
+        at = 0.05 + k * 0.24 + random.uniform(-0.02, 0.02)
+        if at > n - 0.15:
+            break
+        mix(s, click(0.008, 3800), at, 0.5)
+        beep = apply(tone(keys[k % len(keys)], 0.07, "square"), env(int(0.07 * RATE), 0.002, 0.05, 2.0))
+        mix(s, lowpass(beep, 5000), at + 0.01, 0.35)
+    # 테이프 · 천 부스럭이 바탕에 깔린다
+    rustle = bandpass(noise(n), 2400, 0.8)
+    mix(s, apply(rustle, [0.15 + 0.1 * math.sin(2 * math.pi * i / RATE * 1.3) for i in range(len(rustle))]), 0, 0.5)
+    return make_loop(s)
+
+
+def bomb_defuse_loop():
+    """해체 중(반복): 공구로 선을 다루는 금속 긁힘 · 딸깍 + 낮게 우는 전자음."""
+    n = 2.25
+    s = silence(n)
+    mix(s, lowpass(tone(lambda t: 140 + 8 * math.sin(2 * math.pi * 0.9 * t), n, "saw"), 600), 0, 0.12)
+    for k in range(7):
+        at = 0.1 + k * 0.3 + random.uniform(-0.04, 0.04)
+        if at > n - 0.2:
+            break
+        scrape = apply(bandpass(noise(0.12), random.uniform(3000, 4500), 3.0), bell(int(0.12 * RATE), 0.3))
+        mix(s, scrape, at, 0.6)
+        mix(s, metal(0.06, [(random.uniform(2500, 4200), 1), (random.uniform(5000, 6500), 0.4)], 0.015), at + 0.1, 0.45)
+    return make_loop(s)
+
+
 # ── 볼트 ─────────────────────────────────────────────────
 
 def gas_pad_launch():
@@ -492,6 +539,10 @@ SOUNDS = {
     "S_Announce_BombDefused": announce_bomb_defused,
     "S_Announce_Victory": announce_victory,
     "S_Announce_Defeat": announce_defeat,
+    # 새 소리는 끝에 더한다: 난수 순서가 바뀌면 앞의 소리들이 다시 만들어질 때 달라진다
+    "S_Heal_Loop": heal_loop,
+    "S_Bomb_Plant_Loop": bomb_plant_loop,
+    "S_Bomb_Defuse_Loop": bomb_defuse_loop,
 }
 
 if __name__ == "__main__":

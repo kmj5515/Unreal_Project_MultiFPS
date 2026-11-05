@@ -28,6 +28,7 @@ class UWDCharacterMovementComponent;
 class UWDEquipmentComponent;
 class UWDFirstPersonAnimComponent;
 class UWDFootstepComponent;
+class UWDHealCueComponent;
 class UWDFirstPersonCameraComponent;
 struct FInputActionValue;
 
@@ -315,6 +316,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Audio")
 	TObjectPtr<UWDFootstepComponent> Footsteps;
+
+	UPROPERTY(VisibleAnywhere, Category = "Audio")
+	TObjectPtr<UWDHealCueComponent> HealCue;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Third Person")
 	TObjectPtr<UAnimSequence> IdleClip;

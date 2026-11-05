@@ -12,6 +12,7 @@
 #include "Character/WDCharacterMovementComponent.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Character/WDFootstepComponent.h"
+#include "Character/WDHealCueComponent.h"
 #include "Character/WDFirstPersonArmsAnimInstance.h"
 #include "Character/WDFirstPersonCameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -93,6 +94,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	FirstPersonAnim = CreateDefaultSubobject<UWDFirstPersonAnimComponent>(TEXT("FirstPersonAnim"));
 	FirstPersonAnim->OnScopedChanged.AddUObject(this, &ThisClass::UpdateSlowWalk);
 	Footsteps = CreateDefaultSubobject<UWDFootstepComponent>(TEXT("Footsteps"));
+	HealCue = CreateDefaultSubobject<UWDHealCueComponent>(TEXT("HealCue"));
 
 	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_LaunchProjectileAlt::StaticClass(),
 		UWDGameplayAbility_UseDevice::StaticClass(), UWDGameplayAbility_UseDeviceAlt::StaticClass(), UWDGameplayAbility_Reload::StaticClass() };
@@ -626,6 +628,10 @@ void AWDCharacter::InitAbilitySystem()
 	{
 		BindHealthSet(WDPlayerState->GetAttributeSet());
 	}
+	if (!IsDead())
+	{
+		HealCue->Bind(*AbilitySystemComponent);
+	}
 
 	UE_LOGF(LogMultiFPS, Log, "[%ls] Ability system initialized for %ls (team %d)",
 		HasAuthority() ? TEXT("Server") : TEXT("Client"), *WDPlayerState->GetPlayerName(), WDPlayerState->GetTeamIndex());
@@ -767,6 +773,8 @@ void AWDCharacter::ApplyDeath()
 {
 	bWantsToFire = false;
 	bWantsToAim = false;
+	// 어빌리티 시스템은 다음 병사로 이어진다: 시체가 그 회복 연출을 따라가지 않게
+	HealCue->Unbind();
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->StopMovementImmediately();

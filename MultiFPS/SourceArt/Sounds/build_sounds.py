@@ -2,6 +2,9 @@
 
   /Game/Audio/Abilities  능력 소리(SC_Effects, 3D 감쇠)
   /Game/Audio/Announcer  라운드 알림(SC_Interface, 2D) — 연결은 DefaultGame.ini [/Script/MultiFPS.WDRoundAnnouncer]
+  /Game/Audio/Bomb       폭탄 설치 · 해체 반복음(SC_Effects, 감쇠는 AWDBomb의 오디오 컴포넌트) — 연결은 AWDBomb 생성자
+  S_Heal_Loop은 UWDHealCueComponent 생성자가 찾는다
+환경 변수 SOUNDS_ONLY="S_A,S_B"면 그 소리만 가져오고 BP 연결은 건너뛴다(안 바뀐 에셋을 다시 저장하지 않게).
 """
 import os
 import unreal as ue
@@ -10,10 +13,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WAV = os.path.join(HERE, "Wav")
 ABILITY_SOUNDS = "/Game/Audio/Abilities"
 ANNOUNCER_SOUNDS = "/Game/Audio/Announcer"
+BOMB_SOUNDS = "/Game/Audio/Bomb"
 ABILITIES = "/Game/Blueprints/Abilities/"
 WEAPONS = "/Game/Blueprints/Weapons/"
 ATTENUATION = "/Game/MilitaryWeapSilver/Sound/Attenuation/"
 assets = ue.EditorAssetLibrary
+ONLY = set(filter(None, os.environ.get("SOUNDS_ONLY", "").split(",")))
+
+
+def wanted(name):
+    return not ONLY or name in ONLY
 
 # 소리 → 감쇠. 터지는 소리는 멀리, 손에서 나는 소리는 가까이
 ABILITY = {
@@ -25,6 +34,7 @@ ABILITY = {
     "S_MedKit_Use": "WeaponHandling_att",
     "S_Defib_Charge": "WeaponHandling_att",
     "S_Defib_Shock": "ProjectileImpact_att",
+    "S_Heal_Loop": "WeaponHandling_att",
     "S_GasPad_Launch": "ProjectileImpact_att",
     "S_Flashbang_Bang": "Explosion_att",
     "S_BreachDash": "WeaponHandling_att",
@@ -35,6 +45,7 @@ ABILITY = {
     "S_TearGas_Loop": "WeaponHandling_att",
     "S_Jammer_Loop": "WeaponHandling_att",
 }
+BOMB = ["S_Bomb_Plant_Loop", "S_Bomb_Defuse_Loop"]
 ANNOUNCER = ["S_Announce_Buy", "S_Announce_MatchPoint", "S_Announce_RoundStart", "S_Announce_RoundWon", "S_Announce_RoundLost",
              "S_Announce_BombPlanted", "S_Announce_BombDefused", "S_Announce_Victory", "S_Announce_Defeat"]
 
@@ -79,17 +90,24 @@ effects = ue.load_asset("/Game/Audio/SC_Effects")
 interface = ue.load_asset("/Game/Audio/SC_Interface")
 saved = []
 for name, attenuation in ABILITY.items():
+    if not wanted(name):
+        continue
     sound = import_wav(name, ABILITY_SOUNDS)
     sound.set_editor_property("looping", name.endswith("Loop"))
     sound.set_editor_property("sound_class_object", effects)
     sound.set_editor_property("attenuation_settings", ue.load_asset(ATTENUATION + attenuation))
     saved.append(sound.get_path_name())
-for name in ANNOUNCER:
+for name in filter(wanted, BOMB):
+    sound = import_wav(name, BOMB_SOUNDS)
+    sound.set_editor_property("looping", True)
+    sound.set_editor_property("sound_class_object", effects)
+    saved.append(sound.get_path_name())
+for name in filter(wanted, ANNOUNCER):
     sound = import_wav(name, ANNOUNCER_SOUNDS)
     sound.set_editor_property("sound_class_object", interface)
     saved.append(sound.get_path_name())
 
-for bp_path, props in WIRING.items():
+for bp_path, props in ({} if ONLY else WIRING).items():
     bp = ue.load_asset(bp_path)
     cdo = ue.get_default_object(bp.generated_class())
     for prop, sound in props.items():

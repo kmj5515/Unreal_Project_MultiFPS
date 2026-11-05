@@ -104,6 +104,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Warning", meta = (ClampMin = "0", Units = "s"))
 	float BlinkTime = 0.06f;
 
+	/** 설치 중 반복해서 들리는 소리. 상대도 듣고 끊기면 멈춘다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Sound")
+	TObjectPtr<USoundBase> PlantSound;
+
+	/** 해체 중 반복해서 들리는 소리. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Sound")
+	TObjectPtr<USoundBase> DefuseSound;
+
 	EWDBombState GetState() const { return State; }
 	/** Carried 상태일 때. */
 	AWDCharacter* GetCarrier() const { return Carrier; }
@@ -179,12 +187,17 @@ private:
 	void UpdateWarning();
 	void Beep();
 	void EndBlink();
+	/** 전용 서버를 제외한 모든 머신. 설치 · 해체가 진행 중인 동안 그 소리를 반복한다. */
+	void UpdateActionSound();
 
 	UPROPERTY(VisibleAnywhere, Category = "Bomb")
 	TObjectPtr<UAudioComponent> BeepAudio;
 
 	UPROPERTY(VisibleAnywhere, Category = "Bomb")
 	TObjectPtr<UPointLightComponent> BlinkLight;
+
+	UPROPERTY(VisibleAnywhere, Category = "Bomb")
+	TObjectPtr<UAudioComponent> ActionAudio;
 
 	FTimerHandle BeepTimer;
 	FTimerHandle BlinkTimer;
