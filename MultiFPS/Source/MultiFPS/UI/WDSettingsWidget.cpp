@@ -117,8 +117,7 @@ void UWDSettingChoiceWidget::BuildDefaultLayout()
 	AddColumn(*WidgetTree, RowBox, PreviousButton, ArrowWidth);
 	ValueText = MakeText(*WidgetTree, RowFontSize, Text);
 	ValueText->SetJustification(ETextJustify::Center);
-	ValueText->SetClipping(EWidgetClipping::ClipToBounds);
-	ValueText->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+	ClipWithEllipsis(*ValueText);
 	AddFill(RowBox, ValueText);
 	NextButton = MakeButton(*WidgetTree, FText::AsCultureInvariant(TEXT(">")), RowFontSize);
 	AddColumn(*WidgetTree, RowBox, NextButton, ArrowWidth);

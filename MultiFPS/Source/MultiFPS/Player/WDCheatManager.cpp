@@ -26,30 +26,42 @@
 void UWDCheatManager::WDGiveWeapon(const FString& Name, const FString& Target)
 {
 	AWDCharacter* Character = FindLivingCharacter(Target);
-	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
-	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
-	if (!HasServerAuthority() || !Character || !Catalog || Name.IsEmpty())
+	const TSubclassOf<AWDWeapon> Given = FindCatalogWeapon(Name);
+	if (!HasServerAuthority() || !Character || !Given)
 	{
 		return;
 	}
-
-	TSubclassOf<AWDWeapon> Given;
-	for (const FWDWeaponShopItem& Item : Catalog->Items)
-	{
-		if (Item.WeaponClass && Item.WeaponClass->GetName().Contains(Name))
-		{
-			Given = Item.WeaponClass;
-			break;
-		}
-	}
-	if (!Given)
-	{
-		UE_LOGF(LogMultiFPS, Log, "Cheat: no catalog weapon named like %ls", *Name);
-		return;
-	}
-
 	Character->GetEquipment()->GiveWeapon(Given);
 	UE_LOGF(LogMultiFPS, Log, "Cheat: gave %ls to %ls", *Given->GetName(), *Character->GetName());
+}
+
+void UWDCheatManager::WDBuy(const FString& Name)
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	AWDGameMode* GameMode = HasServerAuthority() ? GetWorld()->GetAuthGameMode<AWDGameMode>() : nullptr;
+	const TSubclassOf<AWDWeapon> Bought = FindCatalogWeapon(Name);
+	if (!Character || !GameMode || !Bought)
+	{
+		return;
+	}
+	const EWDBuyResult Result = GameMode->BuyWeapon(*Character, Bought);
+	UE_LOGF(LogMultiFPS, Log, "Cheat: buy %ls -> %ls", *Bought->GetName(), *UEnum::GetValueAsString(Result));
+}
+
+TSubclassOf<AWDWeapon> UWDCheatManager::FindCatalogWeapon(const FString& Name) const
+{
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	const UWDWeaponCatalog* Catalog = WDGameState ? WDGameState->GetWeaponCatalog() : nullptr;
+	for (int32 Index = 0; Catalog && !Name.IsEmpty() && Index < Catalog->Items.Num(); ++Index)
+	{
+		const TSubclassOf<AWDWeapon> WeaponClass = Catalog->Items[Index].WeaponClass;
+		if (WeaponClass && WeaponClass->GetName().Contains(Name))
+		{
+			return WeaponClass;
+		}
+	}
+	UE_LOGF(LogMultiFPS, Log, "Cheat: no catalog weapon named like %ls", *Name);
+	return nullptr;
 }
 
 void UWDCheatManager::WDAim(int32 Enable)

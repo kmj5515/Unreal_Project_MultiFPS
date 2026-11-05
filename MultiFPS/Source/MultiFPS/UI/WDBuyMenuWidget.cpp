@@ -7,6 +7,7 @@
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Components/Button.h"
+#include "Components/ButtonSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
@@ -31,12 +32,13 @@ namespace WDBuyMenuStyle
 {
 	using namespace WDUIStyle;
 
-	constexpr float PanelWidth = 760.f;
+	constexpr float PanelWidth = 920.f;
 	constexpr float SlotLabelWidth = 110.f;
-	constexpr float WeaponButtonWidth = 190.f;
+	// 이름 + 가장 긴 세부 정보("되팔기 +$1,500", "차액 $1,400")가 한 줄에 들어가는 너비. 더 긴 이름은 말줄임
+	constexpr float WeaponButtonWidth = 250.f;
 	// 슬롯 이름 옆 PanelWidth에 들어가는 만큼
 	constexpr int32 ButtonsPerRow = 3;
-	constexpr float ArmorButtonWidth = 230.f;
+	constexpr float ArmorButtonWidth = 300.f;
 	// 들지 않은 무기는 어둡게 해서 든 것이 눈에 띄게 한다
 	const FLinearColor NotOwned(0.35f, 0.35f, 0.35f, 1.f);
 	const FLinearColor NotOwnedIcon(1.f, 1.f, 1.f, 0.7f);
@@ -59,6 +61,19 @@ namespace WDBuyMenuStyle
 	FText FormatPrice(int32 Price)
 	{
 		return Price > 0 ? FText::Format(LOCTEXT("Price", "${0}"), FText::AsNumber(Price)) : LOCTEXT("Free", "FREE");
+	}
+
+	/** 이번에 산 것을 되팔고 바꿀 때 실제로 드는 돈. 음수면 돌려받는다. */
+	FText FormatSwapCost(int32 Cost)
+	{
+		return Cost >= 0 ? FText::Format(LOCTEXT("SwapCost", "NET ${0}"), FText::AsNumber(Cost))
+			: FText::Format(LOCTEXT("SwapGain", "NET +${0}"), FText::AsNumber(-Cost));
+	}
+
+	FText DescribeSwap(const FText& Replaced, int32 Refund, int32 Cost)
+	{
+		return Cost >= 0 ? FText::Format(LOCTEXT("SwapTip", "Sells back {0} bought this phase (+${1}), so this costs ${2}."), Replaced, FText::AsNumber(Refund), FText::AsNumber(Cost))
+			: FText::Format(LOCTEXT("SwapGainTip", "Sells back {0} bought this phase (+${1}), so you get ${2} back."), Replaced, FText::AsNumber(Refund), FText::AsNumber(-Cost));
 	}
 }
 
@@ -98,6 +113,8 @@ void UWDBuyButtonWidget::BuildDefaultLayout()
 	UHorizontalBox* Content = WidgetTree->ConstructWidget<UHorizontalBox>();
 	Card->AddChildToVerticalBox(Content);
 	LabelText = MakeText(*WidgetTree, 13, Text);
+	// 이름은 남은 너비만: 길면 말줄임(세부 정보와 겹치지 않게). 전체는 툴팁
+	ClipWithEllipsis(*LabelText);
 	if (UHorizontalBoxSlot* LabelSlot = Content->AddChildToHorizontalBox(LabelText))
 	{
 		LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
@@ -109,7 +126,11 @@ void UWDBuyButtonWidget::BuildDefaultLayout()
 		DetailSlot->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
 		DetailSlot->SetVerticalAlignment(VAlign_Center);
 	}
-	Button->SetContent(Card);
+	// 버튼 기본(가운데 정렬)은 내용을 원하는 크기대로 둬 넘친 이름이 세부 정보를 덮는다: 너비를 채워 이름 칸이 남은 너비로 줄게 한다
+	if (UButtonSlot* CardSlot = Cast<UButtonSlot>(Button->SetContent(Card)))
+	{
+		CardSlot->SetHorizontalAlignment(HAlign_Fill);
+	}
 }
 
 void UWDBuyButtonWidget::SetIcon(const TSoftObjectPtr<UTexture2D>& Texture, const FVector2D& Size)
@@ -142,6 +163,12 @@ void UWDBuyButtonWidget::SetLabel(const FText& Label, const FText& Detail)
 	{
 		DetailText->SetText(Detail);
 	}
+}
+
+void UWDBuyButtonWidget::SetTip(const FText& Tip)
+{
+	// 버튼이 꺼져 있어도 보이게 버튼이 아닌 이 위젯에 단다
+	SetToolTipText(Tip);
 }
 
 void UWDBuyButtonWidget::SetOwned(bool bOwned)
@@ -633,14 +660,17 @@ void UWDBuyMenuWidget::Refresh()
 			Widget->SetLabel(Weapon->DisplayName, Refund > 0 ? FText::Format(LOCTEXT("Sell", "SELL +${0}"), FText::AsNumber(Refund)) : LOCTEXT("Owned", "OWNED"));
 			Widget->SetDetailColor(Refund > 0 ? Warning : DimText);
 			Widget->SetClickable(bOpen && Refund > 0);
+			Widget->SetTip(FText::GetEmpty());
 		}
 		else
 		{
-			// 이번 구매 단계에 이 슬롯에서 산 것은 대체될 때 환불된다
+			// 이번 구매 단계에 이 슬롯에서 산 것은 대체될 때 환불된다(AWDGameMode::BuyWeapon과 같은 셈): 그때는 차액을 보인다
 			const bool bAffordable = Balance + Refund >= Entry.Price;
-			Widget->SetLabel(Weapon->DisplayName, FormatPrice(Entry.Price));
+			const int32 Cost = Entry.Price - Refund;
+			Widget->SetLabel(Weapon->DisplayName, Refund > 0 ? FormatSwapCost(Cost) : FormatPrice(Entry.Price));
 			Widget->SetDetailColor(bAffordable ? Money : Bad);
 			Widget->SetClickable(bOpen && bAffordable);
+			Widget->SetTip(Refund > 0 ? DescribeSwap(Carried->DisplayName, Refund, Cost) : FText::GetEmpty());
 		}
 	}
 
@@ -657,21 +687,24 @@ void UWDBuyMenuWidget::Refresh()
 		const AWDWeapon* Weapon = Carried ? Carried : GetDefault<AWDWeapon>(Ability->WeaponClass);
 		const int32 Charges = Carried ? Carried->GetAmmo() : 0;
 		const int32 Refund = Carried ? Carried->GetRefundPrice() : 0;
-		const FText Label = FText::Format(LOCTEXT("AbilityLabel", "[{0}] {1}  {2}/{3}"), WDHUD::GetSlotKeyName(Controller.Get(), Entry.Slot),
-			Weapon->DisplayName, FText::AsNumber(Charges), FText::AsNumber(Weapon->MagazineSize));
+		// 이름 쪽만 말줄임되므로 충전 수는 세부 정보(가격 앞)에 둔다
+		const FText Label = FText::Format(LOCTEXT("AbilityName", "[{0}] {1}"), WDHUD::GetSlotKeyName(Controller.Get(), Entry.Slot), Weapon->DisplayName);
+		const FText ChargeText = FText::Format(LOCTEXT("AbilityCharges", "{0}/{1}"), FText::AsNumber(Charges), FText::AsNumber(Weapon->MagazineSize));
 		// 우클릭은 충전 1회씩 되판다
 		const int32 ChargeRefund = FMath::Min(Ability->Price, Refund);
 		Widget->SetOwned(Charges > 0);
+		Widget->SetTip(Weapon->DisplayName);
 		if (Charges >= Weapon->MagazineSize)
 		{
-			Widget->SetLabel(Label, ChargeRefund > 0 ? FText::Format(LOCTEXT("Sell", "SELL +${0}"), FText::AsNumber(ChargeRefund)) : LOCTEXT("Full", "FULL"));
+			const FText State = ChargeRefund > 0 ? FText::Format(LOCTEXT("Sell", "SELL +${0}"), FText::AsNumber(ChargeRefund)) : LOCTEXT("Full", "FULL");
+			Widget->SetLabel(Label, FText::Format(LOCTEXT("AbilityDetail", "{0}  {1}"), ChargeText, State));
 			Widget->SetDetailColor(ChargeRefund > 0 ? Warning : DimText);
 			Widget->SetClickable(bOpen && ChargeRefund > 0);
 		}
 		else
 		{
 			const bool bAffordable = Balance >= Ability->Price;
-			Widget->SetLabel(Label, FormatPrice(Ability->Price));
+			Widget->SetLabel(Label, FText::Format(LOCTEXT("AbilityDetail", "{0}  {1}"), ChargeText, FormatPrice(Ability->Price)));
 			Widget->SetDetailColor(bAffordable ? Money : Bad);
 			Widget->SetClickable(bOpen && (bAffordable || ChargeRefund > 0));
 		}
@@ -709,11 +742,15 @@ void UWDBuyMenuWidget::Refresh()
 		else
 		{
 			const bool bAffordable = Balance + ArmorRefund >= Item.Price;
+			const int32 Cost = Item.Price - ArmorRefund;
 			Widget->SetOwned(false);
-			Widget->SetLabel(ArmorLabel, FormatPrice(Item.Price));
+			Widget->SetLabel(ArmorLabel, ArmorRefund > 0 ? FormatSwapCost(Cost) : FormatPrice(Item.Price));
 			Widget->SetDetailColor(bAffordable ? Money : Bad);
 			Widget->SetClickable(bOpen && bAffordable);
+			Widget->SetTip(ArmorRefund > 0 ? DescribeSwap(Catalog->Armors[Purchased].DisplayName, ArmorRefund, Cost) : FText::GetEmpty());
+			continue;
 		}
+		Widget->SetTip(FText::GetEmpty());
 	}
 }
 

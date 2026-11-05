@@ -69,6 +69,9 @@ namespace WDUIStyle
 
 	UTextBlock* MakeText(UWidgetTree& Tree, int32 FontSize, const FLinearColor& Color);
 
+	/** 받은 칸을 넘는 글을 말줄임(…)으로 자른다. Slate는 잘림 영역으로 넘침을 판단하므로 자기 경계로 잘림도 켠다. bMultiline이면 보이는 마지막 줄 끝에서. */
+	void ClipWithEllipsis(UTextBlock& TextBlock, bool bMultiline = false);
+
 	/** Label이 가운데 있는 플랫 버튼. */
 	UButton* MakeButton(UWidgetTree& Tree, const FText& Label, int32 FontSize = 12);
 

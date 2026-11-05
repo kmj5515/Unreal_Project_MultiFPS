@@ -106,6 +106,8 @@
   - Python `EditorAssetLibrary.delete_asset`은 git이 추적하는 uasset에 True를 돌려줘도 파일이 디스크에 남았다(추적 안 되는 파일은 지워짐). 지운 뒤 `git status`로 확인하고 남았으면 `git rm`(2026-11-04).
   - MCP `editor_toolset ... AssetTools`(창 없이 됨): `find_assets` · `get_referencers` · `exists`는 PIE 중엔 모든 에셋이 없다고 답한다 — PIE를 끄고 부를 것. `delete`는 true를 돌려주고도 에셋이 그대로 남는 경우가 있어 `exists`로 다시 확인한다. 창이 최소화되면 `CaptureEditorImage` · Slate 스크린샷 · 콘솔 입력이 모두 안 되지만, `ObjectTools.get_properties`/`set_properties`와 에셋 조회는 된다(2026-11-04).
   - 효과 고르기: Realistic Starter VFX의 `P_Steam_A`는 크기를 키워도 거의 안 보이고, `P_Explosion_Smoke`는 흙먼지 구름으로 잘 보인다. 붙여 둔 Cascade 컴포넌트를 `Deactivate`하면 떠 있던 입자까지 바로 사라지는 듯해 짧은 분출은 `SpawnEmitterAtLocation` 한 번으로 낸다. 효과는 이름 말고 화면으로 골라야 한다.
+  - UMG 글의 말줄임(`SetTextOverflowPolicy`)은 잘림 영역 기준이라 글 위젯에 `ClipToBounds`를 같이 켜야 동작한다(`WDUIStyle::ClipWithEllipsis`). 버튼 안이면 버튼 슬롯도 `HAlign_Fill`이어야 남은 너비로 줄어든다. 여러 줄 말줄임은 칸 높이가 줄 높이의 배수보다 조금이라도 작으면 한 줄 앞에서 잘리고, 한글 14pt 한 줄은 약 27px.
+  - SlateInspector `Click` · `PressKey`(Enter · Space · 게임패드)로는 구매 메뉴 UButton이 안 눌렸다. 같은 서버 경로를 부르는 치트(`WDBuy`)로 시험하고, 짧은 구매 시간은 메뉴가 켜진 걸 본 순간 `slomo 0.02`로 늘린다(끝나면 `slomo 1`).
 
 ## 같이 일하는 방법
 

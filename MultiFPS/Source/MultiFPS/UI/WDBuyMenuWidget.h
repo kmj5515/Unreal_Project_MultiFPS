@@ -37,6 +37,8 @@ class MULTIFPS_API UWDBuyButtonWidget : public UUserWidget
 
 public:
 	void SetLabel(const FText& Label, const FText& Detail);
+	/** 마우스를 올리면 보이는 설명. 빈 글이면 없앤다. */
+	void SetTip(const FText& Tip);
 	/** 이름 위에 그림을 Size(px)로 보인다. 없으면 그림 자리를 접는다. */
 	void SetIcon(const TSoftObjectPtr<UTexture2D>& Texture, const FVector2D& Size);
 	/** 들고 있는 무기는 원래 밝기로, 나머지는 어둡게 보인다. */

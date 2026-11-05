@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-04 07:00\n"
-"PO-Revision-Date: 2026-11-04 07:00\n"
+"POT-Creation-Date: 2026-11-05 05:13\n"
+"PO-Revision-Date: 2026-11-05 05:13\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -20,33 +20,12 @@ msgctxt "WDWeapon,Adrenaline"
 msgid "Adrenaline"
 msgstr "아드레날린"
 
-#. Key:	Barrage
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barrage.Default__BP_Ability_Barrage_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Barrage.Default__BP_Ability_Barrage_C.DisplayName
-msgctxt "WDWeapon,Barrage"
-msgid "Barrage"
-msgstr "포격"
-
 #. Key:	Barricade
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.DisplayName
 msgctxt "WDWeapon,Barricade"
 msgid "Barricade"
 msgstr "바리게이트"
-
-#. Key:	Barrier
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barrier.Default__BP_Ability_Barrier_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Barrier.Default__BP_Ability_Barrier_C.DisplayName
-msgctxt "WDWeapon,Barrier"
-msgid "Barrier"
-msgstr "방벽"
-
-#. Key:	Boost
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Boost.Default__BP_Ability_Boost_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Boost.Default__BP_Ability_Boost_C.DisplayName
-msgctxt "WDWeapon,Boost"
-msgid "Boost"
-msgstr "가속"
 
 #. Key:	BreachDash
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_BreachDash.Default__BP_Ability_BreachDash_C.DisplayName
@@ -90,20 +69,6 @@ msgctxt "WDWeapon,MedKit"
 msgid "Med Kit"
 msgstr "구급상자"
 
-#. Key:	Overdrive
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Overdrive.Default__BP_Ability_Overdrive_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Overdrive.Default__BP_Ability_Overdrive_C.DisplayName
-msgctxt "WDWeapon,Overdrive"
-msgid "Overdrive"
-msgstr "오버드라이브"
-
-#. Key:	Rally
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Rally.Default__BP_Ability_Rally_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Rally.Default__BP_Ability_Rally_C.DisplayName
-msgctxt "WDWeapon,Rally"
-msgid "Rally"
-msgstr "재집결"
-
 #. Key:	RazorWire
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_RazorWire.Default__BP_Ability_RazorWire_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_RazorWire.Default__BP_Ability_RazorWire_C.DisplayName
@@ -125,33 +90,12 @@ msgctxt "WDWeapon,SmokeStealth"
 msgid "Smoke Stealth"
 msgstr "연막 잠행"
 
-#. Key:	Sonar
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Sonar.Default__BP_Ability_Sonar_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Sonar.Default__BP_Ability_Sonar_C.DisplayName
-msgctxt "WDWeapon,Sonar"
-msgid "Sonar"
-msgstr "소나"
-
 #. Key:	TearGas
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_TearGas.Default__BP_Ability_TearGas_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_TearGas.Default__BP_Ability_TearGas_C.DisplayName
 msgctxt "WDWeapon,TearGas"
 msgid "Tear Gas"
 msgstr "최루탄"
-
-#. Key:	WideSweep
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_WideSweep.Default__BP_Ability_WideSweep_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_WideSweep.Default__BP_Ability_WideSweep_C.DisplayName
-msgctxt "WDWeapon,WideSweep"
-msgid "Wide Sweep"
-msgstr "광역 탐색"
-
-#. Key:	FlashGrenade
-#. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_FlashGrenade.Default__BP_Weapon_FlashGrenade_C.DisplayName
-#: /Game/Blueprints/Weapons/BP_Weapon_FlashGrenade.Default__BP_Weapon_FlashGrenade_C.DisplayName
-msgctxt "WDWeapon,FlashGrenade"
-msgid "Flash Grenade"
-msgstr "섬광탄"
 
 #. Key:	Grenade
 #. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_Grenade.Default__BP_Weapon_Grenade_C.DisplayName
@@ -209,13 +153,6 @@ msgctxt "WDWeapon,SMG"
 msgid "Submachine Gun"
 msgstr "기관단총"
 
-#. Key:	SmokeGrenade
-#. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_SmokeGrenade.Default__BP_Weapon_SmokeGrenade_C.DisplayName
-#: /Game/Blueprints/Weapons/BP_Weapon_SmokeGrenade.Default__BP_Weapon_SmokeGrenade_C.DisplayName
-msgctxt "WDWeapon,SmokeGrenade"
-msgid "Smoke Grenade"
-msgstr "연막탄"
-
 #. Key:	SniperRifle
 #. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_SniperRifle.Default__BP_Weapon_SniperRifle_C.DisplayName
 #: /Game/Blueprints/Weapons/BP_Weapon_SniperRifle.Default__BP_Weapon_SniperRifle_C.DisplayName
@@ -250,20 +187,6 @@ msgstr "강철 바리게이트를 세우고, 길목에 철조망을 깔고, 구�
 msgctxt "WDAgent,Warden"
 msgid "Warden"
 msgstr "워든"
-
-#. Key:	EchoDescription
-#. SourceLocation:	/Game/Data/Agents/DA_Agent_Recon.DA_Agent_Recon.Description
-#: /Game/Data/Agents/DA_Agent_Recon.DA_Agent_Recon.Description
-msgctxt "WDAgent,EchoDescription"
-msgid "Sends out sonar to find enemies through walls, and sweeps the whole map for the team."
-msgstr "소나로 벽 너머의 적을 찾고, 맵 전체를 훑어 팀에 알립니다."
-
-#. Key:	Echo
-#. SourceLocation:	/Game/Data/Agents/DA_Agent_Recon.DA_Agent_Recon.DisplayName
-#: /Game/Data/Agents/DA_Agent_Recon.DA_Agent_Recon.DisplayName
-msgctxt "WDAgent,Echo"
-msgid "Echo"
-msgstr "에코"
 
 #. Key:	AtlasDescription
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Description
@@ -355,6 +278,13 @@ msgstr "일반"
 msgctxt ",161452664BC92F9ED1FFB390E9254D90"
 msgid "Debug stats"
 msgstr "디버그 통계"
+
+#. Key:	17176A7341A392D63C2C1AB01842D152
+#. SourceLocation:	/Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayCategory
+#: /Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayCategory
+msgctxt ",17176A7341A392D63C2C1AB01842D152"
+msgid "Combat"
+msgstr "전투"
 
 #. Key:	FDB3DA3E4EB76A030344E2B0811FB3FD
 #. SourceLocation:	/Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayName
@@ -544,13 +474,6 @@ msgstr "능력 Q"
 msgctxt ",BFF7E90842CE342C7B1D728F42EE82F3"
 msgid "Signature E"
 msgstr "고유 능력 E"
-
-#. Key:	17176A7341A392D63C2C1AB01842D152
-#. SourceLocation:	/Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayCategory
-#: /Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayCategory
-msgctxt ",17176A7341A392D63C2C1AB01842D152"
-msgid "Combat"
-msgstr "전투"
 
 #. Key:	6433A1A64DB78ABC4E6C699C6A1E34D1
 #. SourceLocation:	/Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayName
@@ -889,8 +812,8 @@ msgid "You are sending messages too fast."
 msgstr "메시지를 너무 빨리 보내고 있습니다."
 
 #. Key:	Bomb
-#. SourceLocation:	Source/MultiFPS/Game/WDBomb.cpp(91)
-#: Source/MultiFPS/Game/WDBomb.cpp(91)
+#. SourceLocation:	Source/MultiFPS/Game/WDBomb.cpp(90)
+#: Source/MultiFPS/Game/WDBomb.cpp(90)
 msgctxt "WDBomb,Bomb"
 msgid "Bomb"
 msgstr "폭탄"
@@ -1113,106 +1036,106 @@ msgid "Yellow"
 msgstr "노랑"
 
 #. Key:	CostUltimate
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(114)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(114)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(116)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(116)
 msgctxt "WDAgentSelect,CostUltimate"
 msgid "Ultimate  ·  {0} points"
 msgstr "궁극기  ·  {0}점"
 
 #. Key:	CostPrice
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(118)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(118)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
 msgctxt "WDAgentSelect,CostPrice"
 msgid "${0} each  ·  up to {1}"
 msgstr "개당 ${0}  ·  최대 {1}개"
 
 #. Key:	CostRecharge
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(122)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(122)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(124)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(124)
 msgctxt "WDAgentSelect,CostRecharge"
 msgid "Free {0} per round  ·  recharges in {1}s"
 msgstr "라운드마다 무료 {0}개  ·  {1}초마다 재충전"
 
 #. Key:	CostFree
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(125)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(125)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(127)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(127)
 msgctxt "WDAgentSelect,CostFree"
 msgid "Free {0} per round"
 msgstr "라운드마다 무료 {0}개"
 
 #. Key:	CardChosen
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(233)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(233)
 msgctxt "WDAgentSelect,CardChosen"
 msgid "SELECTED"
 msgstr "선택함"
 
 #. Key:	CardTaken
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(233)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(233)
 msgctxt "WDAgentSelect,CardTaken"
 msgid "TAKEN"
 msgstr "팀원이 선택"
 
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(297)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(297)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(299)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(299)
 msgctxt "WDAgentSelect,Title"
 msgid "CHOOSE YOUR AGENT"
 msgstr "요원 선택"
 
 #. Key:	Hint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(300)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(300)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(302)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(302)
 msgctxt "WDAgentSelect,Hint"
 msgid "Teammates cannot play the same agent while another is free. Whoever has not chosen when the time runs out gets one."
 msgstr "다른 요원이 남아 있으면 팀원끼리 같은 요원을 고를 수 없습니다. 시간이 끝날 때까지 고르지 않으면 자동으로 정해집니다."
 
 #. Key:	TimeLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(310)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(310)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(312)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(312)
 msgctxt "WDAgentSelect,TimeLabel"
 msgid "TIME LEFT"
 msgstr "남은 시간"
 
 #. Key:	AbilitiesTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(373)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(373)
 msgctxt "WDAgentSelect,AbilitiesTitle"
 msgid "ABILITIES"
 msgstr "능력"
 
 #. Key:	TeamTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(389)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(389)
 msgctxt "WDAgentSelect,TeamTitle"
 msgid "YOUR TEAM"
 msgstr "우리 팀"
 
 #. Key:	PickHint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(406)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(406)
 msgctxt "WDAgentSelect,PickHint"
 msgid "Click a card to choose. You can change until the time runs out."
 msgstr "카드를 눌러 고르세요. 시간이 끝나기 전까지 바꿀 수 있습니다."
 
 #. Key:	Choosing
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(567)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(567)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(571)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(571)
 msgctxt "WDAgentSelect,Choosing"
 msgid "choosing..."
 msgstr "고르는 중..."
 
 #. Key:	PickPrompt
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(617)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(617)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(621)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(621)
 msgctxt "WDAgentSelect,PickPrompt"
 msgid "Pick an agent"
 msgstr "요원을 고르세요"
 
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(218)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(218)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(239)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(239)
 msgctxt "WDBuyMenu,Title"
 msgid "BUY"
 msgstr "구매"
@@ -1231,13 +1154,6 @@ msgctxt "WDBuyMenu,Secondary"
 msgid "SECONDARY"
 msgstr "보조무기"
 
-#. Key:	Armor
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(532)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(532)
-msgctxt "WDBuyMenu,Armor"
-msgid "ARMOR"
-msgstr "방어구"
-
 #. Key:	Melee
 #. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(54)
 #: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(54)
@@ -1245,19 +1161,19 @@ msgctxt "WDBuyMenu,Melee"
 msgid "MELEE"
 msgstr "근접"
 
+#. Key:	Armor
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(553)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(553)
+msgctxt "WDBuyMenu,Armor"
+msgid "ARMOR"
+msgstr "방어구"
+
 #. Key:	Abilities
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(572)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(572)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(593)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(593)
 msgctxt "WDBuyMenu,Abilities"
 msgid "ABILITIES"
 msgstr "스킬"
-
-#. Key:	Balance
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(606)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(606)
-msgctxt "WDBuyMenu,Balance"
-msgid "${0}"
-msgstr "${0}"
 
 #. Key:	Free
 #. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(61)
@@ -1273,61 +1189,110 @@ msgctxt "WDBuyMenu,Price"
 msgid "${0}"
 msgstr "${0}"
 
+#. Key:	Balance
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(627)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(627)
+msgctxt "WDBuyMenu,Balance"
+msgid "${0}"
+msgstr "${0}"
+
 #. Key:	NoCatalog
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(612)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(612)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
 msgctxt "WDBuyMenu,NoCatalog"
 msgid "Nothing for sale."
 msgstr "판매하는 물품이 없습니다."
 
 #. Key:	OpenRightClick
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(613)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(613)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(634)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(634)
 msgctxt "WDBuyMenu,OpenRightClick"
 msgid "Left-click to buy. Right-click what you bought this buy phase to sell it back."
 msgstr "좌클릭으로 구매합니다. 이번 구매 시간에 산 것은 우클릭으로 되팝니다."
 
 #. Key:	Closed
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(614)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(614)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(635)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(635)
 msgctxt "WDBuyMenu,Closed"
 msgid "Buying opens in the next buy phase."
 msgstr "다음 구매 시간에 구매할 수 있습니다."
 
 #. Key:	Owned
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(654)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(654)
 msgctxt "WDBuyMenu,Owned"
 msgid "OWNED"
 msgstr "보유"
 
 #. Key:	Sell
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(654)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(654)
 msgctxt "WDBuyMenu,Sell"
 msgid "SELL +${0}"
 msgstr "되팔기 +${0}"
 
-#. Key:	AbilityLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(660)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(660)
-msgctxt "WDBuyMenu,AbilityLabel"
-msgid "[{0}] {1}  {2}/{3}"
-msgstr "[{0}] {1}  {2}/{3}"
+#. Key:	SwapCost
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(67)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(67)
+msgctxt "WDBuyMenu,SwapCost"
+msgid "NET ${0}"
+msgstr "차액 ${0}"
+
+#. Key:	SwapGain
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(68)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(68)
+msgctxt "WDBuyMenu,SwapGain"
+msgid "NET +${0}"
+msgstr "차액 +${0}"
+
+#. Key:	AbilityName
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(685)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(685)
+msgctxt "WDBuyMenu,AbilityName"
+msgid "[{0}] {1}"
+msgstr "[{0}] {1}"
+
+#. Key:	AbilityCharges
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(686)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(686)
+msgctxt "WDBuyMenu,AbilityCharges"
+msgid "{0}/{1}"
+msgstr "{0}/{1}"
 
 #. Key:	Full
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(667)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(667)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(693)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(693)
 msgctxt "WDBuyMenu,Full"
 msgid "FULL"
 msgstr "가득"
 
+#. Key:	AbilityDetail
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(694)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(694)
+msgctxt "WDBuyMenu,AbilityDetail"
+msgid "{0}  {1}"
+msgstr "{0}  {1}"
+
 #. Key:	ArmorLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(693)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(693)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(720)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(720)
 msgctxt "WDBuyMenu,ArmorLabel"
 msgid "{0} ({1})"
 msgstr "{0} ({1})"
+
+#. Key:	SwapTip
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(73)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(73)
+msgctxt "WDBuyMenu,SwapTip"
+msgid "Sells back {0} bought this phase (+${1}), so this costs ${2}."
+msgstr "이번 구매 시간에 산 {0}을(를) 되팔아(+${1}) 실제로 ${2}가 듭니다."
+
+#. Key:	SwapGainTip
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(74)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(74)
+msgctxt "WDBuyMenu,SwapGainTip"
+msgid "Sells back {0} bought this phase (+${1}), so you get ${2} back."
+msgstr "이번 구매 시간에 산 {0}을(를) 되팔아(+${1}) ${2}를 돌려받습니다."
 
 #. Key:	Channel
 #. SourceLocation:	Source/MultiFPS/UI/WDChatWidget.cpp(204)

@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-04 07:00\n"
-"PO-Revision-Date: 2026-11-04 07:00\n"
+"POT-Creation-Date: 2026-11-05 05:13\n"
+"PO-Revision-Date: 2026-11-05 05:13\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -20,33 +20,12 @@ msgctxt "WDWeapon,Adrenaline"
 msgid "Adrenaline"
 msgstr "Adrenaline"
 
-#. Key:	Barrage
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barrage.Default__BP_Ability_Barrage_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Barrage.Default__BP_Ability_Barrage_C.DisplayName
-msgctxt "WDWeapon,Barrage"
-msgid "Barrage"
-msgstr "Barrage"
-
 #. Key:	Barricade
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.DisplayName
 msgctxt "WDWeapon,Barricade"
 msgid "Barricade"
 msgstr "Barricade"
-
-#. Key:	Barrier
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barrier.Default__BP_Ability_Barrier_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Barrier.Default__BP_Ability_Barrier_C.DisplayName
-msgctxt "WDWeapon,Barrier"
-msgid "Barrier"
-msgstr "Barrier"
-
-#. Key:	Boost
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Boost.Default__BP_Ability_Boost_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Boost.Default__BP_Ability_Boost_C.DisplayName
-msgctxt "WDWeapon,Boost"
-msgid "Boost"
-msgstr "Boost"
 
 #. Key:	BreachDash
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_BreachDash.Default__BP_Ability_BreachDash_C.DisplayName
@@ -90,20 +69,6 @@ msgctxt "WDWeapon,MedKit"
 msgid "Med Kit"
 msgstr "Med Kit"
 
-#. Key:	Overdrive
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Overdrive.Default__BP_Ability_Overdrive_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Overdrive.Default__BP_Ability_Overdrive_C.DisplayName
-msgctxt "WDWeapon,Overdrive"
-msgid "Overdrive"
-msgstr "Overdrive"
-
-#. Key:	Rally
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Rally.Default__BP_Ability_Rally_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Rally.Default__BP_Ability_Rally_C.DisplayName
-msgctxt "WDWeapon,Rally"
-msgid "Rally"
-msgstr "Rally"
-
 #. Key:	RazorWire
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_RazorWire.Default__BP_Ability_RazorWire_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_RazorWire.Default__BP_Ability_RazorWire_C.DisplayName
@@ -125,33 +90,12 @@ msgctxt "WDWeapon,SmokeStealth"
 msgid "Smoke Stealth"
 msgstr "Smoke Stealth"
 
-#. Key:	Sonar
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Sonar.Default__BP_Ability_Sonar_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_Sonar.Default__BP_Ability_Sonar_C.DisplayName
-msgctxt "WDWeapon,Sonar"
-msgid "Sonar"
-msgstr "Sonar"
-
 #. Key:	TearGas
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_TearGas.Default__BP_Ability_TearGas_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_TearGas.Default__BP_Ability_TearGas_C.DisplayName
 msgctxt "WDWeapon,TearGas"
 msgid "Tear Gas"
 msgstr "Tear Gas"
-
-#. Key:	WideSweep
-#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_WideSweep.Default__BP_Ability_WideSweep_C.DisplayName
-#: /Game/Blueprints/Abilities/BP_Ability_WideSweep.Default__BP_Ability_WideSweep_C.DisplayName
-msgctxt "WDWeapon,WideSweep"
-msgid "Wide Sweep"
-msgstr "Wide Sweep"
-
-#. Key:	FlashGrenade
-#. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_FlashGrenade.Default__BP_Weapon_FlashGrenade_C.DisplayName
-#: /Game/Blueprints/Weapons/BP_Weapon_FlashGrenade.Default__BP_Weapon_FlashGrenade_C.DisplayName
-msgctxt "WDWeapon,FlashGrenade"
-msgid "Flash Grenade"
-msgstr "Flash Grenade"
 
 #. Key:	Grenade
 #. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_Grenade.Default__BP_Weapon_Grenade_C.DisplayName
@@ -209,13 +153,6 @@ msgctxt "WDWeapon,SMG"
 msgid "Submachine Gun"
 msgstr "Submachine Gun"
 
-#. Key:	SmokeGrenade
-#. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_SmokeGrenade.Default__BP_Weapon_SmokeGrenade_C.DisplayName
-#: /Game/Blueprints/Weapons/BP_Weapon_SmokeGrenade.Default__BP_Weapon_SmokeGrenade_C.DisplayName
-msgctxt "WDWeapon,SmokeGrenade"
-msgid "Smoke Grenade"
-msgstr "Smoke Grenade"
-
 #. Key:	SniperRifle
 #. SourceLocation:	/Game/Blueprints/Weapons/BP_Weapon_SniperRifle.Default__BP_Weapon_SniperRifle_C.DisplayName
 #: /Game/Blueprints/Weapons/BP_Weapon_SniperRifle.Default__BP_Weapon_SniperRifle_C.DisplayName
@@ -250,20 +187,6 @@ msgstr "Throws up a steel barricade, strings razor wire across a lane, patches w
 msgctxt "WDAgent,Warden"
 msgid "Warden"
 msgstr "Warden"
-
-#. Key:	EchoDescription
-#. SourceLocation:	/Game/Data/Agents/DA_Agent_Recon.DA_Agent_Recon.Description
-#: /Game/Data/Agents/DA_Agent_Recon.DA_Agent_Recon.Description
-msgctxt "WDAgent,EchoDescription"
-msgid "Sends out sonar to find enemies through walls, and sweeps the whole map for the team."
-msgstr "Sends out sonar to find enemies through walls, and sweeps the whole map for the team."
-
-#. Key:	Echo
-#. SourceLocation:	/Game/Data/Agents/DA_Agent_Recon.DA_Agent_Recon.DisplayName
-#: /Game/Data/Agents/DA_Agent_Recon.DA_Agent_Recon.DisplayName
-msgctxt "WDAgent,Echo"
-msgid "Echo"
-msgstr "Echo"
 
 #. Key:	AtlasDescription
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Description
@@ -355,6 +278,13 @@ msgstr "General"
 msgctxt ",161452664BC92F9ED1FFB390E9254D90"
 msgid "Debug stats"
 msgstr "Debug stats"
+
+#. Key:	17176A7341A392D63C2C1AB01842D152
+#. SourceLocation:	/Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayCategory
+#: /Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayCategory
+msgctxt ",17176A7341A392D63C2C1AB01842D152"
+msgid "Combat"
+msgstr "Combat"
 
 #. Key:	FDB3DA3E4EB76A030344E2B0811FB3FD
 #. SourceLocation:	/Game/Input/Actions/IA_Drop.IA_Drop:PlayerMappableKeySettings_0.DisplayName
@@ -544,13 +474,6 @@ msgstr "Ability Q"
 msgctxt ",BFF7E90842CE342C7B1D728F42EE82F3"
 msgid "Signature E"
 msgstr "Signature E"
-
-#. Key:	17176A7341A392D63C2C1AB01842D152
-#. SourceLocation:	/Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayCategory
-#: /Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayCategory
-msgctxt ",17176A7341A392D63C2C1AB01842D152"
-msgid "Combat"
-msgstr "Combat"
 
 #. Key:	6433A1A64DB78ABC4E6C699C6A1E34D1
 #. SourceLocation:	/Game/Input/Actions/IA_Slot8.IA_Slot8:PlayerMappableKeySettings_0.DisplayName
@@ -889,8 +812,8 @@ msgid "You are sending messages too fast."
 msgstr "You are sending messages too fast."
 
 #. Key:	Bomb
-#. SourceLocation:	Source/MultiFPS/Game/WDBomb.cpp(91)
-#: Source/MultiFPS/Game/WDBomb.cpp(91)
+#. SourceLocation:	Source/MultiFPS/Game/WDBomb.cpp(90)
+#: Source/MultiFPS/Game/WDBomb.cpp(90)
 msgctxt "WDBomb,Bomb"
 msgid "Bomb"
 msgstr "Bomb"
@@ -1113,106 +1036,106 @@ msgid "Yellow"
 msgstr "Yellow"
 
 #. Key:	CostUltimate
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(114)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(114)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(116)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(116)
 msgctxt "WDAgentSelect,CostUltimate"
 msgid "Ultimate  ·  {0} points"
 msgstr "Ultimate  ·  {0} points"
 
 #. Key:	CostPrice
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(118)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(118)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
 msgctxt "WDAgentSelect,CostPrice"
 msgid "${0} each  ·  up to {1}"
 msgstr "${0} each  ·  up to {1}"
 
 #. Key:	CostRecharge
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(122)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(122)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(124)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(124)
 msgctxt "WDAgentSelect,CostRecharge"
 msgid "Free {0} per round  ·  recharges in {1}s"
 msgstr "Free {0} per round  ·  recharges in {1}s"
 
 #. Key:	CostFree
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(125)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(125)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(127)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(127)
 msgctxt "WDAgentSelect,CostFree"
 msgid "Free {0} per round"
 msgstr "Free {0} per round"
 
 #. Key:	CardChosen
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(233)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(233)
 msgctxt "WDAgentSelect,CardChosen"
 msgid "SELECTED"
 msgstr "SELECTED"
 
 #. Key:	CardTaken
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(231)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(233)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(233)
 msgctxt "WDAgentSelect,CardTaken"
 msgid "TAKEN"
 msgstr "TAKEN"
 
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(297)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(297)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(299)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(299)
 msgctxt "WDAgentSelect,Title"
 msgid "CHOOSE YOUR AGENT"
 msgstr "CHOOSE YOUR AGENT"
 
 #. Key:	Hint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(300)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(300)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(302)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(302)
 msgctxt "WDAgentSelect,Hint"
 msgid "Teammates cannot play the same agent while another is free. Whoever has not chosen when the time runs out gets one."
 msgstr "Teammates cannot play the same agent while another is free. Whoever has not chosen when the time runs out gets one."
 
 #. Key:	TimeLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(310)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(310)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(312)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(312)
 msgctxt "WDAgentSelect,TimeLabel"
 msgid "TIME LEFT"
 msgstr "TIME LEFT"
 
 #. Key:	AbilitiesTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(373)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(373)
 msgctxt "WDAgentSelect,AbilitiesTitle"
 msgid "ABILITIES"
 msgstr "ABILITIES"
 
 #. Key:	TeamTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(389)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(389)
 msgctxt "WDAgentSelect,TeamTitle"
 msgid "YOUR TEAM"
 msgstr "YOUR TEAM"
 
 #. Key:	PickHint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(406)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(406)
 msgctxt "WDAgentSelect,PickHint"
 msgid "Click a card to choose. You can change until the time runs out."
 msgstr "Click a card to choose. You can change until the time runs out."
 
 #. Key:	Choosing
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(567)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(567)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(571)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(571)
 msgctxt "WDAgentSelect,Choosing"
 msgid "choosing..."
 msgstr "choosing..."
 
 #. Key:	PickPrompt
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(617)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(617)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(621)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(621)
 msgctxt "WDAgentSelect,PickPrompt"
 msgid "Pick an agent"
 msgstr "Pick an agent"
 
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(218)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(218)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(239)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(239)
 msgctxt "WDBuyMenu,Title"
 msgid "BUY"
 msgstr "BUY"
@@ -1231,13 +1154,6 @@ msgctxt "WDBuyMenu,Secondary"
 msgid "SECONDARY"
 msgstr "SECONDARY"
 
-#. Key:	Armor
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(532)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(532)
-msgctxt "WDBuyMenu,Armor"
-msgid "ARMOR"
-msgstr "ARMOR"
-
 #. Key:	Melee
 #. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(54)
 #: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(54)
@@ -1245,19 +1161,19 @@ msgctxt "WDBuyMenu,Melee"
 msgid "MELEE"
 msgstr "MELEE"
 
+#. Key:	Armor
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(553)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(553)
+msgctxt "WDBuyMenu,Armor"
+msgid "ARMOR"
+msgstr "ARMOR"
+
 #. Key:	Abilities
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(572)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(572)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(593)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(593)
 msgctxt "WDBuyMenu,Abilities"
 msgid "ABILITIES"
 msgstr "ABILITIES"
-
-#. Key:	Balance
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(606)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(606)
-msgctxt "WDBuyMenu,Balance"
-msgid "${0}"
-msgstr "${0}"
 
 #. Key:	Free
 #. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(61)
@@ -1273,61 +1189,110 @@ msgctxt "WDBuyMenu,Price"
 msgid "${0}"
 msgstr "${0}"
 
+#. Key:	Balance
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(627)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(627)
+msgctxt "WDBuyMenu,Balance"
+msgid "${0}"
+msgstr "${0}"
+
 #. Key:	NoCatalog
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(612)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(612)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
 msgctxt "WDBuyMenu,NoCatalog"
 msgid "Nothing for sale."
 msgstr "Nothing for sale."
 
 #. Key:	OpenRightClick
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(613)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(613)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(634)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(634)
 msgctxt "WDBuyMenu,OpenRightClick"
 msgid "Left-click to buy. Right-click what you bought this buy phase to sell it back."
 msgstr "Left-click to buy. Right-click what you bought this buy phase to sell it back."
 
 #. Key:	Closed
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(614)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(614)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(635)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(635)
 msgctxt "WDBuyMenu,Closed"
 msgid "Buying opens in the next buy phase."
 msgstr "Buying opens in the next buy phase."
 
 #. Key:	Owned
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(654)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(654)
 msgctxt "WDBuyMenu,Owned"
 msgid "OWNED"
 msgstr "OWNED"
 
 #. Key:	Sell
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(633)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(654)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(654)
 msgctxt "WDBuyMenu,Sell"
 msgid "SELL +${0}"
 msgstr "SELL +${0}"
 
-#. Key:	AbilityLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(660)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(660)
-msgctxt "WDBuyMenu,AbilityLabel"
-msgid "[{0}] {1}  {2}/{3}"
-msgstr "[{0}] {1}  {2}/{3}"
+#. Key:	SwapCost
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(67)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(67)
+msgctxt "WDBuyMenu,SwapCost"
+msgid "NET ${0}"
+msgstr "NET ${0}"
+
+#. Key:	SwapGain
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(68)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(68)
+msgctxt "WDBuyMenu,SwapGain"
+msgid "NET +${0}"
+msgstr "NET +${0}"
+
+#. Key:	AbilityName
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(685)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(685)
+msgctxt "WDBuyMenu,AbilityName"
+msgid "[{0}] {1}"
+msgstr "[{0}] {1}"
+
+#. Key:	AbilityCharges
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(686)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(686)
+msgctxt "WDBuyMenu,AbilityCharges"
+msgid "{0}/{1}"
+msgstr "{0}/{1}"
 
 #. Key:	Full
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(667)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(667)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(693)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(693)
 msgctxt "WDBuyMenu,Full"
 msgid "FULL"
 msgstr "FULL"
 
+#. Key:	AbilityDetail
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(694)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(694)
+msgctxt "WDBuyMenu,AbilityDetail"
+msgid "{0}  {1}"
+msgstr "{0}  {1}"
+
 #. Key:	ArmorLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(693)
-#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(693)
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(720)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(720)
 msgctxt "WDBuyMenu,ArmorLabel"
 msgid "{0} ({1})"
 msgstr "{0} ({1})"
+
+#. Key:	SwapTip
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(73)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(73)
+msgctxt "WDBuyMenu,SwapTip"
+msgid "Sells back {0} bought this phase (+${1}), so this costs ${2}."
+msgstr "Sells back {0} bought this phase (+${1}), so this costs ${2}."
+
+#. Key:	SwapGainTip
+#. SourceLocation:	Source/MultiFPS/UI/WDBuyMenuWidget.cpp(74)
+#: Source/MultiFPS/UI/WDBuyMenuWidget.cpp(74)
+msgctxt "WDBuyMenu,SwapGainTip"
+msgid "Sells back {0} bought this phase (+${1}), so you get ${2} back."
+msgstr "Sells back {0} bought this phase (+${1}), so you get ${2} back."
 
 #. Key:	Channel
 #. SourceLocation:	Source/MultiFPS/UI/WDChatWidget.cpp(204)

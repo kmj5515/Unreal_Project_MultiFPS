@@ -7,6 +7,7 @@
 #include "WDCheatManager.generated.h"
 
 class AWDCharacter;
+class AWDWeapon;
 
 /**
  * 테스트용 콘솔 명령. 치트가 허용되는 곳(PIE, 개발 빌드)에서만 쓴다. 서버 상태를 직접 바꾸므로
@@ -73,6 +74,10 @@ public:
 	UFUNCTION(Exec)
 	void WDGiveWeapon(const FString& Name, const FString& Target = TEXT(""));
 
+	/** 클래스 이름에 Name이 들어간 카탈로그 무기를 구매 메뉴와 같은 서버 경로(AWDGameMode::BuyWeapon)로 산다. 결과는 로그. 서버 전용. */
+	UFUNCTION(Exec)
+	void WDBuy(const FString& Name);
+
 	/** 로컬 플레이어 요원의 모든 능력을 최대 충전 수로 채운다. bBots면 살아 있는 봇 전부도. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDFillAbilities(bool bBots = false);
@@ -124,6 +129,8 @@ private:
 	AWDCharacter* GetLocalCharacter() const;
 	/** Name이 비면 로컬 캐릭터, 아니면 플레이어 이름에 Name이 들어간 살아 있는 병사(없으면 nullptr). */
 	AWDCharacter* FindLivingCharacter(const FString& Name) const;
+	/** 클래스 이름에 Name이 들어간 첫 카탈로그 무기. 없으면 로그를 남기고 nullptr. */
+	TSubclassOf<AWDWeapon> FindCatalogWeapon(const FString& Name) const;
 	/** 클라이언트에서는 서버 상태를 바꿀 수 없으므로 false. */
 	bool HasServerAuthority() const;
 	static void ApplyDamage(AWDCharacter& Target, float Amount);

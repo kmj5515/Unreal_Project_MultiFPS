@@ -33,6 +33,12 @@ namespace WDUIStyle
 		return TextBlock;
 	}
 
+	void ClipWithEllipsis(UTextBlock& TextBlock, bool bMultiline)
+	{
+		TextBlock.SetClipping(EWidgetClipping::ClipToBounds);
+		TextBlock.SetTextOverflowPolicy(bMultiline ? ETextOverflowPolicy::MultilineEllipsis : ETextOverflowPolicy::Ellipsis);
+	}
+
 	UButton* MakeButton(UWidgetTree& Tree, const FText& Label, int32 FontSize)
 	{
 		UButton* NewButton = Tree.ConstructWidget<UButton>();

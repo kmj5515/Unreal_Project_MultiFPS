@@ -35,8 +35,9 @@ namespace WDAgentSelectStyle
 	constexpr float CardWidth = 156.f;
 	constexpr float FeaturePortraitSize = 260.f;
 	constexpr float DescriptionWidth = 620.f;
-	// 설명은 14pt 세 줄로 높이를 고정한다(요원마다 상세 칸 크기가 바뀌지 않게, 넘치면 말줄임)
-	constexpr float DescriptionHeight = 3 * 22.f;
+	// 설명은 14pt 세 줄로 높이를 고정한다(요원마다 상세 칸 크기가 바뀌지 않게, 넘치면 말줄임).
+	// 한 줄 27px: 한글 대체 글꼴은 줄 높이가 커서 22px이면 셋째 줄이 잘려 둘째 줄에서 말줄임된다
+	constexpr float DescriptionHeight = 3 * 27.f;
 	constexpr float TeamWidth = 340.f;
 	constexpr float AbilityIconSize = 52.f;
 	constexpr float TeamPortraitSize = 44.f;
@@ -359,11 +360,11 @@ void UWDAgentSelectWidget::BuildDefaultLayout()
 		ChipSlot->SetHorizontalAlignment(HAlign_Left);
 	}
 	AgentNameText = MakeBoldText(*WidgetTree, 52, Text);
-	AgentNameText->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+	ClipWithEllipsis(*AgentNameText);
 	Info->AddChildToVerticalBox(AgentNameText);
 	DescriptionText = MakeText(*WidgetTree, 14, DimText);
 	DescriptionText->SetAutoWrapText(true);
-	DescriptionText->SetTextOverflowPolicy(ETextOverflowPolicy::MultilineEllipsis);
+	ClipWithEllipsis(*DescriptionText, true);
 	if (UVerticalBoxSlot* DescriptionSlot = Info->AddChildToVerticalBox(MakeSized(*WidgetTree, DescriptionText, DescriptionWidth, DescriptionHeight)))
 	{
 		DescriptionSlot->SetHorizontalAlignment(HAlign_Left);
@@ -681,11 +682,11 @@ UWidget* UWDAgentSelectWidget::MakeAbilityRow(const FWDAgentAbility& Ability)
 	UVerticalBox* Names = WidgetTree->ConstructWidget<UVerticalBox>();
 	UTextBlock* AbilityName = MakeBoldText(*WidgetTree, 17, Text);
 	AbilityName->SetText(Weapon->DisplayName);
-	AbilityName->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+	ClipWithEllipsis(*AbilityName);
 	Names->AddChildToVerticalBox(AbilityName);
 	UTextBlock* Cost = MakeText(*WidgetTree, 12, Ability.UltimateCost > 0 ? Chosen : DimText);
 	Cost->SetText(DescribeCost(Ability, *Weapon));
-	Cost->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+	ClipWithEllipsis(*Cost);
 	Names->AddChildToVerticalBox(Cost);
 	// 남은 너비만 쓴다: 이름이 길어도 상세 칸이 넓어지지 않고 말줄임
 	if (UHorizontalBoxSlot* NamesSlot = Line->AddChildToHorizontalBox(Names))
