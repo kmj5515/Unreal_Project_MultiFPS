@@ -93,6 +93,7 @@
   - 에디터 아래 콘솔 입력칸의 x 위치는 레이아웃마다 바뀐다. 위치로 찾을 땐 y(화면 맨 아래)로 찾는다.
   - Python `unreal.Rotator(0, 0, 90)`은 yaw가 아니라 다른 축이 바뀐다(시선이 하늘로 감). `unreal.Rotator(roll=, pitch=, yaw=)` 키워드로 쓴다(2026-11-03).
   - UI 재질의 Custom 노드에서 벡터 파라미터는 float3로 들어온다(`.a`를 쓰면 컴파일 실패, 로그에 "swizzle 'a' is out of bounds"). 재질을 만든 뒤 로그에서 `Failed to compile Material`을 꼭 확인한다.
+  - 이미지 렌더(초상화 등)는 렌더링 커맨드릿으로 창 없이 된다: `-AllowCommandletRendering` + 빈 레벨에 SceneCapture2D → `RenderingLibrary.read_render_target`. 첫 캡처는 셰이더가 아직 없어 기본 체커 재질로 나오므로 `AutomationLibrary.finish_loading_before_screenshot()` 뒤 다시 찍는다. 씬 캡처는 후처리 노출 설정이 먹지 않아(노출 1) 조명 세기로 밝기를 맞춘다. Static 메시 액터는 움직이는 부모에 안 붙으니 Movable로. `-script=` 경로에 공백이 있으면 못 읽어 공백 없는 곳의 중계 스크립트로 돌린다(2026-11-05).
   - 재질 · 메시 모양은 PIE 대신 에디터 레벨에 임시 액터를 두고 `CaptureViewport`(카메라 위치 지정)로 보면 빠르다. 끝나면 지우고 레벨은 저장하지 않는다.
   - 에디터 창이 최소화되면 SlateInspector `Windows`가 빈 목록, `Snapshot`이 빈 글, 스크린샷이 실패하고 콘솔 입력칸도 못 찾는다. MCP 자체(속성 · 저장 · PIE 켜고 끄기)는 된다(2026-11-03).
   - MCP `save_assets`는 PIE가 도는 동안 모든 에셋에 "Asset does not exist"로 실패한다. PIE를 끄고 저장한다.
