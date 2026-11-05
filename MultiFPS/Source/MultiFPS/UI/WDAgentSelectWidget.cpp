@@ -35,6 +35,8 @@ namespace WDAgentSelectStyle
 	constexpr float CardWidth = 156.f;
 	constexpr float FeaturePortraitSize = 260.f;
 	constexpr float DescriptionWidth = 620.f;
+	// 설명은 14pt 세 줄로 높이를 고정한다(요원마다 상세 칸 크기가 바뀌지 않게, 넘치면 말줄임)
+	constexpr float DescriptionHeight = 3 * 22.f;
 	constexpr float TeamWidth = 340.f;
 	constexpr float AbilityIconSize = 52.f;
 	constexpr float TeamPortraitSize = 44.f;
@@ -357,10 +359,12 @@ void UWDAgentSelectWidget::BuildDefaultLayout()
 		ChipSlot->SetHorizontalAlignment(HAlign_Left);
 	}
 	AgentNameText = MakeBoldText(*WidgetTree, 52, Text);
+	AgentNameText->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
 	Info->AddChildToVerticalBox(AgentNameText);
 	DescriptionText = MakeText(*WidgetTree, 14, DimText);
 	DescriptionText->SetAutoWrapText(true);
-	if (UVerticalBoxSlot* DescriptionSlot = Info->AddChildToVerticalBox(MakeSized(*WidgetTree, DescriptionText, DescriptionWidth, 0.f)))
+	DescriptionText->SetTextOverflowPolicy(ETextOverflowPolicy::MultilineEllipsis);
+	if (UVerticalBoxSlot* DescriptionSlot = Info->AddChildToVerticalBox(MakeSized(*WidgetTree, DescriptionText, DescriptionWidth, DescriptionHeight)))
 	{
 		DescriptionSlot->SetHorizontalAlignment(HAlign_Left);
 		DescriptionSlot->SetPadding(FMargin(0.f, 4.f, 0.f, 20.f));
@@ -619,6 +623,8 @@ void UWDAgentSelectWidget::ShowDetails(const UWDAgentDefinition* Agent)
 	if (DescriptionText)
 	{
 		DescriptionText->SetText(Agent ? Agent->Description : FText::GetEmpty());
+		// 잘린 글은 올려 보면 전부 보인다
+		DescriptionText->SetToolTipText(Agent ? Agent->Description : FText::GetEmpty());
 	}
 	if (!AbilityList)
 	{
@@ -675,12 +681,16 @@ UWidget* UWDAgentSelectWidget::MakeAbilityRow(const FWDAgentAbility& Ability)
 	UVerticalBox* Names = WidgetTree->ConstructWidget<UVerticalBox>();
 	UTextBlock* AbilityName = MakeBoldText(*WidgetTree, 17, Text);
 	AbilityName->SetText(Weapon->DisplayName);
+	AbilityName->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
 	Names->AddChildToVerticalBox(AbilityName);
 	UTextBlock* Cost = MakeText(*WidgetTree, 12, Ability.UltimateCost > 0 ? Chosen : DimText);
 	Cost->SetText(DescribeCost(Ability, *Weapon));
+	Cost->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
 	Names->AddChildToVerticalBox(Cost);
+	// 남은 너비만 쓴다: 이름이 길어도 상세 칸이 넓어지지 않고 말줄임
 	if (UHorizontalBoxSlot* NamesSlot = Line->AddChildToHorizontalBox(Names))
 	{
+		NamesSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		NamesSlot->SetVerticalAlignment(VAlign_Center);
 	}
 	return Line;
