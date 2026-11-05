@@ -125,6 +125,10 @@ public:
 	UFUNCTION(Exec)
 	void WDLookAt(const FString& Name = TEXT(""));
 
+	/** 조준점 아래 표면(물리 재질 · 표면 종류 · 관통 배율)을 로그에 남긴다. bDown이면 발밑. 탄과 같은 복합 충돌로 잰다. */
+	UFUNCTION(Exec)
+	void WDSurface(bool bDown = false);
+
 private:
 	AWDCharacter* GetLocalCharacter() const;
 	/** Name이 비면 로컬 캐릭터, 아니면 플레이어 이름에 Name이 들어간 살아 있는 병사(없으면 nullptr). */

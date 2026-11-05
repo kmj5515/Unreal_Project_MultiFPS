@@ -11,7 +11,9 @@
 #include "Game/WDBombSite.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
+#include "Game/WDSurfaceSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
@@ -198,6 +200,31 @@ void UWDCheatManager::WDLookAt(const FString& Name)
 	}
 	Controller->SetControlRotation((Best->GetActorLocation() - Eye).Rotation());
 	UE_LOGF(LogMultiFPS, Log, "Cheat: looking at %ls, %.0f m away", *Best->GetName(), FVector::Dist(Eye, Best->GetActorLocation()) / 100.f);
+}
+
+void UWDCheatManager::WDSurface(bool bDown)
+{
+	const AWDCharacter* Character = GetLocalCharacter();
+	if (!Character)
+	{
+		return;
+	}
+	const UCameraComponent* Camera = Character->GetFirstPersonCamera();
+	const FVector Start = bDown ? Character->GetActorLocation() : Camera->GetComponentLocation();
+	const FVector End = Start + (bDown ? FVector::DownVector * 300.f : Camera->GetForwardVector() * 100000.f);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDCheatSurface), true, Character);
+	Params.bReturnPhysicalMaterial = true;
+	FHitResult Hit;
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+	{
+		UE_LOGF(LogMultiFPS, Log, "Cheat: no surface");
+		return;
+	}
+	const UPhysicalMaterial* PhysMaterial = Hit.PhysMaterial.Get();
+	const EPhysicalSurface Surface = UPhysicalMaterial::DetermineSurfaceType(PhysMaterial);
+	UE_LOGF(LogMultiFPS, Log, "Cheat: surface %ls on %ls -> %ls (%ls), penetration x%.2f",
+		*GetNameSafe(Hit.GetComponent()), *GetNameSafe(Hit.GetActor()), *GetNameSafe(PhysMaterial),
+		*StaticEnum<EPhysicalSurface>()->GetDisplayNameTextByValue(Surface).ToString(), UWDSurfaceSettings::GetInfo(PhysMaterial).PenetrationScale);
 }
 
 void UWDCheatManager::WDAgent(const FString& Name)

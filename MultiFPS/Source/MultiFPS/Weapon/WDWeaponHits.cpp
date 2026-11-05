@@ -9,6 +9,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
+#include "Game/WDSurfaceSettings.h"
 #include "GameFramework/Pawn.h"
 #include "GenericTeamAgentInterface.h"
 #include "Player/WDPlayerState.h"
@@ -26,6 +27,12 @@ namespace WDWeaponHits
 
 	// 벽 반대쪽 면에서 이만큼 지난 곳에서 탄을 다시 시작해, 같은 면에 다시 맞지 않게 한다
 	constexpr float ExitNudge = 0.5f;
+
+	/** Hit이 맞은 표면의 관통 배율(UWDSurfaceSettings). 트레이스가 물리 재질을 돌려줘야 한다. */
+	float GetPenetrationScale(const FHitResult& Hit)
+	{
+		return FMath::Max(UWDSurfaceSettings::GetInfo(Hit.PhysMaterial.Get()).PenetrationScale, 0.05f);
+	}
 
 	bool FindWallExit(UPrimitiveComponent& Wall, const FVector& Entry, const FVector& Direction, float MaxThickness, FHitResult& OutExit)
 	{
@@ -61,10 +68,12 @@ namespace WDWeaponHits
 				break;
 			}
 
+			// 관통력은 재질 배율을 곱한 두께로 줄어든다: 물렁한 재질은 같은 관통력으로 더 두껍게 뚫는다
 			FHitResult Exit;
 			UPrimitiveComponent* WallComponent = Hit.GetComponent();
 			const bool bWall = !Cast<APawn>(Hit.GetActor());
-			if (!bWall || Wall >= MaxWalls || !WallComponent || !FindWallExit(*WallComponent, Hit.ImpactPoint, Direction, DepthLeft, Exit))
+			const float Scale = GetPenetrationScale(Hit);
+			if (!bWall || Wall >= MaxWalls || !WallComponent || !FindWallExit(*WallComponent, Hit.ImpactPoint, Direction, DepthLeft / Scale, Exit))
 			{
 				break;
 			}
@@ -73,7 +82,7 @@ namespace WDWeaponHits
 				OutWallHits->Add(Hit);
 				OutWallHits->Add(Exit);
 			}
-			DepthLeft -= FVector::Dist(Hit.ImpactPoint, Exit.ImpactPoint);
+			DepthLeft -= FVector::Dist(Hit.ImpactPoint, Exit.ImpactPoint) * Scale;
 			From = Exit.ImpactPoint + Direction * ExitNudge;
 		}
 		Hit.TraceStart = Start;
@@ -87,6 +96,7 @@ namespace WDWeaponHits
 		const FVector Direction = (End - Start).GetSafeNormal();
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(WDWeaponWallCheck), true, Shooter);
 		Params.AddIgnoredActor(Target);
+		Params.bReturnPhysicalMaterial = true;
 		const FCollisionObjectQueryParams WorldOnly(FCollisionObjectQueryParams::InitType::AllStaticObjects);
 
 		FVector From = Start;
@@ -99,11 +109,12 @@ namespace WDWeaponHits
 			}
 			FHitResult Exit;
 			UPrimitiveComponent* WallComponent = Hit.GetComponent();
-			if (Wall >= MaxWalls || !WallComponent || !FindWallExit(*WallComponent, Hit.ImpactPoint, Direction, MaxThickness - OutThickness, Exit))
+			const float Scale = GetPenetrationScale(Hit);
+			if (Wall >= MaxWalls || !WallComponent || !FindWallExit(*WallComponent, Hit.ImpactPoint, Direction, (MaxThickness - OutThickness) / Scale, Exit))
 			{
 				return false;
 			}
-			OutThickness += FVector::Dist(Hit.ImpactPoint, Exit.ImpactPoint);
+			OutThickness += FVector::Dist(Hit.ImpactPoint, Exit.ImpactPoint) * Scale;
 			From = Exit.ImpactPoint + Direction * ExitNudge;
 		}
 	}
