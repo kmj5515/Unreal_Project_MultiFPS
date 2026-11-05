@@ -300,6 +300,11 @@ void AWDCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDCharacter, SmokeStealth);
 }
 
+void AWDCharacter::MulticastRevived_Implementation()
+{
+	HealCue->PlayRevived();
+}
+
 void AWDCharacter::Reveal(float Duration)
 {
 	const AGameStateBase* GameState = GetWorld()->GetGameState();

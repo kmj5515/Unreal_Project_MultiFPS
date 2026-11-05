@@ -280,13 +280,15 @@ bool AWDGameMode::Revive(AWDCharacter& Body, AWDCharacter* Reviver)
 	const FTransform SpawnTransform(FRotator(0.f, Body.GetActorRotation().Yaw, 0.f), Body.GetActorLocation());
 	Controller->UnPossess();
 	RestartPlayerAtTransform(Controller, SpawnTransform);
-	if (!Cast<AWDCharacter>(Controller->GetPawn()))
+	AWDCharacter* Revived = Cast<AWDCharacter>(Controller->GetPawn());
+	if (!Revived)
 	{
 		UE_LOGF(LogMultiFPS, Warning, "Revive of %ls failed to spawn", *WDPlayerState->GetPlayerName());
 		Controller->Possess(&Body);
 		return false;
 	}
 	WDPlayerState->ResetVitals();
+	Revived->MulticastRevived();
 	UE_LOGF(LogMultiFPS, Log, "%ls revived %ls", Reviver && Reviver->GetPlayerState() ? *Reviver->GetPlayerState()->GetPlayerName() : TEXT("Cheat"), *WDPlayerState->GetPlayerName());
 	return true;
 }

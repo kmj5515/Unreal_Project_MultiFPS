@@ -109,6 +109,8 @@
   - UMG 글의 말줄임(`SetTextOverflowPolicy`)은 잘림 영역 기준이라 글 위젯에 `ClipToBounds`를 같이 켜야 동작한다(`WDUIStyle::ClipWithEllipsis`). 버튼 안이면 버튼 슬롯도 `HAlign_Fill`이어야 남은 너비로 줄어든다. 여러 줄 말줄임은 칸 높이가 줄 높이의 배수보다 조금이라도 작으면 한 줄 앞에서 잘리고, 한글 14pt 한 줄은 약 27px.
   - SlateInspector `Click` · `PressKey`(Enter · Space · 게임패드)로는 구매 메뉴 UButton이 안 눌렸다. 같은 서버 경로를 부르는 치트(`WDBuy`)로 시험하고, 짧은 구매 시간은 메뉴가 켜진 걸 본 순간 `slomo 0.02`로 늘린다(끝나면 `slomo 1`).
   - 물리 재질: 머티리얼 인스턴스의 `phys_material`만 넣으면 무시된다. `override_phys_material`도 켜야 한다. 표면 이름 ini 섹션은 `[/Script/Engine.PhysicsSettings]`(PhysicsCore 아님). 파이썬은 이름 붙인 표면(SurfaceType1~)을 열거 값으로도 맵 키로도 못 쓰니 C++ 에디터 도우미를 둔다. 파이썬 `line_trace_single` 결과로는 물리 재질을 확인할 수 없었다(항상 None). 확인은 C++ 치트(`WDSurface`)로 한다(2026-11-05).
+  - C++ 생성자(`ConstructorHelpers`)가 찾는 에셋은 시작 때 불려 루트가 된다. 그 에셋(재질)을 파이썬으로 다시 만들면(`delete_all_material_expressions`) 커맨드릿이 `!IsRooted` 단언으로 멈춘다. 스크립트로 만드는 에셋은 BP에 넣고 생성자에서 찾지 않는다(2026-11-05).
+  - PIE 콘솔 `py "<파일>"`로 PIE 월드에 효과를 띄워 비교할 수 있다(`get_game_world()`, 카메라 앞 300cm). 경로를 sed로 스크립트에 넣으면 역슬래시가 깨진다. 스크립트 옆 파일을 `__file__` 기준으로 읽는다.
   - MCP `load_level`은 에디터가 막 켜진 직후나 PIE 중에는 조용히 실패하거나 "level does not exist"라고 답한다. PIE를 끄고 다시 부른다.
 
 ## 같이 일하는 방법

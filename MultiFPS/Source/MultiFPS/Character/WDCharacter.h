@@ -181,6 +181,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Health")
 	bool IsDead() const { return DeathState.bIsDead; }
 
+	/** 서버: 막 되살아난 병사의 연출(전기 불꽃 · 짧은 치유 빛)을 지금 보이는 모든 머신에서 재생한다. */
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastRevived();
+
 	/** 서버: 스캔처럼 Duration초 동안 적 미니맵에 병사를 표시한다. */
 	void Reveal(float Duration);
 	/** 지금 스캔으로 적에게 병사가 보이는지. */
