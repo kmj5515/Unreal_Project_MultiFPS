@@ -351,7 +351,8 @@ def dress_lighting():
             actor.light_component.set_editor_property("real_time_capture", True)
         elif isinstance(actor, unreal.ExponentialHeightFog):
             fog = actor.component
-            fog.set_editor_property("fog_density", 0.015)
+            # 0.015는 40m 너머가 뿌옇게 바래 멀리 선 사람이 묻혔음
+            fog.set_editor_property("fog_density", 0.008)
             fog.set_editor_property("fog_height_falloff", 0.15)
             fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(0.55, 0.5, 0.42, 1.0))
 

@@ -103,7 +103,22 @@ def build_material(texture):
     MEL.connect_material_property(colour, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     MEL.recompile_material(material)
     assets.save_asset(path, only_if_is_dirty=False)
-    return material
+    return build_instance(material)
+
+
+def build_instance(parent):
+    # 맵에서 보는 값은 MI에서 조정한다. 언릿이라 그늘에서도 같은 밝기로 떠 보이므로 색은 땅보다 어둡게,
+    # 진하기는 시야를 가리지 않을 만큼만(1.8은 골목 끝이 하얗게 덮였음)
+    path = MATERIALS + "/MI_Dust"
+    if assets.does_asset_exist(path):
+        instance = unreal.load_asset(path)
+    else:
+        instance = tools.create_asset("MI_Dust", MATERIALS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(instance, parent)
+    MEL.set_material_instance_scalar_parameter_value(instance, "Density", 0.6)
+    MEL.set_material_instance_vector_parameter_value(instance, "Color", unreal.LinearColor(0.32, 0.27, 0.21, 1.0))
+    assets.save_asset(path, only_if_is_dirty=False)
+    return instance
 
 
 def place(folder=FOLDER):
