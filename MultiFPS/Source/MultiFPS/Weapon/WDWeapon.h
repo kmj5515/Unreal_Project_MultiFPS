@@ -395,6 +395,19 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Mesh")
 	FTransform Grip = FTransform::Identity;
 
+	/**
+	 * 1인칭만 다르게 쥘 때 켠다. 3인칭 손은 클립대로 놓이고(칼은 허리 옆에 늘어뜨림) 1인칭 손은 주먹을 앞으로 내밀어
+	 * 손과 무기의 관계가 달라야 하는 무기용.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Mesh")
+	bool bSeparateFirstPersonGrip = false;
+
+	/** 1인칭 팔이 쥐는 곳 · 방향(Grip과 같은 공간). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Mesh", meta = (EditCondition = "bSeparateFirstPersonGrip"))
+	FTransform FirstPersonGrip = FTransform::Identity;
+
+	const FTransform& GetFirstPersonGrip() const { return bSeparateFirstPersonGrip ? FirstPersonGrip : Grip; }
+
 	/** 긴 무기를 왼손이 잡도록 상체를 오른쪽으로 이만큼 돌린다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (Units = "deg"))
 	float ThirdPersonTorsoYaw = 0.f;

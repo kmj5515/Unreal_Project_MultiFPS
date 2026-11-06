@@ -113,7 +113,8 @@ FTransform AWDWeapon::GetLeftHandGrip(const USkeletalMeshComponent& Mesh) const
 	const FReferenceSkeleton& RefSkeleton = Asset->GetRefSkeleton();
 	const int32 BoneIndex = RefSkeleton.FindBoneIndex(Socket->BoneName);
 	const FTransform Bone = BoneIndex == INDEX_NONE ? FTransform::Identity : FAnimationRuntime::GetComponentSpaceTransformRefPose(RefSkeleton, BoneIndex);
-	return Socket->GetSocketLocalTransform() * Bone * Grip.Inverse();
+	const FTransform& MeshGrip = &Mesh == FirstPersonMesh.Get() ? GetFirstPersonGrip() : Grip;
+	return Socket->GetSocketLocalTransform() * Bone * MeshGrip.Inverse();
 }
 
 void AWDWeapon::SetEquipped(bool bEquipped)
