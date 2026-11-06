@@ -42,8 +42,20 @@ namespace WDFirstPersonArms
 		FTransform UpperArmTransform = Pose.GetComponentSpaceTransform(UpperArm);
 		FTransform LowerArmTransform = Pose.GetComponentSpaceTransform(LowerArm);
 		FTransform HandBoneTransform = Pose.GetComponentSpaceTransform(Hand);
+		const FQuat RestHandInLowerArm = LowerArmTransform.GetRotation().Inverse() * HandBoneTransform.GetRotation();
 		const FVector Elbow = (UpperArmTransform.GetLocation() + HandTransform.GetLocation()) * 0.5f + ElbowOffset;
 		AnimationCore::SolveTwoBoneIK(UpperArmTransform, LowerArmTransform, HandBoneTransform, Elbow, HandTransform.GetLocation(), false, 1.0, 1.0);
+
+		// 손을 팔뚝 축 둘레로 돌리는 만큼은 아래팔이 함께 돌아야 한다. 손만 돌리면 손목 살이 꽈배기처럼 꼬인다(칼 · 살펴보기).
+		// 기준 자세의 손-아래팔 관계를 중립으로 보고, 남는 꺾임(스윙)만 손목에 둔다. 축 위에 손이 있어 손 위치는 그대로다
+		const FVector ForearmAxis = (HandBoneTransform.GetLocation() - LowerArmTransform.GetLocation()).GetSafeNormal();
+		if (!ForearmAxis.IsZero())
+		{
+			const FQuat NeutralHand = LowerArmTransform.GetRotation() * RestHandInLowerArm;
+			FQuat Swing, Twist;
+			(HandTransform.GetRotation() * NeutralHand.Inverse()).ToSwingTwist(ForearmAxis, Swing, Twist);
+			LowerArmTransform.SetRotation(Twist * LowerArmTransform.GetRotation());
+		}
 		HandBoneTransform.SetRotation(HandTransform.GetRotation());
 
 		const FBoneTransform Transforms[] = { { UpperArm, UpperArmTransform }, { LowerArm, LowerArmTransform }, { Hand, HandBoneTransform } };

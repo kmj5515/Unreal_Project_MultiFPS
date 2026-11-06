@@ -19,6 +19,10 @@ HAND_ROLL = -35.0
 BLADE_LEAN = -25.0
 GRIP_BASE = ue.Transform(ue.Vector(0, 0, 3), ue.Rotator(roll=180, pitch=0, yaw=-90), ONE)
 MESH_BASE = ue.Transform(ue.Vector(40, 14, -16), ue.Rotator(roll=180, pitch=0, yaw=0), ONE)
+# 칼 메시는 +X가 날 쪽 긴 축이다. GRIP_BASE만으로는 손바닥이 몸 바깥을 보고 손목이 손잡이 앞에 붙어(손목 180도 꺾임)
+# 손만 손잡이 긴 축 둘레로 반 바퀴 돌려 손바닥이 안쪽, 손목이 손잡이 뒤에 오게 한다(칼은 그대로)
+GRIP_FLIP_POINT = (0, 0, 3)
+GRIP_FLIP = ue.Rotator(roll=180, pitch=0, yaw=0)
 
 
 def around(point, rotator):
@@ -34,7 +38,8 @@ def first_person_hold():
     grip_point = MESH_BASE.transform_location(GRIP_BASE.translation)
     roll = around(grip_point, ue.Rotator(roll=HAND_ROLL, pitch=0, yaw=0))
     lean = around(grip_point, ue.Rotator(roll=0, pitch=BLADE_LEAN, yaw=0))
-    hand = GRIP_BASE.multiply(MESH_BASE).multiply(roll)
+    grip = GRIP_BASE.multiply(around(ue.Vector(*GRIP_FLIP_POINT), GRIP_FLIP))
+    hand = grip.multiply(MESH_BASE).multiply(roll)
     mesh = MESH_BASE.multiply(lean).multiply(roll)
     return mesh, hand.multiply(mesh.inverse())
 

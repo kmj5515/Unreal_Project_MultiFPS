@@ -518,8 +518,12 @@ void AWDCharacter::ApplyAppearance(const UWDAgentDefinition* Agent)
 
 	USkeletalMeshComponent* Body = GetMesh();
 	const FWDAgentAppearance& Appearance = Agent->Appearance;
-	// 몸 메시는 그리지 않아도 포즈를 계속 계산해야 부위가 따라온다(캐릭터 기본값이 항상 틱)
+	// 숨긴 몸은 그려지지 않아 기본값(AlwaysTickPose)으로는 뼈를 갱신하지 않고, 엔진은 부위가 그려져도 몸을 그려진 것으로 치지 않는다.
+	// 그러면 부위가 기준 자세(팔 내린 자세)에 멈추므로 숨길 때는 뼈까지 항상 갱신한다
 	Body->SetVisibility(Appearance.IsEmpty());
+	Body->VisibilityBasedAnimTickOption = Appearance.IsEmpty()
+		? GetClass()->GetDefaultObject<AWDCharacter>()->GetMesh()->VisibilityBasedAnimTickOption
+		: EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	if (Appearance.IsEmpty())
 	{
 		UpdateTeamHighlight();
