@@ -105,6 +105,9 @@ private:
 	FVector HoldLocation = FVector::ZeroVector;
 	/** 몸 기준 이동 방향(전방, 오른쪽). 멈춰 있어도 유지한다. */
 	FVector2D MoveDirection = FVector2D(1.f, 0.f);
+
+	/** 콘솔 WD.LogClipLeftGrip을 몇 번째 실행까지 이 몸에서 기록했는지. */
+	mutable int32 LoggedClipLeftGrip = 0;
 };
 
 /**

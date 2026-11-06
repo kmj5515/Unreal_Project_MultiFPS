@@ -40,6 +40,11 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Showcase", meta = (Units = "cm", ClampMin = "50"))
 	float Spacing = 200.f;
 
+	/** 0보다 크면 각 캐릭터의 이만큼 뒤(-X)에 1인칭 팔 · 무기만 보이는 캐릭터를 하나 더 세운다. */
+	UPROPERTY(EditAnywhere, Category = "Showcase", meta = (Units = "cm", ClampMin = "0"))
+	float FirstPersonRowGap = 150.f;
+
 private:
 	void SpawnHolder(TSubclassOf<AWDWeapon> WeaponClass, int32 Index);
+	AWDCharacter* SpawnCharacter(TSubclassOf<AWDWeapon> WeaponClass, const FVector& Feet) const;
 };

@@ -54,19 +54,19 @@ void AWDWeaponShowcase::SpawnHolder(TSubclassOf<AWDWeapon> WeaponClass, int32 In
 {
 	// 액터 위치가 발밑이다
 	const FVector Feet = GetActorLocation() + GetActorRightVector() * (Spacing * Index);
-	const float HalfHeight = CharacterClass->GetDefaultObject<AWDCharacter>()->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	AWDCharacter* Holder = GetWorld()->SpawnActor<AWDCharacter>(CharacterClass, Feet + FVector(0.f, 0.f, HalfHeight), GetActorRotation(), Params);
-	if (!Holder)
+	// 시뮬레이트(플레이어 없음)에서는 "주인만 보기" · "주인은 안 보기"가 안 먹어 1인칭과 3인칭이 겹쳐 그려지므로 한쪽씩 숨긴다
+	if (AWDCharacter* Holder = SpawnCharacter(WeaponClass, Feet))
 	{
-		return;
+		Holder->GetFirstPersonRig()->SetVisibility(false, true);
 	}
-	Holder->GetEquipment()->GiveWeapon(WeaponClass);
-	// 시뮬레이트(플레이어 없음)에서는 "주인만 보기"가 안 먹어 1인칭 팔 · 무기가 몸에 겹쳐 그려진다
-	Holder->GetFirstPersonRig()->SetVisibility(false, true);
-	// 화면 밖에서 찍어도(뷰포트 캡처 · 다른 창) 자세가 멈춰 있지 않게
-	Holder->GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	if (FirstPersonRowGap > 0.f)
+	{
+		if (AWDCharacter* Viewer = SpawnCharacter(WeaponClass, Feet - GetActorForwardVector() * FirstPersonRowGap))
+		{
+			// 3인칭 무기는 몸에 붙어 있어 같이 숨는다
+			Viewer->GetMesh()->SetVisibility(false, true);
+		}
+	}
 
 	UTextRenderComponent* Label = NewObject<UTextRenderComponent>(this);
 	Label->SetupAttachment(RootComponent);
@@ -79,4 +79,21 @@ void AWDWeaponShowcase::SpawnHolder(TSubclassOf<AWDWeapon> WeaponClass, int32 In
 	Name.RemoveFromStart(TEXT("BP_Weapon_"));
 	Name.RemoveFromEnd(TEXT("_C"));
 	Label->SetText(FText::AsCultureInvariant(Name));
+}
+
+AWDCharacter* AWDWeaponShowcase::SpawnCharacter(TSubclassOf<AWDWeapon> WeaponClass, const FVector& Feet) const
+{
+	const float HalfHeight = CharacterClass->GetDefaultObject<AWDCharacter>()->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWDCharacter* Character = GetWorld()->SpawnActor<AWDCharacter>(CharacterClass, Feet + FVector(0.f, 0.f, HalfHeight), GetActorRotation(), Params);
+	if (!Character)
+	{
+		return nullptr;
+	}
+	Character->GetEquipment()->GiveWeapon(WeaponClass);
+	// 화면 밖에서 찍어도(뷰포트 캡처 · 다른 창) 자세가 멈춰 있지 않게
+	Character->GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	Character->GetFirstPersonMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	return Character;
 }

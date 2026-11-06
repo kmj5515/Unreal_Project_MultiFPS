@@ -132,6 +132,7 @@ public:
 	const UAnimSequence* GetFallClip() const { return FallClip; }
 	/** 1인칭 팔과 든 무기의 부모. */
 	USceneComponent* GetFirstPersonRig() const { return FirstPersonRig; }
+	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; }
 	UWDFirstPersonAnimComponent* GetFirstPersonAnim() const { return FirstPersonAnim; }
 
 	/** 캐릭터가 죽었다. 모든 머신에서 발생한다. */

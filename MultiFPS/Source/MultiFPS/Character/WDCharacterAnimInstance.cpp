@@ -16,6 +16,7 @@
 #include "TwoBoneIK.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
+#include <atomic>
 
 namespace WDCharacterAnim
 {
@@ -62,6 +63,27 @@ namespace WDCharacterAnim
 	constexpr float MoveDirectionInterpSpeed = 8.f;
 
 	/** 액터 프레임(전방, 오른쪽, 위)을 메시 컴포넌트 공간으로: +Y를 향하고 +X가 왼쪽이다. */
+	// 콘솔 명령을 실행할 때마다 늘고, 각 몸은 다음 평가에서 한 번 기록한다
+	std::atomic<int32> ClipLeftGripRequest{0};
+	FAutoConsoleCommand LogClipLeftGripCommand(
+		TEXT("WD.LogClipLeftGrip"),
+		TEXT("무기를 든 3인칭 몸마다 클립 원래 왼손을 LeftHandGrip 소켓(그립 공간 위치 · 회전) 값으로 바꿔 로그에 찍는다."),
+		FConsoleCommandDelegate::CreateLambda([] { ++ClipLeftGripRequest; }));
+
+	/**
+	 * 손 IK 전 클립의 왼손을, WDHandPose::LeftHandOnWeapon에 넣으면 그 손이 나오는 그립 공간 소켓으로 되돌린다.
+	 * LeftHandOnWeapon은 회전 = 소켓 · X 반 바퀴 · 오른손 소켓 역, 위치 = 소켓 + 거울에 비친 오른손 소켓 역 위치.
+	 */
+	FTransform ClipLeftGrip(const FTransform& ClipHandL, const FTransform& ClipHandR, const FTransform& WeaponSocket)
+	{
+		const FTransform HandInGrip = ClipHandL.GetRelativeTransform(WeaponSocket * ClipHandR);
+		const FTransform SocketInverse = WeaponSocket.Inverse();
+		const FQuat Rotation = HandInGrip.GetRotation() * SocketInverse.GetRotation().Inverse() * FQuat(FVector::XAxisVector, -UE_PI);
+		FVector Mirrored = SocketInverse.GetLocation();
+		Mirrored.X = -Mirrored.X;
+		return FTransform(Rotation.GetNormalized(), HandInGrip.GetLocation() - Rotation.RotateVector(Mirrored));
+	}
+
 	FVector ToComponent(const FVector& ActorVector)
 	{
 		return FVector(-ActorVector.Y, ActorVector.X, ActorVector.Z);
@@ -621,6 +643,20 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 	const FCompactPoseBoneIndex HandR = FindBone(Bones, TEXT("hand_r"));
 	if (HoldAlpha > KINDA_SMALL_NUMBER && HandR.IsValid())
 	{
+		const int32 Request = ClipLeftGripRequest.load();
+		const FCompactPoseBoneIndex ClipHandL = FindBone(Bones, TEXT("hand_l"));
+		if (LoggedClipLeftGrip != Request && ClipHandL.IsValid())
+		{
+			LoggedClipLeftGrip = Request;
+			const FTransform Grip = ClipLeftGrip(Pose.GetComponentSpaceTransform(ClipHandL), Pose.GetComponentSpaceTransform(HandR), WeaponSocket);
+			const FRotator Rotation = Grip.Rotator();
+			// 어느 몸인지는 위치로 가린다(진열 맵은 무기마다 Y가 다름)
+			const FVector Where = GetComponentTransform().GetLocation();
+			UE_LOG(LogTemp, Log, TEXT("CLIPGRIP (%.0f, %.0f) %s [[%.2f, %.2f, %.2f], [%.1f, %.1f, %.1f]]"), Where.X, Where.Y,
+				Hold.AnimSet ? *Hold.AnimSet->GetName() : TEXT("-"), Grip.GetLocation().X, Grip.GetLocation().Y, Grip.GetLocation().Z,
+				Rotation.Roll, Rotation.Pitch, Rotation.Yaw);
+		}
+
 		const float Kick = FMath::Max(0.f, 1.f - Hold.TimeSinceFire / FireKickTime);
 		// 무기 메시는 몸 메시처럼 +Y를 향하고 +Z가 위다
 		const FQuat AimRotation = AxisRotation(FVector::ForwardVector, AimPitch + FireKickPitch * Kick);
