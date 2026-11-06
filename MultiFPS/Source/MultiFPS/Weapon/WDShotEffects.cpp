@@ -84,7 +84,7 @@ void UWDShotEffects::PlayShot(AWDCharacter* Shooter, AWDWeapon* Weapon, const FW
 	for (const FVector_NetQuantizeNormal& Direction : Shot.Directions)
 	{
 		WallHits.Reset();
-		const FHitResult Hit = WDWeaponHits::TraceBullet(*World, Shooter, *Weapon, Shot.Origin, Direction, &WallHits);
+		const FHitResult Hit = WDWeaponHits::TraceBullet(*World, Shooter, *Weapon, Shot.Origin, Direction, &WallHits, Shot.Attack);
 		for (const FHitResult& WallHit : WallHits)
 		{
 			Weapon->PlayImpactEffects(WallHit);

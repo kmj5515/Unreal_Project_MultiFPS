@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Weapon/WDShotEffects.h"
 #include "WDThirdPersonAnimSet.generated.h"
 
 class UAnimSequence;
@@ -71,6 +72,22 @@ public:
 	/** 발사 클립이 휘두르기나 던지기처럼 손을 직접 움직인다: 재생 중 무기는 시점이 아니라 클립을 따른다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
 	bool bFireMovesHands = false;
+
+	/** 우클릭 공격(칼 강공격)마다. 없으면 Fire. AltFirePlayRate로 재생한다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")
+	TObjectPtr<UAnimSequence> AltFire;
+
+	/** 1보다 작으면 느리고 묵직하게. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions", meta = (ClampMin = "0.1"))
+	float AltFirePlayRate = 1.f;
+
+	/** Attack 공격에 재생할 클립과 속도. */
+	const UAnimSequence* GetFireClip(EWDAttack Attack, float& OutPlayRate) const
+	{
+		const bool bAlt = Attack == EWDAttack::Alt;
+		OutPlayRate = bAlt ? AltFirePlayRate : 1.f;
+		return bAlt && AltFire ? AltFire.Get() : Fire.Get();
+	}
 
 	/** 무기 재장전 시간에 맞춰 늘린다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Actions")

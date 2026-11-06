@@ -42,6 +42,16 @@ UWDFirstPersonAnimComponent::UWDFirstPersonAnimComponent()
 	// 이동 뒤에 해서 속도와 착지가 이번 프레임 값이 되게 한다
 	PrimaryComponentTick.TickGroup = TG_PostPhysics;
 	SetIsReplicatedByDefault(false);
+
+	// 팔째 도는 리그라 어깨 근처를 중심으로, 팔뚝을 돌리는 정도의 각도만
+	DefaultInspectMotion.Pivot = FVector(-5.f, 20.f, -28.f);
+	DefaultInspectMotion
+		.Add(0.f, FVector::ZeroVector, FRotator::ZeroRotator)
+		.Add(0.45f, FVector(-2.f, -3.f, 3.f), FRotator(4.f, -18.f, 35.f))
+		.Add(1.5f, FVector(-2.f, -3.f, 3.f), FRotator(6.f, -20.f, 38.f))
+		.Add(2.f, FVector(-2.f, -2.f, 4.f), FRotator(10.f, -6.f, -35.f))
+		.Add(3.f, FVector(-2.f, -2.f, 4.f), FRotator(12.f, -5.f, -38.f))
+		.Add(3.5f, FVector::ZeroVector, FRotator::ZeroRotator);
 }
 
 void UWDFirstPersonAnimComponent::BeginPlay()
@@ -91,9 +101,15 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	Location += ReloadOffset * ReloadWeight;
 	Rotation += ReloadRotation * ReloadWeight;
 
-	const float Lowered = 1.f - FMath::SmoothStep(0.f, 1.f, EquipAlpha);
+	const float Lowered = bLoweredEquip ? 1.f - FMath::SmoothStep(0.f, 1.f, EquipAlpha) : 0.f;
 	Location += LoweredOffset * Lowered;
 	Rotation += LoweredRotation * Lowered;
+
+	if (bInspecting && (bReloading || AimAlpha > 0.f))
+	{
+		PlayMotion(FWDFirstPersonMotion());
+	}
+	AddMotion(DeltaTime, Location, Rotation);
 
 	// 반동
 	RecoilLocation.Update(DeltaTime, RecoilStiffness, RecoilDamping);
@@ -210,6 +226,69 @@ void UWDFirstPersonAnimComponent::AddJump(const AWDCharacter& OwnerCharacter, fl
 	Rotation.Pitch += LandingKick.Value.Z * Scale;
 }
 
+void UWDFirstPersonAnimComponent::PlayInspect()
+{
+	const AWDCharacter* OwnerCharacter = Character.Get();
+	const AWDWeapon* Weapon = OwnerCharacter ? OwnerCharacter->GetEquipment()->GetCurrentWeapon() : nullptr;
+	const UAbilitySystemComponent* AbilitySystem = OwnerCharacter ? OwnerCharacter->GetAbilitySystemComponent() : nullptr;
+	const bool bBusy = !ActiveMotion.IsEmpty() || EquipAlpha < 1.f || AimAlpha > 0.f
+		|| (AbilitySystem && AbilitySystem->HasMatchingGameplayTag(WDGameplayTags::State_Reloading));
+	if (!Weapon || bBusy)
+	{
+		return;
+	}
+	PlayMotion(Weapon->InspectMotion.IsEmpty() ? DefaultInspectMotion : Weapon->InspectMotion, true);
+}
+
+void UWDFirstPersonAnimComponent::PlayMotion(const FWDFirstPersonMotion& Motion, bool bInspect)
+{
+	// 끊기는 자세(넘어오던 것 포함)에서 새 동작으로 넘어간다. 한 바퀴 넘게 돈 자세는 가까운 쪽으로 되돌린다
+	FVector Offset;
+	FRotator MotionRotation;
+	EvaluateMotion(Offset, MotionRotation);
+	MotionFadeOffset = Offset;
+	MotionFadeRotation = MotionRotation.GetNormalized();
+	MotionFadeAlpha = 1.f;
+
+	ActiveMotion = Motion;
+	MotionTime = 0.f;
+	bInspecting = bInspect && !Motion.IsEmpty();
+}
+
+void UWDFirstPersonAnimComponent::EvaluateMotion(FVector& OutOffset, FRotator& OutRotation) const
+{
+	ActiveMotion.Evaluate(MotionTime, OutOffset, OutRotation);
+	// 리그는 RotationPivot 중심으로 돌므로, 동작 자기 중심으로 돈 것처럼 위치를 옮겨 준다
+	if (!ActiveMotion.Pivot.IsZero())
+	{
+		const FVector PivotToRigPivot = RotationPivot - ActiveMotion.Pivot;
+		OutOffset += OutRotation.RotateVector(PivotToRigPivot) - PivotToRigPivot;
+	}
+	const float Fade = FMath::SmoothStep(0.f, 1.f, MotionFadeAlpha);
+	OutOffset += MotionFadeOffset * Fade;
+	OutRotation += MotionFadeRotation * Fade;
+}
+
+void UWDFirstPersonAnimComponent::AddMotion(float DeltaTime, FVector& Location, FRotator& Rotation)
+{
+	MotionFadeAlpha = FMath::Max(MotionFadeAlpha - DeltaTime / MotionBlendTime, 0.f);
+	if (!ActiveMotion.IsEmpty())
+	{
+		MotionTime += DeltaTime;
+		if (MotionTime >= ActiveMotion.GetLength())
+		{
+			ActiveMotion.Keys.Reset();
+			bInspecting = false;
+		}
+	}
+
+	FVector Offset;
+	FRotator MotionRotation;
+	EvaluateMotion(Offset, MotionRotation);
+	Location += Offset;
+	Rotation += MotionRotation;
+}
+
 void UWDFirstPersonAnimComponent::AddViewShake(float Strength)
 {
 	ViewShakeStrength = FMath::Min(ViewShakeStrength + FMath::Max(Strength, 0.f), 1.f);
@@ -289,6 +368,14 @@ void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bo
 		RecoilRotation.Reset();
 		PendingAimRecoil = FVector2D::ZeroVector;
 		bWasReloading = false;
+		bLoweredEquip = !Weapon || Weapon->DrawMotion.IsEmpty();
+		FireMotionIndex = 0;
+		PlayMotion(Weapon ? Weapon->DrawMotion : FWDFirstPersonMotion());
+		// 꺼내는 동작이 처음부터 그 자세여야 하므로 이전 무기 자세에서 넘어오지 않는다
+		if (!bLoweredEquip)
+		{
+			MotionFadeAlpha = 0.f;
+		}
 	}
 	EquipAlpha = FMath::Min(EquipAlpha + DeltaTime / EquipTime, 1.f);
 
@@ -298,12 +385,35 @@ void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bo
 		return;
 	}
 
-	// 발사마다 스프링이 뒤, 위, 약간 무작위 옆으로 찬다
+	// 발사마다 무기의 공격 동작을, 없으면 스프링이 뒤, 위, 약간 무작위 옆으로 찬다
 	if (Weapon->GetLastFireTime() != LastFireTime)
 	{
+		const bool bChained = LastFireTime >= 0.0 && Weapon->GetLastFireTime() - LastFireTime <= FireMotionChainTime;
 		LastFireTime = Weapon->GetLastFireTime();
-		RecoilLocation.Velocity += FVector(-Weapon->RecoilKickBack, FMath::FRandRange(-0.2f, 0.2f) * Weapon->RecoilKickBack, 0.f);
-		RecoilRotation.Velocity += FVector(Weapon->RecoilPitch, FMath::FRandRange(-1.f, 1.f) * Weapon->RecoilYaw, FMath::FRandRange(-1.f, 1.f) * Weapon->RecoilYaw);
+		const FWDFirstPersonMotion* Motion = nullptr;
+		if (Weapon->GetLastAttack() == EWDAttack::Alt)
+		{
+			Motion = Weapon->AltFireMotion.IsEmpty() ? nullptr : &Weapon->AltFireMotion;
+		}
+		else if (!Weapon->FireMotions.IsEmpty())
+		{
+			FireMotionIndex = bChained ? FireMotionIndex + 1 : 0;
+			Motion = &Weapon->FireMotions[FireMotionIndex % Weapon->FireMotions.Num()];
+		}
+
+		if (Motion)
+		{
+			PlayMotion(*Motion);
+		}
+		else
+		{
+			RecoilLocation.Velocity += FVector(-Weapon->RecoilKickBack, FMath::FRandRange(-0.2f, 0.2f) * Weapon->RecoilKickBack, 0.f);
+			RecoilRotation.Velocity += FVector(Weapon->RecoilPitch, FMath::FRandRange(-1.f, 1.f) * Weapon->RecoilYaw, FMath::FRandRange(-1.f, 1.f) * Weapon->RecoilYaw);
+			if (bInspecting)
+			{
+				PlayMotion(FWDFirstPersonMotion());
+			}
+		}
 
 		// 조준 자체도 올리며, 조준 중이면 덜 올린다
 		const float AimScale = FMath::Lerp(1.f, AimRecoilScale, FMath::SmoothStep(0.f, 1.f, AimAlpha));

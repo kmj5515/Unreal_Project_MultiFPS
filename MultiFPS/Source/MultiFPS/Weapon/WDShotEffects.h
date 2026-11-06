@@ -11,11 +11,22 @@ class AWDCharacter;
 class AWDTracer;
 class AWDWeapon;
 
+/** 어느 입력의 공격인지. 우클릭 공격은 무기의 AltAttack 스탯과 동작을 쓴다(칼 강공격). */
+UENUM()
+enum class EWDAttack : uint8
+{
+	Primary,
+	Alt,
+};
+
 /** 다른 머신에서 재생하는 방아쇠 한 번: 탄이 나간 곳과 각 탄의 방향. */
 USTRUCT()
 struct FWDShot
 {
 	GENERATED_BODY()
+
+	UPROPERTY()
+	EWDAttack Attack = EWDAttack::Primary;
 
 	/** 사수의 눈. */
 	UPROPERTY()

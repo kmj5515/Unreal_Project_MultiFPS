@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Weapon/WDFirstPersonMotion.h"
 #include "WDFirstPersonAnimComponent.generated.h"
 
 class AWDCharacter;
@@ -23,7 +24,8 @@ struct FWDSpringVector
  * 절차적 1인칭 모션. 매 프레임 1인칭 리그(팔과 든 무기)를 카메라 기준으로 배치하고 시야 FOV를 정한다.
  * 애니메이션 에셋은 쓰지 않는다.
  *
- * 합산하는 층: 호흡, 걷기 흔들림, 시점 스웨이, 점프 · 착지, 조준, 반동, 재장전, 무기 꺼내기.
+ * 합산하는 층: 호흡, 걷기 흔들림, 시점 스웨이, 점프 · 착지, 조준, 반동, 재장전, 무기 꺼내기,
+ * 키 동작(무기의 꺼내기 · 공격 · 살펴보기, FWDFirstPersonMotion).
  * 로컬 제어 캐릭터에서만 돌며 복제되는 것은 없다. 조준 반동만 컨트롤 회전을 돌려 사격 방향에 영향을 주고,
  * 나머지는 모두 시각 효과다.
  */
@@ -53,6 +55,21 @@ public:
 
 	/** 근처 폭발로 시점을 흔든다. Strength 1은 바로 옆 폭발이며, 반복되는 흔들림은 그 값까지 합산된다. */
 	void AddViewShake(float Strength);
+
+	/** 살펴보기 키: 든 무기의 InspectMotion(없으면 DefaultInspectMotion). 조준 · 재장전 · 꺼내기 · 공격 동작 중엔 무시하고, 그것들이 시작되면 멈춘다. */
+	void PlayInspect();
+
+	/** 무기에 InspectMotion이 없을 때: 총을 왼쪽으로 돌려 옆면을, 다시 기울여 반대쪽을 본다. */
+	UPROPERTY(EditDefaultsOnly, Category = "First Person|Motion")
+	FWDFirstPersonMotion DefaultInspectMotion;
+
+	/** 지난 공격 뒤 이 안에 다시 공격하면 FireMotions의 다음 동작, 아니면 처음부터. */
+	UPROPERTY(EditDefaultsOnly, Category = "First Person|Motion", meta = (ClampMin = "0", Units = "s"))
+	float FireMotionChainTime = 1.f;
+
+	/** 동작이 끊기거나 바뀔 때 이전 자세에서 넘어가는 시간. */
+	UPROPERTY(EditDefaultsOnly, Category = "First Person|Motion", meta = (ClampMin = "0.01", Units = "s"))
+	float MotionBlendTime = 0.12f;
 
 	/** 눈이 아니라 이 점을 중심으로 리그를 회전한다. 대략 무기를 쥔 위치. */
 	UPROPERTY(EditDefaultsOnly, Category = "First Person", meta = (Units = "cm"))
@@ -175,6 +192,11 @@ private:
 	void AddLookSway(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FRotator& Rotation);
 	/** 공중 수직 속도에 따른 무기 처짐과 착지 시 내려앉음, Scale 비율. */
 	void AddJump(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FVector& Location, FRotator& Rotation);
+	/** 지금 자세에서 Motion으로 넘어간다. Motion이 비면 멈추기만 한다. */
+	void PlayMotion(const FWDFirstPersonMotion& Motion, bool bInspect = false);
+	/** 재생 중인 동작과, 끊긴 동작에서 넘어오는 자세. */
+	void AddMotion(float DeltaTime, FVector& Location, FRotator& Rotation);
+	void EvaluateMotion(FVector& OutOffset, FRotator& OutRotation) const;
 
 	TWeakObjectPtr<AWDCharacter> Character;
 
@@ -204,7 +226,19 @@ private:
 	TWeakObjectPtr<const AWDWeapon> LastWeapon;
 	double LastFireTime = -1.0;
 	bool bWasReloading = false;
+	/** 지금 무기가 DrawMotion 없이 시야 아래에서 곧게 올라온다. */
+	bool bLoweredEquip = true;
 	float ReloadElapsed = 0.f;
+
+	/** 재생 중인 동작의 사본(무기가 사라져도 끝까지). 비면 재생 중이 아니다. */
+	FWDFirstPersonMotion ActiveMotion;
+	float MotionTime = 0.f;
+	bool bInspecting = false;
+	int32 FireMotionIndex = 0;
+	/** 끊긴 동작의 마지막 자세. MotionFadeAlpha 1에서 0으로 사라진다. */
+	FVector MotionFadeOffset = FVector::ZeroVector;
+	FRotator MotionFadeRotation = FRotator::ZeroRotator;
+	float MotionFadeAlpha = 0.f;
 	bool bReloadInsertDone = false;
 
 	/** 아직 컨트롤 회전에 반영하지 않은 발사 조준 킥. X 피치, Y 요. */

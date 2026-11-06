@@ -47,9 +47,9 @@ namespace WDWeaponHits
 	}
 
 	FHitResult TraceBullet(const UWorld& World, const AActor* Shooter, const AWDWeapon& Weapon, const FVector& Start, const FVector& Direction,
-		TArray<FHitResult>* OutWallHits)
+		TArray<FHitResult>* OutWallHits, EWDAttack Attack)
 	{
-		const FVector End = Start + Direction * Weapon.MaxRange;
+		const FVector End = Start + Direction * Weapon.GetMaxRange(Attack);
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(WDWeaponTrace), true, Shooter);
 		Params.bReturnPhysicalMaterial = true;
 

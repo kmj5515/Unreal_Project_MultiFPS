@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Weapon/WDFirstPersonMotion.h"
 #include "Weapon/WDShotEffects.h"
 #include "WDWeapon.generated.h"
 
@@ -91,6 +92,23 @@ struct FWDFirstPersonHandPose
 	float FingerCurl = 8.f;
 };
 
+/** 우클릭 공격(EWDAttack::Alt)의 스탯. 주 공격 스탯에 곱한다. AltFireAbility가 UWDGameplayAbility_FireWeaponAlt일 때 쓴다. */
+USTRUCT(BlueprintType)
+struct FWDAltAttack
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Alt Attack", meta = (ClampMin = "0"))
+	float DamageScale = 1.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Alt Attack", meta = (ClampMin = "0"))
+	float RangeScale = 1.f;
+
+	/** 이 공격 뒤 다음 공격(좌 · 우클릭 모두)까지. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Alt Attack", meta = (ClampMin = "0.05", Units = "s"))
+	float Recovery = 1.f;
+};
+
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnAmmoChanged, AWDWeapon*);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnReloadStarted, AWDWeapon*);
 
@@ -132,10 +150,10 @@ public:
 	 */
 	FTransform GetLeftHandGrip(const USkeletalMeshComponent& Mesh) const;
 
-	/** 발사 간격이 지났고 탄이 장전돼 있으면 true. 서버는 네트워크 지터로 뭉쳐 도착한 사격을 허용한다. */
+	/** 지난 공격의 간격이 지났고 탄이 장전돼 있으면 true. 서버는 네트워크 지터로 뭉쳐 도착한 사격을 허용한다. */
 	bool CanFire(double Now, bool bServerCheck) const;
-	/** 발사 간격을 시작하고 탄 하나를 소모한다. */
-	void RecordShot(double Now);
+	/** 발사 간격(우클릭 공격은 AltAttack.Recovery)을 시작하고 탄 하나를 소모한다. */
+	void RecordShot(double Now, EWDAttack Attack = EWDAttack::Primary);
 	bool CanReload() const { return bUsesAmmo && Ammo < MagazineSize && ReserveAmmo > 0; }
 	/** 탄을 쓰는 무기에 어디에도 탄이 없으면 false. 그런 무기는 선택할 수 없다. */
 	bool HasAnyAmmo() const { return !bUsesAmmo || Ammo > 0 || ReserveAmmo > 0; }
@@ -155,7 +173,7 @@ public:
 	double GetRechargeEndTime() const { return RechargeEndTime; }
 
 	/** 이 머신의 총구 화염, 소리, 무기 애니메이션, 탄피. 데디케이티드 서버에서는 없다. */
-	void PlayFireEffects();
+	void PlayFireEffects(EWDAttack Attack = EWDAttack::Primary);
 	void PlayReloadEffects();
 
 	/** 탄이 맞은 곳의 착탄 파티클과 소리(이 머신). 데디케이티드 서버에서는 없다. */
@@ -186,6 +204,9 @@ public:
 	double GetLastFireTime() const { return LastFireTime; }
 	/** 마지막 사격이 현재 연사의 몇 번째 발인지(0부터). */
 	int32 GetSprayShotIndex() const { return SprayShotIndex; }
+	/** 이 머신에서 마지막으로 쏘거나 재생한 공격의 종류. */
+	EWDAttack GetLastAttack() const { return LastAttack; }
+	float GetMaxRange(EWDAttack Attack) const { return Attack == EWDAttack::Alt ? MaxRange * AltAttack.RangeScale : MaxRange; }
 	/** 연사의 ShotIndex번째 발이 조준을 돌리는 양, (위, 오른쪽) deg. */
 	FVector2D GetSprayKick(int32 ShotIndex) const;
 	/** 이 머신에서 발사와 재장전 이펙트가 마지막으로 재생된 월드 시간. 첫 재생 전에는 -1. 몸 애니메이션이 이를 쓴다. */
@@ -229,9 +250,12 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSubclassOf<UGameplayAbility> FireAbility;
 
-	/** 들고 있는 동안 우클릭으로 활성화된다(능력의 보조 사용: 가볍게 던지기, 자기 치유). 있으면 조준하지 않는다. */
+	/** 들고 있는 동안 우클릭으로 활성화된다(능력의 보조 사용: 가볍게 던지기, 자기 치유, 칼 강공격). 있으면 조준하지 않는다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSubclassOf<UGameplayAbility> AltFireAbility;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	FWDAltAttack AltAttack;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	EWDFireMode FireMode = EWDFireMode::Automatic;
@@ -386,6 +410,21 @@ public:
 	/** 1인칭 손 자세. 기본은 그립을 쥔다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
 	FWDFirstPersonHandPose FirstPersonHands;
+
+	/** 꺼낼 때 1인칭 동작. 비면 시야 아래에서 곧게 올린다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
+	FWDFirstPersonMotion DrawMotion;
+
+	/** 공격마다 차례로 재생(여럿이면 번갈아, 잠시 쉬면 처음부터). 있으면 반동 킥 대신 이것만 움직인다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
+	TArray<FWDFirstPersonMotion> FireMotions;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
+	FWDFirstPersonMotion AltFireMotion;
+
+	/** 살펴보기 키. 비면 1인칭 컴포넌트의 기본(총을 옆으로 돌려 봄). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
+	FWDFirstPersonMotion InspectMotion;
 
 	/**
 	 * 오른손이 쥐는 곳 · 방향(무기 메시 공간, 그립 공간은 +Y가 앞). 원점이 손잡이고 +Y가 앞인 메시는 그대로 둔다.
@@ -574,6 +613,9 @@ protected:
 
 private:
 	double LastFireTime = -1.0;
+	/** 지난 공격 뒤 다음 공격까지 기다릴 시간. */
+	float LastShotInterval = 0.f;
+	EWDAttack LastAttack = EWDAttack::Primary;
 	int32 SprayShotIndex = 0;
 	/** 마지막 사격 직후의 산포. GetSpreadBloom이 여기서부터 회복시킨다. */
 	float SpreadBloomAtLastShot = 0.f;

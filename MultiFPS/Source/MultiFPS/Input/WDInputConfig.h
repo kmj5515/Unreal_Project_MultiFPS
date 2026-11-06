@@ -54,6 +54,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Weapon")
 	TObjectPtr<UInputAction> ReloadAction;
 
+	/** 든 무기를 1인칭으로 살펴본다(보기만, 복제 안 함). */
+	UPROPERTY(EditDefaultsOnly, Category = "Input|Weapon")
+	TObjectPtr<UInputAction> InspectAction;
+
 	/** 축: 부호로 다음 · 이전 무기를 고른다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Weapon")
 	TObjectPtr<UInputAction> CycleWeaponAction;

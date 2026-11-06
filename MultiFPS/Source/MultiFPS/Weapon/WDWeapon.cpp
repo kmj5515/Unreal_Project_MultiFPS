@@ -172,12 +172,14 @@ bool AWDWeapon::CanFire(double Now, bool bServerCheck) const
 		return false;
 	}
 
-	const float RequiredInterval = GetFireInterval() * (bServerCheck ? WDWeapon::ServerFireIntervalTolerance : 1.f);
+	const float RequiredInterval = LastShotInterval * (bServerCheck ? WDWeapon::ServerFireIntervalTolerance : 1.f);
 	return LastFireTime < 0.0 || Now - LastFireTime >= RequiredInterval;
 }
 
-void AWDWeapon::RecordShot(double Now)
+void AWDWeapon::RecordShot(double Now, EWDAttack Attack)
 {
+	LastAttack = Attack;
+	LastShotInterval = Attack == EWDAttack::Alt ? AltAttack.Recovery : GetFireInterval();
 	SpreadBloomAtLastShot = FMath::Min(GetSpreadBloom(Now) + SpreadPerShot, MaxSpreadBloom);
 	SprayShotIndex = LastFireTime >= 0.0 && Now - LastFireTime <= SprayResetTime ? SprayShotIndex + 1 : 0;
 	LastFireTime = Now;
@@ -316,9 +318,10 @@ float AWDWeapon::GetSpreadBloom(double Now) const
 	return FMath::Max(SpreadBloomAtLastShot - SpreadRecoveryRate * static_cast<float>(Now - LastFireTime), 0.f);
 }
 
-void AWDWeapon::PlayFireEffects()
+void AWDWeapon::PlayFireEffects(EWDAttack Attack)
 {
 	LastFireEffectTime = GetWorld()->GetTimeSeconds();
+	LastAttack = Attack;
 	if (GetNetMode() == NM_DedicatedServer)
 	{
 		return;
@@ -407,7 +410,7 @@ void AWDWeapon::MulticastFired_Implementation(const FWDShot& Shot)
 		return;
 	}
 
-	PlayFireEffects();
+	PlayFireEffects(Shot.Attack);
 	if (UWDShotEffects* ShotEffects = GetWorld()->GetSubsystem<UWDShotEffects>())
 	{
 		ShotEffects->PlayShot(Cast<AWDCharacter>(GetOwner()), this, Shot);

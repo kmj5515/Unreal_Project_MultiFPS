@@ -310,6 +310,7 @@ protected:
 	void Input_StartFire();
 	void Input_StopFire();
 	void Input_Reload();
+	void Input_Inspect();
 	void Input_CycleWeapon(const FInputActionValue& Value);
 	void Input_StartAim();
 	void Input_StopAim();

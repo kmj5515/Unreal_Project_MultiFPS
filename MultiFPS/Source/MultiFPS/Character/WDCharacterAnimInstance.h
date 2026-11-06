@@ -25,6 +25,8 @@ struct FWDThirdPersonHold
 	float TorsoYaw = 0.f;
 	/** 무기가 마지막으로 발사 · 재장전한 뒤의 초. 없으면 큰 값. */
 	float TimeSinceFire = BIG_NUMBER;
+	/** 마지막 공격이 우클릭(칼 강공격)이었다. */
+	bool bAltFire = false;
 	float TimeSinceReload = BIG_NUMBER;
 	float TimeSinceEquip = BIG_NUMBER;
 	float ReloadTime = 1.f;

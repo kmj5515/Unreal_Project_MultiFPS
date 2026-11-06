@@ -228,6 +228,7 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 		const double Now = Character->GetWorld()->GetTimeSeconds();
 		const auto TimeSince = [Now](double Time) { return Time < 0.0 ? BIG_NUMBER : static_cast<float>(Now - Time); };
 		Hold.TimeSinceFire = TimeSince(Weapon->GetLastFireEffectTime());
+		Hold.bAltFire = Weapon->GetLastAttack() == EWDAttack::Alt;
 		Hold.TimeSinceReload = TimeSince(Weapon->GetLastReloadEffectTime());
 		Hold.TimeSinceEquip = TimeSince(Weapon->GetLastEquipTime());
 
@@ -600,11 +601,14 @@ float FWDCharacterAnimInstanceProxy::ApplyArmedActions(FPoseContext& Output) con
 		ActionAlpha = FMath::Max(ActionAlpha, ReloadAlpha);
 	}
 
-	if (Set.Fire && Hold.TimeSinceFire < Set.Fire->GetPlayLength())
+	float FirePlayRate = 1.f;
+	const UAnimSequence* FireClip = Set.GetFireClip(Hold.bAltFire ? EWDAttack::Alt : EWDAttack::Primary, FirePlayRate);
+	const float FireClipTime = Hold.TimeSinceFire * FirePlayRate;
+	if (FireClip && FireClipTime < FireClip->GetPlayLength())
 	{
 		FPoseContext Fire(Output);
-		Sample(Set.Fire, Hold.TimeSinceFire, Fire);
-		if (Set.Fire->IsValidAdditive() && Set.Fire->GetAdditiveAnimType() == AAT_RotationOffsetMeshSpace)
+		Sample(FireClip, FireClipTime, Fire);
+		if (FireClip->IsValidAdditive() && FireClip->GetAdditiveAnimType() == AAT_RotationOffsetMeshSpace)
 		{
 			FAnimationPoseData BaseData(Output);
 			const FAnimationPoseData FireData(Fire);
@@ -612,7 +616,7 @@ float FWDCharacterAnimInstanceProxy::ApplyArmedActions(FPoseContext& Output) con
 		}
 		else
 		{
-			const float FireAlpha = ActionWeight(Hold.TimeSinceFire, Set.Fire->GetPlayLength());
+			const float FireAlpha = ActionWeight(FireClipTime, FireClip->GetPlayLength());
 			BlendUpperBody(Output, Fire, FireAlpha);
 			if (Set.bFireMovesHands)
 			{

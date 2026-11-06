@@ -6,6 +6,7 @@
 #include "Camera/CameraComponent.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
+#include "Character/WDFirstPersonAnimComponent.h"
 #include "EngineUtils.h"
 #include "Game/WDBomb.h"
 #include "Game/WDBombSite.h"
@@ -83,6 +84,14 @@ void UWDCheatManager::WDAlt()
 		{
 			Weapon->HandleAltInput(*Character);
 		}
+	}
+}
+
+void UWDCheatManager::WDInspect()
+{
+	if (AWDCharacter* Character = GetLocalCharacter())
+	{
+		Character->GetFirstPersonAnim()->PlayInspect();
 	}
 }
 

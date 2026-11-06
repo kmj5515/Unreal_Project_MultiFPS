@@ -123,6 +123,9 @@
   - UE 파이썬 `Vector`/`Transform` 연산자(`-v`, `a * b`)가 원본을 바꾸는 일이 있었음(칼 계산에서 회전 중심 부호가 뒤집힘). 성분으로 새 값을 만들고 `Transform.multiply`를 쓸 것.
   - `EditDefaultsOnly` 속성(`Grip` 등)은 파이썬으로 실행 중 인스턴스에 못 넣음. CDO에 넣고 시뮬레이트를 새로 켜서 비교.
   - 시뮬레이트(PIE `bSimulate`)는 플레이어가 없어 `OnlyOwnerSee` · `OwnerNoSee`가 안 먹는다(1인칭 팔 · 무기가 몸에 겹쳐 그려짐). 또 `CaptureViewport`로 에디터 뷰포트 밖 시점을 찍으면 캐릭터가 렌더된 적 없어 애님이 안 돌아 맨손 기준 자세나 안 보이는 몸이 찍힌다 — 찍을 캐릭터는 `VisibilityBasedAnimTickOption`을 `AlwaysTickPoseAndRefreshBones`로(2026-11-06). 카메라를 순간이동해 바로 찍으면 이전 시점의 가림 판정이 남아 가까운 몸 · 무기가 그림자만 남고 빠진다 — `SetCameraTransform` 후 몇 초(에디터가 뒤에 있으면 3fps) 기다려 찍는다. 소켓 `relative_location` · `relative_rotation`은 파이썬으로 바로 써지고(이름만 읽기 전용) 시뮬레이트 중에 바로 반영돼, 그립 공간 값을 본 기준으로 바꿔 넣는 스크립트로 빠르게 맞출 수 있었다.
+  - PIE 1인칭 화면은 MCP `CaptureEditorImage`(에디터 창 전체, 1280×709로 옴)로 찍어 뷰포트 부분(약 x173 y93 897×344)만 잘라 본다. `CaptureViewport`는 에디터 카메라라 1인칭이 안 보인다. PIE를 끄지 않고 `StartPIE`를 또 부르면 앞 판이 이어져 라운드가 넘어가 있다 — 찍고 나면 `StopPIE`(2026-11-06).
+  - 1인칭 리그에는 팔도 달려 있어 리그를 쥔 손 중심으로 크게 돌리면(휘두르기 · 살펴보기) 어깨 · 소매가 화면을 쓸고 지나간다. 동작 회전 중심(`FWDFirstPersonMotion::Pivot`)을 어깨 근처로, 각도는 팔뚝으로 할 만큼만. 칼날 방향 맞추려고 칼과 손을 그립 점 중심으로 같이 60° 숙였더니 손목이 꺾여 "손이 반대로 꺾였다"는 말을 들음 — 손은 총 쥘 때 같은 주먹 그대로, 팔뚝 회전(롤)과 칼만 주먹 안에서 조금 숙이기로 바꿈(2026-11-06).
+  - 파이썬 `set_editor_property`로 넣은 FText는 키 없는 FromString이라 GatherText에 안 잡힌다(디테일 패널에 SlateInspector로 쳐 넣어도 마찬가지). `unreal.TextLibrary.edit_text_property_source_string(객체, "속성이름", "글")`을 쓰면 번역 키가 붙는다(2026-11-06).
 
 ## 같이 일하는 방법
 

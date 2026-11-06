@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Abilities/GameplayAbility.h"
+#include "Weapon/WDShotEffects.h"
 #include "WDWeaponAbilities.generated.h"
 
 class AWDCharacter;
@@ -57,6 +58,9 @@ public:
 	bool bFriendlyFire = false;
 
 protected:
+	/** Alt면 무기의 AltAttack 스탯(피해 · 사거리 배율, 회복 시간)과 우클릭 동작을 쓴다. */
+	EWDAttack Attack = EWDAttack::Primary;
+
 	/**
 	 * 소유 클라이언트: 카메라에서 사격의 모든 탄을 조준해 즉시 추적한다(WDWeaponHits::TraceBullet).
 	 * 빗나감도 보내, 다른 머신이 보여 줄 수 있게 한다.
@@ -80,6 +84,16 @@ private:
 
 	/** 소유 클라이언트: TraceShot이 뚫고 지나간 벽의 들어간 곳 · 나온 곳. 사격이 실제로 나갈 때 탄흔만 보이고 비운다. */
 	TArray<FHitResult> LocalWallHits;
+};
+
+/** 우클릭 공격(칼 강공격). 무기의 AltFireAbility로 둔다. */
+UCLASS()
+class MULTIFPS_API UWDGameplayAbility_FireWeaponAlt : public UWDGameplayAbility_FireWeapon
+{
+	GENERATED_BODY()
+
+public:
+	UWDGameplayAbility_FireWeaponAlt() { Attack = EWDAttack::Alt; }
 };
 
 /**

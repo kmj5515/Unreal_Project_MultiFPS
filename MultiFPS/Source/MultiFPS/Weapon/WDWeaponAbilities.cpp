@@ -38,9 +38,10 @@ namespace WDWeaponAbilities
 	}
 
 	/** 다른 머신이 착탄 이펙트와 예광을 다시 추적하도록 명중을 사격 형태로 만든다. */
-	FWDShot MakeShot(const FGameplayAbilityTargetDataHandle& Data, const AWDWeapon* Weapon)
+	FWDShot MakeShot(const FGameplayAbilityTargetDataHandle& Data, const AWDWeapon* Weapon, EWDAttack Attack)
 	{
 		FWDShot Shot;
+		Shot.Attack = Attack;
 		for (int32 Index = 0; Index < GetNumHits(Data, Weapon); ++Index)
 		{
 			const FGameplayAbilityTargetData* TargetData = Data.Get(Index);
@@ -150,7 +151,7 @@ void UWDGameplayAbility_FireWeapon::TraceShot()
 	LocalWallHits.Reset();
 	for (int32 Bullet = 0; Bullet < Weapon->BulletsPerShot; ++Bullet)
 	{
-		const FHitResult Hit = WDWeaponHits::TraceBullet(*GetWorld(), Character, *Weapon, Start, FMath::VRandCone(Aim, SpreadRadians), &LocalWallHits);
+		const FHitResult Hit = WDWeaponHits::TraceBullet(*GetWorld(), Character, *Weapon, Start, FMath::VRandCone(Aim, SpreadRadians), &LocalWallHits, Attack);
 
 		if (WDWeaponAbilities::bDrawDebug)
 		{
@@ -188,12 +189,12 @@ void UWDGameplayAbility_FireWeapon::OnTargetDataReady(const FGameplayAbilityTarg
 	if (Weapon && Weapon->CanFire(GetWorld()->GetTimeSeconds(), CurrentActorInfo->IsNetAuthority() && !CurrentActorInfo->IsLocallyControlled()))
 	{
 		// 소유 클라이언트도 탄을 소모해, 서버의 값이 오기 전에 탄창이 맞게 보이게 한다
-		Weapon->RecordShot(GetWorld()->GetTimeSeconds());
+		Weapon->RecordShot(GetWorld()->GetTimeSeconds(), Attack);
 
 		// 멀티캐스트가 그 외 모든 곳에서 재생한다. 서버의 봇도 포함
 		if (Weapon->IsHeldByLocalPlayer())
 		{
-			Weapon->PlayFireEffects();
+			Weapon->PlayFireEffects(Attack);
 			for (const FHitResult& WallHit : LocalWallHits)
 			{
 				Weapon->PlayImpactEffects(WallHit);
@@ -216,7 +217,7 @@ void UWDGameplayAbility_FireWeapon::OnTargetDataReady(const FGameplayAbilityTarg
 		if (CurrentActorInfo->IsNetAuthority())
 		{
 			ApplyHits(LocalData);
-			Weapon->MulticastFired(WDWeaponAbilities::MakeShot(LocalData, Weapon));
+			Weapon->MulticastFired(WDWeaponAbilities::MakeShot(LocalData, Weapon, Attack));
 			if (Character && Weapon->NoiseRange > 0.f)
 			{
 				UAISense_Hearing::ReportNoiseEvent(GetWorld(), Character->GetActorLocation(), 1.f, Character, Weapon->NoiseRange);
@@ -233,11 +234,12 @@ void UWDGameplayAbility_FireWeapon::ApplyHits(const FGameplayAbilityTargetDataHa
 {
 	AWDCharacter* Character = GetCharacter(CurrentActorInfo);
 	const AWDWeapon* Weapon = GetWeapon();
+	const float AttackDamageScale = Attack == EWDAttack::Alt ? Weapon->AltAttack.DamageScale : 1.f;
 	for (int32 Index = 0; Index < WDWeaponAbilities::GetNumHits(Data, Weapon); ++Index)
 	{
 		const FGameplayAbilityTargetData* TargetData = Data.Get(Index);
 		const FHitResult* Hit = TargetData ? TargetData->GetHitResult() : nullptr;
-		const float DamageScale = Hit && Hit->GetActor() ? GetHitDamageScale(*Hit) : 0.f;
+		const float DamageScale = Hit && Hit->GetActor() ? GetHitDamageScale(*Hit) * AttackDamageScale : 0.f;
 		if (DamageScale > 0.f && WDWeaponHits::IsTargetWhereShooterSawIt(Character, *Hit))
 		{
 			WDWeaponHits::ApplyHit(Character, Weapon, *Hit, DamageScale);
@@ -251,7 +253,7 @@ float UWDGameplayAbility_FireWeapon::GetHitDamageScale(const FHitResult& Hit) co
 	const AWDWeapon* Weapon = GetWeapon();
 	const FVector Eye = Character->GetFirstPersonCamera()->GetComponentLocation();
 
-	if (FVector::Dist(Eye, Hit.ImpactPoint) > Weapon->MaxRange + WDWeaponAbilities::RangeTolerance)
+	if (FVector::Dist(Eye, Hit.ImpactPoint) > Weapon->GetMaxRange(Attack) + WDWeaponAbilities::RangeTolerance)
 	{
 		return 0.f;
 	}

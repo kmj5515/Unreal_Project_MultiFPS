@@ -99,7 +99,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	Footsteps = CreateDefaultSubobject<UWDFootstepComponent>(TEXT("Footsteps"));
 	HealCue = CreateDefaultSubobject<UWDHealCueComponent>(TEXT("HealCue"));
 
-	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_LaunchProjectileAlt::StaticClass(),
+	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_FireWeaponAlt::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_LaunchProjectileAlt::StaticClass(),
 		UWDGameplayAbility_UseDevice::StaticClass(), UWDGameplayAbility_UseDeviceAlt::StaticClass(), UWDGameplayAbility_Reload::StaticClass() };
 
 	// 캐릭터 피직스 에셋의 바디. 팔은 몸통으로 치고 다리는 조금 덜 받는다.
@@ -270,6 +270,10 @@ void AWDCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EnhancedInput->BindAction(Config->FireAction, ETriggerEvent::Started, this, &ThisClass::Input_StartFire);
 	EnhancedInput->BindAction(Config->FireAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopFire);
 	EnhancedInput->BindAction(Config->ReloadAction, ETriggerEvent::Started, this, &ThisClass::Input_Reload);
+	if (Config->InspectAction)
+	{
+		EnhancedInput->BindAction(Config->InspectAction, ETriggerEvent::Started, this, &ThisClass::Input_Inspect);
+	}
 	EnhancedInput->BindAction(Config->CycleWeaponAction, ETriggerEvent::Started, this, &ThisClass::Input_CycleWeapon);
 	EnhancedInput->BindAction(Config->AimAction, ETriggerEvent::Started, this, &ThisClass::Input_StartAim);
 	EnhancedInput->BindAction(Config->AimAction, ETriggerEvent::Completed, this, &ThisClass::Input_StopAim);
@@ -1117,6 +1121,14 @@ bool AWDCharacter::IsHoldingBomb() const
 void AWDCharacter::Input_Reload()
 {
 	Reload();
+}
+
+void AWDCharacter::Input_Inspect()
+{
+	if (FirstPersonAnim && CanUseWeapons())
+	{
+		FirstPersonAnim->PlayInspect();
+	}
 }
 
 void AWDCharacter::Input_CycleWeapon(const FInputActionValue& Value)
