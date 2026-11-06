@@ -4,6 +4,8 @@
 리그에는 팔도 달려 있어 회전하면 팔째 돈다: 휘두르기는 어깨(SHOULDER) 중심으로 조금만.
 칼 면을 기울이거나 뒤집는 롤은 손 회전(쥔 손 중심으로 칼만, 팔은 IK로 따라오고 팔뚝이 비틀어 받음)에 둔다.
 """
+import math
+
 import unreal as ue
 
 KNIFE = "/Game/Blueprints/Weapons/BP_Weapon_Knife"
@@ -14,36 +16,29 @@ ZERO_V = ue.Vector(0, 0, 0)
 # 1인칭 리그 공간의 오른쪽 어깨 근처(눈이 원점)
 SHOULDER = (-5, 20, -28)
 
-# 쥐는 모양: 손은 총 쥘 때처럼 주먹(날이 엄지 쪽 위로)이고, 팔뚝째 HAND_ROLL만큼 돌려 팔뚝 비틀림이 총 쥘 때와 비슷하게
-# (권총 약 -50도, 이 값에서 칼 약 -25도. -35였을 땐 -130도라 손목 · 팔이 돌아가 보였음),
-# 칼만 주먹 안에서 BLADE_LEAN만큼 앞으로 숙인다. 손째 크게 숙이면 손목이 꺾여 보인다
-HAND_ROLL = 45.0
-BLADE_LEAN = -25.0
-GRIP_BASE = ue.Transform(ue.Vector(0, 0, 3), ue.Rotator(roll=180, pitch=0, yaw=-90), ONE)
-MESH_BASE = ue.Transform(ue.Vector(40, 14, -16), ue.Rotator(roll=180, pitch=0, yaw=0), ONE)
-# 칼 메시는 +X가 날 쪽 긴 축이다. GRIP_BASE만으로는 손바닥이 몸 바깥을 보고 손목이 손잡이 앞에 붙어(손목 180도 꺾임)
-# 손만 손잡이 긴 축 둘레로 반 바퀴 돌려 손바닥이 안쪽, 손목이 손잡이 뒤에 오게 한다(칼은 그대로)
-GRIP_FLIP_POINT = (0, 0, 3)
-GRIP_FLIP = ue.Rotator(roll=180, pitch=0, yaw=0)
-
-
-def around(point, rotator):
-    """point(리그 공간)를 중심으로 도는 변환. UE 파이썬 벡터 연산자는 원본을 바꿀 수 있어 성분으로 만든다"""
-    px, py, pz = point.x, point.y, point.z
-    return (ue.Transform(ue.Vector(-px, -py, -pz), ue.Rotator(), ONE)
-            .multiply(ue.Transform(ZERO_V, rotator, ONE))
-            .multiply(ue.Transform(ue.Vector(px, py, pz), ue.Rotator(), ONE)))
+# 쥐는 모양: 손(1인칭 그립 원점)은 권총과 같은 방향 · 비슷한 자리라 팔꿈치 · 손목이 권총처럼 굽는다
+# (손 프레임 = 리그 yaw -90: +Y 앞, +Z 위. 전엔 손 +Y가 뒤를 봐 손목이 160~170도 꺾이고 팔이 다 펴졌음).
+# HAND_ROLL: 팔뚝째 돌려 날이 화면 가운데로 기울게. 칼은 주먹 위로 서서 BLADE_LEAN만큼 앞으로 숙고, 벼린 날이 앞 아래
+HAND_LOC = (32, 12, -20)
+HAND_ROLL = -30.0
+BLADE_LEAN = 40.0
+# 칼 메시(SK_M9_Knife): -Z가 날 끝(z -24~+7), -X가 벼린 날(+X는 톱날 등), Y가 두께. 손잡이 가운데(3인칭 그립과 같은 점)
+GRIP_POINT = (-2.9, 0, 0.8)
 
 
 def first_person_hold():
-    """(1인칭 메시 상대 변환, 1인칭 그립). 손 = 그립 × 메시라 원하는 손 자리에서 그립을 거꾸로 구한다"""
-    grip_point = MESH_BASE.transform_location(GRIP_BASE.translation)
-    roll = around(grip_point, ue.Rotator(roll=HAND_ROLL, pitch=0, yaw=0))
-    lean = around(grip_point, ue.Rotator(roll=0, pitch=BLADE_LEAN, yaw=0))
-    grip = GRIP_BASE.multiply(around(ue.Vector(*GRIP_FLIP_POINT), GRIP_FLIP))
-    hand = grip.multiply(MESH_BASE).multiply(roll)
-    mesh = MESH_BASE.multiply(lean).multiply(roll)
-    return mesh, hand.multiply(mesh.inverse())
+    """(1인칭 메시 상대 변환, 1인칭 그립). 손 = 그립 × 메시라 그립은 손 프레임에서 본 메시의 역"""
+    hand = (ue.Transform(ZERO_V, ue.Rotator(roll=0, pitch=0, yaw=-90), ONE)
+            .multiply(ue.Transform(ZERO_V, ue.Rotator(roll=HAND_ROLL, pitch=0, yaw=0), ONE))
+            .multiply(ue.Transform(ue.Vector(*HAND_LOC), ue.Rotator(), ONE)))
+    lean = math.radians(BLADE_LEAN)
+    blade = ue.Vector(0, math.sin(lean), math.cos(lean))
+    edge = ue.Vector(0, math.cos(lean), -math.sin(lean))
+    # 메시 -X = 벼린 날, -Z = 날 끝
+    rotation = ue.MathLibrary.make_rot_from_xz(ue.Vector(-edge.x, -edge.y, -edge.z), ue.Vector(-blade.x, -blade.y, -blade.z))
+    grip_point = ue.Transform(ZERO_V, rotation, ONE).transform_location(ue.Vector(*GRIP_POINT))
+    mesh_in_hand = ue.Transform(ue.Vector(-grip_point.x, -grip_point.y, -grip_point.z), rotation, ONE)
+    return mesh_in_hand.multiply(hand), mesh_in_hand.inverse()
 
 
 def rotator(r):

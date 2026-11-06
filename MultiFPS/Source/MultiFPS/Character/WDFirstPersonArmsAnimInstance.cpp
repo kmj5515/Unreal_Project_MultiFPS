@@ -19,12 +19,62 @@ namespace WDFirstPersonArms
 	constexpr float ElbowDown = 40.f;
 	// 그립 주위에서 각 마디가 굽는 정도
 	constexpr float FingerCurl = 45.f;
+	// 손이 멀어도 팔꿈치는 이만큼(펴진 팔 대비 도) 굽어 있게, 모자란 거리는 쇄골을 손 쪽으로 돌려(어깨 내밈) 메운다.
+	// 쇄골은 MaxShoulderReach도까지만 돈다
+	constexpr float MinElbowBend = 20.f;
+	constexpr float MaxShoulderReach = 40.f;
 	const FName WeaponSocketName(TEXT("Weapon"));
 
 	FCompactPoseBoneIndex FindBone(const FBoneContainer& Bones, const TCHAR* Name)
 	{
 		const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(FName(Name));
 		return MeshIndex == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
+	}
+
+	/** 손이 팔꿈치를 MinElbowBend 이상 굽힌 채 닿을 만큼 쇄골(윗팔의 부모)을 손 쪽으로 돌린다. 자식 뼈는 따라온다. */
+	void ReachShoulder(FCSPose<FCompactPose>& Pose, const FBoneContainer& Bones, FCompactPoseBoneIndex UpperArm,
+		FCompactPoseBoneIndex LowerArm, FCompactPoseBoneIndex Hand, const FVector& Target)
+	{
+		const FCompactPoseBoneIndex Clavicle = Bones.GetParentBoneIndex(UpperArm);
+		if (!Clavicle.IsValid())
+		{
+			return;
+		}
+		const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArm).GetLocation();
+		const FVector Elbow = Pose.GetComponentSpaceTransform(LowerArm).GetLocation();
+		const float UpperLength = FVector::Dist(Shoulder, Elbow);
+		const float LowerLength = FVector::Dist(Elbow, Pose.GetComponentSpaceTransform(Hand).GetLocation());
+		// 팔꿈치를 MinElbowBend만큼 굽혔을 때 어깨-손 거리
+		const float Reach = FMath::Sqrt(FMath::Square(UpperLength) + FMath::Square(LowerLength)
+			+ 2.f * UpperLength * LowerLength * FMath::Cos(FMath::DegreesToRadians(MinElbowBend)));
+		if (FVector::Dist(Shoulder, Target) <= Reach)
+		{
+			return;
+		}
+
+		// 쇄골 뿌리 C를 중심으로 어깨 U를 C-U-목표 평면에서 목표 쪽으로 돌려 |U' - 목표| = Reach가 되는 각도
+		FTransform ClavicleTransform = Pose.GetComponentSpaceTransform(Clavicle);
+		const FVector Root = ClavicleTransform.GetLocation();
+		const FVector ToShoulder = Shoulder - Root;
+		const FVector ToTarget = Target - Root;
+		const float ClavicleLength = ToShoulder.Size();
+		const float TargetDistance = ToTarget.Size();
+		const FVector Axis = FVector::CrossProduct(ToShoulder, ToTarget).GetSafeNormal();
+		if (ClavicleLength <= UE_KINDA_SMALL_NUMBER || Axis.IsZero())
+		{
+			return;
+		}
+		const float Between = FMath::Acos(FMath::Clamp(FVector::DotProduct(ToShoulder, ToTarget) / (ClavicleLength * TargetDistance), -1.f, 1.f));
+		const float Remaining = FMath::Acos(FMath::Clamp((FMath::Square(ClavicleLength) + FMath::Square(TargetDistance) - FMath::Square(Reach))
+			/ (2.f * ClavicleLength * TargetDistance), -1.f, 1.f));
+		const float Angle = FMath::Min(Between - Remaining, FMath::DegreesToRadians(MaxShoulderReach));
+		if (Angle <= 0.f)
+		{
+			return;
+		}
+		ClavicleTransform.SetRotation(FQuat(Axis, Angle) * ClavicleTransform.GetRotation());
+		const FBoneTransform Transforms[] = { { Clavicle, ClavicleTransform } };
+		Pose.SafeSetCSBoneTransforms(MakeArrayView(Transforms));
 	}
 
 	/** 윗팔과 아래팔을 굽혀 손이 HandTransform에 닿게 하며, 팔꿈치는 팔 중간에서 ElbowOffset 쪽으로 향한다. */
@@ -39,6 +89,7 @@ namespace WDFirstPersonArms
 			return;
 		}
 
+		ReachShoulder(Pose, Bones, UpperArm, LowerArm, Hand, HandTransform.GetLocation());
 		FTransform UpperArmTransform = Pose.GetComponentSpaceTransform(UpperArm);
 		FTransform LowerArmTransform = Pose.GetComponentSpaceTransform(LowerArm);
 		FTransform HandBoneTransform = Pose.GetComponentSpaceTransform(Hand);
