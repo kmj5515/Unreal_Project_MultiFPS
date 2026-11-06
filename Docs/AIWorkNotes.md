@@ -133,6 +133,7 @@
   - 사용자가 다른 일을 하는 동안 뷰포트 PIE를 켜면 마우스를 뺏는다. 확인은 시뮬레이트(진열 맵) · MCP 캡처 · 콘솔로, 창은 앞으로 띄우지 않음(재시작은 `-WindowStyle Minimized` 후 `ShowWindow(창, 4)`로 활성화 없이 복원). PIE 마우스 설정(`LevelEditorPlaySettings`)은 파이썬에 노출 안 됨(2026-11-06).
   - Lyra 이동 클립 싱크 마커 L은 "왼발이 땅에 붙은 채 오른발이 지나가는 순간"(두 발 앞뒤 차 0, 왼발이 낮음). 이 기준으로 계산하면 Lyra 마커와 0.03초 안으로 맞음(`Tools/Animation/add_foot_sync_markers.py`) (2026-11-06).
   - 파이썬 `set_editor_property`로 넣은 FText는 키 없는 FromString이라 GatherText에 안 잡힌다(디테일 패널에 SlateInspector로 쳐 넣어도 마찬가지). `unreal.TextLibrary.edit_text_property_source_string(객체, "속성이름", "글")`을 쓰면 번역 키가 붙는다(2026-11-06).
+  - 재질 컴파일 실패는 로그에 "Failed to compile Material"만 남고 이유가 없다. MCP `call_tool`(toolset `editor_toolset.toolsets.material.MaterialTools`, tool `recompile`)이 에러 글을 돌려준다(예: 정점 셰이더에서 CameraVector 못 씀). 파이썬엔 커스텀 UV 핀(`MP_CUSTOMIZED_U_VS1`)이 없어 정점 → 픽셀 값은 `MaterialExpressionVertexInterpolator`로 넘긴다. 파티클 없이 메시 정점을 WPO로 움직이는 효과는 "정점마다 다른 값"이 생기기 쉬움(씨앗을 정점 위치로 만들어 한 알갱이 모서리가 따로 놀았음) — 조각 단위 값은 조각 가운데로 구할 것. 효과 모양은 PIE 대신 에디터 레벨 빈 곳(z 20000)에 임시 액터를 놓고 `CaptureViewport`로 보면 마우스를 안 뺏는다(2026-11-06).
 
 ## 같이 일하는 방법
 

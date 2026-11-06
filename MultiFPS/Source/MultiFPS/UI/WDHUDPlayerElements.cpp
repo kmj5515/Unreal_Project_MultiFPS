@@ -9,6 +9,7 @@
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
+#include "Character/WDHealCueComponent.h"
 #include "Comms/WDChatComponent.h"
 #include "Comms/WDPingComponent.h"
 #include "Components/Border.h"
@@ -1286,6 +1287,98 @@ int32 UWDNearsightWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 	const FLinearColor Shade(0.02f, 0.03f, 0.05f, 0.97f * Strength);
 	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Center, Clear, Dark, FLinearColor(Shade.R, Shade.G, Shade.B, 0.f), Shade);
 	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Center, Dark, Size.Size(), Shade, Shade);
+	return LayerId;
+}
+
+// ---- 회복 화면
+
+void UWDHealScreenWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	SetVisibility(ESlateVisibility::Collapsed);
+}
+
+void UWDHealScreenWidget::NativeDestruct()
+{
+	Unbind(BoundCharacter.Get());
+	StopTimer(HideTimer);
+	Super::NativeDestruct();
+}
+
+void UWDHealScreenWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter)
+{
+	Unbind(OldCharacter);
+	Bind(NewCharacter);
+	bHealing = false;
+	HandleHealingChanged();
+}
+
+void UWDHealScreenWidget::Bind(AWDCharacter* Character)
+{
+	if (UWDHealCueComponent* Cue = Character ? Character->GetHealCue() : nullptr)
+	{
+		Cue->OnHealingChanged.AddUObject(this, &ThisClass::HandleHealingChanged);
+		BoundCharacter = Character;
+	}
+}
+
+void UWDHealScreenWidget::Unbind(AWDCharacter* Character)
+{
+	if (UWDHealCueComponent* Cue = Character ? Character->GetHealCue() : nullptr)
+	{
+		Cue->OnHealingChanged.RemoveAll(this);
+	}
+	BoundCharacter.Reset();
+}
+
+void UWDHealScreenWidget::HandleHealingChanged()
+{
+	const AWDCharacter* Character = GetCharacter();
+	const UWDHealCueComponent* Cue = Character ? Character->GetHealCue() : nullptr;
+	const bool bNow = Cue && Cue->IsHealing() && !Character->IsDead();
+	if (bNow == bHealing)
+	{
+		return;
+	}
+	bHealing = bNow;
+	ChangedTime = GetWorldTime();
+	StopTimer(HideTimer);
+	if (bHealing)
+	{
+		SetVisibility(ESlateVisibility::HitTestInvisible);
+		return;
+	}
+	GetWorld()->GetTimerManager().SetTimer(HideTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		SetVisibility(ESlateVisibility::Collapsed);
+	}), FMath::Max(FadeOutTime, 0.01f), false);
+}
+
+int32 UWDHealScreenWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
+{
+	LayerId = Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+
+	// HUD는 매 프레임 다시 그려지므로 켜고 꺼진 뒤 지난 시간으로 계산한다
+	const double Now = GetWorldTime();
+	const float Age = static_cast<float>(Now - ChangedTime);
+	const float Fade = bHealing
+		? (FadeInTime > 0.f ? FMath::Clamp(Age / FadeInTime, 0.f, 1.f) : 1.f)
+		: (FadeOutTime > 0.f ? 1.f - FMath::Clamp(Age / FadeOutTime, 0.f, 1.f) : 0.f);
+	if (Fade <= 0.f)
+	{
+		return LayerId;
+	}
+	const float Pulse = 0.7f + 0.3f * FMath::Sin(static_cast<float>(Now) * UE_TWO_PI * PulseRate);
+	const FVector2f Size = AllottedGeometry.GetLocalSize();
+	const float Corner = Size.Size() * 0.5f;
+	const FLinearColor Edge(Color.R, Color.G, Color.B, Color.A * Fade * Pulse);
+	const FLinearColor Clear(Color.R, Color.G, Color.B, 0.f);
+	// 안쪽은 투명에서 바깥으로 진해져 모서리 조금 앞에서 다 찬다
+	const float Inner = Corner * InnerRadius;
+	const float Full = FMath::Max(Corner * 0.9f, Inner + 1.f);
+	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Size * 0.5f, Inner, Full, Clear, Edge);
+	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Size * 0.5f, Full, Corner, Edge, Edge);
 	return LayerId;
 }
 

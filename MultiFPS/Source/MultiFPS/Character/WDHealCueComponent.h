@@ -35,16 +35,27 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Healing")
 	TObjectPtr<USoundBase> LoopSound;
 
-	/** 회복 중 몸을 감싸는 빛의 메시. 피벗이 가운데인 지름 · 높이 100cm 원기둥(캡슐 크기에 맞춰 늘림). */
-	UPROPERTY(EditDefaultsOnly, Category = "Healing")
-	TObjectPtr<UStaticMesh> AuraMesh;
-
 	/**
-	 * 빛의 재질. 위아래 뚜껑은 재질이 지운다. SourceArt/Warden/build_medical_fx.py가 M_HealAura를 만들어 BP_Character에 넣는다.
-	 * 생성자에서 찾지 않는다: 시작 때 불린 에셋은 루트가 되어 그 스크립트가 재질을 다시 만들 때 멈춘다.
+	 * 회복 중 몸 둘레에서 떠오르는 알갱이. 재질이 정점을 움직이는 입자 메시(SM_HealMotes)로, 크기 1로 캡슐 가운데에 붙인다.
+	 * 메시 · 재질은 SourceArt/Warden/build_medical_fx.py가 만들어 BP_Character에 넣는다. 생성자에서 찾지 않는다:
+	 * 시작 때 불린 에셋은 루트가 되어 그 스크립트가 재질을 다시 만들 때 멈춘다.
 	 */
 	UPROPERTY(EditDefaultsOnly, Category = "Healing")
-	TObjectPtr<UMaterialInterface> AuraMaterial;
+	TObjectPtr<UStaticMesh> MotesMesh;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Healing")
+	TObjectPtr<UMaterialInterface> MotesMaterial;
+
+	/** 발밑 바닥 고리 메시. 가운데 피벗 100cm 평면(엔진 Plane), 캡슐 반지름에 맞춰 늘린다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Healing")
+	TObjectPtr<UStaticMesh> RingMesh;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Healing")
+	TObjectPtr<UMaterialInterface> RingMaterial;
+
+	/** 바닥 고리 지름 = 캡슐 반지름 × 이 값. */
+	UPROPERTY(EditDefaultsOnly, Category = "Healing", meta = (ClampMin = "0"))
+	float RingRadiusScale = 3.2f;
 
 	/** 되살아날 때 가슴에서 튀는 효과(제세동). */
 	UPROPERTY(EditDefaultsOnly, Category = "Revive")
@@ -62,6 +73,11 @@ public:
 	/** 되살아난 순간의 연출. 데디케이티드 서버에서는 아무것도 안 한다. */
 	void PlayRevived();
 
+	/** 시간에 걸친 회복을 받는 중(State.Healing). 데디케이티드 서버에서는 늘 false. */
+	bool IsHealing() const { return bHealing; }
+	/** IsHealing이 바뀌었다(본인 화면 가장자리 빛 등). */
+	FSimpleMulticastDelegate OnHealingChanged;
+
 private:
 	void StopListening();
 	void HandleHealingChanged(const FGameplayTag Tag, int32 Count);
@@ -69,6 +85,8 @@ private:
 	void EndReviveAura();
 	/** 회복 중이거나 되살아난 직후면 빛을 보인다. */
 	void UpdateAura();
+	/** Owner 루트에 붙인 연출용 메시. 그림자 · 충돌 없음. */
+	UStaticMeshComponent* CreateAuraPart(AActor& Owner, const TCHAR* Name, UStaticMesh* Mesh, UMaterialInterface* Material) const;
 
 	TWeakObjectPtr<UAbilitySystemComponent> BoundSystem;
 	FDelegateHandle HealingHandle;
@@ -79,5 +97,8 @@ private:
 	TObjectPtr<UAudioComponent> LoopAudio;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> AuraComponent;
+	TObjectPtr<UStaticMeshComponent> MotesComponent;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> RingComponent;
 };

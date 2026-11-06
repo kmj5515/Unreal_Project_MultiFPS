@@ -332,6 +332,51 @@ private:
 	FTimerHandle HideTimer;
 };
 
+/**
+ * 시간에 걸쳐 회복받는 동안 화면 가장자리가 초록으로 은은하게 맥동한다(몸 둘레 알갱이는 본인에게 안 보여서).
+ * 캐릭터 HealCue의 OnHealingChanged로 켜고, 끝나면 FadeOutTime 뒤 타이머로 끈다. Paint에서 그린다.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDHealScreenWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FLinearColor Color = FLinearColor(0.15f, 1.f, 0.35f, 0.22f);
+
+	/** 화면 대각선 절반 대비, 빛이 시작되는 안쪽 반지름. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", ClampMax = "1"))
+	float InnerRadius = 0.4f;
+
+	/** 초당 맥동 횟수. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0"))
+	float PulseRate = 0.9f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float FadeInTime = 0.25f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float FadeOutTime = 0.5f;
+
+private:
+	void HandleHealingChanged();
+	void Bind(AWDCharacter* Character);
+	void Unbind(AWDCharacter* Character);
+
+	TWeakObjectPtr<AWDCharacter> BoundCharacter;
+	FTimerHandle HideTimer;
+	bool bHealing = false;
+	/** 마지막으로 켜지거나 꺼진 월드 시각. */
+	double ChangedTime = 0.0;
+};
+
 /** 조준선 둘레에서 피해가 온 방향을 가리키는 호. 시야에 따라 돈다. Paint에서 그린다. */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDDamageIndicatorWidget : public UWDHUDElementWidget
