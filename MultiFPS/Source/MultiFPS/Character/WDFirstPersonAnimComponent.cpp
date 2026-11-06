@@ -43,14 +43,14 @@ UWDFirstPersonAnimComponent::UWDFirstPersonAnimComponent()
 	PrimaryComponentTick.TickGroup = TG_PostPhysics;
 	SetIsReplicatedByDefault(false);
 
-	// 팔째 도는 리그라 어깨 근처를 중심으로, 팔뚝을 돌리는 정도의 각도만
+	// 팔째 도는 리그는 어깨 근처를 중심으로 조금만 당겨 오고, 옆면을 보이는 기울임은 손목(손 회전)으로
 	DefaultInspectMotion.Pivot = FVector(-5.f, 20.f, -28.f);
 	DefaultInspectMotion
 		.Add(0.f, FVector::ZeroVector, FRotator::ZeroRotator)
-		.Add(0.45f, FVector(-2.f, -3.f, 3.f), FRotator(4.f, -18.f, 35.f))
-		.Add(1.5f, FVector(-2.f, -3.f, 3.f), FRotator(6.f, -20.f, 38.f))
-		.Add(2.f, FVector(-2.f, -2.f, 4.f), FRotator(10.f, -6.f, -35.f))
-		.Add(3.f, FVector(-2.f, -2.f, 4.f), FRotator(12.f, -5.f, -38.f))
+		.Add(0.45f, FVector(-2.f, -3.f, 3.f), FRotator(4.f, -18.f, 0.f), FRotator(0.f, 0.f, 45.f))
+		.Add(1.5f, FVector(-2.f, -3.f, 3.f), FRotator(6.f, -20.f, 0.f), FRotator(0.f, 0.f, 50.f))
+		.Add(2.f, FVector(-2.f, -2.f, 4.f), FRotator(10.f, -6.f, 0.f), FRotator(0.f, 0.f, -40.f))
+		.Add(3.f, FVector(-2.f, -2.f, 4.f), FRotator(12.f, -5.f, 0.f), FRotator(0.f, 0.f, -45.f))
 		.Add(3.5f, FVector::ZeroVector, FRotator::ZeroRotator);
 }
 
@@ -109,7 +109,7 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	{
 		PlayMotion(FWDFirstPersonMotion());
 	}
-	AddMotion(DeltaTime, Location, Rotation);
+	AddMotion(Weapon, DeltaTime, Location, Rotation);
 
 	// 반동
 	RecoilLocation.Update(DeltaTime, RecoilStiffness, RecoilDamping);
@@ -243,11 +243,7 @@ void UWDFirstPersonAnimComponent::PlayInspect()
 void UWDFirstPersonAnimComponent::PlayMotion(const FWDFirstPersonMotion& Motion, bool bInspect)
 {
 	// 끊기는 자세(넘어오던 것 포함)에서 새 동작으로 넘어간다. 한 바퀴 넘게 돈 자세는 가까운 쪽으로 되돌린다
-	FVector Offset;
-	FRotator MotionRotation;
-	EvaluateMotion(Offset, MotionRotation);
-	MotionFadeOffset = Offset;
-	MotionFadeRotation = MotionRotation.GetNormalized();
+	MotionFade = EvaluateMotion().GetNormalized();
 	MotionFadeAlpha = 1.f;
 
 	ActiveMotion = Motion;
@@ -255,21 +251,56 @@ void UWDFirstPersonAnimComponent::PlayMotion(const FWDFirstPersonMotion& Motion,
 	bInspecting = bInspect && !Motion.IsEmpty();
 }
 
-void UWDFirstPersonAnimComponent::EvaluateMotion(FVector& OutOffset, FRotator& OutRotation) const
+FWDMotionPose UWDFirstPersonAnimComponent::EvaluateMotion() const
 {
-	ActiveMotion.Evaluate(MotionTime, OutOffset, OutRotation);
+	FWDMotionPose Pose = ActiveMotion.Evaluate(MotionTime);
 	// 리그는 RotationPivot 중심으로 돌므로, 동작 자기 중심으로 돈 것처럼 위치를 옮겨 준다
 	if (!ActiveMotion.Pivot.IsZero())
 	{
 		const FVector PivotToRigPivot = RotationPivot - ActiveMotion.Pivot;
-		OutOffset += OutRotation.RotateVector(PivotToRigPivot) - PivotToRigPivot;
+		Pose.Offset += Pose.Rotation.RotateVector(PivotToRigPivot) - PivotToRigPivot;
 	}
-	const float Fade = FMath::SmoothStep(0.f, 1.f, MotionFadeAlpha);
-	OutOffset += MotionFadeOffset * Fade;
-	OutRotation += MotionFadeRotation * Fade;
+	Pose += MotionFade * FMath::SmoothStep(0.f, 1.f, MotionFadeAlpha);
+	return Pose;
 }
 
-void UWDFirstPersonAnimComponent::AddMotion(float DeltaTime, FVector& Location, FRotator& Rotation)
+void UWDFirstPersonAnimComponent::ApplyHandRotation(const AWDWeapon* Weapon, const FRotator& HandRotation)
+{
+	// 기본 자리는 무기 클래스 기본값(블루프린트에서 정한 1인칭 메시 자리)
+	const auto BaseTransform = [](const USkeletalMeshComponent& Mesh)
+	{
+		const AWDWeapon* Owner = Cast<AWDWeapon>(Mesh.GetOwner());
+		return Owner ? Owner->GetClass()->GetDefaultObject<AWDWeapon>()->GetFirstPersonMesh()->GetRelativeTransform() : Mesh.GetRelativeTransform();
+	};
+
+	USkeletalMeshComponent* Mesh = Weapon ? Weapon->GetFirstPersonMesh() : nullptr;
+	USkeletalMeshComponent* Rotated = HandRotatedMesh.Get();
+	if (Rotated && Rotated != Mesh)
+	{
+		Rotated->SetRelativeTransform(BaseTransform(*Rotated));
+		HandRotatedMesh.Reset();
+	}
+	// 돌릴 것도 되돌릴 것도 없으면 메시를 건드리지 않는다
+	const bool bRotate = !HandRotation.IsNearlyZero(0.01f);
+	if (!Mesh || (!bRotate && !HandRotatedMesh.IsValid()))
+	{
+		return;
+	}
+
+	const FTransform Base = BaseTransform(*Mesh);
+	if (!bRotate)
+	{
+		Mesh->SetRelativeTransform(Base);
+		HandRotatedMesh.Reset();
+		return;
+	}
+	// 1인칭 그립 원점이 쥔 손 자리(리그 공간)
+	const FVector Hand = (Weapon->GetFirstPersonGrip() * Base).GetLocation();
+	Mesh->SetRelativeTransform(Base * FTransform(-Hand) * FTransform(HandRotation) * FTransform(Hand));
+	HandRotatedMesh = Mesh;
+}
+
+void UWDFirstPersonAnimComponent::AddMotion(const AWDWeapon* Weapon, float DeltaTime, FVector& Location, FRotator& Rotation)
 {
 	MotionFadeAlpha = FMath::Max(MotionFadeAlpha - DeltaTime / MotionBlendTime, 0.f);
 	if (!ActiveMotion.IsEmpty())
@@ -282,11 +313,10 @@ void UWDFirstPersonAnimComponent::AddMotion(float DeltaTime, FVector& Location, 
 		}
 	}
 
-	FVector Offset;
-	FRotator MotionRotation;
-	EvaluateMotion(Offset, MotionRotation);
-	Location += Offset;
-	Rotation += MotionRotation;
+	const FWDMotionPose Pose = EvaluateMotion();
+	Location += Pose.Offset;
+	Rotation += Pose.Rotation;
+	ApplyHandRotation(Weapon, Pose.HandRotation);
 }
 
 void UWDFirstPersonAnimComponent::AddViewShake(float Strength)

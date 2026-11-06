@@ -18,9 +18,34 @@ struct FWDMotionKey
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion", meta = (Units = "cm"))
 	FVector Offset = FVector::ZeroVector;
 
-	/** 키 사이를 각도 그대로 보간하므로 360을 넘겨 한 바퀴 돌릴 수 있다. */
+	/** 리그(팔째) 회전. 키 사이를 각도 그대로 보간하므로 360을 넘겨 한 바퀴 돌릴 수 있다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion")
 	FRotator Rotation = FRotator::ZeroRotator;
+
+	/**
+	 * 쥔 손을 중심으로 무기만 돌린다(리그 축). 팔은 IK로 손을 따라가고 롤은 팔뚝이 비틀어 받는다.
+	 * 무기 면을 뒤집어 보이는 회전은 여기에 둔다: Rotation의 롤은 어깨째 팔을 돌려 부자연스럽다.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion")
+	FRotator HandRotation = FRotator::ZeroRotator;
+};
+
+/** 동작의 한 순간. */
+struct FWDMotionPose
+{
+	FVector Offset = FVector::ZeroVector;
+	FRotator Rotation = FRotator::ZeroRotator;
+	FRotator HandRotation = FRotator::ZeroRotator;
+
+	FWDMotionPose& operator+=(const FWDMotionPose& Other)
+	{
+		Offset += Other.Offset;
+		Rotation += Other.Rotation;
+		HandRotation += Other.HandRotation;
+		return *this;
+	}
+	FWDMotionPose operator*(float Scale) const { return { Offset * Scale, Rotation * Scale, HandRotation * Scale }; }
+	FWDMotionPose GetNormalized() const { return { Offset, Rotation.GetNormalized(), HandRotation.GetNormalized() }; }
 };
 
 /**
@@ -46,15 +71,16 @@ struct MULTIFPS_API FWDFirstPersonMotion
 	float GetLength() const { return Keys.IsEmpty() ? 0.f : Keys.Last().Time; }
 
 	/** Time초의 자세. */
-	void Evaluate(float Time, FVector& OutOffset, FRotator& OutRotation) const;
+	FWDMotionPose Evaluate(float Time) const;
 
 	/** 코드에서 기본값을 만들 때. */
-	FWDFirstPersonMotion& Add(float Time, const FVector& Offset, const FRotator& Rotation)
+	FWDFirstPersonMotion& Add(float Time, const FVector& Offset, const FRotator& Rotation, const FRotator& HandRotation = FRotator::ZeroRotator)
 	{
 		FWDMotionKey& Key = Keys.AddDefaulted_GetRef();
 		Key.Time = Time;
 		Key.Offset = Offset;
 		Key.Rotation = Rotation;
+		Key.HandRotation = HandRotation;
 		return *this;
 	}
 };

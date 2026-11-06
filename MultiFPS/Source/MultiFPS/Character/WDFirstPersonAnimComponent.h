@@ -194,9 +194,11 @@ private:
 	void AddJump(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FVector& Location, FRotator& Rotation);
 	/** 지금 자세에서 Motion으로 넘어간다. Motion이 비면 멈추기만 한다. */
 	void PlayMotion(const FWDFirstPersonMotion& Motion, bool bInspect = false);
-	/** 재생 중인 동작과, 끊긴 동작에서 넘어오는 자세. */
-	void AddMotion(float DeltaTime, FVector& Location, FRotator& Rotation);
-	void EvaluateMotion(FVector& OutOffset, FRotator& OutRotation) const;
+	/** 재생 중인 동작과, 끊긴 동작에서 넘어오는 자세. 손 회전은 Weapon에 바로 준다. */
+	void AddMotion(const AWDWeapon* Weapon, float DeltaTime, FVector& Location, FRotator& Rotation);
+	FWDMotionPose EvaluateMotion() const;
+	/** 쥔 손을 중심으로 1인칭 무기 메시만 돌린다. 팔 IK가 무기를 따라가므로 손째 돈다. 다른 무기로 바뀌면 이전 무기는 제자리로. */
+	void ApplyHandRotation(const AWDWeapon* Weapon, const FRotator& HandRotation);
 
 	TWeakObjectPtr<AWDCharacter> Character;
 
@@ -236,9 +238,10 @@ private:
 	bool bInspecting = false;
 	int32 FireMotionIndex = 0;
 	/** 끊긴 동작의 마지막 자세. MotionFadeAlpha 1에서 0으로 사라진다. */
-	FVector MotionFadeOffset = FVector::ZeroVector;
-	FRotator MotionFadeRotation = FRotator::ZeroRotator;
+	FWDMotionPose MotionFade;
 	float MotionFadeAlpha = 0.f;
+	/** 손 회전으로 기본 자리에서 옮겨 둔 1인칭 무기 메시. */
+	TWeakObjectPtr<USkeletalMeshComponent> HandRotatedMesh;
 	bool bReloadInsertDone = false;
 
 	/** 아직 컨트롤 회전에 반영하지 않은 발사 조준 킥. X 피치, Y 요. */

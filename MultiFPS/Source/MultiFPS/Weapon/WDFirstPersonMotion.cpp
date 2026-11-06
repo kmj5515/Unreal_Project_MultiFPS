@@ -22,15 +22,14 @@ namespace WDFirstPersonMotion
 	}
 }
 
-void FWDFirstPersonMotion::Evaluate(float Time, FVector& OutOffset, FRotator& OutRotation) const
+FWDMotionPose FWDFirstPersonMotion::Evaluate(float Time) const
 {
 	using namespace WDFirstPersonMotion;
 
-	OutOffset = FVector::ZeroVector;
-	OutRotation = FRotator::ZeroRotator;
+	FWDMotionPose Pose;
 	if (Keys.IsEmpty())
 	{
-		return;
+		return Pose;
 	}
 
 	int32 Next = 0;
@@ -41,20 +40,22 @@ void FWDFirstPersonMotion::Evaluate(float Time, FVector& OutOffset, FRotator& Ou
 	if (Next == 0 || Next == Keys.Num())
 	{
 		const FWDMotionKey& Key = Keys[FMath::Min(Next, Keys.Num() - 1)];
-		OutOffset = Key.Offset;
-		OutRotation = Key.Rotation;
-		return;
+		return { Key.Offset, Key.Rotation, Key.HandRotation };
 	}
 
 	// 키 사이는 캣멀롬 곡선: 지나가는 키에서 멈추지 않아 휘두르기가 한 호로 이어진다
 	const int32 Prev = Next - 1;
 	const float Span = FMath::Max(Keys[Next].Time - Keys[Prev].Time, UE_KINDA_SMALL_NUMBER);
 	const float Alpha = (Time - Keys[Prev].Time) / Span;
-	const auto OffsetOf = [](const FWDMotionKey& Key) { return Key.Offset; };
-	const auto RotationOf = [](const FWDMotionKey& Key) { return ToVector(Key.Rotation); };
-	OutOffset = FMath::CubicInterp(Keys[Prev].Offset, GetTangent(Keys, Prev, OffsetOf) * Span,
-		Keys[Next].Offset, GetTangent(Keys, Next, OffsetOf) * Span, Alpha);
-	const FVector Rotation = FMath::CubicInterp(ToVector(Keys[Prev].Rotation), GetTangent(Keys, Prev, RotationOf) * Span,
-		ToVector(Keys[Next].Rotation), GetTangent(Keys, Next, RotationOf) * Span, Alpha);
-	OutRotation = FRotator(Rotation.X, Rotation.Y, Rotation.Z);
+	const auto Curve = [&](FVector (*Value)(const FWDMotionKey&))
+	{
+		return FMath::CubicInterp(Value(Keys[Prev]), GetTangent(Keys, Prev, Value) * Span,
+			Value(Keys[Next]), GetTangent(Keys, Next, Value) * Span, Alpha);
+	};
+	Pose.Offset = Curve([](const FWDMotionKey& Key) { return Key.Offset; });
+	const FVector Rotation = Curve([](const FWDMotionKey& Key) { return ToVector(Key.Rotation); });
+	const FVector HandRotation = Curve([](const FWDMotionKey& Key) { return ToVector(Key.HandRotation); });
+	Pose.Rotation = FRotator(Rotation.X, Rotation.Y, Rotation.Z);
+	Pose.HandRotation = FRotator(HandRotation.X, HandRotation.Y, HandRotation.Z);
+	return Pose;
 }
