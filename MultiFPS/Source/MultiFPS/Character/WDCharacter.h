@@ -19,6 +19,7 @@ struct FGameplayEffectContextHandle;
 class UGameplayAbility;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
+class UMeshComponent;
 class UCameraComponent;
 class USpringArmComponent;
 class UStaticMeshComponent;
@@ -130,6 +131,9 @@ public:
 	const UAnimSequence* GetWalkClip() const { return WalkClip; }
 	const UAnimSequence* GetRunClip() const { return RunClip; }
 	const UAnimSequence* GetFallClip() const { return FallClip; }
+	/** 3인칭 몸을 Agent의 외형으로 조립한다. 보통은 플레이어 요원을 따라 저절로 불리고, 플레이어 없는 몸(진열대)은 직접 부른다. */
+	void ApplyAppearance(const class UWDAgentDefinition* Agent);
+
 	/** 1인칭 팔과 든 무기의 부모. */
 	USceneComponent* GetFirstPersonRig() const { return FirstPersonRig; }
 	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; }
@@ -357,6 +361,17 @@ protected:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> AbilityTargetInstance;
 
+	/**
+	 * 요원 외형으로 조립한 부위(몸 메시 포즈를 따라감)와 모자. 비어 있으면 몸 메시를 그대로 그린다.
+	 * 조립 중엔 몸 메시는 그리지 않고 애님 · 피격 판정 · 래그돌만 맡는다.
+	 */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMeshComponent>> AppearanceParts;
+
+	/** 지금 몸에 적용한 요원. 바뀌었을 때만 다시 조립한다. */
+	UPROPERTY(Transient)
+	TObjectPtr<const class UWDAgentDefinition> AppliedAppearanceAgent;
+
 	/** 웅크리거나 일어선 뒤 눈이 새 높이로 움직이는 속도. */
 	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "0"))
 	float CrouchCameraSpeed = 12.f;
@@ -444,6 +459,11 @@ private:
 	/** 로컬 플레이어가 적을 볼 때 몸에 EnemyHighlightMaterial을 씌우고, 아니면 뗀다. */
 	void UpdateTeamHighlight();
 	void HandleTeamsChanged(AWDGameState* GameState);
+	/** 플레이어 요원의 외형(FWDAgentAppearance)으로 3인칭 몸을 다시 조립한다. 데디케이티드 서버는 그리지 않아 건너뛴다. */
+	void UpdateAgentAppearance();
+	void HandleAgentsChanged(AWDGameState* GameState);
+	/** 보이는 3인칭 몸(조립 중이면 부위들, 아니면 몸 메시)에 덧그림 재질을 씌운다. */
+	void SetBodyOverlayMaterial(UMaterialInterface* Material);
 
 	TWeakObjectPtr<UWDAttributeSet> BoundHealthSet;
 	bool bWantsToFire = false;

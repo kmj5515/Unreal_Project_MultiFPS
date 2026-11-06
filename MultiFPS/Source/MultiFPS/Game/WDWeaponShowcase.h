@@ -8,6 +8,7 @@
 
 class AWDCharacter;
 class AWDWeapon;
+class UWDAgentDefinition;
 class UWDWeaponCatalog;
 
 /**
@@ -40,6 +41,14 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Showcase", meta = (Units = "cm", ClampMin = "50"))
 	float Spacing = 200.f;
 
+	/** 무기 줄 왼쪽(-Y)으로 요원마다 그 외형(FWDAgentAppearance)의 캐릭터를 세운다. 이름표는 에셋 이름(DA_Agent_ 뺌). */
+	UPROPERTY(EditAnywhere, Category = "Showcase")
+	TArray<TSoftObjectPtr<UWDAgentDefinition>> Agents;
+
+	/** 요원 줄이 드는 무기. 없으면 맨손. */
+	UPROPERTY(EditAnywhere, Category = "Showcase")
+	TSubclassOf<AWDWeapon> AgentWeapon;
+
 	/** 0보다 크면 각 캐릭터의 이만큼 뒤(-X)에 1인칭 팔 · 무기만 보이는 캐릭터를 하나 더 세운다. */
 	UPROPERTY(EditAnywhere, Category = "Showcase", meta = (Units = "cm", ClampMin = "0"))
 	float FirstPersonRowGap = 150.f;
@@ -47,4 +56,5 @@ protected:
 private:
 	void SpawnHolder(TSubclassOf<AWDWeapon> WeaponClass, int32 Index);
 	AWDCharacter* SpawnCharacter(TSubclassOf<AWDWeapon> WeaponClass, const FVector& Feet) const;
+	void AddLabel(const FVector& Feet, const FString& Name);
 };

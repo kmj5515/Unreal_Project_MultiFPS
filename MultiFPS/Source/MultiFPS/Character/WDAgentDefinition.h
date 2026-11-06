@@ -7,7 +7,26 @@
 #include "Weapon/WDWeapon.h"
 #include "WDAgentDefinition.generated.h"
 
+class USkeletalMesh;
+class UStaticMesh;
 class UTexture2D;
+
+/** 3인칭 몸 외형. 초상화(Tools/Portraits/render_portraits.py)와 같은 조합을 넣는다. */
+USTRUCT(BlueprintType)
+struct FWDAgentAppearance
+{
+	GENERATED_BODY()
+
+	/** 몸 메시의 포즈를 따라 그리는 부위(몸과 같은 스켈레톤). 비면 캐릭터 BP의 기본 몸을 그대로 그린다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Appearance")
+	TArray<TSoftObjectPtr<USkeletalMesh>> BodyParts;
+
+	/** 머리 뼈에 붙는 모자 등. 원점이 기준 자세 머리 뼈 위치이고 방향은 컴포넌트 공간 그대로인 메시(Quantum SM_Cap_*). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Appearance")
+	TSoftObjectPtr<UStaticMesh> Headwear;
+
+	bool IsEmpty() const { return BodyParts.IsEmpty(); }
+};
 
 /** 팀 안에서 요원이 맡는 역할. */
 UENUM(BlueprintType)
@@ -77,6 +96,9 @@ public:
 	/** 요원 선택 화면과 점수판에 쓰는 정사각형 이미지. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Agent")
 	TSoftObjectPtr<UTexture2D> Portrait;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Agent")
+	FWDAgentAppearance Appearance;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Agent")
 	TArray<FWDAgentAbility> Abilities;

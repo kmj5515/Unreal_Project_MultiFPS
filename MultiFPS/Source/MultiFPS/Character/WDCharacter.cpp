@@ -7,7 +7,9 @@
 #include "AbilitySystem/WDDamageEffect.h"
 #include "AbilitySystem/WDGameplayTags.h"
 #include "AbilitySystemComponent.h"
+#include "AnimationRuntime.h"
 #include "Camera/CameraComponent.h"
+#include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacterAnimInstance.h"
 #include "Character/WDCharacterMovementComponent.h"
 #include "Character/WDFirstPersonAnimComponent.h"
@@ -20,6 +22,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDBomb.h"
@@ -168,7 +171,9 @@ void AWDCharacter::BeginPlay()
 	{
 		WDGameState->OnLocalTeamChanged.AddUObject(this, &ThisClass::HandleTeamsChanged);
 		WDGameState->OnPlayersChanged.AddUObject(this, &ThisClass::HandleTeamsChanged);
+		WDGameState->OnAgentsChanged.AddUObject(this, &ThisClass::HandleAgentsChanged);
 	}
+	UpdateAgentAppearance();
 	if (UWDGameUserSettings* Settings = GetNetMode() != NM_DedicatedServer ? UWDGameUserSettings::Get() : nullptr)
 	{
 		Settings->OnEnemyColorChanged.AddUObject(this, &ThisClass::UpdateTeamHighlight);
@@ -202,6 +207,7 @@ void AWDCharacter::PossessedBy(AController* NewController)
 	InitAbilitySystem();
 	GrantDefaultAbilities();
 	UpdateTeamHighlight();
+	UpdateAgentAppearance();
 }
 
 void AWDCharacter::OnRep_PlayerState()
@@ -211,6 +217,7 @@ void AWDCharacter::OnRep_PlayerState()
 	// 소유 클라이언트와 시뮬레이션 프록시
 	InitAbilitySystem();
 	UpdateTeamHighlight();
+	UpdateAgentAppearance();
 }
 
 void AWDCharacter::NotifyControllerChanged()
@@ -446,7 +453,7 @@ void AWDCharacter::UpdateTeamHighlight()
 			AbilityTargetInstance = UMaterialInstanceDynamic::Create(EnemyHighlightMaterial, this);
 			AbilityTargetInstance->SetVectorParameterValue(TEXT("Color"), AbilityTargetColor);
 		}
-		GetMesh()->SetOverlayMaterial(AbilityTargetInstance);
+		SetBodyOverlayMaterial(AbilityTargetInstance);
 		return;
 	}
 	UMaterialInterface* Highlight = EnemyHighlightMaterial;
@@ -460,7 +467,97 @@ void AWDCharacter::UpdateTeamHighlight()
 		EnemyHighlightInstance->SetVectorParameterValue(TEXT("Color"), Settings->GetEnemyColor());
 		Highlight = EnemyHighlightInstance;
 	}
-	GetMesh()->SetOverlayMaterial(bEnemy ? Highlight : nullptr);
+	SetBodyOverlayMaterial(bEnemy ? Highlight : nullptr);
+}
+
+void AWDCharacter::SetBodyOverlayMaterial(UMaterialInterface* Material)
+{
+	if (AppearanceParts.IsEmpty())
+	{
+		GetMesh()->SetOverlayMaterial(Material);
+		return;
+	}
+	for (UMeshComponent* Part : AppearanceParts)
+	{
+		Part->SetOverlayMaterial(Material);
+	}
+}
+
+void AWDCharacter::HandleAgentsChanged(AWDGameState* GameState)
+{
+	UpdateAgentAppearance();
+}
+
+void AWDCharacter::UpdateAgentAppearance()
+{
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	// 플레이어 상태가 떨어져도(관전 · 연결 끊김) 마지막 모습을 유지한다
+	if (const UWDAgentDefinition* Agent = WDPlayerState ? WDPlayerState->GetAgent() : nullptr)
+	{
+		ApplyAppearance(Agent);
+	}
+}
+
+void AWDCharacter::ApplyAppearance(const UWDAgentDefinition* Agent)
+{
+	if (GetNetMode() == NM_DedicatedServer || !Agent || Agent == AppliedAppearanceAgent)
+	{
+		return;
+	}
+	AppliedAppearanceAgent = Agent;
+
+	for (UMeshComponent* Part : AppearanceParts)
+	{
+		Part->DestroyComponent();
+	}
+	AppearanceParts.Reset();
+
+	USkeletalMeshComponent* Body = GetMesh();
+	const FWDAgentAppearance& Appearance = Agent->Appearance;
+	// 몸 메시는 그리지 않아도 포즈를 계속 계산해야 부위가 따라온다(캐릭터 기본값이 항상 틱)
+	Body->SetVisibility(Appearance.IsEmpty());
+	if (Appearance.IsEmpty())
+	{
+		UpdateTeamHighlight();
+		return;
+	}
+
+	const auto SetUpPart = [this, Body](UMeshComponent* Part)
+	{
+		Part->SetOwnerNoSee(Body->bOwnerNoSee);
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Part->RegisterComponent();
+		AppearanceParts.Add(Part);
+	};
+	for (const TSoftObjectPtr<USkeletalMesh>& PartMesh : Appearance.BodyParts)
+	{
+		if (USkeletalMesh* PartAsset = PartMesh.LoadSynchronous())
+		{
+			USkeletalMeshComponent* Part = NewObject<USkeletalMeshComponent>(this);
+			Part->SetupAttachment(Body);
+			Part->SetSkeletalMeshAsset(PartAsset);
+			Part->SetLeaderPoseComponent(Body);
+			SetUpPart(Part);
+		}
+	}
+
+	const USkeletalMesh* BodyMesh = Body->GetSkeletalMeshAsset();
+	// 헤드샷 판정 본(HeadBone)은 BP에서 바뀔 수 있어 모자는 머리 뼈 이름을 따로 쓴다
+	static const FName HeadwearBone(TEXT("head"));
+	const int32 HeadIndex = BodyMesh ? BodyMesh->GetRefSkeleton().FindBoneIndex(HeadwearBone) : INDEX_NONE;
+	UStaticMesh* HeadwearMesh = Appearance.Headwear.LoadSynchronous();
+	if (HeadwearMesh && HeadIndex != INDEX_NONE)
+	{
+		const FReferenceSkeleton& RefSkeleton = BodyMesh->GetRefSkeleton();
+		// 메시 원점이 기준 자세 머리 뼈 자리이고 축은 컴포넌트 공간이라, 머리 뼈 기준으로 옮겨 붙인다
+		const FTransform HeadRef = FAnimationRuntime::GetComponentSpaceTransformRefPose(RefSkeleton, HeadIndex);
+		UStaticMeshComponent* Headwear = NewObject<UStaticMeshComponent>(this);
+		Headwear->SetupAttachment(Body, HeadwearBone);
+		Headwear->SetStaticMesh(HeadwearMesh);
+		Headwear->SetRelativeTransform(FTransform(HeadRef.GetLocation()) * HeadRef.Inverse());
+		SetUpPart(Headwear);
+	}
+	UpdateTeamHighlight();
 }
 
 void AWDCharacter::SetAbilityTargeted(bool bTargeted)
@@ -810,6 +907,10 @@ void AWDCharacter::ApplyDeath()
 
 	// 이제 3인칭 시점이므로 소유자도 자기 몸을 본다
 	Body->SetOwnerNoSee(false);
+	for (UMeshComponent* Part : AppearanceParts)
+	{
+		Part->SetOwnerNoSee(false);
+	}
 	Body->SetCollisionProfileName(TEXT("Ragdoll"));
 	// 총알이 몸을 통과하고, 사망 카메라가 자기 몸 앞으로 튀지 않게 한다
 	Body->SetCollisionResponseToChannel(WD_TRACE_CHANNEL_WEAPON, ECR_Ignore);

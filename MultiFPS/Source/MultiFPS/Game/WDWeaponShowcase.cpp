@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Game/WDWeaponShowcase.h"
+#include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -19,6 +20,11 @@ AWDWeaponShowcase::AWDWeaponShowcase()
 	PrimaryActorTick.bCanEverTick = false;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	WeaponCatalog = TSoftObjectPtr<UWDWeaponCatalog>(FSoftObjectPath(TEXT("/Game/Data/DA_WeaponCatalog.DA_WeaponCatalog")));
+	for (const TCHAR* AgentPath : { TEXT("/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry"),
+		TEXT("/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist"), TEXT("/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian") })
+	{
+		Agents.Add(TSoftObjectPtr<UWDAgentDefinition>(FSoftObjectPath(AgentPath)));
+	}
 }
 
 void AWDWeaponShowcase::BeginPlay()
@@ -48,6 +54,25 @@ void AWDWeaponShowcase::BeginPlay()
 	{
 		SpawnHolder(WeaponClasses[Index], Index);
 	}
+
+	for (int32 Index = 0; Index < Agents.Num(); ++Index)
+	{
+		const UWDAgentDefinition* Agent = Agents[Index].LoadSynchronous();
+		if (!Agent)
+		{
+			continue;
+		}
+		const FVector Feet = GetActorLocation() - GetActorRightVector() * (Spacing * (Index + 1));
+		if (AWDCharacter* Model = SpawnCharacter(AgentWeapon, Feet))
+		{
+			Model->GetFirstPersonRig()->SetVisibility(false, true);
+			// 플레이어 상태가 없어 요원을 직접 입힌다
+			Model->ApplyAppearance(Agent);
+		}
+		FString Name = Agent->GetName();
+		Name.RemoveFromStart(TEXT("DA_Agent_"));
+		AddLabel(Feet, Name);
+	}
 }
 
 void AWDWeaponShowcase::SpawnHolder(TSubclassOf<AWDWeapon> WeaponClass, int32 Index)
@@ -68,16 +93,21 @@ void AWDWeaponShowcase::SpawnHolder(TSubclassOf<AWDWeapon> WeaponClass, int32 In
 		}
 	}
 
+	// 기본 글꼴에 한글이 없어 무기 표시 이름 대신 BP 이름(BP_Weapon_ 뺌)을 쓴다
+	FString Name = WeaponClass->GetName();
+	Name.RemoveFromStart(TEXT("BP_Weapon_"));
+	Name.RemoveFromEnd(TEXT("_C"));
+	AddLabel(Feet, Name);
+}
+
+void AWDWeaponShowcase::AddLabel(const FVector& Feet, const FString& Name)
+{
 	UTextRenderComponent* Label = NewObject<UTextRenderComponent>(this);
 	Label->SetupAttachment(RootComponent);
 	Label->RegisterComponent();
 	Label->SetWorldLocationAndRotation(Feet + FVector(0.f, 0.f, WDWeaponShowcase::LabelHeight), GetActorRotation());
 	Label->SetHorizontalAlignment(EHTA_Center);
 	Label->SetWorldSize(16.f);
-	// 기본 글꼴에 한글이 없어 무기 표시 이름 대신 BP 이름(BP_Weapon_ 뺌)을 쓴다
-	FString Name = WeaponClass->GetName();
-	Name.RemoveFromStart(TEXT("BP_Weapon_"));
-	Name.RemoveFromEnd(TEXT("_C"));
 	Label->SetText(FText::AsCultureInvariant(Name));
 }
 
