@@ -118,7 +118,7 @@
   - UE Python `unreal.Rotator(a, b, c)` 위치 인자는 (roll, pitch, yaw) 순서다. `Rotator(0, 0, 90)`은 yaw 90. 늘 이름(`roll=`, `pitch=`, `yaw=`)으로 넣는다(2026-11-06).
   - 손에 든 장치 위치 맞추기: PIE 중 게임 월드의 능력 액터를 찾아 `FirstPersonDeviceMesh`의 상대 위치 · 회전 · 크기를 Python으로 바로 바꾸고 SlateInspector `Screenshot`(결과 `returnValue.data`가 base64 PNG)으로 보며 맞춘다. CDO를 바꿔도 이미 생긴 무기에는 안 들어간다. 정한 값은 빌드 스크립트에 옮긴다(2026-11-06).
   - 스켈레탈 메시 소켓: UE Python `SkeletalMeshSocket`의 `socket_name` 등이 읽기 전용이라 파이썬으로 소켓을 못 만든다. MCP `SkeletalMeshTools.add_socket` → `set_socket_transform`(본 기준)으로 넣고 `AssetTools.save_assets`. 무기 팩 메시 루트 본은 기준 자세가 돌아가 있다(`Root_Bone1` 요 90, `b_gun_Root` 롤 90 · KA47은 요 −90 롤 90) — 메시 공간 값을 그대로 넣으면 손이 엉뚱한 데 간다. 본 변환은 `AnimPoseExtensions.get_bone_pose(..., WORLD)`로 읽어 `목표 × 본⁻¹`(2026-11-06).
-  - 시뮬레이트(PIE `bSimulate`)는 플레이어가 없어 `OnlyOwnerSee` · `OwnerNoSee`가 안 먹는다(1인칭 팔 · 무기가 몸에 겹쳐 그려짐). 또 `CaptureViewport`로 에디터 뷰포트 밖 시점을 찍으면 캐릭터가 렌더된 적 없어 애님이 안 돌아 맨손 기준 자세나 안 보이는 몸이 찍힌다 — 찍을 캐릭터는 `VisibilityBasedAnimTickOption`을 `AlwaysTickPoseAndRefreshBones`로(2026-11-06).
+  - 시뮬레이트(PIE `bSimulate`)는 플레이어가 없어 `OnlyOwnerSee` · `OwnerNoSee`가 안 먹는다(1인칭 팔 · 무기가 몸에 겹쳐 그려짐). 또 `CaptureViewport`로 에디터 뷰포트 밖 시점을 찍으면 캐릭터가 렌더된 적 없어 애님이 안 돌아 맨손 기준 자세나 안 보이는 몸이 찍힌다 — 찍을 캐릭터는 `VisibilityBasedAnimTickOption`을 `AlwaysTickPoseAndRefreshBones`로(2026-11-06). 카메라를 순간이동해 바로 찍으면 이전 시점의 가림 판정이 남아 가까운 몸 · 무기가 그림자만 남고 빠진다 — `SetCameraTransform` 후 몇 초(에디터가 뒤에 있으면 3fps) 기다려 찍는다. 소켓 `relative_location` · `relative_rotation`은 파이썬으로 바로 써지고(이름만 읽기 전용) 시뮬레이트 중에 바로 반영돼, 그립 공간 값을 본 기준으로 바꿔 넣는 스크립트로 빠르게 맞출 수 있었다.
 
 ## 같이 일하는 방법
 
