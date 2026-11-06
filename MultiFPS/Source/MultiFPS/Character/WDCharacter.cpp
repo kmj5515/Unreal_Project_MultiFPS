@@ -15,6 +15,7 @@
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Character/WDFootstepComponent.h"
 #include "Character/WDHealCueComponent.h"
+#include "Character/WDSurgeCueComponent.h"
 #include "Character/WDFirstPersonArmsAnimInstance.h"
 #include "Character/WDFirstPersonCameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -98,6 +99,7 @@ AWDCharacter::AWDCharacter(const FObjectInitializer& ObjectInitializer)
 	FirstPersonAnim->OnScopedChanged.AddUObject(this, &ThisClass::UpdateSlowWalk);
 	Footsteps = CreateDefaultSubobject<UWDFootstepComponent>(TEXT("Footsteps"));
 	HealCue = CreateDefaultSubobject<UWDHealCueComponent>(TEXT("HealCue"));
+	SurgeCue = CreateDefaultSubobject<UWDSurgeCueComponent>(TEXT("SurgeCue"));
 
 	DefaultAbilities = { UWDGameplayAbility_FireWeapon::StaticClass(), UWDGameplayAbility_FireWeaponAlt::StaticClass(), UWDGameplayAbility_LaunchProjectile::StaticClass(), UWDGameplayAbility_LaunchProjectileAlt::StaticClass(),
 		UWDGameplayAbility_UseDevice::StaticClass(), UWDGameplayAbility_UseDeviceAlt::StaticClass(), UWDGameplayAbility_Reload::StaticClass() };
@@ -359,6 +361,7 @@ void AWDCharacter::StartSurge(float Duration, float MoveSpeedScale, float Reload
 	Surge.MoveSpeedScale = MoveSpeedScale;
 	Surge.ReloadTimeScale = ReloadTimeScale;
 	Surge.KillExtension = KillExtension;
+	OnRep_Surge();
 }
 
 void AWDCharacter::ExtendSurgeOnKill()
@@ -366,6 +369,7 @@ void AWDCharacter::ExtendSurgeOnKill()
 	if (HasAuthority() && IsSurging() && Surge.KillExtension > 0.f)
 	{
 		Surge.EndTime += Surge.KillExtension;
+		OnRep_Surge();
 		UE_LOGF(LogMultiFPS, Verbose, "%ls surge extended, %.1fs left", *GetName(), GetSurgeTimeLeft());
 	}
 }

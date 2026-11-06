@@ -85,8 +85,6 @@ private:
 	void EndReviveAura();
 	/** 회복 중이거나 되살아난 직후면 빛을 보인다. */
 	void UpdateAura();
-	/** Owner 루트에 붙인 연출용 메시. 그림자 · 충돌 없음. */
-	UStaticMeshComponent* CreateAuraPart(AActor& Owner, const TCHAR* Name, UStaticMesh* Mesh, UMaterialInterface* Material) const;
 
 	TWeakObjectPtr<UAbilitySystemComponent> BoundSystem;
 	FDelegateHandle HealingHandle;

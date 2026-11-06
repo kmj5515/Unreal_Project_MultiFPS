@@ -9,8 +9,8 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "MultiFPS.h"
 #include "TimerManager.h"
-#include "UObject/ConstructorHelpers.h"
 #include "Weapon/WDWeaponAbilities.h"
 
 AWDDeviceWeapon::AWDDeviceWeapon()
@@ -30,8 +30,7 @@ AWDDeviceWeapon::AWDDeviceWeapon()
 	FirstPersonMesh->SetRelativeLocationAndRotation(FVector(32.f, 12.f, -14.f), FRotator(0.f, -90.f, 0.f));
 	ThirdPersonMesh->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
 
-	// 능력 모델이 생기기 전까지 작은 구
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	// 손에 든 모델은 BP가 넣는다(꺼내지 않는 즉시 사용 · 지도 지정 장치는 비워 둔다)
 	const FVector DeviceOffset(0.f, 8.f, -3.f);
 	const FVector DeviceScale(0.08f);
 
@@ -49,22 +48,20 @@ AWDDeviceWeapon::AWDDeviceWeapon()
 	ThirdPersonDeviceMesh->SetOwnerNoSee(true);
 	ThirdPersonDeviceMesh->SetRelativeLocation(DeviceOffset);
 	ThirdPersonDeviceMesh->SetRelativeScale3D(DeviceScale);
-
-	if (Sphere.Succeeded())
-	{
-		FirstPersonDeviceMesh->SetStaticMesh(Sphere.Object);
-		ThirdPersonDeviceMesh->SetStaticMesh(Sphere.Object);
-	}
 }
 
 void AWDDeviceWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// 손을 펴는 포즈는 쥔 것이 없는 모양이라 임시 장치를 숨긴다
+	// 손을 펴는 포즈는 쥔 것이 없는 모양이라 장치를 숨긴다
 	if (FirstPersonHands.bOpenHands)
 	{
 		FirstPersonDeviceMesh->SetHiddenInGame(true);
+	}
+	else if (!bUseAtOnce && !UsesMapTarget() && !FirstPersonDeviceMesh->GetStaticMesh())
+	{
+		UE_LOGF(LogMultiFPS, Warning, "%ls is held in hand but has no device mesh", *GetClass()->GetName());
 	}
 
 	AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());

@@ -3,10 +3,10 @@
 #include "Character/WDHealCueComponent.h"
 #include "AbilitySystem/WDGameplayTags.h"
 #include "AbilitySystemComponent.h"
+#include "Character/WDAuraPart.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
-#include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "MultiFPS.h"
@@ -142,7 +142,7 @@ void UWDHealCueComponent::UpdateAura()
 	AActor* Owner = GetOwner();
 	if (bShow && Owner && !MotesComponent && !RingComponent)
 	{
-		MotesComponent = CreateAuraPart(*Owner, TEXT("HealMotes"), MotesMesh, MotesMaterial);
+		MotesComponent = WDAura::CreatePart(*Owner, TEXT("HealMotes"), MotesMesh, MotesMaterial);
 		if (MotesComponent)
 		{
 			// 몸 둘레 알갱이는 1인칭 화면을 가리므로 본인에게는 안 보인다(본인은 화면 가장자리 빛 · 바닥 고리)
@@ -150,7 +150,7 @@ void UWDHealCueComponent::UpdateAura()
 			// 정점이 재질에서 흔들리고 커지므로 경계를 조금 넓힌다
 			MotesComponent->SetBoundsScale(1.3f);
 		}
-		RingComponent = CreateAuraPart(*Owner, TEXT("HealRing"), RingMesh, RingMaterial);
+		RingComponent = WDAura::CreatePart(*Owner, TEXT("HealRing"), RingMesh, RingMaterial);
 		if (RingComponent)
 		{
 			float Radius = 34.f;
@@ -169,26 +169,4 @@ void UWDHealCueComponent::UpdateAura()
 			Part->SetVisibility(bShow);
 		}
 	}
-}
-
-UStaticMeshComponent* UWDHealCueComponent::CreateAuraPart(AActor& Owner, const TCHAR* Name, UStaticMesh* Mesh, UMaterialInterface* Material) const
-{
-	if (!Mesh || !Material)
-	{
-		return nullptr;
-	}
-	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(&Owner, Name);
-	Part->SetStaticMesh(Mesh);
-	Part->SetMaterial(0, Material);
-	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Part->SetCastShadow(false);
-	// 몸 메시는 원점이 발이고 웅크려도 발이 바닥에 있다(캡슐 가운데는 웅크리면 내려감). 숨긴 리더 몸이어도 자식은 따로 그려진다
-	const ACharacter* Character = Cast<ACharacter>(&Owner);
-	USceneComponent* Parent = Character && Character->GetMesh() ? Character->GetMesh() : Owner.GetRootComponent();
-	Part->SetupAttachment(Parent);
-	// 몸 메시의 요 회전 · 크기를 따르지 않게: 고리는 둥글고 알갱이 재질은 월드 위쪽 · 로컬 cm 기준
-	Part->SetUsingAbsoluteRotation(true);
-	Part->SetUsingAbsoluteScale(true);
-	Part->RegisterComponent();
-	return Part;
 }

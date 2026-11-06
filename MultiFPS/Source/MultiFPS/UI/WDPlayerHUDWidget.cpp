@@ -24,6 +24,7 @@ UWDPlayerHUDWidget::UWDPlayerHUDWidget(const FObjectInitializer& ObjectInitializ
 		UWDScopeWidget::StaticClass(),
 		UWDNearsightWidget::StaticClass(),
 		UWDHealScreenWidget::StaticClass(),
+		UWDSurgeScreenWidget::StaticClass(),
 		UWDWorldMarkersWidget::StaticClass(),
 		UWDMinimapWidget::StaticClass(),
 		UWDDamageIndicatorWidget::StaticClass(),

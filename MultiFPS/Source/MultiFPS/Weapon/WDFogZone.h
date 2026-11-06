@@ -26,6 +26,7 @@ public:
 	AWDFogZone();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
@@ -49,9 +50,16 @@ public:
 	TObjectPtr<USoundBase> LoopSound;
 
 protected:
-	/** 지역 경계. 엔진 원기둥을 Radius · Height에 맞춰 늘린다. 재질은 블루프린트에서. */
+	/**
+	 * 지역 경계 벽. 엔진 원기둥을 Radius · Height에 맞춰 늘린다. 재질은 블루프린트에서 — 재질 파라미터 StartTime · FadeStart(월드 시각,
+	 * 재질 Time과 같은 시계) · Height · Radius(cm)를 동적 인스턴스로 넣어 펼쳐지고 걷히는 것을 재질이 그린다.
+	 */
 	UPROPERTY(VisibleAnywhere, Category = "Fog")
 	TObjectPtr<UStaticMeshComponent> Volume;
+
+	/** 바닥 경계 고리. 엔진 평면을 지름 2 × Radius로. 재질 파라미터는 Volume과 같다. */
+	UPROPERTY(VisibleAnywhere, Category = "Fog")
+	TObjectPtr<UStaticMeshComponent> Floor;
 
 	/** 가운데 바닥에 놓인 방해기 모양(충돌 없음). 메시는 블루프린트에서, 끝나면 경계와 함께 숨는다. */
 	UPROPERTY(VisibleAnywhere, Category = "Fog")
@@ -61,8 +69,13 @@ private:
 	UFUNCTION()
 	void OnRep_EndTime();
 	double GetServerTime() const;
-	/** 끝났다: 경계 · 방해기를 숨기고 소리를 줄인다. */
+	/** 끝났다: 경계가 걷히고(FadeOutTime) 방해기와 함께 숨으며 소리를 줄인다. */
 	void Finish();
+	/** 경계 재질에 시각 파라미터를 넣는다. */
+	void SetLookParameter(FName Name, float Value) const;
+
+	/** 경계가 걷히는 시간. 재질의 걷힘과 맞춘다. */
+	static constexpr float FadeOutTime = 0.5f;
 
 	UPROPERTY(Replicated)
 	int32 SourceTeam = INDEX_NONE;

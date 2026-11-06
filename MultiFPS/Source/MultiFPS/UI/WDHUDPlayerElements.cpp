@@ -1116,15 +1116,15 @@ int32 UWDCrosshairWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 
 namespace WDScope
 {
-	/** Center 둘레의 고리. 안쪽 · 바깥쪽 색 사이를 반지름 방향으로 섞는다. */
-	void DrawRing(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float InnerRadius, float OuterRadius,
-		const FLinearColor& InnerColor, const FLinearColor& OuterColor)
+	/**
+	 * Center 둘레의 호. 각도(라디안)는 화면 위쪽이 0, 시계 방향. 안쪽 · 바깥쪽 색 사이를 반지름 방향으로 섞고,
+	 * 양 끝 Taper(호 길이 대비 비율)만큼은 투명으로 흐려진다.
+	 */
+	void DrawArc(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float InnerRadius, float OuterRadius,
+		float StartAngle, float EndAngle, const FLinearColor& InnerColor, const FLinearColor& OuterColor, int32 Segments, float Taper = 0.f)
 	{
-		constexpr int32 Segments = 96;
 		const FSlateRenderTransform& Transform = Geometry.GetAccumulatedRenderTransform();
 		const FSlateResourceHandle Resource = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")));
-		const FColor Inner = InnerColor.ToFColor(true);
-		const FColor Outer = OuterColor.ToFColor(true);
 
 		TArray<FSlateVertex> Vertices;
 		Vertices.Reserve((Segments + 1) * 2);
@@ -1132,10 +1132,16 @@ namespace WDScope
 		Indices.Reserve(Segments * 6);
 		for (int32 Index = 0; Index <= Segments; ++Index)
 		{
-			const float Angle = UE_TWO_PI * Index / Segments;
-			const FVector2f Direction(FMath::Cos(Angle), FMath::Sin(Angle));
-			Vertices.Add(FSlateVertex::Make(Transform, Center + Direction * InnerRadius, FVector2f(0.5f), Inner));
-			Vertices.Add(FSlateVertex::Make(Transform, Center + Direction * OuterRadius, FVector2f(0.5f), Outer));
+			const float Along = static_cast<float>(Index) / Segments;
+			const float Angle = FMath::Lerp(StartAngle, EndAngle, Along);
+			const FVector2f Direction(FMath::Sin(Angle), -FMath::Cos(Angle));
+			const float EndFade = Taper > 0.f ? FMath::SmoothStep(0.f, Taper, FMath::Min(Along, 1.f - Along)) : 1.f;
+			FLinearColor Inner = InnerColor;
+			FLinearColor Outer = OuterColor;
+			Inner.A *= EndFade;
+			Outer.A *= EndFade;
+			Vertices.Add(FSlateVertex::Make(Transform, Center + Direction * InnerRadius, FVector2f(0.5f), Inner.ToFColor(true)));
+			Vertices.Add(FSlateVertex::Make(Transform, Center + Direction * OuterRadius, FVector2f(0.5f), Outer.ToFColor(true)));
 			if (Index < Segments)
 			{
 				const SlateIndex Base = static_cast<SlateIndex>(Index * 2);
@@ -1144,6 +1150,25 @@ namespace WDScope
 			}
 		}
 		FSlateDrawElement::MakeCustomVerts(Out, Layer, Resource, Vertices, Indices, nullptr, 0, 0);
+	}
+
+	/** Center 둘레의 고리. 안쪽 · 바깥쪽 색 사이를 반지름 방향으로 섞는다. */
+	void DrawRing(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float InnerRadius, float OuterRadius,
+		const FLinearColor& InnerColor, const FLinearColor& OuterColor)
+	{
+		DrawArc(Out, Layer, Geometry, Center, InnerRadius, OuterRadius, 0.f, UE_TWO_PI, InnerColor, OuterColor, 96);
+	}
+
+	/** 화면 가장자리 빛: 대각선 절반 × InnerFraction에서 투명으로 시작해 모서리 조금 앞에서 Edge로 다 찬다. */
+	void DrawEdgeGlow(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float InnerFraction, const FLinearColor& Edge)
+	{
+		const FVector2f Size = Geometry.GetLocalSize();
+		const float Corner = Size.Size() * 0.5f;
+		const float Inner = Corner * InnerFraction;
+		const float Full = FMath::Max(Corner * 0.9f, Inner + 1.f);
+		const FLinearColor Clear(Edge.R, Edge.G, Edge.B, 0.f);
+		DrawRing(Out, Layer, Geometry, Size * 0.5f, Inner, Full, Clear, Edge);
+		DrawRing(Out, Layer, Geometry, Size * 0.5f, Full, Corner, Edge, Edge);
 	}
 }
 
@@ -1370,15 +1395,108 @@ int32 UWDHealScreenWidget::NativePaint(const FPaintArgs& Args, const FGeometry& 
 		return LayerId;
 	}
 	const float Pulse = 0.7f + 0.3f * FMath::Sin(static_cast<float>(Now) * UE_TWO_PI * PulseRate);
+	WDScope::DrawEdgeGlow(OutDrawElements, LayerId, AllottedGeometry, InnerRadius, FLinearColor(Color.R, Color.G, Color.B, Color.A * Fade * Pulse));
+	return LayerId;
+}
+
+// ---- 아드레날린 화면
+
+void UWDSurgeScreenWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	SetVisibility(ESlateVisibility::Collapsed);
+}
+
+void UWDSurgeScreenWidget::NativeDestruct()
+{
+	OnCharacterChanged(BoundCharacter.Get(), nullptr);
+	StopTimer(HideTimer);
+	Super::NativeDestruct();
+}
+
+void UWDSurgeScreenWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter)
+{
+	if (AWDCharacter* Old = BoundCharacter.Get())
+	{
+		Old->OnSurgeChanged.RemoveAll(this);
+		Old->OnDied.RemoveAll(this);
+	}
+	BoundCharacter = NewCharacter;
+	if (NewCharacter)
+	{
+		NewCharacter->OnSurgeChanged.AddUObject(this, &ThisClass::HandleSurgeChanged);
+		NewCharacter->OnDied.AddUObject(this, &ThisClass::HandleSurgeChanged);
+	}
+	StartTime = -1.0;
+	HandleSurgeChanged(NewCharacter);
+}
+
+void UWDSurgeScreenWidget::HandleSurgeChanged(AWDCharacter* Character)
+{
+	const AWDCharacter* Current = GetCharacter();
+	const float Left = Current && Character == Current ? Current->GetSurgeTimeLeft() : 0.f;
+	StopTimer(HideTimer);
+	if (Left <= 0.f)
+	{
+		SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+	// 소유 클라이언트는 예측 때와 서버 복제 때 두 번 온다: 이미 켜져 있으면 번쩍임을 다시 하지 않는다(처치로 늘 때는 다시)
+	if (StartTime < 0.0 || GetVisibility() == ESlateVisibility::Collapsed || GetWorldTime() - StartTime > 0.5)
+	{
+		StartTime = GetWorldTime();
+	}
+	SetVisibility(ESlateVisibility::HitTestInvisible);
+	GetWorld()->GetTimerManager().SetTimer(HideTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { HandleSurgeChanged(GetCharacter()); }), Left + 0.05f, false);
+}
+
+int32 UWDSurgeScreenWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
+{
+	LayerId = Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+
+	const AWDCharacter* Character = GetCharacter();
+	const float Left = Character ? Character->GetSurgeTimeLeft() : 0.f;
+	if (Left <= 0.f)
+	{
+		return LayerId;
+	}
+	// HUD는 매 프레임 다시 그려지므로 시간 · 속도로 계산한다
+	const double Now = GetWorldTime();
+	const float NowSeconds = static_cast<float>(Now);
+	const float Fade = FadeOutTime > 0.f ? FMath::Clamp(Left / FadeOutTime, 0.f, 1.f) : 1.f;
+	const float Burst = FMath::Clamp(1.f - static_cast<float>(Now - StartTime) / 0.6f, 0.f, 1.f);
+
+	const float Phase = FMath::Frac(NowSeconds * HeartRate / 60.f);
+	const float Beat = FMath::Exp(-FMath::Square(Phase / 0.08f)) + FMath::Exp(-FMath::Square((Phase - 1.f) / 0.08f));
+	const float EdgeAlpha = Color.A * Fade * (0.6f + 0.4f * Beat) + 0.35f * FMath::Square(Burst);
+	WDScope::DrawEdgeGlow(OutDrawElements, LayerId, AllottedGeometry, FMath::Lerp(0.55f, 0.35f, Burst), FLinearColor(Color.R, Color.G, Color.B, EdgeAlpha));
+
+	// 속도선: 화면 가운데에서 나가는 방향으로 가장자리 근처를 흐른다. 선마다 각도 · 위상 · 길이가 다르다
+	const float Speed = Character->GetVelocity().Size2D();
+	const float Streak = FMath::Clamp(Speed / FullStreakSpeed, 0.f, 1.f) * Fade;
+	if (Streak <= 0.01f || StreakCount <= 0)
+	{
+		return LayerId;
+	}
 	const FVector2f Size = AllottedGeometry.GetLocalSize();
+	const FVector2f Center = Size * 0.5f;
 	const float Corner = Size.Size() * 0.5f;
-	const FLinearColor Edge(Color.R, Color.G, Color.B, Color.A * Fade * Pulse);
-	const FLinearColor Clear(Color.R, Color.G, Color.B, 0.f);
-	// 안쪽은 투명에서 바깥으로 진해져 모서리 조금 앞에서 다 찬다
-	const float Inner = Corner * InnerRadius;
-	const float Full = FMath::Max(Corner * 0.9f, Inner + 1.f);
-	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Size * 0.5f, Inner, Full, Clear, Edge);
-	WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Size * 0.5f, Full, Corner, Edge, Edge);
+	const FRandomStream Seeds(7);
+	for (int32 Index = 0; Index < StreakCount; ++Index)
+	{
+		const float Angle = Seeds.FRand() * UE_TWO_PI;
+		const float Offset = Seeds.FRand();
+		const float Rate = Seeds.FRandRange(1.2f, 2.2f);
+		const float Length = Seeds.FRandRange(0.08f, 0.18f) * Corner;
+		const float Travel = FMath::Frac(NowSeconds * Rate + Offset);
+		// 가장자리 안쪽(대각선 절반의 0.5)에서 나와 바깥으로 빠진다
+		const float From = Corner * (0.5f + 0.45f * Travel);
+		const FVector2f Direction(FMath::Sin(Angle), -FMath::Cos(Angle));
+		const float Alpha = 0.35f * Streak * FMath::Sin(Travel * UE_PI);
+		WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, Center + Direction * From, Center + Direction * (From + Length * Streak),
+			FLinearColor(1.f, 0.75f, 0.45f, Alpha), 2.f);
+	}
 	return LayerId;
 }
 
@@ -1400,8 +1518,26 @@ void UWDDamageIndicatorWidget::UnbindController(AWDPlayerController& Controller)
 	Controller.OnDamageTaken.RemoveAll(this);
 }
 
+void UWDDamageIndicatorWidget::OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState)
+{
+	if (UAbilitySystemComponent* AbilitySystem = BoundAbilitySystem.Get())
+	{
+		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UWDAttributeSet::GetHealthAttribute()).Remove(HealthHandle);
+	}
+	HealthHandle.Reset();
+	BoundAbilitySystem.Reset();
+	if (UAbilitySystemComponent* AbilitySystem = NewPlayerState ? NewPlayerState->GetAbilitySystemComponent() : nullptr)
+	{
+		BoundAbilitySystem = AbilitySystem;
+		HealthHandle = AbilitySystem->GetGameplayAttributeValueChangeDelegate(UWDAttributeSet::GetHealthAttribute())
+			.AddUObject(this, &ThisClass::HandleHealthChanged);
+	}
+	RefreshLowHealth();
+}
+
 void UWDDamageIndicatorWidget::NativeDestruct()
 {
+	OnPlayerStateChanged(nullptr, nullptr);
 	StopTimer(PruneTimer);
 	Indicators.Reset();
 	Super::NativeDestruct();
@@ -1409,7 +1545,7 @@ void UWDDamageIndicatorWidget::NativeDestruct()
 
 void UWDDamageIndicatorWidget::HandleDamageTaken(const FVector& SourceLocation, float Damage)
 {
-	// 발생원마다 표시 하나. 같은 위치의 연타는 기존 표시를 갱신한다
+	// 발생원마다 표시 하나. 같은 위치의 연타는 기존 표시를 갱신하고 피해를 더한다(진하기)
 	const double Now = GetWorldTime();
 	FIndicator* Existing = Indicators.FindByPredicate([&SourceLocation](const FIndicator& Indicator)
 	{
@@ -1417,26 +1553,68 @@ void UWDDamageIndicatorWidget::HandleDamageTaken(const FVector& SourceLocation, 
 	});
 	if (Existing)
 	{
+		// 지난 연타는 사라지는 만큼만 남긴다
+		const float Remaining = 1.f - static_cast<float>(Now - Existing->Time) / FMath::Max(IndicatorLifetime, KINDA_SMALL_NUMBER);
+		Existing->Damage = Existing->Damage * FMath::Clamp(Remaining, 0.f, 1.f) + Damage;
 		Existing->SourceLocation = SourceLocation;
 		Existing->Time = Now;
 	}
 	else
 	{
-		Indicators.Add({ SourceLocation, Now });
+		Indicators.Add({ SourceLocation, Now, Damage });
+	}
+
+	// 번쩍임은 남은 것보다 이번 것이 세면 갈아 끼운다
+	const float Strength = FMath::Clamp(Damage / FullDamage, 0.35f, 1.f);
+	const float Left = IsFlashing(Now) ? HitStrength * (1.f - static_cast<float>(Now - HitTime) / HitFlashTime) : 0.f;
+	if (Strength >= Left)
+	{
+		HitTime = Now;
+		HitStrength = Strength;
 	}
 
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	StartTimer(PruneTimer, this, &ThisClass::PruneIndicators, WDHUD::FadeInterval);
 }
 
+void UWDDamageIndicatorWidget::HandleHealthChanged(const FOnAttributeChangeData& Data)
+{
+	RefreshLowHealth();
+}
+
+void UWDDamageIndicatorWidget::RefreshLowHealth()
+{
+	const AWDPlayerState* WDPlayerState = GetWDPlayerState();
+	const UWDAttributeSet* AttributeSet = WDPlayerState ? WDPlayerState->GetAttributeSet() : nullptr;
+	const float Fraction = AttributeSet && AttributeSet->GetMaxHealth() > 0.f ? AttributeSet->GetHealth() / AttributeSet->GetMaxHealth() : 1.f;
+	// 죽으면(0) 끈다. 경계에서 0.4로 시작해 거의 없을 때 1
+	LowHealthStrength = Fraction > 0.f && Fraction <= LowHealthFraction ? 1.f - 0.6f * Fraction / LowHealthFraction : 0.f;
+	if (LowHealthStrength > 0.f)
+	{
+		SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	}
+	else
+	{
+		PruneIndicators();
+	}
+}
+
+bool UWDDamageIndicatorWidget::IsFlashing(double Now) const
+{
+	return HitTime >= 0.0 && Now - HitTime < HitFlashTime;
+}
+
 void UWDDamageIndicatorWidget::PruneIndicators()
 {
 	const double Now = GetWorldTime();
 	Indicators.RemoveAll([this, Now](const FIndicator& Indicator) { return Now - Indicator.Time > IndicatorLifetime; });
-	if (Indicators.IsEmpty())
+	if (Indicators.IsEmpty() && !IsFlashing(Now))
 	{
 		StopTimer(PruneTimer);
-		SetVisibility(ESlateVisibility::Collapsed);
+		if (LowHealthStrength <= 0.f)
+		{
+			SetVisibility(ESlateVisibility::Collapsed);
+		}
 	}
 }
 
@@ -1444,6 +1622,28 @@ int32 UWDDamageIndicatorWidget::NativePaint(const FPaintArgs& Args, const FGeome
 	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
 {
 	LayerId = Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+
+	const double Now = GetWorldTime();
+	const float NowSeconds = static_cast<float>(Now);
+
+	// 체력이 적으면 두 번 뛰는 심장 박동(쿵-쿵, 쉼)으로 가장자리가 붉게 뛴다
+	if (LowHealthStrength > 0.f)
+	{
+		const float Phase = FMath::Frac(NowSeconds * HeartRate / 60.f);
+		const float Beat = FMath::Exp(-FMath::Square(Phase / 0.07f)) + 0.6f * FMath::Exp(-FMath::Square((Phase - 0.2f) / 0.07f))
+			+ FMath::Exp(-FMath::Square((Phase - 1.f) / 0.07f));
+		const float Alpha = LowHealthColor.A * LowHealthStrength * (0.45f + 0.55f * FMath::Min(Beat, 1.f));
+		WDScope::DrawEdgeGlow(OutDrawElements, LayerId, AllottedGeometry, FMath::Lerp(0.55f, 0.4f, LowHealthStrength),
+			FLinearColor(LowHealthColor.R, LowHealthColor.G, LowHealthColor.B, Alpha));
+	}
+	// 맞는 순간: 빨리 차올라 HitFlashTime 동안 빠진다
+	if (IsFlashing(Now))
+	{
+		const float Age = static_cast<float>(Now - HitTime) / HitFlashTime;
+		const float Alpha = HitFlashColor.A * HitStrength * FMath::Min(Age / 0.08f, 1.f) * FMath::Square(1.f - Age);
+		WDScope::DrawEdgeGlow(OutDrawElements, LayerId, AllottedGeometry, FMath::Lerp(0.6f, 0.45f, HitStrength),
+			FLinearColor(HitFlashColor.R, HitFlashColor.G, HitFlashColor.B, Alpha));
+	}
 
 	const APlayerController* Controller = GetOwningPlayer();
 	if (Indicators.IsEmpty() || !Controller)
@@ -1455,34 +1655,40 @@ int32 UWDDamageIndicatorWidget::NativePaint(const FPaintArgs& Args, const FGeome
 	FRotator ViewRotation;
 	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
 
+	// 쐐기: 안쪽은 투명, 바깥으로 진해지고 바깥 끝에 밝은 테. 양 끝은 흐려진다
 	const FVector2f Center = AllottedGeometry.GetLocalSize() * 0.5f;
-	constexpr float Radius = 160.f;
-	constexpr float Thickness = 7.f;
-	constexpr int32 BaseSegments = 10;
-	const double Now = GetWorldTime();
+	constexpr float InnerRadius = 120.f;
+	constexpr float OuterRadius = 185.f;
+	constexpr float RimWidth = 5.f;
+	const FLinearColor Rim(1.f, 0.35f, 0.25f, 1.f);
 
 	for (const FIndicator& Indicator : Indicators)
 	{
 		const FVector ToSource = Indicator.SourceLocation - ViewLocation;
-		// 발밑 수류탄처럼 바로 그 자리의 피해는 방향이 없다. 조준선 전체에 링을 그린다
+		// 발밑 수류탄처럼 바로 그 자리의 피해는 방향이 없다. 조준선 전체에 고리를 그린다
 		const bool bAround = ToSource.SizeSquared2D() < FMath::Square(50.f);
 		// 정면이 0, 화면에서 시계 방향
-		const float Angle = bAround ? 0.f : FRotator::NormalizeAxis(ToSource.Rotation().Yaw - ViewRotation.Yaw);
-		const float HalfAngle = bAround ? 180.f : 22.f;
-		const int32 Segments = bAround ? BaseSegments * 4 : BaseSegments;
+		const float Angle = bAround ? 0.f : FMath::DegreesToRadians(FRotator::NormalizeAxis(ToSource.Rotation().Yaw - ViewRotation.Yaw));
+		const float Strength = FMath::Clamp(Indicator.Damage / FullDamage, 0.4f, 1.f);
+		const float HalfAngle = bAround ? UE_PI : FMath::DegreesToRadians(FMath::Lerp(16.f, 26.f, Strength));
+		const int32 Segments = bAround ? 64 : 16;
+		const float Taper = bAround ? 0.f : 0.3f;
 
-		const float Alpha = 1.f - static_cast<float>(Now - Indicator.Time) / FMath::Max(IndicatorLifetime, KINDA_SMALL_NUMBER);
-		FLinearColor Color = WDUIStyle::Damage;
-		Color.A = 0.9f * FMath::Clamp(Alpha, 0.f, 1.f);
+		const float Life = 1.f - static_cast<float>(Now - Indicator.Time) / FMath::Max(IndicatorLifetime, KINDA_SMALL_NUMBER);
+		// 처음 0.1초는 바깥으로 튀어나왔다 자리 잡는다
+		const float Pop = 1.f + 0.12f * FMath::Clamp(1.f - static_cast<float>(Now - Indicator.Time) / 0.1f, 0.f, 1.f);
+		const float Alpha = FMath::Clamp(Life, 0.f, 1.f) * Strength;
+		FLinearColor Body = WDUIStyle::Damage;
+		Body.A = 0.75f * Alpha;
+		FLinearColor Clear = Body;
+		Clear.A = 0.f;
+		FLinearColor RimColor = Rim;
+		RimColor.A = 0.9f * Alpha;
 
-		TArray<FVector2f> Points;
-		Points.Reserve(Segments + 1);
-		for (int32 Segment = 0; Segment <= Segments; ++Segment)
-		{
-			const float Radians = FMath::DegreesToRadians(Angle - HalfAngle + 2.f * HalfAngle * Segment / Segments);
-			Points.Add(Center + FVector2f(FMath::Sin(Radians), -FMath::Cos(Radians)) * Radius);
-		}
-		FSlateDrawElement::MakeLines(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), MoveTemp(Points), ESlateDrawEffect::None, Color, true, Thickness);
+		WDScope::DrawArc(OutDrawElements, LayerId, AllottedGeometry, Center, InnerRadius * Pop, OuterRadius * Pop,
+			Angle - HalfAngle, Angle + HalfAngle, Clear, Body, Segments, Taper);
+		WDScope::DrawArc(OutDrawElements, LayerId, AllottedGeometry, Center, OuterRadius * Pop, (OuterRadius + RimWidth) * Pop,
+			Angle - HalfAngle, Angle + HalfAngle, RimColor, RimColor, Segments, Taper);
 	}
 	return LayerId;
 }

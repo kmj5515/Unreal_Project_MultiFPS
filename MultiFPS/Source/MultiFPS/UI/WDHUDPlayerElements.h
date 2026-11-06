@@ -377,7 +377,53 @@ private:
 	double ChangedTime = 0.0;
 };
 
-/** 조준선 둘레에서 피해가 온 방향을 가리키는 호. 시야에 따라 돈다. Paint에서 그린다. */
+/**
+ * 아드레날린(전류 폭주) 중 본인 화면: 가장자리가 빠른 맥박으로 주황빛이 돌고, 달리는 속도만큼 가장자리에서 바깥으로 속도선이 흐른다.
+ * 시작 때 한 번 번쩍이고 끝나기 전 FadeOutTime 동안 걷힌다. 캐릭터 OnSurgeChanged · OnDied로 켜고 끝 시각에 타이머로 끈다.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDSurgeScreenWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FLinearColor Color = FLinearColor(1.f, 0.45f, 0.08f, 0.16f);
+
+	/** 분당 맥박. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1"))
+	float HeartRate = 120.f;
+
+	/** 속도선 개수. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0"))
+	int32 StreakCount = 36;
+
+	/** 이 속도(cm/s)에서 속도선이 가장 진하다. 멈춰 있으면 안 보인다. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1", Units = "cm/s"))
+	float FullStreakSpeed = 600.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float FadeOutTime = 1.f;
+
+private:
+	void HandleSurgeChanged(AWDCharacter* Character);
+
+	TWeakObjectPtr<AWDCharacter> BoundCharacter;
+	FTimerHandle HideTimer;
+	/** 마지막으로 시작되거나 늘어난 월드 시각(번쩍임). */
+	double StartTime = -1.0;
+};
+
+/**
+ * 피해 화면:조준선 둘레에서 피해가 온 방향을 가리키는 쐐기(시야에 따라 돎), 맞는 순간 화면 가장자리 붉은 번쩍임(피해량만큼),
+ * 체력이 LowHealthFraction 아래면 가장자리가 심장 박동처럼 붉게 뛴다. 피해 · 체력 이벤트로 켜고, Paint에서 그린다.
+ */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDDamageIndicatorWidget : public UWDHUDElementWidget
 {
@@ -387,6 +433,7 @@ protected:
 	virtual void NativeOnInitialized() override;
 	virtual void BindController(AWDPlayerController& Controller) override;
 	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
 	virtual void NativeDestruct() override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
@@ -394,17 +441,50 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
 	float IndicatorLifetime = 1.5f;
 
+	/** 이만큼의 피해(한 발 또는 100cm 안 연타 합)에 방향 쐐기가 가장 진하다. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1"))
+	float FullDamage = 40.f;
+
+	/** 맞는 순간 가장자리 빛. A는 FullDamage 이상 맞았을 때의 진하기. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FLinearColor HitFlashColor = FLinearColor(0.7f, 0.02f, 0.f, 0.45f);
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.01", Units = "s"))
+	float HitFlashTime = 0.45f;
+
+	/** 체력 비율이 이 아래면 가장자리가 뛴다(0이면 끔). */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", ClampMax = "1"))
+	float LowHealthFraction = 0.3f;
+
+	/** A는 체력이 거의 없을 때의 진하기. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FLinearColor LowHealthColor = FLinearColor(0.45f, 0.f, 0.f, 0.5f);
+
+	/** 분당 심장 박동. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "1"))
+	float HeartRate = 75.f;
+
 private:
 	struct FIndicator
 	{
 		FVector SourceLocation = FVector::ZeroVector;
 		double Time = 0.0;
+		float Damage = 0.f;
 	};
 
 	void HandleDamageTaken(const FVector& SourceLocation, float Damage);
-	/** 만료된 표시를 지우고, 남은 것이 없으면 위젯을 숨긴다. */
+	void HandleHealthChanged(const FOnAttributeChangeData& Data);
+	void RefreshLowHealth();
+	/** 만료된 표시 · 번쩍임을 지우고, 그릴 것이 없으면 위젯을 숨긴다. */
 	void PruneIndicators();
+	bool IsFlashing(double Now) const;
 
 	TArray<FIndicator> Indicators;
 	FTimerHandle PruneTimer;
+	double HitTime = -1.0;
+	float HitStrength = 0.f;
+	/** 0이면 체력 충분, 1이면 거의 없음. */
+	float LowHealthStrength = 0.f;
+	TWeakObjectPtr<UAbilitySystemComponent> BoundAbilitySystem;
+	FDelegateHandle HealthHandle;
 };

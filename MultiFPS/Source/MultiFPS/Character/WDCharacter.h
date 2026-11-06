@@ -30,6 +30,7 @@ class UWDEquipmentComponent;
 class UWDFirstPersonAnimComponent;
 class UWDFootstepComponent;
 class UWDHealCueComponent;
+class UWDSurgeCueComponent;
 class UWDFirstPersonCameraComponent;
 struct FInputActionValue;
 
@@ -217,6 +218,8 @@ public:
 	float GetReloadTimeScale() const { return IsSurging() ? Surge.ReloadTimeScale : 1.f; }
 	/** 폭주 남은 초. 아니면 0. */
 	float GetSurgeTimeLeft() const;
+	/** 폭주가 시작되거나 늘었다(모든 머신, 소유 클라이언트는 예측 때도). 끝은 남은 시간으로 각자 타이머를 건다. */
+	FWDOnCharacterStateChanged OnSurgeChanged;
 
 	/**
 	 * 연막 잠행: Duration 동안 자기 연막 안에 있으면 최고 속도 ×MoveSpeedScale, 발소리 없음. 소유 클라이언트(예측)와 서버가 각각 부른다.
@@ -330,6 +333,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Audio")
 	TObjectPtr<UWDHealCueComponent> HealCue;
+
+	UPROPERTY(VisibleAnywhere, Category = "Effects")
+	TObjectPtr<UWDSurgeCueComponent> SurgeCue;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Third Person")
 	TObjectPtr<UAnimSequence> IdleClip;
@@ -451,8 +457,11 @@ protected:
 	UFUNCTION()
 	void OnRep_NearsightedUntil() { OnNearsighted.Broadcast(this); }
 
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_Surge)
 	FWDSurgeState Surge;
+
+	UFUNCTION()
+	void OnRep_Surge() { OnSurgeChanged.Broadcast(this); }
 
 	UPROPERTY(Replicated)
 	FWDSmokeStealthState SmokeStealth;
