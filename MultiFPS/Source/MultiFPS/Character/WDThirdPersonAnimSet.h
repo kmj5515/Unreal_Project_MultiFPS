@@ -34,8 +34,8 @@ struct FWDDirectionalClips
  * 무기를 든 동안 다른 플레이어가 보는 몸 움직임. 무기마다 세트를 지정하며, 세트가 없는 무기는
  * 캐릭터의 맨손 클립 위에 포즈한 쥐기로 든다(UWDCharacterAnimInstance).
  *
- * 걷기 클립은 루트 모션을 가진다: 전방 클립 속도가 한 사이클의 이동 거리를 정해 어떤 속도에서도
- * 발이 캐릭터와 맞는다. 조준 · 재장전 · 장착 클립은 상체에 재생한다.
+ * 걷기 클립은 루트 모션을 가진다: 전방 클립 속도가 한 걸음 주기의 이동 거리를 정해 어떤 속도에서도
+ * 발이 캐릭터와 맞고, 클립끼리는 발 디딤 싱크 마커로 맞춘다(WDGait). 조준 · 재장전 · 장착 클립은 상체에 재생한다.
  */
 UCLASS(BlueprintType)
 class MULTIFPS_API UWDThirdPersonAnimSet : public UPrimaryDataAsset
@@ -108,7 +108,7 @@ public:
 	bool CanAnimate() const { return Idle && Walk.IsComplete() && Run.IsComplete(); }
 	bool CanCrouch() const { return CrouchIdle && CrouchWalk.IsComplete(); }
 
-	/** 걷기 방식의 전방 클립 한 사이클이 이동하는 거리. 루트 모션 기준. 게임 스레드 전용. */
+	/** 걷기 방식의 전방 클립 한 걸음 주기(WDGait)가 이동하는 거리. 루트 모션 기준. 게임 스레드 전용. */
 	float GetWalkCycleLength() const { CacheCycleLengths(); return WalkCycleLength; }
 	float GetRunCycleLength() const { CacheCycleLengths(); return RunCycleLength; }
 	float GetCrouchCycleLength() const { CacheCycleLengths(); return CrouchCycleLength; }

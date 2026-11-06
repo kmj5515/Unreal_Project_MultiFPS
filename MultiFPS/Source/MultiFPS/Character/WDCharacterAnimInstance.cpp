@@ -7,6 +7,7 @@
 #include "AnimationRuntime.h"
 #include "BonePose.h"
 #include "Character/WDCharacter.h"
+#include "Character/WDGait.h"
 #include "Character/WDHandPose.h"
 #include "Character/WDThirdPersonAnimSet.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -20,12 +21,9 @@
 
 namespace WDCharacterAnim
 {
-	// 걷기 · 달리기 클립 루트 모션의 속도. 클립을 캐릭터에 맞춰 빠르게 또는 느리게 재생한다
-	constexpr float WalkSpeed = 240.f;
-	constexpr float RunSpeed = 532.f;
-	// 각 클립 한 사이클이 이동하는 거리
-	constexpr float WalkCycleLength = 656.f;
-	constexpr float RunCycleLength = 1010.f;
+	// 맨손 걷기 · 달리기 클립에 루트 모션이 없을 때 가정하는 속도. 있으면 클립에서 잰다(WDGait)
+	constexpr float DefaultWalkSpeed = 240.f;
+	constexpr float DefaultRunSpeed = 532.f;
 	// 서 있다가 이 속도까지 걷기로 섞인다
 	constexpr float MoveBlendSpeed = 150.f;
 	// 이보다 느리면 다리가 앞을 향한다
@@ -196,6 +194,17 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 	WalkClip = Character ? Character->GetWalkClip() : nullptr;
 	RunClip = Character ? Character->GetRunClip() : nullptr;
 	FallClip = Character ? Character->GetFallClip() : nullptr;
+	if (WalkClip != MeasuredWalkClip || RunClip != MeasuredRunClip)
+	{
+		MeasuredWalkClip = WalkClip;
+		MeasuredRunClip = RunClip;
+		const WDGait::FCycle WalkGait = WDGait::Measure(WalkClip, WDCharacterAnim::DefaultWalkSpeed);
+		const WDGait::FCycle RunGait = WDGait::Measure(RunClip, WDCharacterAnim::DefaultRunSpeed);
+		WalkSpeed = WalkGait.Speed;
+		WalkCycleLength = WalkGait.Length;
+		RunSpeed = FMath::Max(RunGait.Speed, WalkSpeed + 1.f);
+		RunCycleLength = RunGait.Length;
+	}
 	if (!Character)
 	{
 		LocalVelocity = FVector::ZeroVector;
@@ -337,15 +346,15 @@ void FWDCharacterAnimInstanceProxy::EvaluateLocomotion(FPoseContext& Output) con
 		const float MoveAlpha = FMath::Clamp(Speed / MoveBlendSpeed, 0.f, 1.f);
 		if (MoveAlpha > KINDA_SMALL_NUMBER)
 		{
-			// 걷기와 달리기는 한 위상을 공유해 발 디딤이 맞는다
+			// 걷기와 달리기는 한 걸음 위상을 공유해 발 디딤이 맞는다
 			FPoseContext Stride(Output);
-			Sample(WalkClip, StridePhase * WalkClip->GetPlayLength(), Stride);
+			Sample(WalkClip, WDGait::ClipTime(*WalkClip, StridePhase), Stride);
 
 			const float RunAlpha = FMath::Clamp((Speed - WalkSpeed) / (RunSpeed - WalkSpeed), 0.f, 1.f);
 			if (RunAlpha > KINDA_SMALL_NUMBER)
 			{
 				FPoseContext Run(Output);
-				Sample(RunClip, StridePhase * RunClip->GetPlayLength(), Run);
+				Sample(RunClip, WDGait::ClipTime(*RunClip, StridePhase), Run);
 				BlendInto(Stride, Run, RunAlpha);
 			}
 			BlendInto(Output, Stride, MoveAlpha);
@@ -557,12 +566,12 @@ void FWDCharacterAnimInstanceProxy::SampleDirectional(const FWDDirectionalClips&
 		const UAnimSequence* Clip = Directions[Index];
 		if (TotalWeight <= 0.f)
 		{
-			Sample(Clip, Phase * Clip->GetPlayLength(), Output);
+			Sample(Clip, WDGait::ClipTime(*Clip, Phase), Output);
 		}
 		else
 		{
 			FPoseContext Direction(Output);
-			Sample(Clip, Phase * Clip->GetPlayLength(), Direction);
+			Sample(Clip, WDGait::ClipTime(*Clip, Phase), Direction);
 			BlendInto(Output, Direction, Weight / (TotalWeight + Weight));
 		}
 		TotalWeight += Weight;

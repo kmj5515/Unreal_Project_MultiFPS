@@ -67,7 +67,7 @@ private:
 
 	/** 무기의 걷기 · 웅크림 · 낙하 클립을 속도와 방향으로 섞는다. */
 	void EvaluateArmedLocomotion(FPoseContext& Output) const;
-	/** 네 클립을 이동 방향으로 섞으며, 모두 사이클의 Phase 지점을 재생한다. */
+	/** 네 클립을 이동 방향으로 섞으며, 모두 걸음 위상 Phase 지점을 재생한다. */
 	void SampleDirectional(const FWDDirectionalClips& Clips, float Phase, FPoseContext& Output) const;
 	/** 조준 · 장착 · 재장전 · 발사를 상체에 적용한다. 동작이 손을 차지한 정도를 반환한다. */
 	float ApplyArmedActions(FPoseContext& Output) const;
@@ -79,6 +79,13 @@ private:
 	const UAnimSequence* WalkClip = nullptr;
 	const UAnimSequence* RunClip = nullptr;
 	const UAnimSequence* FallClip = nullptr;
+	// 맨손 걷기 · 달리기 클립의 속도 · 걸음 주기 거리. 클립이 바뀔 때만 다시 잰다(루트 모션 추출은 게임 스레드)
+	const UAnimSequence* MeasuredWalkClip = nullptr;
+	const UAnimSequence* MeasuredRunClip = nullptr;
+	float WalkSpeed = 0.f;
+	float RunSpeed = 0.f;
+	float WalkCycleLength = 0.f;
+	float RunCycleLength = 0.f;
 
 	// PreUpdate에서 복사한 게임 스레드 상태
 	FVector LocalVelocity = FVector::ZeroVector;
@@ -93,7 +100,7 @@ private:
 	// Update에서 진행하는 보간 상태
 	float IdleTime = 0.f;
 	float FallTime = 0.f;
-	/** 걷기 또는 달리기 한 사이클에 대해 0~1. */
+	/** 걸음 주기 위상 0~1: 0 왼발 디딤, 0.5 오른발 디딤(WDGait). */
 	float StridePhase = 0.f;
 	float Speed = 0.f;
 	float LegYaw = 0.f;
