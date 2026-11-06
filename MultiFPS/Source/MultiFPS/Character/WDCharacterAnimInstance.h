@@ -19,8 +19,8 @@ struct FWDThirdPersonHold
 	bool bTwoHanded = false;
 	/** 발 기준 무기 쥐는 위치: 전방, 오른쪽, 위. */
 	FVector Location = FVector::ZeroVector;
-	/** 왼손이 쥐는 곳. 무기 메시 공간. */
-	FVector LeftHandGrip = FVector::ZeroVector;
+	/** 왼손이 쥐는 곳 · 방향. 그립 공간(AWDWeapon::GetLeftHandGrip). */
+	FTransform LeftHandGrip = FTransform::Identity;
 	/** 왼손이 긴 무기에 닿도록 상체가 오른쪽으로 이만큼 돈다. */
 	float TorsoYaw = 0.f;
 	/** 무기가 마지막으로 발사 · 재장전한 뒤의 초. 없으면 큰 값. */

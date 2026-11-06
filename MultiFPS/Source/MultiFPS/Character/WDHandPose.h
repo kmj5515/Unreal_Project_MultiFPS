@@ -28,4 +28,20 @@ namespace WDHandPose
 			}
 		}
 	}
+
+	/**
+	 * 왼손 hand_l의 컴포넌트 공간 변환. Weapon은 무기 그립(컴포넌트 공간), LeftGrip은 그립 공간의 왼손 자리
+	 * (AWDWeapon::GetLeftHandGrip). 오른손이 그 자리를 쥔 모양을 그 자리의 X축(무기 좌우) 방향으로 반전한다.
+	 * 반전된 왼쪽 본의 축은 오른쪽 본 축을 X 둘레로 반 바퀴 돌린 것이다.
+	 */
+	inline FTransform LeftHandOnWeapon(const FTransform& Weapon, const FTransform& HandSocketInverse, const FTransform& LeftGrip)
+	{
+		FTransform Frame = LeftGrip * Weapon;
+		Frame.SetScale3D(FVector::OneVector);
+		const FTransform RightLikeHand = HandSocketInverse * Frame;
+		const FVector Across = Frame.GetRotation().GetAxisX();
+		const FVector Offset = RightLikeHand.GetLocation() - Frame.GetLocation();
+		return FTransform(FQuat(Across, UE_PI) * RightLikeHand.GetRotation(),
+			Frame.GetLocation() + Offset - 2.f * FVector::DotProduct(Offset, Across) * Across);
+	}
 }

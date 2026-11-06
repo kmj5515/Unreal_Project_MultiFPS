@@ -156,19 +156,6 @@ namespace WDCharacterAnim
 		}
 		return FMath::Clamp(FMath::Min(Time, Length - Time) / ActionBlendTime, 0.f, 1.f);
 	}
-
-	/**
-	 * Weapon 위치(컴포넌트 공간, X축으로만 돈 상태)에 든 무기를 왼손이 쥐는 곳: 오른손처럼 쥐되
-	 * 무기를 기준으로 좌우 반전한다. 반전된 왼쪽 본의 축은 오른쪽 본 축을 X 둘레로 반 바퀴 돌린 것이다.
-	 */
-	FTransform LeftHandOnWeapon(const FTransform& Weapon, const FTransform& SocketInverse, const FVector& Grip)
-	{
-		const FVector GripPoint = Weapon.TransformPosition(Grip);
-		const FTransform RightLikeHand = SocketInverse * FTransform(Weapon.GetRotation(), GripPoint);
-		FVector Location = RightLikeHand.GetLocation();
-		Location.X = 2.f * GripPoint.X - Location.X;
-		return FTransform(AxisRotation(FVector::ForwardVector, 180.f) * RightLikeHand.GetRotation(), Location);
-	}
 }
 
 FAnimInstanceProxy* UWDCharacterAnimInstance::CreateAnimInstanceProxy()
@@ -213,7 +200,7 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 		Hold.bHasWeapon = true;
 		Hold.bTwoHanded = Weapon->bTwoHandedHold;
 		Hold.Location = Weapon->ThirdPersonHoldLocation;
-		Hold.LeftHandGrip = Weapon->LeftHandGripLocation;
+		Hold.LeftHandGrip = Weapon->GetLeftHandGrip(*Weapon->GetThirdPersonMesh());
 		Hold.TorsoYaw = Weapon->ThirdPersonTorsoYaw;
 		Hold.ReloadTime = Weapon->GetLastReloadDuration();
 		const double Now = Character->GetWorld()->GetTimeSeconds();
@@ -474,7 +461,9 @@ void FWDCharacterAnimInstanceProxy::PlaceHandsOnWeapon(FCSPose<FCompactPose>& Po
 	const FCompactPoseBoneIndex UpperArmL = FindBone(Bones, TEXT("upperarm_l"));
 	if (Hold.bTwoHanded && UpperArmL.IsValid())
 	{
-		const FTransform HandL = LeftHandOnWeapon(Weapon, SocketInverse, FMath::Lerp(Hold.LeftHandGrip, ReloadLeftHandGrip, ReloadAlpha));
+		FTransform LeftGrip = Hold.LeftHandGrip;
+		LeftGrip.BlendWith(FTransform(ReloadLeftHandGrip), ReloadAlpha);
+		const FTransform HandL = WDHandPose::LeftHandOnWeapon(Weapon, SocketInverse, LeftGrip);
 		const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArmL).GetLocation();
 		const FVector Elbow = (Shoulder + HandL.GetLocation()) * 0.5f + ToComponent(FVector(0.f, -ElbowOut, -ElbowDown));
 		SolveLimb(Pose, UpperArmL, FindBone(Bones, TEXT("lowerarm_l")), FindBone(Bones, TEXT("hand_l")), HandL.GetLocation(), HandL.GetRotation(), Elbow);
@@ -653,7 +642,7 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 		const FCompactPoseBoneIndex HandL = FindBone(Bones, TEXT("hand_l"));
 		if (Hold.bTwoHanded && UpperArmL.IsValid() && LowerArmL.IsValid() && HandL.IsValid())
 		{
-			const FTransform Grip = LeftHandOnWeapon(WeaponSocket * HandRTransform, WeaponSocket.Inverse(), Hold.LeftHandGrip);
+			const FTransform Grip = WDHandPose::LeftHandOnWeapon(WeaponSocket * HandRTransform, WeaponSocket.Inverse(), Hold.LeftHandGrip);
 			const FTransform Current = Pose.GetComponentSpaceTransform(HandL);
 			// 클립의 팔꿈치가 팔이 굽는 방향을 보여 준다
 			const FVector Elbow = Pose.GetComponentSpaceTransform(LowerArmL).GetLocation();

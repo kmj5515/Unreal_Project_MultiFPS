@@ -2,9 +2,12 @@
 
 #include "Weapon/WDWeapon.h"
 #include "AbilitySystemComponent.h"
+#include "AnimationRuntime.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/SkeletalMeshSocket.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Particles/ParticleSystemComponent.h"
@@ -94,6 +97,23 @@ void AWDWeapon::AttachToCharacter(AWDCharacter* Character)
 	// 소켓에 붙여 상대 변환이 초기화된 뒤 Grip의 역변환을 넣어 손잡이가 소켓에 오게 한다.
 	ThirdPersonMesh->AttachToComponent(Character->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
 	ThirdPersonMesh->SetRelativeTransform(Grip.Inverse());
+}
+
+FTransform AWDWeapon::GetLeftHandGrip(const USkeletalMeshComponent& Mesh) const
+{
+	static const FName LeftHandGripSocketName(TEXT("LeftHandGrip"));
+	const USkeletalMesh* Asset = Mesh.GetSkeletalMeshAsset();
+	const USkeletalMeshSocket* Socket = Asset ? Asset->FindSocket(LeftHandGripSocketName) : nullptr;
+	if (!Socket)
+	{
+		return FTransform(LeftHandGripLocation);
+	}
+
+	// 소켓은 본 기준이라, 기준 자세의 본 변환으로 메시 공간에 옮긴 뒤 그립 공간으로 바꾼다
+	const FReferenceSkeleton& RefSkeleton = Asset->GetRefSkeleton();
+	const int32 BoneIndex = RefSkeleton.FindBoneIndex(Socket->BoneName);
+	const FTransform Bone = BoneIndex == INDEX_NONE ? FTransform::Identity : FAnimationRuntime::GetComponentSpaceTransformRefPose(RefSkeleton, BoneIndex);
+	return Socket->GetSocketLocalTransform() * Bone * Grip.Inverse();
 }
 
 void AWDWeapon::SetEquipped(bool bEquipped)

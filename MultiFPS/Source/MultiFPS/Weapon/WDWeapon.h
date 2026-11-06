@@ -125,6 +125,12 @@ public:
 	virtual bool HandleAltInput(AWDCharacter& User);
 	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; }
 	USkeletalMeshComponent* GetThirdPersonMesh() const { return ThirdPersonMesh; }
+	/**
+	 * Mesh(1인칭 또는 3인칭 메시)를 든 왼손 자리 · 방향, 그립 공간. 메시의 LeftHandGrip 소켓이 그 자리이고,
+	 * 소켓 회전이 0이면 왼손은 오른손이 그 자리를 쥔 모양의 거울상이다. 소켓이 없으면 LeftHandGripLocation.
+	 * 애님이 매 프레임 읽으므로 PIE 중 소켓을 고치면 바로 보인다.
+	 */
+	FTransform GetLeftHandGrip(const USkeletalMeshComponent& Mesh) const;
 
 	/** 발사 간격이 지났고 탄이 장전돼 있으면 true. 서버는 네트워크 지터로 뭉쳐 도착한 사격을 허용한다. */
 	bool CanFire(double Now, bool bServerCheck) const;
@@ -366,11 +372,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (Units = "cm"))
 	FVector ThirdPersonHoldLocation = FVector(25.f, 20.f, 115.f);
 
-	/** 왼손이 LeftHandGripLocation을 잡는다. 아니면 늘어뜨린다. */
+	/** 왼손이 GetLeftHandGrip을 잡는다. 아니면 늘어뜨린다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person")
 	bool bTwoHandedHold = false;
 
-	/** 왼손이 잡는 위치. 그립 공간(손잡이가 원점, +Y가 앞) 1인칭 · 3인칭 모두 Grip 기준. */
+	/**
+	 * 메시에 LeftHandGrip 소켓이 없을 때 왼손이 잡는 위치. 그립 공간(손잡이가 원점, +Y가 앞) 1인칭 · 3인칭 모두 Grip 기준.
+	 * 소켓이 있으면 이 값은 쓰지 않는다.
+	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (EditCondition = "bTwoHandedHold", Units = "cm"))
 	FVector LeftHandGripLocation = FVector::ZeroVector;
 

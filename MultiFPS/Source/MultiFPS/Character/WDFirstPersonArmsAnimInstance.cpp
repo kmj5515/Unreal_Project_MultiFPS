@@ -80,7 +80,7 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 	Weapon = Grip * WeaponMesh;
 	WeaponSocket = Socket->GetSocketLocalTransform();
 	bTwoHanded = CurrentWeapon->bTwoHandedHold;
-	LeftHandGrip = CurrentWeapon->LeftHandGripLocation;
+	LeftHandGrip = CurrentWeapon->GetLeftHandGrip(*CurrentWeapon->GetFirstPersonMesh());
 	HandPose = CurrentWeapon->FirstPersonHands;
 }
 
@@ -134,15 +134,8 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 
 	if (bTwoHanded)
 	{
-		// 왼손은 오른손처럼 쥐되 무기를 기준으로 좌우 반전한다. 반전된 왼쪽 본의 축은
-		// 오른쪽 본 축을 X 둘레로 반 바퀴 돌린 것이다.
-		const FVector GripPoint = Weapon.TransformPosition(LeftHandGrip);
-		const FTransform RightLikeHand = SocketInverse * FTransform(Weapon.GetRotation(), GripPoint);
-		const FVector Across = Weapon.GetRotation().GetAxisX();
-		const FVector Offset = RightLikeHand.GetLocation() - GripPoint;
-		const FVector HandLLocation = GripPoint + Offset - 2.f * FVector::DotProduct(Offset, Across) * Across;
-		const FQuat HandLRotation = FQuat(Across, PI) * RightLikeHand.GetRotation();
-		SolveArm(Pose, Bones, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), FTransform(HandLRotation, HandLLocation), FVector(ElbowOut, 0.f, -ElbowDown));
+		const FTransform HandL = WDHandPose::LeftHandOnWeapon(Weapon, SocketInverse, LeftHandGrip);
+		SolveArm(Pose, Bones, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), HandL, FVector(ElbowOut, 0.f, -ElbowDown));
 	}
 
 	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);

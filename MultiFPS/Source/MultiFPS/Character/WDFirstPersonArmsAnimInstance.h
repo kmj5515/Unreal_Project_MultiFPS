@@ -23,8 +23,8 @@ private:
 	bool bTwoHanded = false;
 	/** 팔 컴포넌트 공간에서의 무기 그립(1인칭 메시 × AWDWeapon::Grip). */
 	FTransform Weapon = FTransform::Identity;
-	/** 왼손이 쥐는 곳. 그립 공간. */
-	FVector LeftHandGrip = FVector::ZeroVector;
+	/** 왼손이 쥐는 곳 · 방향. 그립 공간(AWDWeapon::GetLeftHandGrip). */
+	FTransform LeftHandGrip = FTransform::Identity;
 	FTransform WeaponSocket = FTransform::Identity;
 	FWDFirstPersonHandPose HandPose;
 };
