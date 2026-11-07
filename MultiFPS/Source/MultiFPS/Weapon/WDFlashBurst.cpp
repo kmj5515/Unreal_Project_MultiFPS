@@ -17,6 +17,8 @@ namespace WDFlashBurst
 	// 엔진 Plane은 한 변 100cm
 	constexpr float PlaneSize = 100.f;
 	const FName FadeParameter(TEXT("Fade"));
+	const FName TintParameter(TEXT("Tint"));
+	const FName IntensityParameter(TEXT("Intensity"));
 }
 
 AWDFlashBurst::AWDFlashBurst()
@@ -51,6 +53,8 @@ void AWDFlashBurst::Init(UMaterialInterface* FlareMaterial)
 	if (FlareMaterial)
 	{
 		FlareInstance = Flare->CreateDynamicMaterialInstance(0, FlareMaterial);
+		FlareInstance->SetVectorParameterValue(WDFlashBurst::TintParameter, FlareTint);
+		FlareInstance->SetScalarParameterValue(WDFlashBurst::IntensityParameter, FlareIntensity);
 		Flare->SetVisibility(true);
 	}
 	Tick(0.f);
@@ -71,7 +75,7 @@ void AWDFlashBurst::Tick(float DeltaSeconds)
 		return;
 	}
 	const float Envelope = GetEnvelope();
-	Light->SetIntensity(PeakIntensity * Envelope);
+	Light->SetIntensity(PeakIntensity * GetLightEnvelope());
 
 	if (!FlareInstance)
 	{

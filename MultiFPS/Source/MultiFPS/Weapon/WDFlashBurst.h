@@ -14,6 +14,7 @@ class UStaticMeshComponent;
 /**
  * 섬광탄이 터질 때 각 머신이 따로 띄우는 번쩍임(복제 안 함): 아주 센 점광원이 주변 벽 · 바닥을 순간 하얗게 비추고,
  * 카메라를 보는 빛 판(M_FlashFlare: 둥근 빛 + 가로 · 세로 빛줄기)이 함께 커졌다 사라진다. Lifetime 뒤 스스로 없어진다.
+ * 폭탄 폭발(AWDBombBlast)이 색 · 크기 · 빛 봉투를 바꿔 물려받는다.
  */
 UCLASS(NotBlueprintable)
 class MULTIFPS_API AWDFlashBurst : public AActor
@@ -56,11 +57,22 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Flash", meta = (ClampMin = "0", Units = "cm"))
 	float FlareForward = 60.f;
 
-private:
-	/** 0~1. 아주 빠르게 올라 DecayTime으로 줄어든다. */
-	float GetEnvelope() const;
+	/** 빛 판 재질의 Tint · Intensity. */
+	UPROPERTY(EditDefaultsOnly, Category = "Flash")
+	FLinearColor FlareTint = FLinearColor(1.f, 0.96f, 0.88f);
 
+	UPROPERTY(EditDefaultsOnly, Category = "Flash", meta = (ClampMin = "0"))
+	float FlareIntensity = 8.f;
+
+	/** 0~1. 아주 빠르게 올라 DecayTime으로 줄어든다. 빛 판은 이것을 쓴다. */
+	float GetEnvelope() const;
+	/** 점광원 세기 0~1. 기본은 GetEnvelope. */
+	virtual float GetLightEnvelope() const { return GetEnvelope(); }
+
+	/** 생긴 뒤 지난 초. */
 	float Age = 0.f;
+
+private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> FlareInstance;

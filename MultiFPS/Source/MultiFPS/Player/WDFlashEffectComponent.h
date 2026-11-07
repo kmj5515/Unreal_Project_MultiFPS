@@ -11,6 +11,7 @@ class APawn;
 class UAudioComponent;
 class USceneCaptureComponent2D;
 class USoundBase;
+class USoundClass;
 class USoundMix;
 class UTextureRenderTarget2D;
 
@@ -23,6 +24,7 @@ DECLARE_MULTICAST_DELEGATE(FWDFlashedSignature);
  *  - 소리: 효과음이 먹먹해지고(작게 · 저역 통과) 이명이 울리다가 시야와 함께 돌아온다
  * 세기(0~1)는 섬광을 얼마나 정면으로 봤는지다. 1이면 잠시 완전히 하얘지고, 낮으면 흰 막이 옅고 짧아 번지기만 한다.
  * 시간은 모두 이 머신의 월드 시각 기준이며 HUD · 카메라가 매 프레임 Get…으로 읽는다.
+ * 큰 폭발 근처의 먹먹함(Deafen)도 같은 소리 분류를 써서 여기 있다(섬광과 따로 걸리고 폰이 바뀌어도 남는다).
  */
 UCLASS(ClassGroup = (MultiFPS))
 class MULTIFPS_API UWDFlashEffectComponent : public UActorComponent
@@ -36,6 +38,9 @@ public:
 	void Flash(float Duration, float Strength, const FVector& Origin);
 	/** 연출을 바로 끝낸다(조종하는 폰이 바뀜). */
 	void Clear();
+
+	/** 효과음이 Duration초 동안 먹먹해졌다 돌아온다(이명 없음). 이미 먹먹하면 새로 건다. Strength 0~1. */
+	void Deafen(float Duration, float Strength);
 
 	bool IsFlashing(double Now) const;
 	/** 흰 막 불투명도 0~1. */
@@ -95,6 +100,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Flash|Sound", meta = (ClampMin = "20", Units = "Hz"))
 	float MildLowPass = 5000.f;
 
+	/** Deafen이 다 걸리기까지의 시간. 폭발음의 첫 쾅은 그대로 들리고 울림 · 파편 소리부터 먹먹해진다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Flash|Sound", meta = (ClampMin = "0", Units = "s"))
+	float DeafenAttack = 0.25f;
+
+	/** Deafen 시간 중 먹먹한 채 버티는 비율(나머지 동안 돌아온다). */
+	UPROPERTY(EditDefaultsOnly, Category = "Flash|Sound", meta = (ClampMin = "0", ClampMax = "1"))
+	float DeafenHoldFraction = 0.35f;
+
 	/** 2D 이명. 실명 동안 울리고 시야가 돌아오는 동안 사라진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Flash|Sound")
 	TObjectPtr<USoundBase> TinnitusSound;
@@ -110,6 +123,10 @@ private:
 	/** 흰 막이 걷히기 시작할 때: 먹먹함 · 이명이 남은 시간 동안 사라진다. */
 	void FadeSound();
 	void StopSound();
+	USoundClass* FindMuffledClass() const;
+	/** 먹먹함을 Fade초에 걸쳐 걷는다. */
+	void EndDeafen(float Fade);
+	void FadeDeafen();
 
 	UFUNCTION()
 	void HandlePossessedPawnChanged(APawn* OldPawn, APawn* NewPawn);
@@ -121,6 +138,8 @@ private:
 	bool bHasBurn = false;
 	bool bHasAfterimage = false;
 	FTimerHandle RecoverTimer;
+	FTimerHandle DeafenTimer;
+	float DeafenFadeOut = 0.f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<USceneCaptureComponent2D> Capture;
@@ -133,6 +152,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Tinnitus;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USoundMix> DeafenMix;
 };
 
 /** 섬광의 과노출 · 블룸 · 흐림 · 색 빠짐. 무게는 카메라 소유 컨트롤러의 UWDFlashEffectComponent에서 매 프레임 읽는다. */

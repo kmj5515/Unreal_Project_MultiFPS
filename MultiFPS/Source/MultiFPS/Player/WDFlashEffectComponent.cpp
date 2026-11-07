@@ -53,6 +53,7 @@ void UWDFlashEffectComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		Controller->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::HandlePossessedPawnChanged);
 	}
 	Clear();
+	EndDeafen(WDFlashEffect::QuickRestore);
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -232,20 +233,70 @@ void UWDFlashEffectComponent::CaptureAfterimage()
 	bHasAfterimage = AfterimageTarget != nullptr;
 }
 
-void UWDFlashEffectComponent::StartSound()
+USoundClass* UWDFlashEffectComponent::FindMuffledClass() const
 {
-	StopSound();
-
-	USoundClass* MuffledClass = nullptr;
 	for (const FWDVolumeCategory& Category : GetDefault<UWDAudioSettings>()->VolumeCategories)
 	{
 		if (Category.Name == MuffledCategory)
 		{
-			MuffledClass = Category.SoundClass.LoadSynchronous();
-			break;
+			return Category.SoundClass.LoadSynchronous();
 		}
 	}
-	if (MuffledClass)
+	return nullptr;
+}
+
+void UWDFlashEffectComponent::Deafen(float InDuration, float InStrength)
+{
+	USoundClass* MuffledClass = FindMuffledClass();
+	UWorld* World = GetWorld();
+	if (!MuffledClass || !World || InDuration <= 0.f || InStrength <= 0.f)
+	{
+		return;
+	}
+	EndDeafen(WDFlashEffect::QuickRestore);
+	if (!DeafenMix)
+	{
+		DeafenMix = NewObject<USoundMix>(this, TEXT("BlastDeafenMix"));
+	}
+	const float Clamped = FMath::Min(InStrength, 1.f);
+	FSoundClassAdjuster Adjuster;
+	Adjuster.SoundClassObject = MuffledClass;
+	Adjuster.VolumeAdjuster = FMath::Lerp(1.f, MuffledVolume, Clamped);
+	Adjuster.LowPassFilterFrequency = FMath::Lerp(MildLowPass, MuffledLowPass, Clamped);
+	Adjuster.bApplyToChildren = true;
+	DeafenMix->SoundClassEffects = { Adjuster };
+	DeafenMix->FadeInTime = DeafenAttack;
+	UGameplayStatics::PushSoundMixModifier(this, DeafenMix);
+
+	const float Hold = DeafenAttack + InDuration * DeafenHoldFraction;
+	DeafenFadeOut = FMath::Max(InDuration * (1.f - DeafenHoldFraction), WDFlashEffect::QuickRestore);
+	World->GetTimerManager().SetTimer(DeafenTimer, this, &ThisClass::FadeDeafen, Hold, false);
+}
+
+void UWDFlashEffectComponent::FadeDeafen()
+{
+	EndDeafen(DeafenFadeOut);
+}
+
+void UWDFlashEffectComponent::EndDeafen(float Fade)
+{
+	if (const UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(DeafenTimer);
+	}
+	if (DeafenMix)
+	{
+		DeafenMix->FadeOutTime = Fade;
+		// 걸려 있지 않으면 아무 일도 없다
+		UGameplayStatics::PopSoundMixModifier(this, DeafenMix);
+	}
+}
+
+void UWDFlashEffectComponent::StartSound()
+{
+	StopSound();
+
+	if (USoundClass* MuffledClass = FindMuffledClass())
 	{
 		if (!MuffleMix)
 		{

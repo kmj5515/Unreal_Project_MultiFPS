@@ -104,6 +104,10 @@ public:
 	UFUNCTION(Exec)
 	void WDFlashbang(float Distance = 500.f, float Yaw = 0.f);
 
+	/** 내가 보는 쪽 Distance(cm) 앞 땅에 폭탄 폭발 연출만 띄운다(피해 · 라운드 없음, 이 머신만). 연출 확인용. */
+	UFUNCTION(Exec)
+	void WDBombBlast(float Distance = 2500.f);
+
 	/** 로컬 플레이어 발밑에 그 플레이어의 연막(아틀라스 E와 같은 것)을 바로 편다. 연막 잠행 시험용. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDSmokeHere();

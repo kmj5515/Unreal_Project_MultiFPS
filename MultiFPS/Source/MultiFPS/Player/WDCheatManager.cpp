@@ -9,6 +9,7 @@
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "EngineUtils.h"
 #include "Game/WDBomb.h"
+#include "Game/WDBombBlast.h"
 #include "Game/WDBombSite.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
@@ -20,6 +21,7 @@
 #include "TimerManager.h"
 #include "Weapon/WDAtlasDevices.h"
 #include "Weapon/WDEquipmentComponent.h"
+#include "Weapon/WDExplosion.h"
 #include "Weapon/WDFlashProjectile.h"
 #include "Weapon/WDFogZone.h"
 #include "Weapon/WDNearsightProjectile.h"
@@ -337,6 +339,29 @@ void UWDCheatManager::WDFlashbang(float Distance, float Yaw)
 	// 거의 바로 아래로 쏘아 그 자리에 떨어진다
 	GetWorld()->SpawnActor<AWDProjectile>(FlashClass, Spot, FRotator(-89.f, Facing.Yaw, 0.f), SpawnParams);
 	UE_LOGF(LogMultiFPS, Log, "Cheat: flashbang at %ls", *Spot.ToCompactString());
+}
+
+void UWDCheatManager::WDBombBlast(float Distance)
+{
+	const APlayerController* Controller = GetOuterAPlayerController();
+	if (!Controller || !Controller->PlayerCameraManager)
+	{
+		return;
+	}
+	const FRotator Facing(0.f, Controller->PlayerCameraManager->GetCameraRotation().Yaw, 0.f);
+	const FVector Above = Controller->PlayerCameraManager->GetCameraLocation() + Facing.Vector() * Distance;
+	FHitResult Hit;
+	const FVector Origin = GetWorld()->LineTraceSingleByChannel(Hit, Above + FVector(0.f, 0.f, 500.f), Above - FVector(0.f, 0.f, 5000.f), ECC_Visibility)
+		? Hit.ImpactPoint : Above;
+	const AWDBomb* BombDefaults = GetDefault<AWDBomb>();
+	FWDExplosionParams Params;
+	Params.Radius = BombDefaults->GetExplosionRadius();
+	WDExplosion::ShakeLocalViews(GetWorld(), Origin, Params);
+	if (AWDBombBlast* Blast = GetWorld()->SpawnActor<AWDBombBlast>(AWDBombBlast::StaticClass(), Origin, FRotator::ZeroRotator))
+	{
+		Blast->Detonate(Params.Radius);
+	}
+	UE_LOGF(LogMultiFPS, Log, "Cheat: bomb blast at %ls", *Origin.ToCompactString());
 }
 
 void UWDCheatManager::WDSmokeHere()

@@ -526,6 +526,31 @@ def flash_tinnitus():
     return s
 
 
+def bomb_explosion():
+    """폭탄 폭발의 낮은 울림 · 파편(3D, 녹음된 로켓 폭발음 위에 겹침): 아래로 꺼지는 쾅 · 건물에 되울리는 메아리 ·
+    길게 깔리는 땅울림 · 한동안 후두둑 떨어지는 파편 · 큰 덩이 몇 개가 쿵."""
+    n = 6.0
+    s = silence(n)
+    mix(s, normalize(thump(42, 2.5, 1.5), 1.0), 0, 1.0)
+    blast = apply(lowpass(noise(1.5), lambda t: 4000 * math.exp(-t * 4) + 150), env(int(1.5 * RATE), 0.002, 0.6))
+    mix(s, normalize(blast, 1.0), 0, 0.6)
+    rumble = apply(lowpass(lowpass(noise(n), 90), 90), env(int(n * RATE), 0.03, 5.0, 3.0))
+    mix(s, normalize(rumble, 1.0), 0, 0.7)
+    # 주변 건물에서 되돌아오는 낮은 쾅
+    echo = normalize(lowpass(thump(42, 1.5, 1.0), 300), 1.0)
+    mix(s, echo, 0.35, 0.3)
+    mix(s, echo, 0.8, 0.15)
+    for _ in range(90):
+        at = 0.35 + 3.0 * random.random() ** 2
+        length = random.uniform(0.006, 0.03)
+        mix(s, normalize(click(length, random.uniform(1200, 5000)), 1.0), at, random.uniform(0.05, 0.25) * math.exp(-(at - 0.35) * 0.6))
+    for _ in range(12):
+        at = random.uniform(0.5, 2.5)
+        chunk = apply(lowpass(noise(0.08), 500), env(int(0.08 * RATE), 0.002, 0.04))
+        mix(s, normalize(chunk, 1.0), at, random.uniform(0.15, 0.3))
+    return s
+
+
 SOUNDS = {
     "S_Gear_Deploy": gear_deploy,
     "S_Grenade_Throw": grenade_throw,
@@ -559,6 +584,7 @@ SOUNDS = {
     "S_Bomb_Plant_Loop": bomb_plant_loop,
     "S_Bomb_Defuse_Loop": bomb_defuse_loop,
     "S_Flash_Tinnitus": flash_tinnitus,
+    "S_Bomb_Explosion": bomb_explosion,
 }
 # 기본(0.89)보다 작게 쓸 것: 귀를 찌르는 높은 음
 PEAKS = {"S_Flash_Tinnitus": 0.4}

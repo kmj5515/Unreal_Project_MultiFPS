@@ -8,13 +8,13 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Game/WDBombBlast.h"
 #include "Game/WDBombSite.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
-#include "Particles/ParticleSystem.h"
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -96,16 +96,7 @@ AWDBomb::AWDBomb()
 		DefuseSound = DefuseLoop.Object;
 	}
 
-	static ConstructorHelpers::FObjectFinder<UParticleSystem> Blast(TEXT("/Game/MilitaryWeapSilver/FX/P_RocketLauncher_Explosion_01.P_RocketLauncher_Explosion_01"));
-	if (Blast.Succeeded())
-	{
-		DetonationEffect = Blast.Object;
-	}
-	static ConstructorHelpers::FObjectFinder<USoundBase> BlastSound(TEXT("/Game/MilitaryWeapSilver/Sound/RocketLauncher/Cues/RocketLauncher_Explosion_Cue.RocketLauncher_Explosion_Cue"));
-	if (BlastSound.Succeeded())
-	{
-		DetonationSound = BlastSound.Object;
-	}
+	BlastClass = AWDBombBlast::StaticClass();
 
 	DisplayName = LOCTEXT("Bomb", "Bomb");
 	CarriedWeaponClass = AWDBombWeapon::StaticClass();
@@ -358,8 +349,10 @@ void AWDBomb::MulticastDetonated_Implementation(FVector_NetQuantize Origin)
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		WDExplosion::ShakeLocalViews(GetWorld(), Origin, Params);
-		UGameplayStatics::SpawnEmitterAtLocation(this, DetonationEffect, Origin, FRotator::ZeroRotator, FVector(DetonationEffectScale));
-		UGameplayStatics::PlaySoundAtLocation(this, DetonationSound, Origin);
+		if (AWDBombBlast* Blast = BlastClass ? GetWorld()->SpawnActor<AWDBombBlast>(BlastClass, Origin, FRotator::ZeroRotator) : nullptr)
+		{
+			Blast->Detonate(ExplosionRadius);
+		}
 	}
 }
 

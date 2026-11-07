@@ -6,11 +6,11 @@
 #include "GameFramework/Actor.h"
 #include "WDBomb.generated.h"
 
+class AWDBombBlast;
 class AWDBombSite;
 class AWDCharacter;
 class AWDWeapon;
 class UAudioComponent;
-class UParticleSystem;
 class UPointLightComponent;
 class USoundBase;
 class USphereComponent;
@@ -83,14 +83,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion", meta = (ClampMin = "0", ClampMax = "1"))
 	float MinDamageFraction = 0.2f;
 
+	/** 터질 때 각 머신이 띄우는 빛 · 충격파 · 불덩이 · 소리 · 먹먹함. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion")
-	TObjectPtr<UParticleSystem> DetonationEffect;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion", meta = (ClampMin = "0"))
-	float DetonationEffectScale = 3.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Explosion")
-	TObjectPtr<USoundBase> DetonationSound;
+	TSubclassOf<AWDBombBlast> BlastClass;
 
 	/** 비프음 간격. 설치 직후와 해체 가능 시간(DefuseTime)이 남았을 때를 오가며 점점 빨라진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Warning", meta = (ClampMin = "0.05", Units = "s"))
@@ -123,6 +118,7 @@ public:
 	float GetActionProgress() const;
 	/** Planted일 때 폭발하는 서버 월드 시간. */
 	double GetDetonateTime() const { return DetonateTime; }
+	float GetExplosionRadius() const { return ExplosionRadius; }
 
 	// 서버 전용
 

@@ -46,6 +46,9 @@ ABILITY = {
     "S_Jammer_Loop": "WeaponHandling_att",
 }
 BOMB = ["S_Bomb_Plant_Loop", "S_Bomb_Defuse_Loop"]
+# 폭탄 폭발 울림: 라운드 끝이라 맵 어디서나 들리게 따로 만든 감쇠(BLAST_ATTENUATION)
+BLAST = ["S_Bomb_Explosion"]
+BLAST_ATTENUATION = BOMB_SOUNDS + "/ATT_BombExplosion"
 # 본인 귀에만 나는 소리(2D, Interface)
 SCREEN = ["S_Flash_Tinnitus"]
 ANNOUNCER = ["S_Announce_Buy", "S_Announce_MatchPoint", "S_Announce_RoundStart", "S_Announce_RoundWon", "S_Announce_RoundLost",
@@ -103,6 +106,20 @@ for name in filter(wanted, BOMB):
     sound = import_wav(name, BOMB_SOUNDS)
     sound.set_editor_property("looping", True)
     sound.set_editor_property("sound_class_object", effects)
+    saved.append(sound.get_path_name())
+for name in filter(wanted, BLAST):
+    if not assets.does_asset_exist(BLAST_ATTENUATION):
+        ue.AssetToolsHelpers.get_asset_tools().create_asset("ATT_BombExplosion", BOMB_SOUNDS, ue.SoundAttenuation, ue.SoundAttenuationFactory())
+    attenuation = ue.load_asset(BLAST_ATTENUATION)
+    settings = attenuation.get_editor_property("attenuation")
+    # 반경 안은 그대로, 그 뒤 150m에 걸쳐 줄어든다(맵 끝에서 끝이 약 140m)
+    settings.set_editor_property("attenuation_shape_extents", ue.Vector(2000, 0, 0))
+    settings.set_editor_property("falloff_distance", 15000.0)
+    attenuation.set_editor_property("attenuation", settings)
+    saved.append(attenuation.get_path_name())
+    sound = import_wav(name, BOMB_SOUNDS)
+    sound.set_editor_property("sound_class_object", effects)
+    sound.set_editor_property("attenuation_settings", attenuation)
     saved.append(sound.get_path_name())
 for name in filter(wanted, SCREEN):
     sound = import_wav(name, ABILITY_SOUNDS)
