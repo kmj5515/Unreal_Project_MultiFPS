@@ -2,9 +2,11 @@
 
 #include "Weapon/WDFlashProjectile.h"
 #include "Character/WDCharacter.h"
+#include "Weapon/WDFlashBurst.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Perception/AISense_Hearing.h"
+#include "MultiFPS.h"
 
 namespace WDFlash
 {
@@ -15,6 +17,23 @@ namespace WDFlash
 AWDFlashProjectile::AWDFlashProjectile()
 {
 	FuseTime = 2.f;
+	BurstClass = AWDFlashBurst::StaticClass();
+}
+
+void AWDFlashProjectile::PlayDetonationEffects(const FVector& Origin)
+{
+	Super::PlayDetonationEffects(Origin);
+	if (GetNetMode() == NM_DedicatedServer || !BurstClass)
+	{
+		return;
+	}
+	// 바닥에 놓인 탄에서 띄워 빛이 땅에 반쯤 묻히지 않게
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	if (AWDFlashBurst* Burst = GetWorld()->SpawnActor<AWDFlashBurst>(BurstClass, Origin + FVector(0.f, 0.f, 25.f), FRotator::ZeroRotator, Params))
+	{
+		Burst->Init(FlareMaterial);
+	}
 }
 
 void AWDFlashProjectile::Detonate()
@@ -34,6 +53,7 @@ void AWDFlashProjectile::Detonate()
 		const float Distance = FVector::Dist(Eye, Origin);
 		if (Distance > FlashRadius || GetWorld()->LineTraceTestByObjectType(Origin, Eye, WorldOnly, CoverParams))
 		{
+			UE_LOGF(LogMultiFPS, Verbose, "Flash at %ls misses %ls (%.0f cm, covered %d)", *Origin.ToCompactString(), *Character->GetName(), Distance, Distance <= FlashRadius);
 			continue;
 		}
 
@@ -43,7 +63,11 @@ void AWDFlashProjectile::Detonate()
 		const float BlindTime = MaxBlindTime * FacingFraction * DistanceFraction;
 		if (BlindTime >= MinBlindTime)
 		{
-			Character->Blind(BlindTime);
+			Character->Blind(BlindTime, FacingFraction, Origin);
+		}
+		else
+		{
+			UE_LOGF(LogMultiFPS, Verbose, "Flash too weak for %ls (%.2f s)", *Character->GetName(), BlindTime);
 		}
 	}
 

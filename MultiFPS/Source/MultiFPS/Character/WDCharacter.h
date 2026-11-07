@@ -115,8 +115,11 @@ public:
 		int32& OutNumberOfLoSChecksPerformed, int32& OutNumberOfAsyncLosCheckRequested, float& OutSightStrength,
 		int32* UserData = nullptr, const FOnPendingVisibilityQueryProcessedDelegate* Delegate = nullptr) override;
 
-	/** 서버: Duration 동안 섬광에 실명. 봇은 그동안 목표를 고르지 않고, 플레이어 화면은 하얘진다. */
-	void Blind(float Duration);
+	/**
+	 * 서버: Duration 동안 섬광에 실명. 봇은 그동안 목표를 고르지 않고, 플레이어 화면은 하얘진다.
+	 * Strength(0~1)는 섬광을 얼마나 정면으로 봤는지(화면 연출 세기), Origin은 터진 자리.
+	 */
+	void Blind(float Duration, float Strength, const FVector& Origin);
 
 	/** 섬광에 실명 상태인지. 서버와 소유 클라이언트에서 유효하다. */
 	bool IsBlinded() const;

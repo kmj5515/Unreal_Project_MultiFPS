@@ -3,7 +3,7 @@
   /Game/Audio/Abilities  능력 소리(SC_Effects, 3D 감쇠)
   /Game/Audio/Announcer  라운드 알림(SC_Interface, 2D) — 연결은 DefaultGame.ini [/Script/MultiFPS.WDRoundAnnouncer]
   /Game/Audio/Bomb       폭탄 설치 · 해체 반복음(SC_Effects, 감쇠는 AWDBomb의 오디오 컴포넌트) — 연결은 AWDBomb 생성자
-  S_Heal_Loop은 UWDHealCueComponent 생성자가 찾는다
+  S_Heal_Loop은 UWDHealCueComponent, S_Flash_Tinnitus(SC_Interface, 2D — 섬광 먹먹함이 Effects만 줄이므로)는 UWDFlashEffectComponent 생성자가 찾는다
 환경 변수 SOUNDS_ONLY="S_A,S_B"면 그 소리만 가져오고 BP 연결은 건너뛴다(안 바뀐 에셋을 다시 저장하지 않게).
 """
 import os
@@ -46,6 +46,8 @@ ABILITY = {
     "S_Jammer_Loop": "WeaponHandling_att",
 }
 BOMB = ["S_Bomb_Plant_Loop", "S_Bomb_Defuse_Loop"]
+# 본인 귀에만 나는 소리(2D, Interface)
+SCREEN = ["S_Flash_Tinnitus"]
 ANNOUNCER = ["S_Announce_Buy", "S_Announce_MatchPoint", "S_Announce_RoundStart", "S_Announce_RoundWon", "S_Announce_RoundLost",
              "S_Announce_BombPlanted", "S_Announce_BombDefused", "S_Announce_Victory", "S_Announce_Defeat"]
 
@@ -101,6 +103,10 @@ for name in filter(wanted, BOMB):
     sound = import_wav(name, BOMB_SOUNDS)
     sound.set_editor_property("looping", True)
     sound.set_editor_property("sound_class_object", effects)
+    saved.append(sound.get_path_name())
+for name in filter(wanted, SCREEN):
+    sound = import_wav(name, ABILITY_SOUNDS)
+    sound.set_editor_property("sound_class_object", interface)
     saved.append(sound.get_path_name())
 for name in filter(wanted, ANNOUNCER):
     sound = import_wav(name, ANNOUNCER_SOUNDS)

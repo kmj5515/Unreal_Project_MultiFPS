@@ -1204,7 +1204,7 @@ UAISense_Sight::EVisibilityResult AWDCharacter::CanBeSeenFrom(const FCanBeSeenFr
 	return UAISense_Sight::EVisibilityResult::Visible;
 }
 
-void AWDCharacter::Blind(float Duration)
+void AWDCharacter::Blind(float Duration, float Strength, const FVector& Origin)
 {
 	UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();
 	if (!HasAuthority() || !AbilitySystem || Duration <= 0.f)
@@ -1219,7 +1219,7 @@ void AWDCharacter::Blind(float Duration)
 
 	if (AWDPlayerController* PlayerController = Cast<AWDPlayerController>(GetController()))
 	{
-		PlayerController->ClientFlashed(Duration);
+		PlayerController->ClientFlashed(Duration, Strength, Origin);
 	}
 }
 

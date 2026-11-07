@@ -20,7 +20,10 @@
 #include "TimerManager.h"
 #include "Weapon/WDAtlasDevices.h"
 #include "Weapon/WDEquipmentComponent.h"
+#include "Weapon/WDFlashProjectile.h"
 #include "Weapon/WDFogZone.h"
+#include "Weapon/WDNearsightProjectile.h"
+#include "Weapon/WDProjectileWeapon.h"
 #include "Weapon/WDSmokeProjectile.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponCatalog.h"
@@ -296,6 +299,44 @@ void UWDCheatManager::WDEnemyFog()
 		Zone->Init(1 - Character->GetGenericTeamId().GetId());
 		UE_LOGF(LogMultiFPS, Log, "Cheat: enemy jammer zone at %ls", *Ground.Location.ToCompactString());
 	}
+}
+
+void UWDCheatManager::WDFlashbang(float Distance, float Yaw)
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	if (!HasServerAuthority() || !Character || !WDGameState)
+	{
+		return;
+	}
+	// 요원 목록에서 섬광탄 능력의 탄을 찾는다(최루탄도 섬광 탄의 자식이라 뺀다)
+	TSubclassOf<AWDProjectile> FlashClass;
+	for (const UWDAgentDefinition* Agent : WDGameState->GetAgents())
+	{
+		for (const FWDAgentAbility& Ability : Agent ? Agent->Abilities : TArray<FWDAgentAbility>())
+		{
+			const AWDProjectileWeapon* Thrower = Ability.WeaponClass ? Cast<AWDProjectileWeapon>(Ability.WeaponClass->GetDefaultObject()) : nullptr;
+			if (Thrower && Thrower->ProjectileClass && Thrower->ProjectileClass->IsChildOf<AWDFlashProjectile>()
+				&& !Thrower->ProjectileClass->IsChildOf<AWDNearsightProjectile>())
+			{
+				FlashClass = Thrower->ProjectileClass;
+			}
+		}
+	}
+	if (!FlashClass)
+	{
+		UE_LOGF(LogMultiFPS, Log, "Cheat: no flashbang ability");
+		return;
+	}
+	const FRotator Facing(0.f, Character->GetBaseAimRotation().Yaw + Yaw, 0.f);
+	const FVector Spot = Character->GetPawnViewLocation() + Facing.Vector() * Distance - FVector(0.f, 0.f, 40.f);
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	SpawnParams.Owner = Character;
+	SpawnParams.Instigator = Character;
+	// 거의 바로 아래로 쏘아 그 자리에 떨어진다
+	GetWorld()->SpawnActor<AWDProjectile>(FlashClass, Spot, FRotator(-89.f, Facing.Yaw, 0.f), SpawnParams);
+	UE_LOGF(LogMultiFPS, Log, "Cheat: flashbang at %ls", *Spot.ToCompactString());
 }
 
 void UWDCheatManager::WDSmokeHere()

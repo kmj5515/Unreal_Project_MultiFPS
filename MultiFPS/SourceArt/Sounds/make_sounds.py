@@ -511,6 +511,21 @@ def announce_defeat():
     return s
 
 
+def flash_tinnitus():
+    """섬광 맞은 본인 귀울림(2D): 높은 순음 둘이 맞물려 떨리고, 그 둘레 가는 잡음 띠가 함께 천천히 잦아든다.
+    끝은 UWDFlashEffectComponent가 실명 시간에 맞춰 줄이므로 길게 둔다."""
+    n = 4.0
+    count = int(n * RATE)
+    fade_out = [math.exp(-0.55 * i / RATE) for i in range(count)]
+    s = silence(n)
+    mix(s, apply(tone(4150, n), fade_out), 0, 0.6)
+    # 4150과 4157이 초당 7번 맞물려 떤다
+    mix(s, apply(tone(4157, n), fade_out), 0, 0.35)
+    mix(s, apply(tone(lambda t: 2900 - 120 * t / n, n), fade_out), 0, 0.12)
+    mix(s, apply(bandpass(noise(n), 4150, 12.0), fade_out), 0, 0.5)
+    return s
+
+
 SOUNDS = {
     "S_Gear_Deploy": gear_deploy,
     "S_Grenade_Throw": grenade_throw,
@@ -543,9 +558,12 @@ SOUNDS = {
     "S_Heal_Loop": heal_loop,
     "S_Bomb_Plant_Loop": bomb_plant_loop,
     "S_Bomb_Defuse_Loop": bomb_defuse_loop,
+    "S_Flash_Tinnitus": flash_tinnitus,
 }
+# 기본(0.89)보다 작게 쓸 것: 귀를 찌르는 높은 음
+PEAKS = {"S_Flash_Tinnitus": 0.4}
 
 if __name__ == "__main__":
     for name, make in SOUNDS.items():
         # 반복음은 주변에 깔리므로 작게
-        write(name, make(), peak=0.5 if name.endswith("Loop") else 0.89, loop=name.endswith("Loop"))
+        write(name, make(), peak=PEAKS.get(name, 0.5 if name.endswith("Loop") else 0.89), loop=name.endswith("Loop"))

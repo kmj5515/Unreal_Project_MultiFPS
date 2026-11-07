@@ -19,6 +19,7 @@ class UMaterialInterface;
 class UProgressBar;
 class UTextBlock;
 class UVerticalBox;
+class UWDFlashEffectComponent;
 struct FOnAttributeChangeData;
 
 /** 생명력과 방어구 바, 잔액, 방금 들어온 보상. 좌하단. */
@@ -418,6 +419,51 @@ private:
 	FTimerHandle HideTimer;
 	/** 마지막으로 시작되거나 늘어난 월드 시각(번쩍임). */
 	double StartTime = -1.0;
+};
+
+/**
+ * 섬광에 맞은 본인 화면(UWDFlashEffectComponent의 값을 매 프레임 읽어 그림): 흰 막, 그 위에 터진 순간의 멈춘 장면(잔상),
+ * 섬광이 있던 화면 자리의 노르스름한 눈부신 자국. 컨트롤러 OnFlashed로 켜고, 다 걷히면 타이머로 끈다.
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDFlashScreenWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
+	virtual void BindController(AWDPlayerController& Controller) override;
+	virtual void UnbindController(AWDPlayerController& Controller) override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+	/** 흰 막 색(알파는 무시). 순백보다 살짝 따뜻하게. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FLinearColor VeilColor = FLinearColor(1.f, 0.99f, 0.96f);
+
+	/** 잔상에 곱하는 색. 밝게 바래 보이도록 1 근처. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FLinearColor AfterimageTint = FLinearColor(1.f, 0.97f, 0.9f);
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FLinearColor BurnCoreColor = FLinearColor(1.f, 0.85f, 0.35f);
+
+	/** 자국 둘레 번짐 색(보색 잔상 느낌). */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	FLinearColor BurnHaloColor = FLinearColor(0.55f, 0.35f, 0.9f);
+
+	/** 화면 높이 대비 자국 반지름. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", ClampMax = "1"))
+	float BurnRadius = 0.06f;
+
+private:
+	void HandleFlashed();
+	const UWDFlashEffectComponent* GetFlash() const;
+
+	FTimerHandle HideTimer;
+	/** NativePaint가 const라 매 프레임 리소스만 바꿔 끼운다. */
+	mutable FSlateBrush AfterimageBrush;
 };
 
 /**

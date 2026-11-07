@@ -19,6 +19,7 @@
 #include "InputMappingContext.h"
 #include "Net/UnrealNetwork.h"
 #include "Player/WDCheatManager.h"
+#include "Player/WDFlashEffectComponent.h"
 #include "Player/WDPlayerCameraManager.h"
 #include "Player/WDPlayerState.h"
 #include "Progression/WDProfileSubsystem.h"
@@ -37,12 +38,6 @@ namespace WDPlayerInput
 	constexpr int32 MappingPriority = 1;
 }
 
-namespace WDFlash
-{
-	// 섬광의 마지막 구간. 이 동안 시야와 소리가 돌아온다
-	constexpr float RecoverFraction = 0.5f;
-}
-
 AWDPlayerController::AWDPlayerController()
 {
 	// WDDamageSelf 같은 테스트 명령. 치트가 허용될 때만
@@ -51,6 +46,7 @@ AWDPlayerController::AWDPlayerController()
 
 	PingComponent = CreateDefaultSubobject<UWDPingComponent>(TEXT("PingComponent"));
 	ChatComponent = CreateDefaultSubobject<UWDChatComponent>(TEXT("ChatComponent"));
+	FlashEffect = CreateDefaultSubobject<UWDFlashEffectComponent>(TEXT("FlashEffect"));
 }
 
 void AWDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -569,25 +565,9 @@ void AWDPlayerController::ClientReceivedDamage_Implementation(FVector_NetQuantiz
 	OnDamageTaken.Broadcast(SourceLocation, Damage);
 }
 
-void AWDPlayerController::ClientFlashed_Implementation(float Duration)
+void AWDPlayerController::ClientFlashed_Implementation(float Duration, float Strength, FVector_NetQuantize Origin)
 {
-	const double Now = GetWorld()->GetTimeSeconds();
-	if (!PlayerCameraManager || Duration <= 0.f || Now + Duration <= FlashEndTime)
-	{
-		return;
-	}
-	FlashEndTime = Now + Duration;
-
-	// 먼저 완전한 흰색, 이후 시야와 소리가 함께 돌아온다
-	const float RecoverTime = Duration * WDFlash::RecoverFraction;
-	PlayerCameraManager->StartCameraFade(1.f, 1.f, Duration - RecoverTime, FLinearColor::White, true, true);
-	GetWorldTimerManager().SetTimer(FlashRecoverTimer, FTimerDelegate::CreateWeakLambda(this, [this, RecoverTime]()
-	{
-		if (PlayerCameraManager)
-		{
-			PlayerCameraManager->StartCameraFade(1.f, 0.f, RecoverTime, FLinearColor::White, true, false);
-		}
-	}), Duration - RecoverTime, false);
+	FlashEffect->Flash(Duration, Strength, Origin);
 }
 
 void AWDPlayerController::ClientConfirmedHit_Implementation(bool bKilled)

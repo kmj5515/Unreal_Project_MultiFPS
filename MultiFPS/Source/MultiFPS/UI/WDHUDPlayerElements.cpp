@@ -15,6 +15,7 @@
 #include "Components/Border.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/Texture2D.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Components/OverlaySlot.h"
 #include "Components/Overlay.h"
 #include "Components/Image.h"
@@ -44,6 +45,7 @@
 #include "Input/WDInputConfig.h"
 #include "Input/WDInputHelpers.h"
 #include "InputAction.h"
+#include "Player/WDFlashEffectComponent.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "Rendering/DrawElements.h"
@@ -1496,6 +1498,103 @@ int32 UWDSurgeScreenWidget::NativePaint(const FPaintArgs& Args, const FGeometry&
 		const float Alpha = 0.35f * Streak * FMath::Sin(Travel * UE_PI);
 		WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, Center + Direction * From, Center + Direction * (From + Length * Streak),
 			FLinearColor(1.f, 0.75f, 0.45f, Alpha), 2.f);
+	}
+	return LayerId;
+}
+
+// ---- 섬광 화면
+
+void UWDFlashScreenWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	SetVisibility(ESlateVisibility::Collapsed);
+	AfterimageBrush.DrawAs = ESlateBrushDrawType::Image;
+}
+
+void UWDFlashScreenWidget::NativeDestruct()
+{
+	StopTimer(HideTimer);
+	Super::NativeDestruct();
+}
+
+void UWDFlashScreenWidget::BindController(AWDPlayerController& Controller)
+{
+	if (UWDFlashEffectComponent* Flash = Controller.GetFlashEffect())
+	{
+		Flash->OnFlashed.AddUObject(this, &ThisClass::HandleFlashed);
+	}
+}
+
+void UWDFlashScreenWidget::UnbindController(AWDPlayerController& Controller)
+{
+	if (UWDFlashEffectComponent* Flash = Controller.GetFlashEffect())
+	{
+		Flash->OnFlashed.RemoveAll(this);
+	}
+}
+
+const UWDFlashEffectComponent* UWDFlashScreenWidget::GetFlash() const
+{
+	const AWDPlayerController* Controller = GetWDController();
+	return Controller ? Controller->GetFlashEffect() : nullptr;
+}
+
+void UWDFlashScreenWidget::HandleFlashed()
+{
+	const UWDFlashEffectComponent* Flash = GetFlash();
+	if (Flash && Flash->IsFlashing(GetWorldTime()))
+	{
+		SetVisibility(ESlateVisibility::HitTestInvisible);
+		// 다 걷혔는지 가끔 다시 보고 끈다(섬광이 겹쳐 늘어날 수 있어 끝 시각 타이머 대신)
+		StartTimer(HideTimer, this, &ThisClass::HandleFlashed, 0.25f);
+		return;
+	}
+	StopTimer(HideTimer);
+	SetVisibility(ESlateVisibility::Collapsed);
+}
+
+int32 UWDFlashScreenWidget::NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
+{
+	LayerId = Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+
+	const UWDFlashEffectComponent* Flash = GetFlash();
+	const double Now = GetWorldTime();
+	if (!Flash || !Flash->IsFlashing(Now))
+	{
+		return LayerId;
+	}
+	const FVector2f Size = AllottedGeometry.GetLocalSize();
+
+	const float Whiteness = Flash->GetWhiteness(Now);
+	if (Whiteness > 0.f)
+	{
+		WDUIStyle::DrawBox(OutDrawElements, LayerId, AllottedGeometry, FVector2f::ZeroVector, Size, FLinearColor(VeilColor.R, VeilColor.G, VeilColor.B, Whiteness));
+	}
+
+	// 흰 막 위에 반투명으로 얹으면 바랜 장면이 되고, 흰 막이 걷힌 뒤엔 실제 장면 위에 유령처럼 겹친다
+	UTextureRenderTarget2D* Afterimage = Flash->GetAfterimage();
+	const float Ghost = Flash->GetAfterimageOpacity(Now);
+	if (Afterimage && Ghost > 0.f)
+	{
+		AfterimageBrush.SetResourceObject(Afterimage);
+		AfterimageBrush.ImageSize = FVector2D(Afterimage->SizeX, Afterimage->SizeY);
+		++LayerId;
+		FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), &AfterimageBrush, ESlateDrawEffect::None,
+			FLinearColor(AfterimageTint.R, AfterimageTint.G, AfterimageTint.B, Ghost));
+	}
+
+	FVector2D BurnAt;
+	const float Burn = Flash->GetBurnOpacity(Now, BurnAt);
+	if (Burn > 0.f)
+	{
+		++LayerId;
+		const FVector2f Center(BurnAt.X * Size.X, BurnAt.Y * Size.Y);
+		const float Radius = Size.Y * BurnRadius;
+		const FLinearColor Core(BurnCoreColor.R, BurnCoreColor.G, BurnCoreColor.B, Burn);
+		const FLinearColor Halo(BurnHaloColor.R, BurnHaloColor.G, BurnHaloColor.B, Burn * 0.35f);
+		WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Center, Radius * 0.6f, Radius * 2.4f, Halo, FLinearColor(Halo.R, Halo.G, Halo.B, 0.f));
+		WDScope::DrawRing(OutDrawElements, LayerId, AllottedGeometry, Center, 0.f, Radius, Core, FLinearColor(Core.R, Core.G, Core.B, 0.f));
 	}
 	return LayerId;
 }

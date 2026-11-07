@@ -15,6 +15,7 @@ class AWDPlayerState;
 class AWDWeapon;
 class UWDAgentDefinition;
 class UWDChatComponent;
+class UWDFlashEffectComponent;
 class UWDPingComponent;
 class UWDPlayerInputConfig;
 
@@ -79,6 +80,9 @@ public:
 
 	/** 텍스트 채팅(UWDChatComponent). */
 	UWDChatComponent* GetChatComponent() const { return ChatComponent; }
+
+	/** 섬광에 맞은 본인 화면 · 소리(로컬에서만 움직임). */
+	UWDFlashEffectComponent* GetFlashEffect() const { return FlashEffect; }
 
 	/** Text를 전체 또는 팀에 보내는 콘솔 명령. 공백이 있는 글은 따옴표로 묶는다. */
 	UFUNCTION(Exec)
@@ -204,11 +208,11 @@ public:
 	void ClientReceivedDamage(FVector_NetQuantize SourceLocation, float Damage);
 
 	/**
-	 * 섬광이 Duration 동안 이 플레이어의 눈을 멀게 한다. 시야가 하얘지고 소리가 사라졌다가 마지막 구간에서
-	 * 함께 돌아온다. 긴 섬광 중의 짧은 섬광은 영향이 없다.
+	 * 섬광이 Duration 동안 이 플레이어의 눈을 멀게 한다(UWDFlashEffectComponent). Strength(0~1)는 섬광을 얼마나
+	 * 정면으로 봤는지, Origin은 터진 자리.
 	 */
 	UFUNCTION(Client, Reliable)
-	void ClientFlashed(float Duration);
+	void ClientFlashed(float Duration, float Strength, FVector_NetQuantize Origin);
 
 	/** 이 플레이어의 공격이 누군가를 다치게 했거나 죽였다. */
 	UFUNCTION(Client, Unreliable)
@@ -305,7 +309,6 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_SpectatedPlayer)
 	TObjectPtr<AWDPlayerState> SpectatedPlayer;
 
-	/** 현재 섬광이 사라지는 시각(이 머신 기준). */
-	double FlashEndTime = 0.0;
-	FTimerHandle FlashRecoverTimer;
+	UPROPERTY(VisibleAnywhere, Category = "Flash")
+	TObjectPtr<UWDFlashEffectComponent> FlashEffect;
 };

@@ -27,6 +27,8 @@ UWDPlayerHUDWidget::UWDPlayerHUDWidget(const FObjectInitializer& ObjectInitializ
 		UWDSurgeScreenWidget::StaticClass(),
 		UWDWorldMarkersWidget::StaticClass(),
 		UWDMinimapWidget::StaticClass(),
+		// 세상 · 표시 · 미니맵은 가리고 체력 · 무기 · 피해 방향은 그 위에 보인다
+		UWDFlashScreenWidget::StaticClass(),
 		UWDDamageIndicatorWidget::StaticClass(),
 		UWDVitalsWidget::StaticClass(),
 		UWDWeaponInfoWidget::StaticClass(),

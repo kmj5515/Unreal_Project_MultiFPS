@@ -97,6 +97,13 @@ public:
 	UFUNCTION(Exec)
 	void WDEnemyFog();
 
+	/**
+	 * 로컬 플레이어 시선 앞 Distance(cm) 바닥에 섬광탄(볼트 Q)을 떨어뜨린다. 퓨즈 뒤 터진다. Yaw(도)만큼 옆으로 돌려 놓으면
+	 * 비스듬히 본 약한 섬광을 볼 수 있다. 서버 전용.
+	 */
+	UFUNCTION(Exec)
+	void WDFlashbang(float Distance = 500.f, float Yaw = 0.f);
+
 	/** 로컬 플레이어 발밑에 그 플레이어의 연막(아틀라스 E와 같은 것)을 바로 편다. 연막 잠행 시험용. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDSmokeHere();

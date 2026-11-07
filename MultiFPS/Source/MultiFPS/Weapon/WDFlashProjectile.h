@@ -6,9 +6,13 @@
 #include "Weapon/WDProjectile.h"
 #include "WDFlashProjectile.generated.h"
 
+class AWDFlashBurst;
+class UMaterialInterface;
+
 /**
  * 섬광탄. 터지면 서버가 FlashRadius 안에서 직선 시야가 있는 모든 캐릭터(투척자와 팀원 포함)를 실명시킨다.
- * 가까울수록, 섬광을 더 정면으로 볼수록 길다(AWDCharacter::Blind).
+ * 가까울수록, 섬광을 더 정면으로 볼수록 길다(AWDCharacter::Blind). 화면 연출 세기는 얼마나 정면으로 봤는지.
+ * 터질 때 모든 머신이 BurstClass 번쩍임(센 점광원 + 빛 판)을 띄운다.
  */
 UCLASS()
 class MULTIFPS_API AWDFlashProjectile : public AWDProjectile
@@ -41,6 +45,15 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Flash", meta = (ClampMin = "0", Units = "cm"))
 	float NoiseRange = 10000.f;
 
+	/** 터질 때 머신마다 띄우는 번쩍임. */
+	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Flash")
+	TSubclassOf<AWDFlashBurst> BurstClass;
+
+	/** 번쩍임의 빛 판 재질(M_FlashFlare, SourceArt/FX/build_flash_fx.py가 BP에 넣음). */
+	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Flash")
+	TObjectPtr<UMaterialInterface> FlareMaterial;
+
 protected:
 	virtual void Detonate() override;
+	virtual void PlayDetonationEffects(const FVector& Origin) override;
 };

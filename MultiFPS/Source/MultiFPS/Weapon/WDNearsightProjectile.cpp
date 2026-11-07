@@ -16,6 +16,8 @@ AWDNearsightProjectile::AWDNearsightProjectile()
 {
 	FuseTime = 1.2f;
 	bDetonateOnImpact = true;
+	// 섬광의 번쩍임은 없다(가스만)
+	BurstClass = nullptr;
 }
 
 void AWDNearsightProjectile::Detonate()
