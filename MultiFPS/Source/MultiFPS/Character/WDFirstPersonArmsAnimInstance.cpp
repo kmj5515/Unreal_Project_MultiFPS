@@ -175,6 +175,18 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 	bTwoHanded = CurrentWeapon->bTwoHandedHold;
 	LeftHandGrip = CurrentWeapon->GetLeftHandGrip(*CurrentWeapon->GetFirstPersonMesh());
 	HandPose = CurrentWeapon->FirstPersonHands;
+
+	// 노리쇠 뼈는 무기 애니메이션이 움직이므로 손이 그 뼈를 따라가면 손잡이를 들고 당기는 모양이 된다
+	const USkeletalMeshComponent* WeaponMeshComponent = CurrentWeapon->GetFirstPersonMesh();
+	BoltHandAlpha = CurrentWeapon->GetBoltHandAlpha(InAnimInstance->GetWorld()->GetTimeSeconds());
+	if (BoltHandAlpha > 0.f && WeaponMeshComponent->DoesSocketExist(CurrentWeapon->BoltBone))
+	{
+		BoltGrip = CurrentWeapon->BoltHand * WeaponMeshComponent->GetSocketTransform(CurrentWeapon->BoltBone, RTS_Component) * WeaponMesh;
+	}
+	else
+	{
+		BoltHandAlpha = 0.f;
+	}
 }
 
 bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
@@ -223,7 +235,12 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 	Pose.InitPose(Output.Pose);
 
 	// 무기 메시는 팔처럼 +Y를 향하고 +Z가 위여서, 몸과 같은 방식으로 손 소켓이 그립에 맞는다
-	SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), SocketInverse * Weapon, FVector(-ElbowOut, 0.f, -ElbowDown));
+	FTransform RightGrip = Weapon;
+	if (BoltHandAlpha > 0.f)
+	{
+		RightGrip.Blend(Weapon, BoltGrip, BoltHandAlpha);
+	}
+	SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), SocketInverse * RightGrip, FVector(-ElbowOut, 0.f, -ElbowDown));
 
 	if (bTwoHanded)
 	{

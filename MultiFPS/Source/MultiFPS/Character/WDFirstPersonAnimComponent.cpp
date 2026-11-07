@@ -443,6 +443,10 @@ void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bo
 			{
 				PlayMotion(FWDFirstPersonMotion());
 			}
+			if (Weapon->IsCyclingBolt(GetWorld()->GetTimeSeconds()) && !Weapon->BoltMotion.IsEmpty())
+			{
+				PlayMotion(Weapon->BoltMotion);
+			}
 		}
 
 		// 조준 자체도 올리며, 조준 중이면 덜 올린다

@@ -214,6 +214,15 @@ public:
 	double GetLastReloadEffectTime() const { return LastReloadEffectTime; }
 	/** 지금 재장전하면 걸리는 시간: ReloadTime에 든 사람의 배율(전류 폭주)을 곱한 것. */
 	float GetReloadTime() const;
+
+	bool HasBoltAction() const { return BoltCycleTime > 0.f; }
+	/**
+	 * 쏜 뒤 노리쇠를 당기는 중(쏜 순간부터 BoltStartDelay + BoltCycleTime까지). 이 동안은 조준이 풀리고 재장전할 수 없다.
+	 * 탄창이 비면 노리쇠 대신 재장전하므로 false. LastFireTime 기준이라 서버 · 사수 머신에서만 맞다.
+	 */
+	bool IsCyclingBolt(double Now) const;
+	/** 1인칭 오른손이 손잡이 대신 노리쇠에 가 있는 정도 0~1(이 머신의 발사 이펙트 시각 기준). */
+	float GetBoltHandAlpha(double Now) const;
 	/** 마지막 재장전 이펙트가 시작될 때의 GetReloadTime. 진행 중인 재장전의 길이. */
 	float GetLastReloadDuration() const { return LastReloadDuration; }
 	/** 이 머신에서 이 무기를 마지막으로 꺼낸 월드 시간. 처음 전에는 -1. */
@@ -421,6 +430,40 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
 	FWDFirstPersonMotion AltFireMotion;
+
+	/**
+	 * 볼트 액션: 0보다 크면 쏠 때마다 사수가 노리쇠를 손으로 당겨 다음 탄을 넣는 시간(초). 노리쇠가 움직이는 모습 · 소리는
+	 * FireAnimation(이 시간에 맞춰 만든 무기 애니메이션)이, 1인칭 오른손은 팔 애님이 BoltBone을 따라가게 한다.
+	 * 값 · 애니메이션은 Tools/Weapons/set_sniper_bolt.py가 함께 만든다.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Bolt Action", meta = (ClampMin = "0", Units = "s"))
+	float BoltCycleTime = 0.f;
+
+	/** 쏜 뒤 노리쇠에 손이 가기 시작할 때까지(반동이 가라앉는 동안). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Bolt Action", meta = (ClampMin = "0", Units = "s"))
+	float BoltStartDelay = 0.2f;
+
+	/** BoltCycleTime 중 처음 이만큼 동안 손이 손잡이에서 노리쇠로 가고, 끝 BoltReleaseFraction 동안 돌아온다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Bolt Action", meta = (ClampMin = "0.01", ClampMax = "0.5"))
+	float BoltReachFraction = 0.2f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Bolt Action", meta = (ClampMin = "0.01", ClampMax = "0.5"))
+	float BoltReleaseFraction = 0.22f;
+
+	/** 노리쇠 뼈(손잡이가 같이 움직이는 뼈). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Bolt Action")
+	FName BoltBone = TEXT("Slide_Bone");
+
+	/** 노리쇠를 쥔 오른손의 그립 프레임(손잡이를 쥘 때 Grip에 해당하는 것)을 BoltBone 공간으로. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Bolt Action")
+	FTransform BoltHand = FTransform::Identity;
+
+	/**
+	 * 쏜 순간부터 재생하는 1인칭 동작(반동 킥과 같이). 노리쇠는 화면 오른쪽 아래 밖이라 총을 기울여 들어 올려 보이게 한다.
+	 * 노리쇠를 안 당기는 마지막 탄(바로 재장전)에는 재생하지 않는다.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Bolt Action")
+	FWDFirstPersonMotion BoltMotion;
 
 	/** 살펴보기 키. 비면 1인칭 컴포넌트의 기본(총을 옆으로 돌려 봄). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")

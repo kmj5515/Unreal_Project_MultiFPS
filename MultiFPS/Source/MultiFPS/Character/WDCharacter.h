@@ -236,7 +236,7 @@ public:
 	/** 서버: 어시스트용으로, 이 병사를 해친 플레이어(자기 자신 제외). */
 	const TArray<TWeakObjectPtr<AWDPlayerState>>& GetAttackers() const { return Attackers; }
 
-	/** 조준 입력이 눌려 있고 조준을 막는 것(사망, 폭탄)이 없다. */
+	/** 조준 입력이 눌려 있고 조준을 막는 것(사망, 폭탄, 노리쇠 당기는 중)이 없다. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool IsAiming() const;
 

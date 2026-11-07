@@ -176,10 +176,36 @@ bool AWDWeapon::CanFire(double Now, bool bServerCheck) const
 	return LastFireTime < 0.0 || Now - LastFireTime >= RequiredInterval;
 }
 
+bool AWDWeapon::IsCyclingBolt(double Now) const
+{
+	return HasBoltAction() && LastAttack == EWDAttack::Primary && LastFireTime >= 0.0 && (!bUsesAmmo || Ammo > 0)
+		&& Now - LastFireTime < BoltStartDelay + BoltCycleTime;
+}
+
+float AWDWeapon::GetBoltHandAlpha(double Now) const
+{
+	if (!HasBoltAction() || LastAttack != EWDAttack::Primary || LastFireEffectTime < 0.0 || (bUsesAmmo && Ammo <= 0))
+	{
+		return 0.f;
+	}
+	const float Progress = static_cast<float>(Now - LastFireEffectTime - BoltStartDelay) / BoltCycleTime;
+	if (Progress <= 0.f || Progress >= 1.f)
+	{
+		return 0.f;
+	}
+	const float Reach = FMath::SmoothStep(0.f, BoltReachFraction, Progress);
+	const float Release = 1.f - FMath::SmoothStep(1.f - BoltReleaseFraction, 1.f, Progress);
+	return FMath::Min(Reach, Release);
+}
+
 void AWDWeapon::RecordShot(double Now, EWDAttack Attack)
 {
 	LastAttack = Attack;
 	LastShotInterval = Attack == EWDAttack::Alt ? AltAttack.Recovery : GetFireInterval();
+	if (Attack == EWDAttack::Primary && HasBoltAction())
+	{
+		LastShotInterval = FMath::Max(LastShotInterval, BoltStartDelay + BoltCycleTime);
+	}
 	SpreadBloomAtLastShot = FMath::Min(GetSpreadBloom(Now) + SpreadPerShot, MaxSpreadBloom);
 	SprayShotIndex = LastFireTime >= 0.0 && Now - LastFireTime <= SprayResetTime ? SprayShotIndex + 1 : 0;
 	LastFireTime = Now;
@@ -328,7 +354,9 @@ void AWDWeapon::PlayFireEffects(EWDAttack Attack)
 	}
 
 	USkeletalMeshComponent* Mesh = GetVisibleMesh();
-	if (FireAnimation)
+	// 마지막 탄이면 노리쇠 대신 재장전한다(사수 머신만 탄 수를 안다)
+	const bool bSkipBolt = HasBoltAction() && bUsesAmmo && Ammo <= 0 && IsHeldByLocalPlayer();
+	if (FireAnimation && !bSkipBolt)
 	{
 		Mesh->PlayAnimation(FireAnimation, false);
 		Mesh->SetPlayRate(1.f);

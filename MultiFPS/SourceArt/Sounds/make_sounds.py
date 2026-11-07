@@ -551,6 +551,42 @@ def bomb_explosion():
     return s
 
 
+# 저격총 노리쇠. 시각은 Tools/Weapons/set_sniper_bolt.py의 단계(CYCLE 0.9초 기준)에 맞춘다:
+# 열기 = 들기 0.108초 → 당기기 0.162초, 닫기 = 밀기 0.144초 → 내리기 0.108초
+
+def bolt_clack(gain=1.0, pitch=1.0):
+    """노리쇠 금속 부딪힘: 짧은 고음 울림 + 딸깍."""
+    s = metal(0.09, [(1450 * pitch, 1.0), (2630 * pitch, 0.7), (4100 * pitch, 0.45), (6200 * pitch, 0.2)], 0.025)
+    mix(s, click(0.01, 5000 * pitch), 0.0, 1.2)
+    return [x * gain for x in s]
+
+
+def bolt_slide(seconds, rising=True):
+    """노리쇠가 몸통 안을 미끄러지는 금속 긁힘(대역이 움직임 따라 오르내림)."""
+    n = int(seconds * RATE)
+    lo, hi = (1800, 3200) if rising else (3000, 2000)
+    scrape = bandpass(noise(seconds), lambda t: lo + (hi - lo) * t / seconds, 3.0)
+    return apply(scrape, bell(n, 0.35))
+
+
+def sniper_bolt_open():
+    s = silence(0.4)
+    mix(s, bolt_clack(0.7, 0.9), 0.0)
+    mix(s, bolt_slide(0.16, True), 0.108, 0.5)
+    mix(s, bolt_clack(1.0, 1.0), 0.27)
+    return s
+
+
+def sniper_bolt_close():
+    s = silence(0.4)
+    mix(s, bolt_slide(0.14, False), 0.0, 0.5)
+    # 탄을 약실로 밀어 넣는 둔탁한 소리
+    mix(s, thump(180, 0.06, 0.3), 0.13, 0.5)
+    mix(s, bolt_clack(0.8, 1.1), 0.144)
+    mix(s, bolt_clack(1.0, 0.8), 0.252)
+    return s
+
+
 SOUNDS = {
     "S_Gear_Deploy": gear_deploy,
     "S_Grenade_Throw": grenade_throw,
@@ -585,6 +621,8 @@ SOUNDS = {
     "S_Bomb_Defuse_Loop": bomb_defuse_loop,
     "S_Flash_Tinnitus": flash_tinnitus,
     "S_Bomb_Explosion": bomb_explosion,
+    "S_Sniper_Bolt_Open": sniper_bolt_open,
+    "S_Sniper_Bolt_Close": sniper_bolt_close,
 }
 # 기본(0.89)보다 작게 쓸 것: 귀를 찌르는 높은 음
 PEAKS = {"S_Flash_Tinnitus": 0.4}

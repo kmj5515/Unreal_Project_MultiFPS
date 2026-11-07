@@ -626,7 +626,8 @@ bool AWDCharacter::IsHeldInPlace() const
 bool AWDCharacter::IsAiming() const
 {
 	const AWDWeapon* Weapon = Equipment->GetCurrentWeapon();
-	return bWantsToAim && CanUseWeapons() && (!Weapon || Weapon->bCanAim);
+	// 볼트 액션은 노리쇠를 당기는 동안 눈을 떼고(스코프가 풀림) 끝나면 버튼을 누르고 있던 대로 다시 조준한다
+	return bWantsToAim && CanUseWeapons() && (!Weapon || (Weapon->bCanAim && !Weapon->IsCyclingBolt(GetWorld()->GetTimeSeconds())));
 }
 
 void AWDCharacter::SetAiming(bool bNewAiming)

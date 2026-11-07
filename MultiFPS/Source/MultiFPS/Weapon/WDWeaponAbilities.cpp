@@ -524,8 +524,13 @@ UWDGameplayAbility_Reload::UWDGameplayAbility_Reload()
 bool UWDGameplayAbility_Reload::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayTagContainer* SourceTags, const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const
 {
-	return Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags)
-		&& GetWeapon(ActorInfo)->CanReload();
+	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags))
+	{
+		return false;
+	}
+	// 노리쇠를 당기는 손으로 탄창을 갈 수는 없다
+	const AWDWeapon* Weapon = GetWeapon(ActorInfo);
+	return Weapon->CanReload() && !Weapon->IsCyclingBolt(ActorInfo->AvatarActor->GetWorld()->GetTimeSeconds());
 }
 
 void UWDGameplayAbility_Reload::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
