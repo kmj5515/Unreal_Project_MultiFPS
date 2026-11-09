@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-09 02:56\n"
-"PO-Revision-Date: 2026-11-09 02:56\n"
+"POT-Creation-Date: 2026-11-09 03:09\n"
+"PO-Revision-Date: 2026-11-09 03:09\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -875,8 +875,8 @@ msgid "NORMAL MATCH"
 msgstr "일반전"
 
 #. Key:	BotName
-#. SourceLocation:	Source/MultiFPS/Game/WDMenuStage.cpp(230)
-#: Source/MultiFPS/Game/WDMenuStage.cpp(230)
+#. SourceLocation:	Source/MultiFPS/Game/WDMenuStage.cpp(234)
+#: Source/MultiFPS/Game/WDMenuStage.cpp(234)
 msgctxt "WDMenuStage,BotName"
 msgid "Bot"
 msgstr "봇"
@@ -1994,131 +1994,145 @@ msgctxt "WDLoadingScreen,TipPenetration"
 msgid "Thin walls and crates don't stop every bullet. Heavy rounds go through cover."
 msgstr "얇은 벽과 상자는 모든 총알을 막지 못합니다. 강한 탄은 엄폐물을 뚫습니다."
 
+#. Key:	Map
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(101)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(101)
+msgctxt "WDLobby,Map"
+msgid "Map"
+msgstr "맵"
+
+#. Key:	AgentLabel
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(168)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(168)
+msgctxt "WDLobby,AgentLabel"
+msgid "AGENT"
+msgstr "요원"
+
 #. Key:	Start
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(160)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(160)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(207)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(207)
 msgctxt "WDLobby,Start"
 msgid "START MATCH"
 msgstr "매치 시작"
 
 #. Key:	Settings
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(161)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(161)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(208)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(208)
 msgctxt "WDLobby,Settings"
 msgid "SETTINGS"
 msgstr "설정"
 
 #. Key:	Leave
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(162)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(162)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(209)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(209)
 msgctxt "WDLobby,Leave"
 msgid "LEAVE"
 msgstr "나가기"
 
 #. Key:	JoinTeam
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(195)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(195)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(242)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(242)
 msgctxt "WDLobby,JoinTeam"
 msgid "JOIN"
 msgstr "이동"
 
 #. Key:	RemoveBot
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(196)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(196)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(243)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(243)
 msgctxt "WDLobby,RemoveBot"
 msgid "- BOT"
 msgstr "- 봇"
 
 #. Key:	AddBot
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(197)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(197)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(244)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(244)
 msgctxt "WDLobby,AddBot"
 msgid "+ BOT"
 msgstr "+ 봇"
 
 #. Key:	TeamTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(362)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(362)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(410)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(410)
 msgctxt "WDLobby,TeamTitle"
 msgid "{0}  {1}/{2}"
 msgstr "{0}  {1}/{2}"
 
 #. Key:	LeaderName
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(374)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(374)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(424)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(424)
 msgctxt "WDLobby,LeaderName"
 msgid "{0}  (leader)"
 msgstr "{0}  (방장)"
 
+#. Key:	SeatAgent
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(428)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(428)
+msgctxt "WDLobby,SeatAgent"
+msgid "{0}  ·  {1}"
+msgstr "{0}  ·  {1}"
+
 #. Key:	BotSeat
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(379)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(379)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(435)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(435)
 msgctxt "WDLobby,BotSeat"
 msgid "Bot"
 msgstr "봇"
 
 #. Key:	EmptySeat
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(383)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(383)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(439)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(439)
 msgctxt "WDLobby,EmptySeat"
 msgid "Empty"
 msgstr "빈자리"
 
 #. Key:	Connecting
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(445)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(445)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(501)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(501)
 msgctxt "WDLobby,Connecting"
 msgid "Joining the lobby..."
 msgstr "로비에 들어가는 중..."
 
 #. Key:	Starting
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(449)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(449)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(505)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(505)
 msgctxt "WDLobby,Starting"
 msgid "Starting the match..."
 msgstr "매치를 시작하는 중..."
 
 #. Key:	Countdown
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(454)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(454)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(510)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(510)
 msgctxt "WDLobby,Countdown"
 msgid "The lobby is full. The match starts in {0}..."
 msgstr "인원이 다 찼습니다. {0}초 뒤 매치를 시작합니다..."
 
 #. Key:	WaitingLeader
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(458)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(458)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(514)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(514)
 msgctxt "WDLobby,WaitingLeader"
 msgid "The match starts when the lobby is full, or when the leader starts it."
 msgstr "인원이 다 차거나 방장이 시작하면 매치가 시작됩니다."
 
 #. Key:	TeamEmpty
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(462)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(462)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(518)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(518)
 msgctxt "WDLobby,TeamEmpty"
 msgid "Each team needs at least one player or bot. Add a bot to start."
 msgstr "팀마다 플레이어나 봇이 한 명 이상 있어야 합니다. 봇을 넣고 시작하세요."
 
 #. Key:	CanStartNormal
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(467)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(467)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(523)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(523)
 msgctxt "WDLobby,CanStartNormal"
 msgid "Wait for players, or add bots to the empty places and start when you like."
 msgstr "다른 플레이어를 기다리거나, 빈자리에 봇을 넣고 원할 때 시작하세요."
 
 #. Key:	CanStartBots
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(468)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(468)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(524)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(524)
 msgctxt "WDLobby,CanStartBots"
 msgid "Start the match when you like; bots take the empty places. It starts by itself when the team is full."
 msgstr "원할 때 시작하세요. 빈자리는 봇이 채웁니다. 팀이 다 차면 자동으로 시작합니다."
-
-#. Key:	Map
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(93)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(93)
-msgctxt "WDLobby,Map"
-msgid "Map"
-msgstr "맵"
 
 #. Key:	Settings
 #. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(197)

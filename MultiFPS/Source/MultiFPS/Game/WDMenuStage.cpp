@@ -3,6 +3,7 @@
 #include "Game/WDMenuStage.h"
 #include "Camera/CameraComponent.h"
 #include "Character/WDAgentDefinition.h"
+#include "Character/WDAgentSettings.h"
 #include "Character/WDCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/WidgetComponent.h"
@@ -43,11 +44,6 @@ AWDMenuStage::AWDMenuStage()
 	};
 
 	CharacterClass = TSoftClassPtr<AWDCharacter>(FSoftObjectPath(TEXT("/Game/Blueprints/Characters/BP_Character.BP_Character_C")));
-	for (const TCHAR* AgentPath : { TEXT("/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry"),
-		TEXT("/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist"), TEXT("/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian") })
-	{
-		Agents.Add(TSoftObjectPtr<UWDAgentDefinition>(FSoftObjectPath(AgentPath)));
-	}
 	for (const TCHAR* WeaponPath : { TEXT("/Game/Blueprints/Weapons/BP_Weapon_Rifle.BP_Weapon_Rifle_C"),
 		TEXT("/Game/Blueprints/Weapons/BP_Weapon_SMG.BP_Weapon_SMG_C"), TEXT("/Game/Blueprints/Weapons/BP_Weapon_SniperRifle.BP_Weapon_SniperRifle_C"),
 		TEXT("/Game/Blueprints/Weapons/BP_Weapon_Shotgun.BP_Weapon_Shotgun_C"), TEXT("/Game/Blueprints/Weapons/BP_Weapon_MachineGun.BP_Weapon_MachineGun_C") })
@@ -183,6 +179,10 @@ AWDMenuStage::FMember AWDMenuStage::GetDefaultMember(int32 SlotIndex) const
 	{
 		Member.Agent = Agents[SlotIndex % Agents.Num()].LoadSynchronous();
 	}
+	else if (const TArray<const UWDAgentDefinition*> Roster = GetDefault<UWDAgentSettings>()->LoadAgents(); !Roster.IsEmpty())
+	{
+		Member.Agent = Roster[SlotIndex % Roster.Num()];
+	}
 	if (!Weapons.IsEmpty())
 	{
 		Member.Weapon = Weapons[SlotIndex % Weapons.Num()].LoadSynchronous();
@@ -213,6 +213,10 @@ TArray<AWDMenuStage::FMember> AWDMenuStage::GatherLineup() const
 					FMember Member = GetDefaultMember(Members.Num());
 					Member.Name = FText::AsCultureInvariant(Player.GetPlayerName());
 					Member.bLocal = bLocal;
+					if (Player.GetAgent())
+					{
+						Member.Agent = Player.GetAgent();
+					}
 					Members.Add(Member);
 				};
 				AddPlayer(*Me, true);

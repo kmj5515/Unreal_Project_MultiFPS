@@ -149,6 +149,8 @@ void AWDPlayerState::CopyProperties(APlayerState* PlayerState)
 	else if (AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState))
 	{
 		LobbyPlayer->SetTeam(GetTeamIndex());
+		// 다음 매치도 같은 요원으로(로비에서 바꿀 수 있음)
+		LobbyPlayer->SetAgent(GetAgent());
 	}
 }
 

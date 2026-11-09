@@ -3,6 +3,7 @@
 #include "Game/WDGameMode.h"
 #include "AI/WDBotController.h"
 #include "Character/WDAgentDefinition.h"
+#include "Character/WDAgentSettings.h"
 #include "Character/WDCharacter.h"
 #include "Game/WDBomb.h"
 #include "Game/WDBombSite.h"
@@ -40,7 +41,7 @@ void AWDGameMode::GiveAbilities(AWDCharacter& Character)
 		const UWDAgentDefinition* Agent = PickAgentFor(*WDPlayerState);
 		if (!Agent)
 		{
-			UE_LOGF(LogMultiFPS, Warning, "No agent for %ls, nor default agent %ls; no abilities", *Character.GetName(), *DefaultAgent.ToString());
+			UE_LOGF(LogMultiFPS, Warning, "No agent for %ls, nor default agent %ls; no abilities", *Character.GetName(), *GetDefault<UWDAgentSettings>()->DefaultAgent.ToString());
 			return;
 		}
 		WDPlayerState->SetAgent(Agent);
@@ -110,21 +111,9 @@ namespace WDAgentSelect
 
 void AWDGameMode::LoadAgents()
 {
-	TArray<TObjectPtr<const UWDAgentDefinition>> Loaded;
-	for (const TSoftObjectPtr<UWDAgentDefinition>& Agent : Agents)
-	{
-		if (const UWDAgentDefinition* Definition = Agent.LoadSynchronous())
-		{
-			Loaded.AddUnique(Definition);
-		}
-		else
-		{
-			UE_LOGF(LogMultiFPS, Warning, "Agent %ls not found", *Agent.ToString());
-		}
-	}
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
-		WDGameState->SetAgents(MoveTemp(Loaded));
+		WDGameState->SetAgents(TArray<TObjectPtr<const UWDAgentDefinition>>(GetDefault<UWDAgentSettings>()->LoadAgents()));
 	}
 }
 
@@ -262,7 +251,7 @@ const UWDAgentDefinition* AWDGameMode::PickAgentFor(const AWDPlayerState& Player
 			}
 		}
 	}
-	return Free.IsEmpty() ? DefaultAgent.LoadSynchronous() : Free[FMath::RandHelper(Free.Num())];
+	return Free.IsEmpty() ? GetDefault<UWDAgentSettings>()->DefaultAgent.LoadSynchronous() : Free[FMath::RandHelper(Free.Num())];
 }
 
 bool AWDGameMode::Revive(AWDCharacter& Body, AWDCharacter* Reviver)

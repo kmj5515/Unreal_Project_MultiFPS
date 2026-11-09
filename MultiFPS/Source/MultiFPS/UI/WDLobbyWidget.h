@@ -12,6 +12,8 @@ class UButton;
 class UCommonActivatableWidget;
 class UPanelWidget;
 class UTextBlock;
+class UWDAgentCardWidget;
+class UWDAgentDefinition;
 class UWDSettingChoiceWidget;
 
 /**
@@ -55,6 +57,13 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
 	TObjectPtr<UPanelWidget> MapRow;
 
+	/** 요원 카드(UWDAgentSettings 명단)가 들어간다. 고른 요원으로 매치를 시작한다. */
+	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
+	TObjectPtr<UPanelWidget> AgentRow;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Lobby")
+	TSubclassOf<UWDAgentCardWidget> AgentCardClass;
+
 	/** 로비가 기다리는 것, 카운트다운, 또는 매치 시작 중임을 표시한다. */
 	UPROPERTY(BlueprintReadOnly, Category = "Lobby", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StatusText;
@@ -89,6 +98,8 @@ private:
 	void AddSeat(UPanelWidget& Seats, const FText& Label, const FLinearColor& LabelColor, const FLinearColor& Background);
 	void RequestBots(int32 Team, int32 Delta);
 	void RequestTeam(int32 Team);
+	void RequestAgent(int32 Index);
+	void RefreshAgents();
 	/** 모든 팀에 사람이나 봇이 있다. */
 	bool AreTeamsReady() const;
 
@@ -114,6 +125,12 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UWDSettingChoiceWidget> MapChoice;
+
+	/** AgentRow의 카드와 그 요원(같은 순서). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UWDAgentCardWidget>> AgentCards;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<const UWDAgentDefinition>> CardAgents;
 
 	/** AWDLobbyGameMode::NumTeams개. 위젯은 WidgetTree가 붙잡는다. */
 	TArray<FTeamColumn> Teams;

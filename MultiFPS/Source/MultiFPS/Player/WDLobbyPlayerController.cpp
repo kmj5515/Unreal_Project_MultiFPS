@@ -61,6 +61,14 @@ void AWDLobbyPlayerController::ServerChangeTeam_Implementation(int32 Team)
 	}
 }
 
+void AWDLobbyPlayerController::ServerChooseAgent_Implementation(const UWDAgentDefinition* Agent)
+{
+	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())
+	{
+		GameMode->ChooseAgent(this, Agent);
+	}
+}
+
 void AWDLobbyPlayerController::ServerChangeBots_Implementation(int32 Team, int32 Delta)
 {
 	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())

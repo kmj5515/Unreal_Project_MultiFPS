@@ -6,6 +6,8 @@
 #include "GameFramework/PlayerController.h"
 #include "WDLobbyPlayerController.generated.h"
 
+class UWDAgentDefinition;
+
 /** 로비의 플레이어. 로비 화면의 요청을 AWDLobbyGameMode에 넘기고 결정은 게임 모드가 한다. */
 UCLASS()
 class MULTIFPS_API AWDLobbyPlayerController : public APlayerController
@@ -28,6 +30,10 @@ public:
 	/** Normal 로비, 리더 전용. Team의 봇을 Delta만큼 넣거나 뺀다. */
 	UFUNCTION(Server, Reliable)
 	void ServerChangeBots(int32 Team, int32 Delta);
+
+	/** 팀이 정해진 플레이어. 팀원과 겹치면 무시. */
+	UFUNCTION(Server, Reliable)
+	void ServerChooseAgent(const UWDAgentDefinition* Agent);
 
 	/** 이 플레이어의 프로필 이름(UWDProfileSubsystem). 비어 있으면 무시한다. */
 	UFUNCTION(Server, Reliable)

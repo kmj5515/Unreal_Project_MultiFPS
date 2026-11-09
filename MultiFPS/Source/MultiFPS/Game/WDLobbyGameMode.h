@@ -8,6 +8,7 @@
 #include "WDLobbyGameMode.generated.h"
 
 class AWDLobbyGameState;
+class UWDAgentDefinition;
 
 /**
  * 매치 전에 플레이어가 모이는 로비 (UWDMapSettings::LobbyMap). 메인 메뉴의 매칭이 호스팅하거나 전용 서버의
@@ -42,6 +43,8 @@ public:
 	void ChangeTeam(AController* Player, int32 Team);
 	/** Normal, 방장 전용. Delta만큼 봇을 넣거나 뺀다. 빈자리를 넘지 않는다. */
 	void ChangeBots(AController* Player, int32 Team, int32 Delta);
+	/** 팀이 정해진 플레이어. 팀원과 겹치면 안 된다(AWDLobbyGameState::CanChooseAgent). */
+	void ChooseAgent(AController* Player, const UWDAgentDefinition* Agent);
 
 	/** 로비에서 시작한 매치의 URL 옵션. 이게 있으면 끝난 뒤 로비로 돌아온다. */
 	static const TCHAR* FromLobbyOption;

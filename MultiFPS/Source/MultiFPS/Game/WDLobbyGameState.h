@@ -7,6 +7,9 @@
 #include "Game/WDMatchMode.h"
 #include "WDLobbyGameState.generated.h"
 
+class AWDLobbyPlayerState;
+class UWDAgentDefinition;
+
 DECLARE_MULTICAST_DELEGATE(FWDOnLobbyChanged);
 
 /**
@@ -43,7 +46,13 @@ public:
 	/** 음수면 카운트다운을 멈춘다. */
 	void SetCountdownEndTime(double EndTime);
 
-	/** 플레이어의 팀·이름용. 이들은 스스로 복제하므로 여기서 알림만 보낸다. */
+	/**
+	 * Player가 로비에서 Agent를 고를 수 있는지: 명단(UWDAgentSettings)에 있고, 같은 팀 사람들이 이미 고른 수가
+	 * 가장 적은 요원 중 하나. 매치의 AWDGameState::CanChooseAgent와 같은 규칙(모두 골랐으면 겹쳐도 됨). 봇은 매치에서 맞춘다.
+	 */
+	bool CanChooseAgent(const AWDLobbyPlayerState* Player, const UWDAgentDefinition* Agent) const;
+
+	/** 플레이어의 팀·이름·요원용. 이들은 스스로 복제하므로 여기서 알림만 보낸다. */
 	void NotifyLobbyChanged() { OnLobbyChanged.Broadcast(); }
 
 	FWDOnLobbyChanged OnLobbyChanged;

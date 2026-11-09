@@ -42,10 +42,6 @@ AWDGameMode::AWDGameMode()
 	bUseSeamlessTravel = true;
 	DefaultLoadout = TSoftObjectPtr<UWDLoadout>(FSoftObjectPath(TEXT("/Game/Data/DA_Loadout_Default.DA_Loadout_Default")));
 	WeaponCatalog = TSoftObjectPtr<UWDWeaponCatalog>(FSoftObjectPath(TEXT("/Game/Data/DA_WeaponCatalog.DA_WeaponCatalog")));
-	for (const TCHAR* AgentName : { TEXT("Entry"), TEXT("Recon"), TEXT("Strategist"), TEXT("Guardian") })
-	{
-		Agents.Emplace(FSoftObjectPath(FString::Printf(TEXT("/Game/Data/Agents/DA_Agent_%s.DA_Agent_%s"), AgentName, AgentName)));
-	}
 	BombClass = AWDBomb::StaticClass();
 
 	// 시험용 짧은 매치와 정식 매치

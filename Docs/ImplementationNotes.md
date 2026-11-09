@@ -197,6 +197,11 @@
   - 맵 정보: `UWDMapSettings`의 `LobbyMap` · `MainMenuMap` · `MatchMaps`(이름 · 새 `LoadingImage` = `/Game/Maps/Images/T_Map_*` 배치도)와 짧은 이름(PIE 접두사 뗌)으로 맞춤. 배치도는 늘어나 보여서 오른쪽 위 560 액자, 아래 띠에 모드 · 맵 이름 · 무작위 팁 · 스로버. 브러시는 `SImage`가 포인터만 들어 서브시스템 UPROPERTY `MapBrush`에 둠(GC로부터 그림도 지킴)
   - 미리 보기: 콘솔 `WD.LoadingScreen <맵>`(인자 없으면 내림). PIE에서 실제 심리스를 보려면 `net.AllowPIESeamlessTravel 1`(기본 꺼짐 — 끄면 PIE ServerTravel이 통째 로딩이 됨) 후 로비에서 `ServerTravel /Game/Maps/L_Outpost` — 로그 `LogWDLoadingScreen` Show/Hide
   - 모듈: `MoviePlayer`, `EngineSettings`(GameMapsSettings — 게임 타깃은 모놀리식이라 빠져도 링크돼서 에디터 타깃에서야 LNK2019)
+- [x] 로비에서 요원 고르기 — 요원 명단을 `UWDAgentSettings`(`Character/WDAgentSettings.h`, 프로젝트 세팅 > Game > MultiFPS Agents: `Agents` · `DefaultAgent`)로 옮김. 전에는 `AWDGameMode`의 Config 프로퍼티(BP_GameMode가 Entry · Strategist · Guardian, 기본 Strategist로 덮어씀)와 메뉴 무대에 따로 적혀 있었음 → 매치(`LoadAgents` · `PickAgentFor`), 로비, 메뉴 무대(`Agents`가 비면 명단)가 같은 명단
+  - `AWDLobbyPlayerState::Agent`(복제): `AWDLobbyPlayerController::ServerChooseAgent` → `AWDLobbyGameMode::ChooseAgent`(시작 중 · 팀 없음 거름) → `AWDLobbyGameState::CanChooseAgent`(매치의 `AWDGameState::CanChooseAgent`와 같은 규칙: 같은 팀 사람이 고른 수가 가장 적은 요원만, 봇은 셈 안 함). `SetTeam`으로 옮긴 팀에서 겹치면 비움
+  - 매치로: `AWDLobbyPlayerState::CopyProperties`가 `AWDPlayerState::SetAgent` → 사람이 모두 요원이 있으면 `CheckAgentSelectDone`이 1초 뒤 선택 단계를 끝냄(봇은 `AssignAgents(true)`가 사람 뒤에 맞춤). 로비로: `AWDPlayerState::CopyProperties`가 요원을 돌려줌. 심리스에서만 옮겨지므로 PIE는 `net.AllowPIESeamlessTravel 1`
+  - 화면: `UWDLobbyWidget` 맵 줄 아래 "요원" + `UWDAgentCardWidget`(요원 선택 화면 카드) 줄을 높이 150 ScaleBox로 줄여 넣음(`AgentRow` · `AgentCardClass`). 고른 카드 금색, 못 고르면 어둡게. 자리 글 "이름 · 요원". 메뉴 무대 로비 줄은 플레이어 요원으로 입힘
+  - [x] PIE: 아틀라스 카드 클릭 → 자리 "· 아틀라스", 가운데 모형 바뀜. 매치 시작 → 요원 선택 화면 바로 지나 구매 시간
 - [x] 매치 결과 화면 — 라운드 기록, 개인 성적. 점수판 아래 라운드 칸(이긴 팀 색, K 섬멸 · T 시간 · B 폭발 · D 해체, `AWDGameState::GetRoundHistory`), 경기 뒤엔 내 성적 줄(처치 · 사망 · 도움 · 헤드샷 처치). 따로 화면을 만들진 않고 경기 뒤 배너 + 점수판을 씀
 - [x] 항복 투표(선택) — 메뉴 VOTE TO SURRENDER 또는 콘솔 `Surrender`. 팀의 사람 전원이 30초 안에 찬성하면(봇은 따름) 상대 팀 승리, 투표마다 팀에 "n of m" 알림, 시간이 지나면 실패 알림. 혼자일 때 PIE 확인, 여러 사람 투표는 미확인
 

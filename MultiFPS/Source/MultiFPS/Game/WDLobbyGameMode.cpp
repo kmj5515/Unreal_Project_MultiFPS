@@ -231,6 +231,17 @@ void AWDLobbyGameMode::ChangeBots(AController* Player, int32 Team, int32 Delta)
 	LobbyState->SetTeamBots(Team, FMath::Clamp(Current + Delta, 0, Current + FMath::Max(GetFreeSeats(Team), 0)));
 }
 
+void AWDLobbyGameMode::ChooseAgent(AController* Player, const UWDAgentDefinition* Agent)
+{
+	const AWDLobbyGameState* LobbyState = GetLobbyState();
+	AWDLobbyPlayerState* LobbyPlayer = Player ? Player->GetPlayerState<AWDLobbyPlayerState>() : nullptr;
+	if (!LobbyState || LobbyState->IsStarting() || !LobbyPlayer || LobbyPlayer->GetTeam() == INDEX_NONE || !LobbyState->CanChooseAgent(LobbyPlayer, Agent))
+	{
+		return;
+	}
+	LobbyPlayer->SetAgent(Agent);
+}
+
 void AWDLobbyGameMode::TravelToMatch()
 {
 	AWDLobbyGameState* LobbyState = GetLobbyState();

@@ -69,7 +69,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Stage")
 	TSoftClassPtr<AWDCharacter> CharacterClass;
 
-	/** 자리 순서대로 돌려 입힌다. 결과 화면에서는 요원이 없는 플레이어에게만. */
+	/** 자리 순서대로 돌려 입힌다. 비면 요원 명단(UWDAgentSettings). 로비 · 결과 화면에서는 요원을 안 고른 사람 · 봇에게만. */
 	UPROPERTY(EditAnywhere, Category = "Stage")
 	TArray<TSoftObjectPtr<UWDAgentDefinition>> Agents;
 

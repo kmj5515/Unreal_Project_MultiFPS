@@ -2,6 +2,11 @@
 
 #include "UI/WDLobbyWidget.h"
 #include "Blueprint/WidgetTree.h"
+#include "Character/WDAgentDefinition.h"
+#include "Character/WDAgentSettings.h"
+#include "Components/ScaleBox.h"
+#include "Components/ScaleBoxSlot.h"
+#include "UI/WDAgentSelectWidget.h"
 #include "Components/Border.h"
 #include "Components/BorderSlot.h"
 #include "Components/Button.h"
@@ -40,6 +45,8 @@ namespace WDLobbyStyle
 	constexpr float TeamGap = 24.f;
 	constexpr float TeamButtonWidth = 64.f;
 	constexpr float TeamButtonHeight = 28.f;
+	constexpr float AgentRowHeight = 150.f;
+	constexpr float AgentCardGap = 8.f;
 	inline const FLinearColor EmptySeat(1.f, 1.f, 1.f, 0.03f);
 	inline const FLinearColor BotSeat(1.f, 1.f, 1.f, 0.06f);
 	inline const FLinearColor OwnSeat(0.55f, 0.9f, 0.45f, 0.18f);
@@ -68,6 +75,7 @@ UWDLobbyWidget::UWDLobbyWidget(const FObjectInitializer& ObjectInitializer)
 {
 	ChoiceClass = UWDSettingChoiceWidget::StaticClass();
 	SettingsClass = UWDSettingsWidget::StaticClass();
+	AgentCardClass = UWDAgentCardWidget::StaticClass();
 	// 로비 맵의 루트. 나가기는 버튼
 	CloseKeys.Reset();
 }
@@ -93,6 +101,25 @@ void UWDLobbyWidget::NativeOnInitialized()
 			MapChoice->Setup(LOCTEXT("Map", "Map"), MapNames, 0);
 			MapChoice->OnChanged.BindUObject(this, &ThisClass::HandleMapChanged);
 			MapRow->AddChild(MapChoice);
+		}
+	}
+	if (AgentRow && AgentCardClass)
+	{
+		for (const UWDAgentDefinition* Agent : GetDefault<UWDAgentSettings>()->LoadAgents())
+		{
+			UWDAgentCardWidget* Card = CreateWidget<UWDAgentCardWidget>(this, AgentCardClass);
+			if (!Card)
+			{
+				continue;
+			}
+			Card->SetAgent(*Agent);
+			Card->OnClicked.BindUObject(this, &ThisClass::RequestAgent, AgentCards.Num());
+			if (UHorizontalBoxSlot* CardSlot = Cast<UHorizontalBoxSlot>(AgentRow->AddChild(Card)))
+			{
+				CardSlot->SetPadding(FMargin(0.f, 0.f, WDLobbyStyle::AgentCardGap, 0.f));
+			}
+			AgentCards.Add(Card);
+			CardAgents.Add(Agent);
 		}
 	}
 	if (StartButton)
@@ -135,6 +162,26 @@ void UWDLobbyWidget::BuildDefaultLayout()
 		MapSlot->SetPadding(FMargin(0.f, PanelPadding * 0.5f));
 	}
 	MapRow = Map;
+
+	// 요원 카드는 요원 선택 화면 것을 줄여 쓴다(1080p 기준 카드 높이를 AgentRowHeight에 맞춤)
+	UTextBlock* AgentLabel = MakeText(*WidgetTree, 12, DimText);
+	AgentLabel->SetText(LOCTEXT("AgentLabel", "AGENT"));
+	Rows->AddChildToVerticalBox(AgentLabel);
+	USizeBox* AgentHeight = WidgetTree->ConstructWidget<USizeBox>();
+	AgentHeight->SetHeightOverride(AgentRowHeight);
+	UScaleBox* AgentScale = WidgetTree->ConstructWidget<UScaleBox>();
+	AgentScale->SetStretch(EStretch::ScaleToFit);
+	UHorizontalBox* Cards = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("AgentRow"));
+	if (UScaleBoxSlot* CardsSlot = Cast<UScaleBoxSlot>(AgentScale->SetContent(Cards)))
+	{
+		CardsSlot->SetHorizontalAlignment(HAlign_Left);
+	}
+	AgentHeight->SetContent(AgentScale);
+	if (UVerticalBoxSlot* AgentSlot = Rows->AddChildToVerticalBox(AgentHeight))
+	{
+		AgentSlot->SetPadding(FMargin(0.f, RowSpacing, 0.f, PanelPadding * 0.5f));
+	}
+	AgentRow = Cards;
 
 	// 두 팀을 나란히
 	UHorizontalBox* TeamRow = WidgetTree->ConstructWidget<UHorizontalBox>();
@@ -315,6 +362,7 @@ void UWDLobbyWidget::Refresh()
 	}
 
 	ShowButton(StartButton, bLeader, bLeader && !bStarting && AreTeamsReady());
+	RefreshAgents();
 
 	RefreshStatus();
 	if (UWorld* World = GetWorld())
@@ -370,8 +418,16 @@ void UWDLobbyWidget::RefreshTeam(int32 Team)
 		Seats->ClearChildren();
 		for (const AWDLobbyPlayerState* LobbyPlayer : Members)
 		{
-			const FText Name = FText::AsCultureInvariant(LobbyPlayer->GetPlayerName());
-			AddSeat(*Seats, LobbyPlayer == Lobby->GetLeader() ? FText::Format(LOCTEXT("LeaderName", "{0}  (leader)"), Name) : Name,
+			FText Name = FText::AsCultureInvariant(LobbyPlayer->GetPlayerName());
+			if (LobbyPlayer == Lobby->GetLeader())
+			{
+				Name = FText::Format(LOCTEXT("LeaderName", "{0}  (leader)"), Name);
+			}
+			if (const UWDAgentDefinition* Agent = LobbyPlayer->GetAgent())
+			{
+				Name = FText::Format(LOCTEXT("SeatAgent", "{0}  ·  {1}"), Name, Agent->DisplayName);
+			}
+			AddSeat(*Seats, Name,
 				LobbyPlayer == Me ? Money : Text, LobbyPlayer == Me ? OwnSeat : PlayerSeat);
 		}
 		for (int32 Index = 0; Index < Bots; ++Index)
@@ -483,6 +539,29 @@ void UWDLobbyWidget::RequestTeam(int32 Team)
 	if (AWDLobbyPlayerController* Controller = GetOwningPlayer<AWDLobbyPlayerController>())
 	{
 		Controller->ServerChangeTeam(Team);
+	}
+}
+
+void UWDLobbyWidget::RequestAgent(int32 Index)
+{
+	AWDLobbyPlayerController* Controller = GetOwningPlayer<AWDLobbyPlayerController>();
+	if (Controller && CardAgents.IsValidIndex(Index))
+	{
+		Controller->ServerChooseAgent(CardAgents[Index]);
+	}
+}
+
+void UWDLobbyWidget::RefreshAgents()
+{
+	const AWDLobbyGameState* Lobby = LobbyState.Get();
+	const AWDLobbyPlayerState* Me = Cast<AWDLobbyPlayerState>(GetOwningPlayerState());
+	// 관전자 · 팀이 아직 없는 사람은 고를 수 없다
+	const bool bCanChoose = Lobby && !Lobby->IsStarting() && Me && !Me->IsOnlyASpectator() && Me->GetTeam() != INDEX_NONE;
+	for (int32 Index = 0; Index < AgentCards.Num(); ++Index)
+	{
+		const UWDAgentDefinition* Agent = CardAgents[Index];
+		const bool bChosen = Me && Me->GetAgent() == Agent;
+		AgentCards[Index]->SetState(bChosen, bCanChoose && (bChosen || Lobby->CanChooseAgent(Me, Agent)));
 	}
 }
 

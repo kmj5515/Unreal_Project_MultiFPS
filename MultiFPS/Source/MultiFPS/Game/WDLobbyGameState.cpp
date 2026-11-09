@@ -1,7 +1,9 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Game/WDLobbyGameState.h"
+#include "Character/WDAgentSettings.h"
 #include "Net/UnrealNetwork.h"
+#include "Player/WDLobbyPlayerState.h"
 
 void AWDLobbyGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -72,4 +74,31 @@ void AWDLobbyGameState::SetCountdownEndTime(double EndTime)
 {
 	CountdownEndTime = EndTime;
 	NotifyLobbyChanged();
+}
+
+bool AWDLobbyGameState::CanChooseAgent(const AWDLobbyPlayerState* Player, const UWDAgentDefinition* Agent) const
+{
+	const TArray<const UWDAgentDefinition*> Agents = GetDefault<UWDAgentSettings>()->LoadAgents();
+	const int32 AgentIndex = Agents.IndexOfByKey(Agent);
+	if (!Player || AgentIndex == INDEX_NONE)
+	{
+		return false;
+	}
+
+	// 같은 팀 사람들이 각 요원을 몇 명 골랐는지
+	TArray<int32> Picks;
+	Picks.Init(0, Agents.Num());
+	for (const APlayerState* Other : PlayerArray)
+	{
+		const AWDLobbyPlayerState* Teammate = Cast<AWDLobbyPlayerState>(Other);
+		if (Teammate && Teammate != Player && !Teammate->IsOnlyASpectator() && Teammate->GetTeam() == Player->GetTeam())
+		{
+			const int32 Index = Agents.IndexOfByKey(Teammate->GetAgent());
+			if (Index != INDEX_NONE)
+			{
+				++Picks[Index];
+			}
+		}
+	}
+	return Picks[AgentIndex] <= FMath::Min(Picks);
 }

@@ -228,7 +228,7 @@ protected:
 	void ReassignBotAgents(int32 Team);
 	/** 팀의 사람이 모두 골랐으면 잠시 뒤 요원 선택을 끝낸다. */
 	void CheckAgentSelectDone();
-	/** Player가 고를 수 있는 무작위 요원. 명단이 없으면 DefaultAgent. */
+	/** Player가 고를 수 있는 무작위 요원. 명단이 없으면 UWDAgentSettings::DefaultAgent. */
 	const UWDAgentDefinition* PickAgentFor(const AWDPlayerState& Player) const;
 
 	/** 구매 단계가 끝났다. */
@@ -326,13 +326,6 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDLoadout> DefaultLoadout;
 
-	/** 고를 Agents가 없을 때 플레이어가 받는 요원. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
-	TSoftObjectPtr<UWDAgentDefinition> DefaultAgent;
-
-	/** 플레이어가 고르는 요원. 게임 상태에 전달한다. */
-	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
-	TArray<TSoftObjectPtr<UWDAgentDefinition>> Agents;
 
 	/** 킬, 사망, 폭탄 설치·해체에 주는 궁극기 점수. */
 	UPROPERTY(EditDefaultsOnly, Category = "Agents", meta = (ClampMin = "0"))
