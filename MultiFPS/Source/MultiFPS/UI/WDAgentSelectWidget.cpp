@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "UI/WDAgentSelectWidget.h"
+#include "Game/WDMenuStage.h"
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Character/WDAgentDefinition.h"
@@ -44,6 +45,8 @@ namespace WDAgentSelectStyle
 
 	/** 불투명: 뒤의 HUD가 비치지 않게. */
 	const FLinearColor Screen(0.012f, 0.016f, 0.024f, 1.f);
+	/** 뒤에 3D 무대(AWDMenuStage)가 있을 때. 글이 읽힐 만큼만 비친다. */
+	const FLinearColor ScreenOverStage(0.012f, 0.016f, 0.024f, 0.7f);
 	const FLinearColor Surface(1.f, 1.f, 1.f, 0.035f);
 	const FLinearColor SurfaceStrong(1.f, 1.f, 1.f, 0.07f);
 	const FLinearColor CardNormal(0.06f, 0.07f, 0.09f, 1.f);
@@ -430,6 +433,12 @@ void UWDAgentSelectWidget::NativeOnActivated()
 		{
 			World->GetTimerManager().SetTimer(TimeTimer, this, &ThisClass::UpdateTime, 0.25f, true);
 		}
+	}
+	// 맵에 결과 무대가 있으면 거기 선 우리 팀이 비치게 바탕을 반투명으로(없으면 불투명 그대로)
+	UBorder* Root = WidgetTree ? Cast<UBorder>(WidgetTree->RootWidget) : nullptr;
+	if (Root && AWDMenuStage::FindStage(GetWorld(), EWDMenuStageLineup::Victory))
+	{
+		Root->SetBrushColor(WDAgentSelectStyle::ScreenOverStage);
 	}
 	RebuildCards();
 	Refresh();

@@ -202,6 +202,9 @@
   - 매치로: `AWDLobbyPlayerState::CopyProperties`가 `AWDPlayerState::SetAgent` → 사람이 모두 요원이 있으면 `CheckAgentSelectDone`이 1초 뒤 선택 단계를 끝냄(봇은 `AssignAgents(true)`가 사람 뒤에 맞춤). 로비로: `AWDPlayerState::CopyProperties`가 요원을 돌려줌. 심리스에서만 옮겨지므로 PIE는 `net.AllowPIESeamlessTravel 1`
   - 화면: `UWDLobbyWidget` 맵 줄 아래 "요원" + `UWDAgentCardWidget`(요원 선택 화면 카드) 줄을 높이 150 ScaleBox로 줄여 넣음(`AgentRow` · `AgentCardClass`). 고른 카드 금색, 못 고르면 어둡게. 자리 글 "이름 · 요원". 메뉴 무대 로비 줄은 플레이어 요원으로 입힘
   - [x] PIE: 아틀라스 카드 클릭 → 자리 "· 아틀라스", 가운데 모형 바뀜. 매치 시작 → 요원 선택 화면 바로 지나 구매 시간
+- [x] 요원 선택 화면 3D 배경 — 결과 무대(`AWDMenuStage`, `Lineup = Victory`)가 `AWDGameState::IsAgentSelectPhase` 동안에도 쓰임: `HandleMatchPhaseChanged`에서 단계가 바뀔 때 `bAgentSelectShown`을 켜고 로컬 뷰 타깃을 무대로, 끝나면 무대를 보고 있을 때만 폰으로(폰이 없으면 빙의가 옮김). 줄은 나(0번) → 같은 팀(PlayerArray 순), `OnAgentsChanged` · `OnPlayersChanged`마다 다시 입힘. 이름표는 안 띄움(선택 화면 팀 목록에 있음)
+  - `UWDAgentSelectWidget::NativeOnActivated`: 무대가 있으면 코드 레이아웃 루트 `Screen`을 `ScreenOverStage`(알파 0.7)로. `UWDPlayerHUDWidget::RefreshScoreboard`: 선택 단계 + 무대면 채팅 로그만 남기고 나머지 요소 투명
+  - [x] PIE `L_Outpost`: 선택 화면 뒤에 우리 팀 5명, HUD 안 보임, 끝나면 1인칭 · HUD 복귀
 - [x] 매치 결과 화면 — 라운드 기록, 개인 성적. 점수판 아래 라운드 칸(이긴 팀 색, K 섬멸 · T 시간 · B 폭발 · D 해체, `AWDGameState::GetRoundHistory`), 경기 뒤엔 내 성적 줄(처치 · 사망 · 도움 · 헤드샷 처치). 따로 화면을 만들진 않고 경기 뒤 배너 + 점수판을 씀
 - [x] 항복 투표(선택) — 메뉴 VOTE TO SURRENDER 또는 콘솔 `Surrender`. 팀의 사람 전원이 30초 안에 찬성하면(봇은 따름) 상대 팀 승리, 투표마다 팀에 "n of m" 알림, 시간이 지나면 실패 알림. 혼자일 때 PIE 확인, 여러 사람 투표는 미확인
 

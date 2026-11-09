@@ -169,12 +169,16 @@ void UWDPlayerHUDWidget::RefreshScoreboard()
 	const AWDGameState* WDGameState = BoundGameState.Get();
 	const bool bMatchOver = WDGameState && WDGameState->GetMatchState() == MatchState::WaitingPostMatch;
 	// 결과 화면 무대가 있으면 무대를 가리지 않게 배너 · 채팅만 남기고 점수판은 누를 때만
-	const bool bVictoryStage = bMatchOver && AWDMenuStage::FindStage(GetWorld(), EWDMenuStageLineup::Victory);
+	const bool bHasStage = AWDMenuStage::FindStage(GetWorld(), EWDMenuStageLineup::Victory) != nullptr;
+	const bool bVictoryStage = bMatchOver && bHasStage;
+	// 요원 선택 화면은 바탕이 반투명이라 뒤 HUD가 비친다(무대가 없으면 불투명이라 상관없음)
+	const bool bSelectStage = WDGameState && WDGameState->IsAgentSelectPhase() && bHasStage;
 	const bool bShown = WDGameState && (bScoreboardRequested || (bMatchOver && !bVictoryStage));
 	for (UWDHUDElementWidget* Element : Elements)
 	{
 		Element->SetScoreboardShown(bShown);
-		const bool bKeep = !bVictoryStage || Element->IsA<UWDMatchBannerWidget>() || Element->IsA<UWDScoreboardWidget>()
+		const bool bKeep = bSelectStage ? Element->IsA<UWDChatLogWidget>()
+			: !bVictoryStage || Element->IsA<UWDMatchBannerWidget>() || Element->IsA<UWDScoreboardWidget>()
 			|| Element->IsA<UWDChatLogWidget>() || Element->IsA<UWDDebugStatsWidget>();
 		// 요소가 자기 보임은 스스로 정하므로 투명도로 가린다
 		Element->SetRenderOpacity(bKeep ? 1.f : 0.f);

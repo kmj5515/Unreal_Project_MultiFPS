@@ -129,6 +129,8 @@ void AWDMenuStage::WatchGameState(AGameStateBase* NewGameState)
 	if (AWDGameState* OldMatchState = MatchGameState.Get())
 	{
 		OldMatchState->OnPhaseChanged.RemoveAll(this);
+		OldMatchState->OnAgentsChanged.RemoveAll(this);
+		OldMatchState->OnPlayersChanged.RemoveAll(this);
 	}
 	LobbyState.Reset();
 	MatchGameState.Reset();
@@ -148,6 +150,8 @@ void AWDMenuStage::WatchGameState(AGameStateBase* NewGameState)
 		{
 			MatchGameState = NewMatchState;
 			NewMatchState->OnPhaseChanged.AddUObject(this, &ThisClass::HandleMatchPhaseChanged);
+			NewMatchState->OnAgentsChanged.AddUObject(this, &ThisClass::HandleMatchAgentsChanged);
+			NewMatchState->OnPlayersChanged.AddUObject(this, &ThisClass::HandleMatchAgentsChanged);
 			HandleMatchPhaseChanged(NewMatchState);
 		}
 	}
@@ -155,20 +159,55 @@ void AWDMenuStage::WatchGameState(AGameStateBase* NewGameState)
 
 void AWDMenuStage::HandleMatchPhaseChanged(AWDGameState* ChangedGameState)
 {
-	if (bVictoryShown || !ChangedGameState || ChangedGameState->GetMatchState() != MatchState::WaitingPostMatch)
+	if (bVictoryShown || !ChangedGameState)
+	{
+		return;
+	}
+	APlayerController* LocalController = GetWorld()->GetFirstPlayerController();
+	if (LocalController && !LocalController->IsLocalController())
+	{
+		LocalController = nullptr;
+	}
+
+	// 요원 선택 동안엔 우리 팀을 세워 선택 화면 뒤 배경으로
+	if (const bool bSelecting = ChangedGameState->IsAgentSelectPhase(); bSelecting != bAgentSelectShown)
+	{
+		bAgentSelectShown = bSelecting;
+		RefreshLineup();
+		if (LocalController && bSelecting)
+		{
+			LocalController->SetViewTarget(this);
+		}
+		else if (APawn* Pawn = LocalController ? LocalController->GetPawn() : nullptr; Pawn && LocalController->GetViewTarget() == this)
+		{
+			// 폰이 아직 없으면 빙의할 때 카메라가 폰으로 간다
+			LocalController->SetViewTarget(Pawn);
+		}
+	}
+
+	if (ChangedGameState->GetMatchState() != MatchState::WaitingPostMatch)
 	{
 		return;
 	}
 	bVictoryShown = true;
+	bAgentSelectShown = false;
 	RefreshLineup();
 
-	if (APlayerController* Controller = GetWorld()->GetFirstPlayerController(); Controller && Controller->IsLocalController())
+	if (APlayerController* Controller = LocalController)
 	{
 		FViewTargetTransitionParams Blend;
 		Blend.BlendTime = VictoryBlendTime;
 		Blend.BlendFunction = VTBlend_EaseInOut;
 		Blend.BlendExp = 2.f;
 		Controller->SetViewTarget(this, Blend);
+	}
+}
+
+void AWDMenuStage::HandleMatchAgentsChanged(AWDGameState* ChangedGameState)
+{
+	if (bAgentSelectShown)
+	{
+		RefreshLineup();
 	}
 }
 
@@ -239,11 +278,42 @@ TArray<AWDMenuStage::FMember> AWDMenuStage::GatherLineup() const
 		break;
 
 	case EWDMenuStageLineup::Victory:
-		if (const AWDGameState* Match = MatchGameState.Get(); Match && bVictoryShown)
+		if (const AWDGameState* Match = MatchGameState.Get(); Match && bAgentSelectShown)
 		{
-			const int32 Winner = Match->GetWinningTeam();
-			const int32 Team = Winner != INDEX_NONE ? Winner : FMath::Max(Match->GetLocalTeam(), 0);
-			for (const AWDPlayerState* Player : Match->GetTeamRanking(Team))
+			// 나는 0번(가운데), 그다음 팀원(들어온 순). 고른 요원이 바로 입혀진다
+			const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+			const AWDPlayerState* Me = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
+			const int32 Team = Me ? Me->GetTeamIndex() : INDEX_NONE;
+			TArray<const AWDPlayerState*> Teammates;
+			if (Me && Team != INDEX_NONE)
+			{
+				Teammates.Add(Me);
+				for (const APlayerState* PlayerState : Match->PlayerArray)
+				{
+					const AWDPlayerState* Teammate = Cast<AWDPlayerState>(PlayerState);
+					if (Teammate && Teammate != Me && Teammate->GetTeamIndex() == Team)
+					{
+						Teammates.Add(Teammate);
+					}
+				}
+			}
+			for (const AWDPlayerState* Player : Teammates)
+			{
+				FMember Member = GetDefaultMember(Members.Num());
+				// 이름은 선택 화면 오른쪽 팀 목록에 있어 머리 위엔 안 띄운다
+				Member.bLocal = Player == Me;
+				if (Player->GetAgent())
+				{
+					Member.Agent = Player->GetAgent();
+				}
+				Members.Add(Member);
+			}
+		}
+		else if (const AWDGameState* Ended = MatchGameState.Get(); Ended && bVictoryShown)
+		{
+			const int32 Winner = Ended->GetWinningTeam();
+			const int32 Team = Winner != INDEX_NONE ? Winner : FMath::Max(Ended->GetLocalTeam(), 0);
+			for (const AWDPlayerState* Player : Ended->GetTeamRanking(Team))
 			{
 				FMember Member = GetDefaultMember(Members.Num());
 				Member.Name = FText::AsCultureInvariant(Player->GetPlayerName());

@@ -22,7 +22,7 @@ enum class EWDMenuStageLineup : uint8
 	Showroom,
 	/** 로비: 내 팀의 플레이어(나는 가운데) · 봇. 들고 나거나 팀을 옮기면 다시 세운다. */
 	Lobby,
-	/** 매치 맵: 매치가 끝나면 이긴 팀(무승부면 내 팀)을 성적순으로(MVP가 가운데) 세우고 카메라를 이리로 옮긴다. */
+	/** 매치 맵: 요원 선택 동안엔 우리 팀(나는 가운데, 고른 요원)을 선택 화면 배경으로 세우고, 매치가 끝나면 이긴 팀(무승부면 내 팀)을 성적순으로(MVP가 가운데) 세우고 카메라를 이리로 옮긴다. */
 	Victory,
 };
 
@@ -102,6 +102,7 @@ private:
 	FMember GetDefaultMember(int32 SlotIndex) const;
 	void RefreshLineup();
 	void HandleMatchPhaseChanged(AWDGameState* ChangedGameState);
+	void HandleMatchAgentsChanged(AWDGameState* ChangedGameState);
 	AWDCharacter* SpawnModel(int32 SlotIndex);
 	void SetNameplate(AWDCharacter& Model, const FMember& Member);
 
@@ -113,4 +114,6 @@ private:
 	FDelegateHandle GameStateSetHandle;
 	/** 결과 화면을 이미 띄웠다. 매치가 끝난 뒤엔 다시 세우지 않는다. */
 	bool bVictoryShown = false;
+	/** 요원 선택 동안 우리 팀을 세워 두었다(뷰 타깃이 이 무대). */
+	bool bAgentSelectShown = false;
 };
