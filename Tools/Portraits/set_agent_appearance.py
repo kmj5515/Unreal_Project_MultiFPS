@@ -17,6 +17,14 @@ AGENTS = {
     "DA_Agent_Guardian": (["Head", "Arms", "Shirt_RolledUp_Blue", "Jeans", "Bulletproof_Bege", "Drops_1_Bege",
                            "Holster_Hard_Bege", "Patch_Back"], False),
 }
+# 부위 색(리니어 RGB). 빠진 부위는 원래 텍스처. Tools/Character/add_recolor_params.py가 머티리얼에 넣은 파라미터로 들어간다
+COLORS = {
+    "DA_Agent_Entry": {"top_color": (0.012, 0.012, 0.013), "skin_tone": (0.30, 0.17, 0.10)},
+    "DA_Agent_Strategist": {"top_color": (0.055, 0.07, 0.032), "gear_color": (0.07, 0.08, 0.05)},
+    "DA_Agent_Guardian": {"top_color": (0.045, 0.047, 0.052), "gear_color": (0.018, 0.018, 0.02),
+                          "skin_tone": (0.11, 0.055, 0.032)},
+}
+COLOR_FIELDS = ("skin_tone", "top_color", "bottom_color", "gear_color")
 
 for asset_name, (modules, cap) in AGENTS.items():
     path = "/Game/Data/Agents/" + asset_name
@@ -27,6 +35,12 @@ for asset_name, (modules, cap) in AGENTS.items():
     appearance = agent.get_editor_property("appearance")
     appearance.set_editor_property("body_parts", [ue.load_asset(MODULES + "SKM_" + name) for name in modules])
     appearance.set_editor_property("headwear", ue.load_asset(CAP) if cap else None)
+    colors = COLORS.get(asset_name, {})
+    for field in COLOR_FIELDS:
+        rgb = colors.get(field)
+        # A가 섞는 정도: 정한 색은 1, 안 정한 부위는 0(원래 텍스처)
+        value = ue.LinearColor(rgb[0], rgb[1], rgb[2], 1.0) if rgb else ue.LinearColor(1.0, 1.0, 1.0, 0.0)
+        appearance.set_editor_property(field, value)
     agent.set_editor_property("appearance", appearance)
     ue.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False)
-    ue.log("APPEARANCE %s parts=%d cap=%s" % (asset_name, len(modules), cap))
+    ue.log("APPEARANCE %s parts=%d cap=%s colors=%s" % (asset_name, len(modules), cap, sorted(colors)))

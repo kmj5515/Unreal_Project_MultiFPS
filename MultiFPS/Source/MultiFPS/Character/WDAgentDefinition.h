@@ -25,7 +25,26 @@ struct FWDAgentAppearance
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Appearance")
 	TSoftObjectPtr<UStaticMesh> Headwear;
 
+	/**
+	 * 부위 색(리니어). RGB가 그 부위의 평균 색이 되고 A는 섞는 정도(0이면 원래 텍스처, 1이면 이 색).
+	 * 머티리얼 파라미터는 Tools/Character/add_recolor_params.py가 넣는다. 1인칭 팔 · 소매에도 같이 들어간다.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Appearance|Colors")
+	FLinearColor SkinTone = FLinearColor(1.f, 1.f, 1.f, 0.f);
+
+	/** 셔츠. 흑백으로 바꾼 뒤 이 색을 입혀 주름 · 질감은 남는다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Appearance|Colors")
+	FLinearColor TopColor = FLinearColor(1.f, 1.f, 1.f, 0.f);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Appearance|Colors")
+	FLinearColor BottomColor = FLinearColor(1.f, 1.f, 1.f, 0.f);
+
+	/** 조끼 · 모자 · 파우치 · 홀스터. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Appearance|Colors")
+	FLinearColor GearColor = FLinearColor(1.f, 1.f, 1.f, 0.f);
+
 	bool IsEmpty() const { return BodyParts.IsEmpty(); }
+	bool HasColors() const { return SkinTone.A > 0.f || TopColor.A > 0.f || BottomColor.A > 0.f || GearColor.A > 0.f; }
 };
 
 /** 팀 안에서 요원이 맡는 역할. */

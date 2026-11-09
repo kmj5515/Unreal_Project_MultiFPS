@@ -506,6 +506,43 @@ void AWDCharacter::UpdateAgentAppearance()
 	}
 }
 
+namespace WDAppearanceColors
+{
+	// Tools/Character/add_recolor_params.py가 머티리얼에 넣는 이름과 같아야 한다
+	const FName SkinTone(TEXT("SkinTone"));
+	const FName TopColor(TEXT("TopColor"));
+	const FName BottomColor(TEXT("BottomColor"));
+	const FName GearColor(TEXT("GearColor"));
+
+	// 머티리얼마다 자기 부위 파라미터만 있어 네 색을 모두 넣어도 해당 부위만 바뀐다
+	void Apply(UMeshComponent* Mesh, const FWDAgentAppearance& Appearance)
+	{
+		if (!Mesh)
+		{
+			return;
+		}
+		const bool bHasColors = Appearance.HasColors();
+		for (int32 Index = 0; Index < Mesh->GetNumMaterials(); ++Index)
+		{
+			UMaterialInterface* Material = Mesh->GetMaterial(Index);
+			UMaterialInstanceDynamic* Dynamic = Cast<UMaterialInstanceDynamic>(Material);
+			// 색 없는 요원은 MID를 만들지 않는다. 이미 MID면(전에 색 있는 요원이었으면) 값을 되돌려야 하므로 넣는다
+			if (!Dynamic)
+			{
+				if (!bHasColors || !Material)
+				{
+					continue;
+				}
+				Dynamic = Mesh->CreateDynamicMaterialInstance(Index, Material);
+			}
+			Dynamic->SetVectorParameterValue(SkinTone, Appearance.SkinTone);
+			Dynamic->SetVectorParameterValue(TopColor, Appearance.TopColor);
+			Dynamic->SetVectorParameterValue(BottomColor, Appearance.BottomColor);
+			Dynamic->SetVectorParameterValue(GearColor, Appearance.GearColor);
+		}
+	}
+}
+
 void AWDCharacter::ApplyAppearance(const UWDAgentDefinition* Agent)
 {
 	if (GetNetMode() == NM_DedicatedServer || !Agent || Agent == AppliedAppearanceAgent)
@@ -528,17 +565,22 @@ void AWDCharacter::ApplyAppearance(const UWDAgentDefinition* Agent)
 	Body->VisibilityBasedAnimTickOption = Appearance.IsEmpty()
 		? GetClass()->GetDefaultObject<AWDCharacter>()->GetMesh()->VisibilityBasedAnimTickOption
 		: EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	// 1인칭 팔(피부) · 소매(셔츠)도 같은 색
+	WDAppearanceColors::Apply(FirstPersonMesh, Appearance);
+	WDAppearanceColors::Apply(FirstPersonSleeves, Appearance);
 	if (Appearance.IsEmpty())
 	{
+		WDAppearanceColors::Apply(Body, Appearance);
 		UpdateTeamHighlight();
 		return;
 	}
 
-	const auto SetUpPart = [this, Body](UMeshComponent* Part)
+	const auto SetUpPart = [this, Body, &Appearance](UMeshComponent* Part)
 	{
 		Part->SetOwnerNoSee(Body->bOwnerNoSee);
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Part->RegisterComponent();
+		WDAppearanceColors::Apply(Part, Appearance);
 		AppearanceParts.Add(Part);
 	};
 	for (const TSoftObjectPtr<USkeletalMesh>& PartMesh : Appearance.BodyParts)

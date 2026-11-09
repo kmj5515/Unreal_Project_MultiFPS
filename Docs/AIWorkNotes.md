@@ -158,6 +158,9 @@
   - MCP로 바꾼 `LevelEditorPlaySettings`는 에디터를 강제 종료하면 되돌린 값이 저장되지 않고, 그 전에 저장된 값(두 창 설정)이 `Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini`에서 다시 읽힌다. 되돌릴 땐 ini도 같이 고치고, 재시작 뒤 첫 PIE에서 창이 하나인지 본다(2026-11-09).
   - 원격 클라이언트 화면을 찍을 땐 두 창(ListenServer + 클라)보다 `PlayNetMode = PIE_Client`(에디터 뷰포트가 클라이언트, 서버는 숨은 데디)가 낫다 — 따로 뜬 클라 창은 콘솔 입력 때 에디터 뒤로 가고 `CaptureEditorImage`는 화면에 보이는 그대로라 놓친다. 서버 명령은 `EnableCheats` 뒤 `ServerExec`(2026-11-09).
   - 두 창 PIE 중 에디터 메인 창이 최소화되면 SlateInspector 창 목록에서 빠져 Cmd 입력칸을 못 찾는다(콘솔 명령이 조용히 안 들어감 → 예: 심리스 cvar가 안 켜져 통째 이동). 명령 뒤엔 로그로 값을 확인한다(2026-11-09).
+  - MCP `ProgrammaticToolset.execute_tool_script`는 `unreal` 모듈을 못 불러온다(json · math · re 등만, 다른 MCP 도구 호출용). 에디터 Python은 콘솔 `py "<파일>"`로 돌린다(2026-11-09).
+  - 에디터를 강제 종료하면 자동 저장된 패키지가 있을 때 다음 시작이 "패키지 복원" 창에서 멈추고 MCP도 안 뜬다. 목록은 `Saved/Autosaves/PackageRestoreData.json` — 지운 임시 에셋 같은 것뿐이면 그 json과 자동 저장 파일을 지우고 켠다. 백그라운드 작업으로 에디터를 띄우면 그 작업을 멈출 때 에디터도 같이 꺼지므로 `Start-Process`만 따로 부른다(2026-11-09).
+  - 머티리얼 색 확인은 임시 MI를 만들어 `CaptureAssetImage`(구 썸네일)로 보면 빠르다. 썸네일 조명이 밝아 리니어 값보다 밝게 보인다(2026-11-09).
   - Standalone(`-game`) 확인은 화면을 찍을 수 없으니 확인할 지점에 로그 한 줄을 두고 `-LOG=<파일>` · `-ExecCmds`로 돌려 grep한다. 에디터 DLL을 쓰므로 에디터를 닫고 에디터 타깃을 빌드한 뒤(2026-11-09).
 
 ## 같이 일하는 방법
