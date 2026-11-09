@@ -37,9 +37,10 @@ namespace WDMainMenuStyle
 {
 	using namespace WDUIStyle;
 
-	inline const FLinearColor HomeBackdrop(0.01f, 0.015f, 0.03f, 0.75f);
-	inline const FLinearColor Card(1.f, 1.f, 1.f, 0.06f);
-	inline const FLinearColor CardHovered(1.f, 1.f, 1.f, 0.12f);
+	// 뒤의 무대(AWDMenuStage)가 비치게 옅게. 카드는 그 위에서도 글이 읽히게 어둡게
+	inline const FLinearColor HomeBackdrop(0.01f, 0.015f, 0.03f, 0.15f);
+	inline const FLinearColor Card(0.02f, 0.025f, 0.04f, 0.75f);
+	inline const FLinearColor CardHovered(0.06f, 0.07f, 0.1f, 0.85f);
 	inline const FLinearColor CardSelected(0.2f, 0.45f, 0.25f, 0.9f);
 	inline const FLinearColor CardSelectedHovered(0.3f, 0.6f, 0.35f, 1.f);
 	inline const FLinearColor QueueColor(1.f, 0.8f, 0.2f);

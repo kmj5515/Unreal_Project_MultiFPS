@@ -150,6 +150,8 @@
   - 팩 무기 메시의 움직이는 부품이 그 뼈에 안 붙어 있을 수 있다(저격총 노리쇠 손잡이가 `Grip_Bone`에 붙어 `Slide_Bone` 애니메이션에 안 따라옴). 부품을 뼈에 맞춰 움직이기 전에 에디터 임시 액터에 `override_animation_data(애님, 시간)`으로 그 순간을 찍어 실제로 움직이는지 본다. 고칠 땐 GeometryScript `copy_mesh_from_skeletal_mesh`(정점 위치 · 삼각형으로 떨어진 조각 찾기) + `SkinWeightModifier`(정점 번호 같음)로 가중치를 바꾼다(2026-11-07).
   - 에디터를 닫을 때 Python으로 바꿔 둔 BP CDO(시험용 봇 수 0)가 저장된 적이 있다(재시작 스크립트 첫 시도가 60초 안에 안 꺼졌다가 저장하고 꺼짐). 재시작 뒤 `git status`로 의도하지 않은 에셋을 확인한다. 에디터가 쥐고 있어 `git checkout`이 안 되면 원래 값으로 저장 → `unload_packages` → `git checkout` 순서로 되돌린다(2026-11-07).
   - 셸에서 Python으로 소스를 고칠 때 `open(..., encoding="utf-8")`로 읽고 쓰면 CRLF가 LF로 바뀐다(git이 경고만 냄). 바이트로 읽고 쓰거나 끝나고 CRLF로 되돌린다(2026-11-07).
+  - 에디터가 "Out of video memory"로 죽으면 `Get-CimInstance Win32_OperatingSystem`의 FreeVirtualMemory를 본다. 커밋이 꽉 찼는데 프로세스 합이 작으면(255GB 중 프로세스 15GB) 드라이버 쪽 누수라 고칠 수 없다 — 사용자에게 재부팅을 권한다. 같은 상태에서 다시 켰을 땐 운 좋게 돌았다(2026-11-09).
+  - 맵 꾸미기는 MCP `SceneTools.add_to_scene_from_class/asset` + `ObjectTools.set_properties`(라이트 컴포넌트는 `<액터>.LightComponent0`, 후처리는 `Settings` 안에 `bOverride_…`)로 되고, PIE + `CaptureEditorImage`로 보며 맞춘다. 같은 세트를 다른 맵에 놓을 땐 스크립트로 묶어 다시 돌린다. 시작 때 뜨는 메시지 로그 창은 SlateInspector `Windows` close로 닫는다(2026-11-09).
 
 ## 같이 일하는 방법
 

@@ -3,6 +3,7 @@
 #include "UI/WDLobbyWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
+#include "Components/BorderSlot.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
@@ -30,6 +31,7 @@ namespace WDLobbyStyle
 	using namespace WDUIStyle;
 
 	constexpr float PanelWidth = 900.f;
+	constexpr float ScreenMargin = 48.f;
 	/** 카운트다운 갱신 간격(초). */
 	constexpr float CountdownInterval = 0.25f;
 	constexpr float ButtonGap = 4.f;
@@ -111,7 +113,15 @@ void UWDLobbyWidget::BuildDefaultLayout()
 {
 	using namespace WDLobbyStyle;
 
-	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth);
+	// 가운데 · 오른쪽은 무대(AWDMenuStage)의 우리 팀이 보이게 비우고 패널은 왼쪽에
+	UVerticalBox* Rows = MakeMenuPanel(*WidgetTree, PanelWidth, FLinearColor::Transparent);
+	// 테두리의 정렬 · 여백은 내용을 넣을 때 슬롯에 복사되므로 이미 들어간 패널은 슬롯에서 바꾼다
+	const UBorder* Root = Cast<UBorder>(WidgetTree->RootWidget);
+	if (UBorderSlot* PanelSlot = Root ? Cast<UBorderSlot>(Root->GetContentSlot()) : nullptr)
+	{
+		PanelSlot->SetHorizontalAlignment(HAlign_Left);
+		PanelSlot->SetPadding(FMargin(ScreenMargin));
+	}
 
 	TitleText = MakeText(*WidgetTree, 24, Text);
 	Rows->AddChildToVerticalBox(TitleText);
