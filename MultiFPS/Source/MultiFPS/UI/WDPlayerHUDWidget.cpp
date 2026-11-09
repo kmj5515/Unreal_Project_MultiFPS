@@ -5,6 +5,8 @@
 #include "Character/WDCharacter.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
 #include "Engine/World.h"
 #include "Game/WDGameState.h"
 #include "Game/WDMenuStage.h"
@@ -66,12 +68,20 @@ void UWDPlayerHUDWidget::NativeOnInitialized()
 			continue;
 		}
 		// 요소가 각자 화면 전체에 레이아웃을 잡는다
-		if (UCanvasPanelSlot* ElementSlot = Root->AddChildToCanvas(Element))
+		UOverlay* Holder = WidgetTree->ConstructWidget<UOverlay>();
+		if (UCanvasPanelSlot* HolderSlot = Root->AddChildToCanvas(Holder))
 		{
-			ElementSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
-			ElementSlot->SetOffsets(FMargin(0.f));
+			HolderSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+			HolderSlot->SetOffsets(FMargin(0.f));
 		}
+		if (UOverlaySlot* ElementSlot = Holder->AddChildToOverlay(Element))
+		{
+			ElementSlot->SetHorizontalAlignment(HAlign_Fill);
+			ElementSlot->SetVerticalAlignment(VAlign_Fill);
+		}
+		Holder->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		Elements.Add(Element);
+		ElementHolders.Add(Holder);
 	}
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 }
@@ -174,14 +184,15 @@ void UWDPlayerHUDWidget::RefreshScoreboard()
 	// 요원 선택 화면은 바탕이 반투명이라 뒤 HUD가 비친다(무대가 없으면 불투명이라 상관없음)
 	const bool bSelectStage = WDGameState && WDGameState->IsAgentSelectPhase() && bHasStage;
 	const bool bShown = WDGameState && (bScoreboardRequested || (bMatchOver && !bVictoryStage));
-	for (UWDHUDElementWidget* Element : Elements)
+	for (int32 Index = 0; Index < Elements.Num(); ++Index)
 	{
+		UWDHUDElementWidget* Element = Elements[Index];
 		Element->SetScoreboardShown(bShown);
 		const bool bKeep = bSelectStage ? Element->IsA<UWDChatLogWidget>()
 			: !bVictoryStage || Element->IsA<UWDMatchBannerWidget>() || Element->IsA<UWDScoreboardWidget>()
 			|| Element->IsA<UWDChatLogWidget>() || Element->IsA<UWDDebugStatsWidget>();
-		// 요소가 자기 보임은 스스로 정하므로 투명도로 가린다
-		Element->SetRenderOpacity(bKeep ? 1.f : 0.f);
+		// 투명도로 가리면 직접 그리는 요소(미니맵 등)는 투명도를 안 곱해 그대로 보이므로 감싼 상자를 접는다
+		ElementHolders[Index]->SetVisibility(bKeep ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	}
 }
 

@@ -9,6 +9,7 @@
 class AGameStateBase;
 class AWDGameState;
 class UCanvasPanel;
+class UOverlay;
 class UWDHUDElementWidget;
 
 /**
@@ -49,6 +50,10 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UWDHUDElementWidget>> Elements;
+
+	/** Elements와 같은 순서로 요소를 하나씩 감싼 상자. 요소는 자기 보임을 스스로 정하므로 HUD는 이걸 접어 가린다. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UOverlay>> ElementHolders;
 
 	TWeakObjectPtr<AWDGameState> BoundGameState;
 	FDelegateHandle GameStateSetHandle;

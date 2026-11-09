@@ -205,8 +205,10 @@
   - [x] PIE: 아틀라스 카드 클릭 → 자리 "· 아틀라스", 가운데 모형 바뀜. 매치 시작 → 요원 선택 화면 바로 지나 구매 시간
   - [x] 두 창(PIE ListenServer + 클라이언트 2, 아래): 서버 아틀라스 · 클라 볼트, 같은 팀 겹침 막힘, 매치 → 로비 뒤 두 창 모두 "이름 · 요원" 그대로
   - 크래시(매치 → 어느 맵이든 심리스): `AWDGameMode::GetSeamlessTravelActorList`가 봇 PlayerState를 목록에서 빼기만 해서, 같이 넘어가는 게임 상태의 `PlayerArray`에 옛 맵과 함께 지워진 칸이 남음 → 전환 맵을 떠날 때(체크포인트는 옛 맵 → 전환 맵, 전환 맵 → 새 맵 두 번) `AGameStateBase::SeamlessTravelTransitionCheckpoint`가 null을 건드림. 빼는 봇을 `RemovePlayerState`로 PlayerArray에서도 뺌. 엔진 PDB가 없어도 덤프를 cdb로 열면 export 심볼로 함수 이름은 나옴
+  - [x] 일반전 두 창(서버에서 `servertravel /Game/Maps/L_Lobby?Mode=Normal` — PIE는 로비가 봇전으로 열림): 봇 넣고 빼기 → 자리 · 무대 인원 따라 바뀜, 다른 팀에서 같은 요원 → 팀 옮기면 옮긴 사람 요원 비워짐
   - 두 창 시험: `/Script/UnrealEd.Default__LevelEditorPlaySettings`의 `PlayNetMode` = PIE_ListenServer, `PlayNumberOfClients` = 2(MCP `set_properties`), `net.AllowPIESeamlessTravel 1`. 끝나면 PIE_Standalone · 1 · 0으로 되돌림
 - [x] 요원 선택 화면 3D 배경 — 결과 무대(`AWDMenuStage`, `Lineup = Victory`)가 `AWDGameState::IsAgentSelectPhase` 동안에도 쓰임: `HandleMatchPhaseChanged`에서 단계가 바뀔 때 `bAgentSelectShown`을 켜고 로컬 뷰 타깃을 무대로, 끝나면 무대를 보고 있을 때만 폰으로(폰이 없으면 빙의가 옮김). 줄은 나(0번) → 같은 팀(PlayerArray 순), `OnAgentsChanged` · `OnPlayersChanged`마다 다시 입힘. 이름표는 안 띄움(선택 화면 팀 목록에 있음)
+  - HUD 요소 가리기(2026-11-09): 요소마다 `UOverlay`(`UWDPlayerHUDWidget::ElementHolders`)로 감싸 그 상자를 접음. 전엔 요소 `SetRenderOpacity(0)`이었는데 직접 그리는 요소(미니맵 `NativePaint`)는 `InWidgetStyle` 투명도를 안 곱해서 원격 클라이언트 결과 화면에 미니맵이 남았음(서버 · 단독은 폰이 없어 미니맵이 안 그려져 안 보였음). 요소는 자기 보임을 스스로 정하므로 HUD는 겉 상자만 만짐. [x] PIE_Client 결과 화면 미니맵 없음, 선택 뒤 HUD 복귀
   - `UWDAgentSelectWidget::NativeOnActivated`: 무대가 있으면 코드 레이아웃 루트 `Screen`을 `ScreenOverStage`(알파 0.7)로. `UWDPlayerHUDWidget::RefreshScoreboard`: 선택 단계 + 무대면 채팅 로그만 남기고 나머지 요소 투명
   - [x] PIE `L_Outpost`: 선택 화면 뒤에 우리 팀 5명, HUD 안 보임, 끝나면 1인칭 · HUD 복귀
 - [x] 매치 결과 화면 — 라운드 기록, 개인 성적. 점수판 아래 라운드 칸(이긴 팀 색, K 섬멸 · T 시간 · B 폭발 · D 해체, `AWDGameState::GetRoundHistory`), 경기 뒤엔 내 성적 줄(처치 · 사망 · 도움 · 헤드샷 처치). 따로 화면을 만들진 않고 경기 뒤 배너 + 점수판을 씀
