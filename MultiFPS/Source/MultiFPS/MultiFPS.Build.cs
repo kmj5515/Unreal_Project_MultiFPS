@@ -13,7 +13,7 @@ public class MultiFPS : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "NavigationSystem", "PhysicsCore", "AnimationCore", "UMG", "CommonUI", "DeveloperSettings", "Niagara" });
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "NetCore", "Slate", "SlateCore", "CommonInput", "RenderCore", "RHI", "Chaos", "GeometryCollectionEngine", "FieldSystemEngine" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "NetCore", "Slate", "SlateCore", "MoviePlayer", "EngineSettings", "CommonInput", "RenderCore", "RHI", "Chaos", "GeometryCollectionEngine", "FieldSystemEngine" });
 
 		// Iris로 복제한다 (DefaultEngine.ini의 net.Iris.UseIrisReplication)
 		SetupIrisSupport(Target);

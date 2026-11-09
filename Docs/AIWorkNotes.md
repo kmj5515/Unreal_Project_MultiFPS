@@ -152,6 +152,7 @@
   - 셸에서 Python으로 소스를 고칠 때 `open(..., encoding="utf-8")`로 읽고 쓰면 CRLF가 LF로 바뀐다(git이 경고만 냄). 바이트로 읽고 쓰거나 끝나고 CRLF로 되돌린다(2026-11-07).
   - 에디터가 "Out of video memory"로 죽으면 `Get-CimInstance Win32_OperatingSystem`의 FreeVirtualMemory를 본다. 커밋이 꽉 찼는데 프로세스 합이 작으면(255GB 중 프로세스 15GB) 드라이버 쪽 누수라 고칠 수 없다 — 사용자에게 재부팅을 권한다. 같은 상태에서 다시 켰을 땐 운 좋게 돌았다(2026-11-09).
   - 맵 꾸미기는 MCP `SceneTools.add_to_scene_from_class/asset` + `ObjectTools.set_properties`(라이트 컴포넌트는 `<액터>.LightComponent0`, 후처리는 `Settings` 안에 `bOverride_…`)로 되고, PIE + `CaptureEditorImage`로 보며 맞춘다. 같은 세트를 다른 맵에 놓을 땐 스크립트로 묶어 다시 돌린다. 시작 때 뜨는 메시지 로그 창은 SlateInspector `Windows` close로 닫는다(2026-11-09).
+  - 게임 타깃(`MultiFPS`) 빌드가 통과해도 에디터 타깃 링크에서 모듈 누락(LNK2019)이 나올 수 있다 — 게임 타깃은 모놀리식이라 엔진 모듈이 다 붙어 있기 때문. 새 엔진 클래스를 쓰면 Build.cs 모듈부터 확인한다. PIE는 심리스 트래블이 기본 꺼져 있어(`net.AllowPIESeamlessTravel`) 로비 → 매치가 통째 로딩으로 바뀐다(2026-11-09).
 
 ## 같이 일하는 방법
 

@@ -20,6 +20,10 @@ struct FWDMatchMap
 	/** 로비에 표시. */
 	UPROPERTY(EditAnywhere, Category = "Maps")
 	FText DisplayName;
+
+	/** 로딩 화면에 크게 깔리는 맵 그림. 비면 어두운 배경만. */
+	UPROPERTY(EditAnywhere, Category = "Maps")
+	TSoftObjectPtr<UTexture2D> LoadingImage;
 };
 
 /**

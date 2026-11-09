@@ -188,6 +188,12 @@
   - 배너: 승패 · 이긴 팀 뒤에 "MVP 이름  K / D / A"
   - 모형은 팀이 없어 적 윤곽이 안 붙음(`UpdateTeamHighlight`는 팀이 있어야). 봇 시야는 매치 끝이면 멈춤
   - [x] PIE `L_Outpost` + `WDEndMatch 0`: 5명 줄, MVP 가운데, 배너만. [ ] `L_TestRange` 무대, 두 창(손님 화면), 죽어서 관전 중일 때 블렌드
+- [x] 로딩 화면 — `UWDLoadingScreenSubsystem`(`UI/WDLoadingScreen.h`, 게임 인스턴스 서브시스템, 데디 서버엔 안 만듦)이 맵 이동 델리게이트를 받아 Slate 화면(`MakeScreen`)을 띄움. 설정은 `UWDLoadingScreenSettings`(프로젝트 세팅 > Game > MultiFPS Loading Screen: `Tips`, `MinimumDisplayTime` 1.5초)
+  - 심리스(로비 ↔ 매치): `FWorldDelegates::OnSeamlessTravelStart`에서 `GameViewportClient`에 Z 1000으로 올리고, `PostLoadMapWithWorld`가 전환 맵(`GameMapsSettings::TransitionMap`)이 아닌 맵으로 오면 최소 표시 시간을 채운 뒤(게임 인스턴스 타이머) 내림. 월드가 계속 돌아 Slate가 그대로 그려짐
+  - 통째 로딩(OpenLevel · 접속): `PreLoadMapWithContext`에서 `GetMoviePlayer()->SetupLoadingScreen`(게임 스레드가 멈추므로 MoviePlayer가 따로 그림). 에디터(PIE)엔 MoviePlayer가 없어 건너뜀 → 패키징 · Standalone에서만 보임
+  - 맵 정보: `UWDMapSettings`의 `LobbyMap` · `MainMenuMap` · `MatchMaps`(이름 · 새 `LoadingImage` = `/Game/Maps/Images/T_Map_*` 배치도)와 짧은 이름(PIE 접두사 뗌)으로 맞춤. 배치도는 늘어나 보여서 오른쪽 위 560 액자, 아래 띠에 모드 · 맵 이름 · 무작위 팁 · 스로버. 브러시는 `SImage`가 포인터만 들어 서브시스템 UPROPERTY `MapBrush`에 둠(GC로부터 그림도 지킴)
+  - 미리 보기: 콘솔 `WD.LoadingScreen <맵>`(인자 없으면 내림). PIE에서 실제 심리스를 보려면 `net.AllowPIESeamlessTravel 1`(기본 꺼짐 — 끄면 PIE ServerTravel이 통째 로딩이 됨) 후 로비에서 `ServerTravel /Game/Maps/L_Outpost` — 로그 `LogWDLoadingScreen` Show/Hide
+  - 모듈: `MoviePlayer`, `EngineSettings`(GameMapsSettings — 게임 타깃은 모놀리식이라 빠져도 링크돼서 에디터 타깃에서야 LNK2019)
 - [x] 매치 결과 화면 — 라운드 기록, 개인 성적. 점수판 아래 라운드 칸(이긴 팀 색, K 섬멸 · T 시간 · B 폭발 · D 해체, `AWDGameState::GetRoundHistory`), 경기 뒤엔 내 성적 줄(처치 · 사망 · 도움 · 헤드샷 처치). 따로 화면을 만들진 않고 경기 뒤 배너 + 점수판을 씀
 - [x] 항복 투표(선택) — 메뉴 VOTE TO SURRENDER 또는 콘솔 `Surrender`. 팀의 사람 전원이 30초 안에 찬성하면(봇은 따름) 상대 팀 승리, 투표마다 팀에 "n of m" 알림, 시간이 지나면 실패 알림. 혼자일 때 PIE 확인, 여러 사람 투표는 미확인
 
