@@ -155,6 +155,7 @@
   - 게임 타깃(`MultiFPS`) 빌드가 통과해도 에디터 타깃 링크에서 모듈 누락(LNK2019)이 나올 수 있다 — 게임 타깃은 모놀리식이라 엔진 모듈이 다 붙어 있기 때문. 새 엔진 클래스를 쓰면 Build.cs 모듈부터 확인한다. PIE는 심리스 트래블이 기본 꺼져 있어(`net.AllowPIESeamlessTravel`) 로비 → 매치가 통째 로딩으로 바뀐다(2026-11-09).
   - 엔진 PDB가 없어도 크래시 덤프(`Saved/Crashes/*/UEMinidump.dmp`)를 `cdb.exe -z <dmp> -c ".ecxr; kn 25; q"`(Windows Kits\10\Debuggers\x64)로 열면 가장 가까운 export 심볼로 함수 이름이 나와 어디서 죽었는지 좁힐 수 있다. 심리스 크래시는 같이 넘어가는 액터(게임 상태)가 넘어가지 않는 액터를 붙들고 있는지 먼저 본다(2026-11-09).
   - 두 창(서버 + 클라이언트) 시험은 MCP로 `LevelEditorPlaySettings`를 바꿔서 한다. 클라이언트는 따로 창이 뜨고 SlateInspector Snapshot에 모든 창이 나오지만, `Click`은 포커스 창에서만 먹으므로 버튼은 `Type {ref, text:"", submit:true}`(포커스 + Enter)로 누른다. 뒤 창은 복제 반영이 조금 늦게 보인다. 매치 이동 중 MCP 연결이 한 번 끊길 수 있어 명령을 다시 보낸다(2026-11-09).
+  - MCP로 바꾼 `LevelEditorPlaySettings`는 에디터를 강제 종료하면 되돌린 값이 저장되지 않고, 그 전에 저장된 값(두 창 설정)이 `Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini`에서 다시 읽힌다. 되돌릴 땐 ini도 같이 고치고, 재시작 뒤 첫 PIE에서 창이 하나인지 본다(2026-11-09).
   - Standalone(`-game`) 확인은 화면을 찍을 수 없으니 확인할 지점에 로그 한 줄을 두고 `-LOG=<파일>` · `-ExecCmds`로 돌려 grep한다. 에디터 DLL을 쓰므로 에디터를 닫고 에디터 타깃을 빌드한 뒤(2026-11-09).
 
 ## 같이 일하는 방법
