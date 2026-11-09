@@ -33,6 +33,22 @@ AGENTS = {
 
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 
+# 부위 색은 게임과 같게 요원 데이터(FWDAgentAppearance)에서 읽는다 — set_agent_appearance.py가 넣은 값
+AGENT_DATA = {"Volt": "DA_Agent_Entry", "Atlas": "DA_Agent_Strategist", "Warden": "DA_Agent_Guardian"}
+# 머티리얼 파라미터 이름(add_recolor_params.py, AWDCharacter와 같음) ← Appearance 필드
+COLOR_PARAMS = {"SkinTone": "skin_tone", "TopColor": "top_color", "BottomColor": "bottom_color", "GearColor": "gear_color"}
+
+
+def apply_colors(component, appearance):
+    # 머티리얼마다 자기 부위 파라미터만 있어 네 색을 모두 넣어도 해당 부위만 바뀐다
+    for index in range(component.get_num_materials()):
+        material = component.get_material(index)
+        if not material:
+            continue
+        dynamic = component.create_dynamic_material_instance(index, material)
+        for param, field in COLOR_PARAMS.items():
+            dynamic.set_vector_parameter_value(param, appearance.get_editor_property(field))
+
 
 def write_png(path, width, height, rgba):
     def chunk(tag, data):
@@ -43,10 +59,11 @@ def write_png(path, width, height, rgba):
                 + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b""))
 
 
-def spawn_character(spec):
+def spawn_character(name, spec):
     anim = ue.load_asset(spec["anim"])
+    appearance = ue.load_asset("/Game/Data/Agents/" + AGENT_DATA[name]).get_editor_property("appearance")
     parts = []
-    for name in spec["modules"]:
+    for module in spec["modules"]:
         actor = actors.spawn_actor_from_class(ue.SkeletalMeshActor, ue.Vector(0, 0, 0), ue.Rotator(0, 0, -90 + spec["turn"]))
         component = actor.skeletal_mesh_component
         component.set_editor_property("animation_mode", ue.AnimationMode.ANIMATION_SINGLE_NODE)
@@ -56,7 +73,8 @@ def spawn_character(spec):
         data.set_editor_property("saved_play_rate", 0.0)
         component.set_editor_property("animation_data", data)
         # 메시를 마지막에 넣어야 InitAnim이 위 애님 시점으로 포즈를 계산한다
-        component.set_skeletal_mesh_asset(ue.load_asset(MODULES + name))
+        component.set_skeletal_mesh_asset(ue.load_asset(MODULES + module))
+        apply_colors(component, appearance)
         parts.append(actor)
     head = parts[0].skeletal_mesh_component
     if spec["cap"]:
@@ -64,6 +82,7 @@ def spawn_character(spec):
         # 고정(Static)이면 움직이는 머리에 붙지 않는다
         cap.static_mesh_component.set_mobility(ue.ComponentMobility.MOVABLE)
         cap.static_mesh_component.set_static_mesh(ue.load_asset("/Game/QuantumCharacter/Mesh/Modules/SM_Cap_Bege"))
+        apply_colors(cap.static_mesh_component, appearance)
         # 모자 메시는 원점이 기본 자세 머리 뼈 위치이고 방향은 컴포넌트 공간 그대로 → 머리 뼈 기준 상대 변환으로 바꿔 붙인다
         skeleton = ue.load_asset(MODULES + "Head").skeleton
         head_ref = ue.AnimPoseExtensions.get_bone_pose(ue.AnimPoseExtensions.get_reference_pose(skeleton), "head", ue.AnimPoseSpaces.WORLD)
@@ -147,7 +166,7 @@ def render():
     os.makedirs(OUT, exist_ok=True)
     ue.get_editor_subsystem(ue.LevelEditorSubsystem).new_level("/Temp/PortraitStudio")
     for name, spec in AGENTS.items():
-        parts, head = spawn_character(spec)
+        parts, head = spawn_character(name, spec)
         image = capture(head, parts, spec["rim"])
         write_png(os.path.join(OUT, name + os.environ.get("PORTRAIT_SUFFIX", "") + ".png"), SIZE, SIZE, image)
         for actor in parts:
