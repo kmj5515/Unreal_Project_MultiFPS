@@ -7,10 +7,13 @@
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Game/WDGameState.h"
 #include "Game/WDLobbyGameState.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/GameMode.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/WDLobbyPlayerState.h"
+#include "Player/WDPlayerState.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
 
@@ -49,15 +52,33 @@ AWDMenuStage::AWDMenuStage()
 	}
 }
 
+AWDMenuStage* AWDMenuStage::FindStage(const UWorld* World, EWDMenuStageLineup InLineup)
+{
+	for (TActorIterator<AWDMenuStage> It(World); It; ++It)
+	{
+		if (It->Lineup == InLineup)
+		{
+			return *It;
+		}
+	}
+	return nullptr;
+}
+
 void AWDMenuStage::ViewFromStage(APlayerController* Controller)
 {
 	if (!Controller || !Controller->IsLocalController())
 	{
 		return;
 	}
-	if (TActorIterator<AWDMenuStage> It(Controller->GetWorld()); It)
+	const UWorld* World = Controller->GetWorld();
+	AWDMenuStage* Stage = FindStage(World, EWDMenuStageLineup::Lobby);
+	if (!Stage)
 	{
-		Controller->SetViewTarget(*It);
+		Stage = FindStage(World, EWDMenuStageLineup::Showroom);
+	}
+	if (Stage)
+	{
+		Controller->SetViewTarget(Stage);
 	}
 }
 
@@ -69,17 +90,15 @@ void AWDMenuStage::BeginPlay()
 	{
 		return;
 	}
-	if (Lineup == EWDMenuStageLineup::Lobby)
-	{
-		// 클라이언트는 게임 상태가 늦게 올 수 있다
-		UWorld* World = GetWorld();
-		GameStateSetHandle = World->GameStateSetEvent.AddUObject(this, &ThisClass::WatchGameState);
-		WatchGameState(World->GetGameState());
-	}
-	else
+	if (Lineup == EWDMenuStageLineup::Showroom)
 	{
 		RefreshLineup();
+		return;
 	}
+	// 클라이언트는 게임 상태가 늦게 올 수 있다
+	UWorld* World = GetWorld();
+	GameStateSetHandle = World->GameStateSetEvent.AddUObject(this, &ThisClass::WatchGameState);
+	WatchGameState(World->GetGameState());
 }
 
 void AWDMenuStage::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -103,66 +122,170 @@ void AWDMenuStage::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void AWDMenuStage::WatchGameState(AGameStateBase* NewGameState)
 {
-	AWDLobbyGameState* NewLobbyState = Cast<AWDLobbyGameState>(NewGameState);
-	if (LobbyState.Get() == NewLobbyState)
-	{
-		return;
-	}
 	if (AWDLobbyGameState* OldLobbyState = LobbyState.Get())
 	{
 		OldLobbyState->OnLobbyChanged.RemoveAll(this);
 	}
-	LobbyState = NewLobbyState;
-	if (NewLobbyState)
+	if (AWDGameState* OldMatchState = MatchGameState.Get())
 	{
-		NewLobbyState->OnLobbyChanged.AddUObject(this, &ThisClass::RefreshLineup);
-		RefreshLineup();
+		OldMatchState->OnPhaseChanged.RemoveAll(this);
+	}
+	LobbyState.Reset();
+	MatchGameState.Reset();
+
+	if (Lineup == EWDMenuStageLineup::Lobby)
+	{
+		if (AWDLobbyGameState* NewLobbyState = Cast<AWDLobbyGameState>(NewGameState))
+		{
+			LobbyState = NewLobbyState;
+			NewLobbyState->OnLobbyChanged.AddUObject(this, &ThisClass::RefreshLineup);
+			RefreshLineup();
+		}
+	}
+	else if (Lineup == EWDMenuStageLineup::Victory)
+	{
+		if (AWDGameState* NewMatchState = Cast<AWDGameState>(NewGameState))
+		{
+			MatchGameState = NewMatchState;
+			NewMatchState->OnPhaseChanged.AddUObject(this, &ThisClass::HandleMatchPhaseChanged);
+			HandleMatchPhaseChanged(NewMatchState);
+		}
 	}
 }
 
-int32 AWDMenuStage::CountLineup() const
+void AWDMenuStage::HandleMatchPhaseChanged(AWDGameState* ChangedGameState)
 {
-	if (Lineup == EWDMenuStageLineup::Showroom)
+	if (bVictoryShown || !ChangedGameState || ChangedGameState->GetMatchState() != MatchState::WaitingPostMatch)
 	{
-		return FMath::Min(ShowroomCount, Slots.Num());
+		return;
+	}
+	bVictoryShown = true;
+	RefreshLineup();
+
+	if (APlayerController* Controller = GetWorld()->GetFirstPlayerController(); Controller && Controller->IsLocalController())
+	{
+		FViewTargetTransitionParams Blend;
+		Blend.BlendTime = VictoryBlendTime;
+		Blend.BlendFunction = VTBlend_EaseInOut;
+		Blend.BlendExp = 2.f;
+		Controller->SetViewTarget(this, Blend);
+	}
+}
+
+AWDMenuStage::FMember AWDMenuStage::GetDefaultMember(int32 SlotIndex) const
+{
+	FMember Member;
+	if (!Agents.IsEmpty())
+	{
+		Member.Agent = Agents[SlotIndex % Agents.Num()].LoadSynchronous();
+	}
+	if (!Weapons.IsEmpty())
+	{
+		Member.Weapon = Weapons[SlotIndex % Weapons.Num()].LoadSynchronous();
+	}
+	return Member;
+}
+
+TArray<AWDMenuStage::FMember> AWDMenuStage::GatherLineup() const
+{
+	TArray<FMember> Members;
+	int32 Count = 0;
+	switch (Lineup)
+	{
+	case EWDMenuStageLineup::Showroom:
+		Count = ShowroomCount;
+		break;
+
+	case EWDMenuStageLineup::Lobby:
+		if (const AWDLobbyGameState* Lobby = LobbyState.Get())
+		{
+			const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+			const AWDLobbyPlayerState* Me = Controller ? Controller->GetPlayerState<AWDLobbyPlayerState>() : nullptr;
+			if (Me && Me->GetTeam() != INDEX_NONE)
+			{
+				// 누가 어느 자리인지는 표시하지 않으니 인원만 맞춘다(나는 늘 0번)
+				Count = Lobby->GetTeamBots(Me->GetTeam());
+				for (const APlayerState* PlayerState : Lobby->PlayerArray)
+				{
+					const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
+					if (LobbyPlayer && !LobbyPlayer->IsOnlyASpectator() && LobbyPlayer->GetTeam() == Me->GetTeam())
+					{
+						++Count;
+					}
+				}
+			}
+		}
+		break;
+
+	case EWDMenuStageLineup::Victory:
+		if (const AWDGameState* Match = MatchGameState.Get(); Match && bVictoryShown)
+		{
+			const int32 Winner = Match->GetWinningTeam();
+			const int32 Team = Winner != INDEX_NONE ? Winner : FMath::Max(Match->GetLocalTeam(), 0);
+			for (const AWDPlayerState* Player : Match->GetTeamRanking(Team))
+			{
+				FMember Member = GetDefaultMember(Members.Num());
+				if (Player->GetAgent())
+				{
+					Member.Agent = Player->GetAgent();
+				}
+				// 마지막에 들고 있던 총. 죽었거나 총이 없으면 기본
+				const AWDCharacter* Character = Player->GetPawn<AWDCharacter>();
+				const UWDEquipmentComponent* Equipment = Character ? Character->GetEquipment() : nullptr;
+				for (const EWDWeaponSlot GunSlot : { EWDWeaponSlot::Primary, EWDWeaponSlot::Secondary })
+				{
+					if (const AWDWeapon* Gun = Equipment ? Equipment->GetWeapon(GunSlot) : nullptr)
+					{
+						Member.Weapon = Gun->GetClass();
+						break;
+					}
+				}
+				Members.Add(Member);
+			}
+		}
+		break;
 	}
 
-	const AWDLobbyGameState* Lobby = LobbyState.Get();
-	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
-	const AWDLobbyPlayerState* Me = Controller ? Controller->GetPlayerState<AWDLobbyPlayerState>() : nullptr;
-	if (!Lobby || !Me || Me->GetTeam() == INDEX_NONE)
+	for (int32 Index = Members.Num(); Index < Count; ++Index)
 	{
-		return 0;
+		Members.Add(GetDefaultMember(Index));
 	}
-	// 누가 어느 자리인지는 표시하지 않으니 인원만 맞춘다(나는 늘 0번)
-	int32 Members = Lobby->GetTeamBots(Me->GetTeam());
-	for (const APlayerState* PlayerState : Lobby->PlayerArray)
-	{
-		const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
-		if (LobbyPlayer && !LobbyPlayer->IsOnlyASpectator() && LobbyPlayer->GetTeam() == Me->GetTeam())
-		{
-			++Members;
-		}
-	}
-	return FMath::Min(Members, Slots.Num());
+	Members.SetNum(FMath::Min(Members.Num(), Slots.Num()));
+	return Members;
 }
 
 void AWDMenuStage::RefreshLineup()
 {
-	const int32 Count = CountLineup();
-	for (int32 Index = Count; Index < Models.Num(); ++Index)
+	const TArray<FMember> Members = GatherLineup();
+	for (int32 Index = Members.Num(); Index < Models.Num(); ++Index)
 	{
 		if (Models[Index])
 		{
 			Models[Index]->Destroy();
 		}
 	}
-	Models.SetNum(Count);
-	for (int32 Index = 0; Index < Count; ++Index)
+	Models.SetNum(Members.Num());
+
+	for (int32 Index = 0; Index < Members.Num(); ++Index)
 	{
 		if (!Models[Index])
 		{
 			Models[Index] = SpawnModel(Index);
+		}
+		AWDCharacter* Model = Models[Index];
+		if (!Model)
+		{
+			continue;
+		}
+		// 플레이어 상태가 없어 요원을 직접 입힌다(같은 요원이면 그대로)
+		Model->ApplyAppearance(Members[Index].Agent);
+		const AWDWeapon* Held = Model->GetEquipment()->GetCurrentWeapon();
+		if (Members[Index].Weapon && (!Held || Held->GetClass() != Members[Index].Weapon))
+		{
+			if (AWDWeapon* Weapon = Model->GetEquipment()->GiveWeapon(Members[Index].Weapon))
+			{
+				Weapon->SetReplicates(false);
+			}
 		}
 	}
 }
@@ -195,18 +318,5 @@ AWDCharacter* AWDMenuStage::SpawnModel(int32 SlotIndex)
 	Model->SetActorEnableCollision(false);
 	Model->GetFirstPersonRig()->SetVisibility(false, true);
 	Model->GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-
-	if (!Weapons.IsEmpty())
-	{
-		if (AWDWeapon* Weapon = Model->GetEquipment()->GiveWeapon(Weapons[SlotIndex % Weapons.Num()].LoadSynchronous()))
-		{
-			Weapon->SetReplicates(false);
-		}
-	}
-	if (!Agents.IsEmpty())
-	{
-		// 플레이어 상태가 없어 요원을 직접 입힌다
-		Model->ApplyAppearance(Agents[SlotIndex % Agents.Num()].LoadSynchronous());
-	}
 	return Model;
 }

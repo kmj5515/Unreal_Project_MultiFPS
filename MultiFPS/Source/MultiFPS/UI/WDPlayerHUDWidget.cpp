@@ -7,6 +7,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Engine/World.h"
 #include "Game/WDGameState.h"
+#include "Game/WDMenuStage.h"
 #include "GameFramework/GameMode.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
@@ -167,10 +168,16 @@ void UWDPlayerHUDWidget::RefreshScoreboard()
 {
 	const AWDGameState* WDGameState = BoundGameState.Get();
 	const bool bMatchOver = WDGameState && WDGameState->GetMatchState() == MatchState::WaitingPostMatch;
-	const bool bShown = WDGameState && (bScoreboardRequested || bMatchOver);
+	// 결과 화면 무대가 있으면 무대를 가리지 않게 배너 · 채팅만 남기고 점수판은 누를 때만
+	const bool bVictoryStage = bMatchOver && AWDMenuStage::FindStage(GetWorld(), EWDMenuStageLineup::Victory);
+	const bool bShown = WDGameState && (bScoreboardRequested || (bMatchOver && !bVictoryStage));
 	for (UWDHUDElementWidget* Element : Elements)
 	{
 		Element->SetScoreboardShown(bShown);
+		const bool bKeep = !bVictoryStage || Element->IsA<UWDMatchBannerWidget>() || Element->IsA<UWDScoreboardWidget>()
+			|| Element->IsA<UWDChatLogWidget>() || Element->IsA<UWDDebugStatsWidget>();
+		// 요소가 자기 보임은 스스로 정하므로 투명도로 가린다
+		Element->SetRenderOpacity(bKeep ? 1.f : 0.f);
 	}
 }
 

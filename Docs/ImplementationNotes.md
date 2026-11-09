@@ -181,6 +181,13 @@
 - [x] 점수판 — 처치 · 사망 · 도움 · 크레딧 · 궁극기 상태. 레벨 · 요원 · 이름 · 궁극기(포인트/비용, 다 차면 READY) · 크레딧(우리 팀만, 돈은 모두에게 복제) · K/D/A. 도움 = 피해자를 다친 적이 있는 다른 적(`AWDCharacter::GetAttackers`, 섬광은 아직 안 침)
 - [x] 적 · 아군 구분 — 적은 몸에 빨간 윤곽 광(`M_EnemyHighlight` 오버레이, 프레넬 · 반투명 · 벽에 가려짐, `AWDCharacter::EnemyHighlightMaterial`, 팀 · 사망 이벤트로만 갱신), 아군은 머리 위 파란 ◆ + 이름(월드 마커, 벽 너머도 보임). 색약 옵션: 설정 > 일반 "Enemy colour" 빨강 · 노랑 · 보라(`UWDGameUserSettings::EnemyColorIndex`). HUD의 적 색은 `WDUIStyle::GetEnemyColor()`, 몸 윤곽은 빨강이 아니면 `M_EnemyHighlight`의 Color 파라미터를 바꾼 동적 인스턴스. HUD 노랑은 확인, 몸 윤곽 색은 화면 확인 못 함
 - [x] 킬피드 · 핑 정리 — 폭탄 핑(차량 핑은 0단계에서 제거). 킬피드에 HEADSHOT(마지막 피해의 뼈가 `HeadBone` 아래, 로그에도 표시). 떨어지거나 설치된 폭탄 200 안에 핑 → BOMB 핑(주황, 폭탄을 따라감, 누가 주우면 사라짐 — 들고 있는 사람 위치 노출 방지). 폭탄 핑은 시점 조작이 안 돼 화면 확인 못 함
+- [x] 승리 화면 — `AWDMenuStage`의 `Lineup = Victory`를 매치 맵에 둠(`L_Outpost`: 남쪽 벽 밖 (0, -7300), 액터 yaw -90이라 카메라가 북쪽 벽을 봄, 맵 밖엔 땅이 없어 `MI_Outpost_FarGround` 판 · 모래주머니 · 상자 · 드럼통을 깔았음. 조명은 맵 해만, 따로 단 키 라이트는 하얗게 날려 뺌)
+  - `AWDGameState::OnPhaseChanged`에서 `MatchState::WaitingPostMatch`가 되면 한 번: 이긴 팀(무승부면 내 팀)을 `AWDGameState::GetTeamRanking`(처치↓ · 사망↑ · 도움↓, 점수판도 이걸 씀) 순으로 0번(가운데)부터 세움. 요원은 `GetAgent()`, 총은 그 폰의 주무기 → 보조무기, 없으면 무대 기본값. 로컬 컨트롤러 뷰 타깃을 무대로(`VictoryBlendTime` 1.5초, EaseInOut)
+  - `AWDPlayerCameraManager`: 뷰 타깃이 무대면 관전 시점 · 시야 배율을 안 탐(블렌드 중 떠나는 쪽은 관전 시점이라 거기서 자연스럽게 넘어감)
+  - HUD(`UWDPlayerHUDWidget::RefreshScoreboard`): 결과 무대가 있으면 배너 · 점수판 · 채팅 · 디버그만 남기고 나머지 요소는 `RenderOpacity` 0(요소가 자기 Visibility를 스스로 바꾸므로 겹치지 않게), 점수판은 Tab일 때만. 무대가 없는 맵은 예전처럼 점수판 자동
+  - 배너: 승패 · 이긴 팀 뒤에 "MVP 이름  K / D / A"
+  - 모형은 팀이 없어 적 윤곽이 안 붙음(`UpdateTeamHighlight`는 팀이 있어야). 봇 시야는 매치 끝이면 멈춤
+  - [x] PIE `L_Outpost` + `WDEndMatch 0`: 5명 줄, MVP 가운데, 배너만. [ ] `L_TestRange` 무대, 두 창(손님 화면), 죽어서 관전 중일 때 블렌드
 - [x] 매치 결과 화면 — 라운드 기록, 개인 성적. 점수판 아래 라운드 칸(이긴 팀 색, K 섬멸 · T 시간 · B 폭발 · D 해체, `AWDGameState::GetRoundHistory`), 경기 뒤엔 내 성적 줄(처치 · 사망 · 도움 · 헤드샷 처치). 따로 화면을 만들진 않고 경기 뒤 배너 + 점수판을 씀
 - [x] 항복 투표(선택) — 메뉴 VOTE TO SURRENDER 또는 콘솔 `Surrender`. 팀의 사람 전원이 30초 안에 찬성하면(봇은 따름) 상대 팀 승리, 투표마다 팀에 "n of m" 알림, 시간이 지나면 실패 알림. 혼자일 때 PIE 확인, 여러 사람 투표는 미확인
 

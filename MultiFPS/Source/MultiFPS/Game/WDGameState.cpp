@@ -116,6 +116,28 @@ bool AWDGameState::CanChooseAgent(const AWDPlayerState* Player, const UWDAgentDe
 	return Picks[Agents.IndexOfByKey(Agent)] <= FMath::Min(Picks);
 }
 
+TArray<AWDPlayerState*> AWDGameState::GetTeamRanking(int32 Team) const
+{
+	TArray<AWDPlayerState*> Ranking;
+	for (APlayerState* PlayerState : PlayerArray)
+	{
+		AWDPlayerState* WDPlayerState = Cast<AWDPlayerState>(PlayerState);
+		if (WDPlayerState && WDPlayerState->GetTeamIndex() == Team)
+		{
+			Ranking.Add(WDPlayerState);
+		}
+	}
+	Ranking.Sort([](const AWDPlayerState& A, const AWDPlayerState& B)
+	{
+		if (A.GetKills() != B.GetKills())
+		{
+			return A.GetKills() > B.GetKills();
+		}
+		return A.GetDeaths() != B.GetDeaths() ? A.GetDeaths() < B.GetDeaths() : A.GetAssists() > B.GetAssists();
+	});
+	return Ranking;
+}
+
 TArray<int32> AWDGameState::GetTeamPlayerCounts() const
 {
 	TArray<int32> Counts;

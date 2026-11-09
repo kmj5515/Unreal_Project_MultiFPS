@@ -2,6 +2,7 @@
 
 #include "Player/WDPlayerCameraManager.h"
 #include "Engine/World.h"
+#include "Game/WDMenuStage.h"
 #include "GameFramework/Character.h"
 #include "Player/WDPlayerController.h"
 #include "Settings/WDGameUserSettings.h"
@@ -9,7 +10,10 @@
 void AWDPlayerCameraManager::UpdateViewTarget(FTViewTarget& OutVT, float DeltaTime)
 {
 	const AWDPlayerController* Controller = Cast<AWDPlayerController>(GetOwningPlayerController());
-	if (const APawn* Watched = Controller ? Controller->GetSpectatedPawn() : nullptr)
+	// 결과 화면 무대는 자기 카메라 그대로(시야 설정도 안 탐). 블렌드 중 떠나는 쪽은 관전 시점이라 거기서 넘어간다
+	const bool bStage = Cast<AWDMenuStage>(OutVT.Target) != nullptr;
+	const APawn* Watched = Controller && !bStage ? Controller->GetSpectatedPawn() : nullptr;
+	if (Watched)
 	{
 		UpdateSpectateView(Watched, OutVT);
 	}
@@ -18,7 +22,8 @@ void AWDPlayerCameraManager::UpdateViewTarget(FTViewTarget& OutVT, float DeltaTi
 		Super::UpdateViewTarget(OutVT, DeltaTime);
 	}
 
-	if (const UWDGameUserSettings* Settings = UWDGameUserSettings::Get())
+	const UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
+	if (Settings && !bStage)
 	{
 		OutVT.POV.FOV = Settings->ScaleFieldOfView(OutVT.POV.FOV);
 	}

@@ -584,6 +584,13 @@ void UWDMatchBannerWidget::Refresh()
 				TitleColor = WDUIStyle::GetTeamColor(Winner, LocalTeam);
 				SubtitleParts.Add(FText::Format(LOCTEXT("TeamWins", "{0} wins"), WDHUD::GetTeamName(Winner)));
 			}
+			// 결과 화면 무대 가운데 서는 사람과 같다(무승부면 우리 팀)
+			const TArray<AWDPlayerState*> Ranking = WDGameState->GetTeamRanking(Winner != INDEX_NONE ? Winner : FMath::Max(LocalTeam, 0));
+			if (const AWDPlayerState* MVP = Ranking.IsEmpty() ? nullptr : Ranking[0])
+			{
+				SubtitleParts.Add(FText::Format(LOCTEXT("MatchMVP", "MVP {0}  {1} / {2} / {3}"), FText::AsCultureInvariant(MVP->GetPlayerName()),
+					FText::AsNumber(MVP->GetKills()), FText::AsNumber(MVP->GetDeaths()), FText::AsNumber(MVP->GetAssists())));
+			}
 			if (TimeLeft >= 0.f)
 			{
 				SubtitleParts.Add(FText::Format(LOCTEXT("NextMatchIn", "Next match in {0}"), FText::AsNumber(FMath::CeilToInt(TimeLeft))));
@@ -764,20 +771,7 @@ void UWDScoreboardWidget::Rebuild()
 
 	for (const int32 Team : WDHUD::GetTeamDisplayOrder(*WDGameState, LocalTeam))
 	{
-		// 팀의 플레이어, 점수순
-		TArray<const AWDPlayerState*> Roster;
-		for (const APlayerState* Other : WDGameState->PlayerArray)
-		{
-			const AWDPlayerState* WDOther = Cast<AWDPlayerState>(Other);
-			if (WDOther && WDOther->GetTeamIndex() == Team)
-			{
-				Roster.Add(WDOther);
-			}
-		}
-		Roster.Sort([](const AWDPlayerState& A, const AWDPlayerState& B)
-		{
-			return A.GetKills() != B.GetKills() ? A.GetKills() > B.GetKills() : A.GetDeaths() < B.GetDeaths();
-		});
+		const TArray<AWDPlayerState*> Roster = WDGameState->GetTeamRanking(Team);
 
 		const FLinearColor Color = WDUIStyle::GetTeamColor(Team, LocalTeam);
 		FScoreRow TeamRow;

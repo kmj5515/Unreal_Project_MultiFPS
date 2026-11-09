@@ -160,6 +160,9 @@ public:
 	/** 워밍업, 라운드 단계, 매치 종료 후의 남은 시간(초). 제한이 없으면 음수. */
 	float GetPhaseTimeRemaining() const;
 
+	/** Team의 플레이어(봇 포함)를 성적순으로: 처치가 많고, 같으면 사망이 적고, 같으면 도움이 많은 쪽이 앞. 맨 앞이 MVP. */
+	TArray<AWDPlayerState*> GetTeamRanking(int32 Team) const;
+
 	/** 팀별 플레이어 수. 팀을 채우기만 하는 봇과 관전자는 세지 않는다. */
 	TArray<int32> GetTeamPlayerCounts() const;
 	/** 팀을 바꾼 뒤 팀이 가장 작은 팀보다 이만큼까지 많을 수 있다. */
