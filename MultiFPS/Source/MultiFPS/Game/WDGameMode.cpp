@@ -338,11 +338,22 @@ void AWDGameMode::GetSeamlessTravelActorList(bool bToTransition, TArray<AActor*>
 {
 	Super::GetSeamlessTravelActorList(bToTransition, ActorList);
 
-	// 봇은 매치마다 새로 만들어 PlayerState가 컨트롤러 없이 도착하므로 제외한다
-	ActorList.RemoveAll([](const AActor* Actor)
+	// 봇은 매치마다 새로 만들어 PlayerState가 컨트롤러 없이 도착하므로 제외한다.
+	// 게임 상태는 전환 맵까지 같이 가므로 PlayerArray에서도 빼야 한다. 남겨 두면 옛 맵과 함께 지워진 칸이 null이 되어
+	// 전환 맵을 떠날 때 AGameStateBase::SeamlessTravelTransitionCheckpoint가 터진다
+	AGameStateBase* TravelingState = GameState;
+	ActorList.RemoveAll([TravelingState](AActor* Actor)
 	{
-		const APlayerState* PlayerState = Cast<APlayerState>(Actor);
-		return PlayerState && PlayerState->IsABot();
+		APlayerState* PlayerState = Cast<APlayerState>(Actor);
+		if (!PlayerState || !PlayerState->IsABot())
+		{
+			return false;
+		}
+		if (TravelingState)
+		{
+			TravelingState->RemovePlayerState(PlayerState);
+		}
+		return true;
 	});
 }
 

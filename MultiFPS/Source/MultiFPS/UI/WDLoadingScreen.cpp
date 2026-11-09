@@ -351,6 +351,7 @@ void UWDLoadingScreenSubsystem::HandlePreLoadMap(const FWorldContext& WorldConte
 	Attributes.bAutoCompleteWhenLoadingCompletes = true;
 	Attributes.MinimumLoadingScreenDisplayTime = GetDefault<UWDLoadingScreenSettings>()->MinimumDisplayTime;
 	GetMoviePlayer()->SetupLoadingScreen(Attributes);
+	UE_LOG(LogWDLoadingScreen, Log, TEXT("Movie: %s"), *MapName);
 }
 
 void UWDLoadingScreenSubsystem::HandlePostLoadMap(UWorld* LoadedWorld)

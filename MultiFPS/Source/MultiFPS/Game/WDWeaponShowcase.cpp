@@ -2,6 +2,7 @@
 
 #include "Game/WDWeaponShowcase.h"
 #include "Character/WDAgentDefinition.h"
+#include "Character/WDAgentSettings.h"
 #include "Character/WDCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -20,11 +21,6 @@ AWDWeaponShowcase::AWDWeaponShowcase()
 	PrimaryActorTick.bCanEverTick = false;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	WeaponCatalog = TSoftObjectPtr<UWDWeaponCatalog>(FSoftObjectPath(TEXT("/Game/Data/DA_WeaponCatalog.DA_WeaponCatalog")));
-	for (const TCHAR* AgentPath : { TEXT("/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry"),
-		TEXT("/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist"), TEXT("/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian") })
-	{
-		Agents.Add(TSoftObjectPtr<UWDAgentDefinition>(FSoftObjectPath(AgentPath)));
-	}
 }
 
 void AWDWeaponShowcase::BeginPlay()
@@ -55,9 +51,18 @@ void AWDWeaponShowcase::BeginPlay()
 		SpawnHolder(WeaponClasses[Index], Index);
 	}
 
-	for (int32 Index = 0; Index < Agents.Num(); ++Index)
+	TArray<const UWDAgentDefinition*> Shown;
+	for (const TSoftObjectPtr<UWDAgentDefinition>& Agent : Agents)
 	{
-		const UWDAgentDefinition* Agent = Agents[Index].LoadSynchronous();
+		Shown.Add(Agent.LoadSynchronous());
+	}
+	if (Agents.IsEmpty())
+	{
+		Shown = GetDefault<UWDAgentSettings>()->LoadAgents();
+	}
+	for (int32 Index = 0; Index < Shown.Num(); ++Index)
+	{
+		const UWDAgentDefinition* Agent = Shown[Index];
 		if (!Agent)
 		{
 			continue;

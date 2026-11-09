@@ -41,7 +41,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Showcase", meta = (Units = "cm", ClampMin = "50"))
 	float Spacing = 200.f;
 
-	/** 무기 줄 왼쪽(-Y)으로 요원마다 그 외형(FWDAgentAppearance)의 캐릭터를 세운다. 이름표는 에셋 이름(DA_Agent_ 뺌). */
+	/** 무기 줄 왼쪽(-Y)으로 요원마다 그 외형(FWDAgentAppearance)의 캐릭터를 세운다. 이름표는 에셋 이름(DA_Agent_ 뺌). 비면 요원 명단(UWDAgentSettings). */
 	UPROPERTY(EditAnywhere, Category = "Showcase")
 	TArray<TSoftObjectPtr<UWDAgentDefinition>> Agents;
 
