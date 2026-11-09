@@ -18,10 +18,13 @@ AGENTS = {
                            "Holster_Hard_Bege", "Patch_Back"], False),
 }
 # 부위 색(리니어 RGB). 빠진 부위는 원래 텍스처. Tools/Character/add_recolor_params.py가 머티리얼에 넣은 파라미터로 들어간다
+# 요원 스킬 아이콘(SourceArt/SkillIcons) 주색에 맞추되 채도를 낮춰 전술 장비 느낌을 남긴다:
+# 볼트 앰버 #85712e → 장비, 아틀라스 보라 #574678 → 셔츠, 워든 청록 강철 #3a667c → 셔츠
 COLORS = {
-    "DA_Agent_Entry": {"top_color": (0.012, 0.012, 0.013), "skin_tone": (0.30, 0.17, 0.10)},
-    "DA_Agent_Strategist": {"top_color": (0.055, 0.07, 0.032), "gear_color": (0.07, 0.08, 0.05)},
-    "DA_Agent_Guardian": {"top_color": (0.045, 0.047, 0.052), "gear_color": (0.018, 0.018, 0.02),
+    "DA_Agent_Entry": {"top_color": (0.012, 0.012, 0.013), "gear_color": (0.16, 0.11, 0.03),
+                       "skin_tone": (0.30, 0.17, 0.10)},
+    "DA_Agent_Strategist": {"top_color": (0.05, 0.034, 0.085), "gear_color": (0.03, 0.028, 0.035)},
+    "DA_Agent_Guardian": {"top_color": (0.03, 0.075, 0.105), "gear_color": (0.018, 0.018, 0.02),
                           "skin_tone": (0.11, 0.055, 0.032)},
 }
 COLOR_FIELDS = ("skin_tone", "top_color", "bottom_color", "gear_color")
