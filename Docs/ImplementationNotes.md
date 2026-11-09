@@ -178,6 +178,9 @@
   - UI: 메인 메뉴 전체 판을 15%로 옅게, 모드 카드는 어둡게(무대 위에서 글이 읽히게). 로비 패널은 배경 판 없이 왼쪽 정렬(여백 48) — `UBorder`의 정렬 · 여백은 내용을 넣을 때 슬롯에 복사되므로 이미 들어간 패널은 `UBorderSlot`에서 바꿈
   - 로비엔 요원 고르기가 없어 팀원 외형은 자리 순서. 로비에서 요원을 고르게 되면 그 요원으로
   - [x] PIE: 메인 메뉴 3명 · 로비 봇전 5명(나 + 봇 4), 패널 왼쪽. [ ] 봇 넣고 빼기 · 두 창 입장에 따라 인원 변화, 매치 → 로비 복귀 뒤 뷰 타깃
+  - 이름표: `FMember::Name`이 있으면 모형 캡슐에 화면 공간 `UWidgetComponent`(`UWDStageNameplate`, 캡슐 위 12)를 붙임. 로비는 나(0번) → 같은 팀 플레이어 → 봇("봇") 순, 결과 화면은 성적순 이름. 내 이름은 `OwnMark` 색. `bShowNames`로 끔
+  - 대기 동작 엇갈림: 모형마다 `GlobalAnimRateScale` = 1 ± `IdleRateJitter`(0.12), 스폰 때 `TickAnimation`으로 0~3초 앞당겨 시작
+  - 세트(L_MainMenu · L_Lobby): 바닥은 `MI_Stage_Ground`(`M_WorldAligned` Tiling 120cm — 원래 400cm라 가까이서 늘어나 보였음), 안개 Density 0.3 · Falloff 0.3 · StartDistance 700 · Inscattering (0.3, 0.45, 0.8)로 뒤가 남색 밤하늘 + 나무 실루엣, 하늘빛 1.0. 노출이 EV 7 고정이라 안개 밝기는 1 근처여야 보임
 - [x] 점수판 — 처치 · 사망 · 도움 · 크레딧 · 궁극기 상태. 레벨 · 요원 · 이름 · 궁극기(포인트/비용, 다 차면 READY) · 크레딧(우리 팀만, 돈은 모두에게 복제) · K/D/A. 도움 = 피해자를 다친 적이 있는 다른 적(`AWDCharacter::GetAttackers`, 섬광은 아직 안 침)
 - [x] 적 · 아군 구분 — 적은 몸에 빨간 윤곽 광(`M_EnemyHighlight` 오버레이, 프레넬 · 반투명 · 벽에 가려짐, `AWDCharacter::EnemyHighlightMaterial`, 팀 · 사망 이벤트로만 갱신), 아군은 머리 위 파란 ◆ + 이름(월드 마커, 벽 너머도 보임). 색약 옵션: 설정 > 일반 "Enemy colour" 빨강 · 노랑 · 보라(`UWDGameUserSettings::EnemyColorIndex`). HUD의 적 색은 `WDUIStyle::GetEnemyColor()`, 몸 윤곽은 빨강이 아니면 `M_EnemyHighlight`의 Color 파라미터를 바꾼 동적 인스턴스. HUD 노랑은 확인, 몸 윤곽 색은 화면 확인 못 함
 - [x] 킬피드 · 핑 정리 — 폭탄 핑(차량 핑은 0단계에서 제거). 킬피드에 HEADSHOT(마지막 피해의 뼈가 `HeadBone` 아래, 로그에도 표시). 떨어지거나 설치된 폭탄 200 안에 핑 → BOMB 핑(주황, 폭탄을 따라감, 누가 주우면 사라짐 — 들고 있는 사람 위치 노출 방지). 폭탄 핑은 시점 조작이 안 돼 화면 확인 못 함

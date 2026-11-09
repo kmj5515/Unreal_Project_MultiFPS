@@ -5,6 +5,7 @@
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/WidgetComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/WDGameState.h"
@@ -14,8 +15,11 @@
 #include "GameFramework/PlayerController.h"
 #include "Player/WDLobbyPlayerState.h"
 #include "Player/WDPlayerState.h"
+#include "UI/WDStageNameplate.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDWeapon.h"
+
+#define LOCTEXT_NAMESPACE "WDMenuStage"
 
 AWDMenuStage::AWDMenuStage()
 {
@@ -203,15 +207,28 @@ TArray<AWDMenuStage::FMember> AWDMenuStage::GatherLineup() const
 			const AWDLobbyPlayerState* Me = Controller ? Controller->GetPlayerState<AWDLobbyPlayerState>() : nullptr;
 			if (Me && Me->GetTeam() != INDEX_NONE)
 			{
-				// 누가 어느 자리인지는 표시하지 않으니 인원만 맞춘다(나는 늘 0번)
-				Count = Lobby->GetTeamBots(Me->GetTeam());
+				// 나는 늘 0번(가운데), 그다음 같은 팀 플레이어(들어온 순), 남는 자리는 봇
+				const auto AddPlayer = [this, &Members](const AWDLobbyPlayerState& Player, bool bLocal)
+				{
+					FMember Member = GetDefaultMember(Members.Num());
+					Member.Name = FText::AsCultureInvariant(Player.GetPlayerName());
+					Member.bLocal = bLocal;
+					Members.Add(Member);
+				};
+				AddPlayer(*Me, true);
 				for (const APlayerState* PlayerState : Lobby->PlayerArray)
 				{
 					const AWDLobbyPlayerState* LobbyPlayer = Cast<AWDLobbyPlayerState>(PlayerState);
-					if (LobbyPlayer && !LobbyPlayer->IsOnlyASpectator() && LobbyPlayer->GetTeam() == Me->GetTeam())
+					if (LobbyPlayer && LobbyPlayer != Me && !LobbyPlayer->IsOnlyASpectator() && LobbyPlayer->GetTeam() == Me->GetTeam())
 					{
-						++Count;
+						AddPlayer(*LobbyPlayer, false);
 					}
+				}
+				for (int32 Bot = 0; Bot < Lobby->GetTeamBots(Me->GetTeam()); ++Bot)
+				{
+					FMember Member = GetDefaultMember(Members.Num());
+					Member.Name = LOCTEXT("BotName", "Bot");
+					Members.Add(Member);
 				}
 			}
 		}
@@ -225,6 +242,9 @@ TArray<AWDMenuStage::FMember> AWDMenuStage::GatherLineup() const
 			for (const AWDPlayerState* Player : Match->GetTeamRanking(Team))
 			{
 				FMember Member = GetDefaultMember(Members.Num());
+				Member.Name = FText::AsCultureInvariant(Player->GetPlayerName());
+				const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+				Member.bLocal = Controller && Player == Controller->PlayerState;
 				if (Player->GetAgent())
 				{
 					Member.Agent = Player->GetAgent();
@@ -287,6 +307,30 @@ void AWDMenuStage::RefreshLineup()
 				Weapon->SetReplicates(false);
 			}
 		}
+		SetNameplate(*Model, Members[Index]);
+	}
+}
+
+void AWDMenuStage::SetNameplate(AWDCharacter& Model, const FMember& Member)
+{
+	UWidgetComponent* Nameplate = Model.FindComponentByClass<UWidgetComponent>();
+	if (!Nameplate && bShowNames && !Member.Name.IsEmpty())
+	{
+		// 화면 공간이라 카메라 거리와 상관없이 같은 크기, 늘 카메라를 본다
+		Nameplate = NewObject<UWidgetComponent>(&Model, TEXT("StageNameplate"));
+		Nameplate->SetWidgetSpace(EWidgetSpace::Screen);
+		Nameplate->SetWidgetClass(UWDStageNameplate::StaticClass());
+		Nameplate->SetDrawAtDesiredSize(true);
+		Nameplate->SetPivot(FVector2D(0.5f, 1.f));
+		Nameplate->SetupAttachment(Model.GetCapsuleComponent());
+		// 캡슐 가운데 기준, 머리 조금 위
+		Nameplate->SetRelativeLocation(FVector(0.f, 0.f, Model.GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() + 12.f));
+		Nameplate->RegisterComponent();
+		Nameplate->InitWidget();
+	}
+	if (UWDStageNameplate* Widget = Nameplate ? Cast<UWDStageNameplate>(Nameplate->GetUserWidgetObject()) : nullptr)
+	{
+		Widget->SetPlayerName(bShowNames ? Member.Name : FText::GetEmpty(), Member.bLocal);
 	}
 }
 
@@ -318,5 +362,10 @@ AWDCharacter* AWDMenuStage::SpawnModel(int32 SlotIndex)
 	Model->SetActorEnableCollision(false);
 	Model->GetFirstPersonRig()->SetVisibility(false, true);
 	Model->GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	// 같은 대기 클립을 같은 순간에 시작하면 모두 똑같이 움직인다. 속도를 조금씩 다르게 하고 시작점도 흩뜨린다
+	Model->GetMesh()->GlobalAnimRateScale = 1.f + FMath::FRandRange(-IdleRateJitter, IdleRateJitter);
+	Model->GetMesh()->TickAnimation(FMath::FRandRange(0.f, 3.f), false);
 	return Model;
 }
+
+#undef LOCTEXT_NAMESPACE

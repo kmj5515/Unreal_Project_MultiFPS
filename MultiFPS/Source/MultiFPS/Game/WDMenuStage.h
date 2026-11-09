@@ -77,12 +77,23 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Stage")
 	TArray<TSoftClassPtr<AWDWeapon>> Weapons;
 
+	/** 로비 · 결과 화면에서 머리 위에 이름을 띄운다. */
+	UPROPERTY(EditAnywhere, Category = "Stage", meta = (EditCondition = "Lineup != EWDMenuStageLineup::Showroom"))
+	bool bShowNames = true;
+
+	/** 모두 같은 박자로 숨 쉬면 어색해 자리마다 대기 동작 속도를 1 ± 이만큼 무작위로. */
+	UPROPERTY(EditAnywhere, Category = "Stage", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float IdleRateJitter = 0.12f;
+
 private:
 	/** 한 자리에 세울 사람. */
 	struct FMember
 	{
 		const UWDAgentDefinition* Agent = nullptr;
 		TSubclassOf<AWDWeapon> Weapon;
+		/** 머리 위 이름. 비면 안 띄움(메인 메뉴). */
+		FText Name;
+		bool bLocal = false;
 	};
 
 	void WatchGameState(AGameStateBase* NewGameState);
@@ -92,6 +103,7 @@ private:
 	void RefreshLineup();
 	void HandleMatchPhaseChanged(AWDGameState* ChangedGameState);
 	AWDCharacter* SpawnModel(int32 SlotIndex);
+	void SetNameplate(AWDCharacter& Model, const FMember& Member);
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AWDCharacter>> Models;
