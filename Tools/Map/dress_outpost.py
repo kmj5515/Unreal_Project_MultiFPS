@@ -13,9 +13,11 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outpost_layout import BLOCKS, BUILDING, COVER, HALF_X, HALF_Y, SITES, platform_boxes
+import baked_lighting
 import dress_details
 
 # 에디터에서 다시 돌리면 예전 모듈이 남아 있으므로 새로 읽는다
+importlib.reload(baked_lighting)
 importlib.reload(dress_details)
 
 MATERIALS = "/Game/Materials/Environment/MI_Outpost_"
@@ -337,6 +339,8 @@ def dress():
 
     dress_lighting()
     dress_details.dress_details(obstacles)
+    # 조명 이동성 · 중요 영역 · 라이트맵 해상도. 굽기는 따로(baked_lighting.py 설명)
+    baked_lighting.apply()
     unreal.log("Dressed L_Outpost: %d wall props, %d ground props" % (len(placed), count))
 
 
@@ -347,8 +351,6 @@ def dress_lighting():
             # 늦은 오후 해: 낮게 비스듬히 들어와 벽 그림자가 길게 진다
             actor.set_actor_rotation(unreal.Rotator(0.0, -38.0, -35.0), False)
             actor.light_component.set_light_color(unreal.LinearColor(1.0, 0.9, 0.78, 1.0))
-        elif isinstance(actor, unreal.SkyLight):
-            actor.light_component.set_editor_property("real_time_capture", True)
         elif isinstance(actor, unreal.ExponentialHeightFog):
             fog = actor.component
             # 0.015는 40m 너머가 뿌옇게 바래 멀리 선 사람이 묻혔음

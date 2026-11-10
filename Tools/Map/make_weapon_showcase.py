@@ -4,9 +4,15 @@
 게임 모드는 엔진 기본(GameModeBase)이라 라운드 · 봇 없이 날아다니는 관전 폰으로 둘러본다.
 캐릭터는 +X를 보고 +Y로 줄 서며, 시작 지점은 줄 앞에서 줄을 바라본다.
 """
+import os
+import sys
+
 import unreal
 
-LEVEL = "/Game/Maps/L_WeaponShowcase"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import baked_lighting
+
+LEVEL ="/Game/Maps/L_WeaponShowcase"
 WEAPONS = "/Game/Blueprints/Weapons"
 CHARACTER = "/Game/Blueprints/Characters/BP_Character"
 SPACING = 200.0
@@ -41,8 +47,6 @@ def build():
     sun.set_actor_label("Sun")
     sun.light_component.set_editor_property("atmosphere_sun_light", True)
     sky = actors.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 300))
-    sky.light_component.set_editor_property("real_time_capture", True)
-    sky.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
     actors.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0))
 
     classes = weapon_classes()
@@ -56,6 +60,8 @@ def build():
     middle = SPACING * (len(classes) - 1) * 0.5
     actors.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(300, middle, 150), unreal.Rotator(pitch=0, yaw=180, roll=0))
 
+    # 조명 이동성 · 중요 영역. 굽기는 따로(baked_lighting.py 설명)
+    baked_lighting.apply()
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     unreal.log("Weapon showcase: %d weapons" % len(classes))
 
