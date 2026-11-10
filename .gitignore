@@ -87,3 +87,6 @@ MultiFPS/DerivedDataCache/
 MultiFPS/Content/NuclearApoc/Maps/
 
 __pycache__/
+
+# ===== 패키징 결과물 =====
+/Build/
