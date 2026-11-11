@@ -2,6 +2,7 @@
 
 #include "AI/WDBotSquad.h"
 #include "AI/WDBotController.h"
+#include "AI/WDTacticalSpot.h"
 #include "Character/WDCharacter.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -64,7 +65,7 @@ void UWDBotSquad::HandleMemberDied()
 	}
 	if (bLostKeyRole)
 	{
-		AssignedBombState = 0xFF;
+		AssignedPlan = EWDSquadPlan::Unassigned;
 		Reassign();
 	}
 }
@@ -110,41 +111,60 @@ void UWDBotSquad::Reassign()
 		}
 		DropTime = -1.0;
 	}
-	if (BombState == AssignedBombState)
+	EWDSquadPlan Plan = EWDSquadPlan::None;
+	if (BombState != 0xFF)
+	{
+		const bool bAttacking = WDGameState->IsAttacking(Team);
+		if (Bomb->GetState() == EWDBombState::Planted)
+		{
+			Plan = bAttacking ? EWDSquadPlan::PostPlant : EWDSquadPlan::Retake;
+		}
+		else if (bAttacking)
+		{
+			Plan = Bomb->GetState() == EWDBombState::Dropped ? EWDSquadPlan::Fetch : EWDSquadPlan::None;
+		}
+		else
+		{
+			Plan = EWDSquadPlan::Hold;
+		}
+	}
+	if (Plan == AssignedPlan)
 	{
 		return;
 	}
-	AssignedBombState = BombState;
+	AssignedPlan = Plan;
 	Orders.Reset();
-	if (BombState == 0xFF)
-	{
-		return;
-	}
 
-	const bool bAttacking = WDGameState->IsAttacking(Team);
 	TArray<AWDBotController*> Members = GetLivingMembers();
 	if (Members.IsEmpty())
 	{
 		return;
 	}
-	if (Bomb->GetState() == EWDBombState::Dropped && bAttacking)
+	switch (Plan)
 	{
+	case EWDSquadPlan::Fetch:
 		if (DropTime < 0.0)
 		{
 			DropTime = GetWorld()->GetTimeSeconds();
 		}
 		AssignDropped(*Bomb, Members);
-	}
-	else if (Bomb->GetState() == EWDBombState::Planted)
+		break;
+	case EWDSquadPlan::Hold:
+		AssignHold(Members);
+		break;
+	case EWDSquadPlan::PostPlant:
 	{
-		if (bAttacking)
-		{
-			AssignPostPlant(*Bomb, Members);
-		}
-		else
-		{
-			AssignRetake(*Bomb, Members);
-		}
+		// 설치 순간 한 프레임에 몰리는 계산이라 걸린 시간을 남긴다
+		const double StartSeconds = FPlatformTime::Seconds();
+		AssignPostPlant(*Bomb, Members);
+		UE_LOGF(LogMultiFPS, Log, "Squad %d: post-plant spots chosen in %.2f ms", Team, (FPlatformTime::Seconds() - StartSeconds) * 1000.0);
+		break;
+	}
+	case EWDSquadPlan::Retake:
+		AssignRetake(*Bomb, Members);
+		break;
+	default:
+		break;
 	}
 }
 
@@ -218,17 +238,57 @@ void UWDBotSquad::AssignRetake(const AWDBomb& Bomb, const TArray<AWDBotControlle
 	}
 }
 
+void UWDBotSquad::AssignHold(const TArray<AWDBotController*>& Members)
+{
+	const UWorld* World = GetWorld();
+	const TArray<AWDBombSite*> Sites = AWDBombSite::GetAll(World);
+	if (Sites.IsEmpty())
+	{
+		return;
+	}
+	// 지점마다 찍어 둔 수비 자리를 우선순위 순으로. 같은 우선순위는 라운드마다 섞는다
+	TArray<TArray<AWDTacticalSpot*>> SiteSpots;
+	for (const AWDBombSite* Site : Sites)
+	{
+		TArray<TPair<float, AWDTacticalSpot*>> Ranked;
+		for (AWDTacticalSpot* Spot : AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::Defend, Site))
+		{
+			Ranked.Add({ Spot->Priority + FMath::FRand() * 0.5f, Spot });
+		}
+		Ranked.Sort([](const TPair<float, AWDTacticalSpot*>& A, const TPair<float, AWDTacticalSpot*>& B) { return A.Key > B.Key; });
+		TArray<AWDTacticalSpot*>& Spots = SiteSpots.AddDefaulted_GetRef();
+		for (const TPair<float, AWDTacticalSpot*>& Entry : Ranked)
+		{
+			Spots.Add(Entry.Value);
+		}
+	}
+
+	// 지점은 봇이 혼자 판단할 때와 같은 순서로 나눈다. 자리가 모자란 봇은 역할 없이 그 지점 주변에서 엄폐할 곳을 고른다(GetPost)
+	for (AWDBotController* Member : Members)
+	{
+		TArray<AWDTacticalSpot*>& Spots = SiteSpots[Member->GetTeamOrder() % Sites.Num()];
+		if (Spots.IsEmpty())
+		{
+			continue;
+		}
+		const AWDTacticalSpot* Spot = Spots[0];
+		Spots.RemoveAt(0);
+		FWDBotOrder Hold;
+		Hold.Role = EWDBotRole::Hold;
+		Hold.Location = Spot->GetActorLocation();
+		Hold.WatchFrom = Spot->GetWatchPoint();
+		Orders.Add(Member, Hold);
+		LogOrder(*Member, Hold, TEXT("holds"));
+	}
+}
+
 void UWDBotSquad::AssignPostPlant(const AWDBomb& Bomb, const TArray<AWDBotController*>& Members)
 {
 	const UWorld* World = GetWorld();
 	const UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
 	const FVector BombLocation = Bomb.GetActorLocation();
 	const FVector BombAim = BombLocation + FVector(0.f, 0.f, WDBotSquad::BombHeight);
-	TArray<FVector> Approaches = FindApproaches(BombLocation, AWDGameState::DefenseStartTag);
-	if (!Navigation || Approaches.IsEmpty())
-	{
-		return;
-	}
+	const TArray<FVector> Approaches = FindApproaches(BombLocation, AWDGameState::DefenseStartTag);
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(BotPostPlant), false, &Bomb);
 	for (const AWDBotController* Member : Members)
@@ -236,27 +296,50 @@ void UWDBotSquad::AssignPostPlant(const AWDBomb& Bomb, const TArray<AWDBotContro
 		Params.AddIgnoredActor(Member->GetPawn());
 	}
 	const FCollisionObjectQueryParams Geometry(FCollisionObjectQueryParams::InitType::AllStaticObjects);
+	auto SeesBomb = [&](const FVector& Floor)
+	{
+		FHitResult Hit;
+		return !World->LineTraceSingleByObjectType(Hit, Floor + FVector(0.f, 0.f, WDBotSquad::EyeHeight), BombAim, Geometry, Params);
+	};
+	auto AngleAroundBomb = [&BombLocation](const FVector& Floor)
+	{
+		const FVector Offset = Floor - BombLocation;
+		return static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Offset.Y, Offset.X)));
+	};
 
-	// 후보: 폭탄이 보이는(해체하는 적을 쏠 수 있는) 내비 지점
 	struct FCandidate
 	{
 		FVector Location;
-		float Angle;
+		float Angle = 0.f;
+		/** 찍어 둔 자리는 그 화살표 쪽을 겨눈다. 없으면 맡은 입구. */
+		TOptional<FVector> Watch;
+		/** 찍어 둔 자리는 자동으로 찾은 어떤 자리보다 앞선다. */
+		float Bonus = 0.f;
 	};
 	TArray<FCandidate> Candidates;
-	for (int32 Sample = 0; Sample < PostPlantSamples; ++Sample)
+
+	// 찍어 둔 자리. 폭탄이 안 보이는 자리(입구만 지키는 자리)도 쓰지만 보이는 자리를 먼저
+	if (const AWDBombSite* Site = AWDBombSite::FindAt(World, BombLocation))
 	{
-		FNavLocation Point;
-		if (!Navigation->GetRandomPointInNavigableRadius(BombLocation, PostPlantRadius, Point)
-			|| FVector::Dist2D(Point.Location, BombLocation) < PostPlantMinDistance)
+		for (const AWDTacticalSpot* Spot : AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::PostPlant, Site))
 		{
-			continue;
+			const FVector Floor = Spot->GetActorLocation();
+			Candidates.Add({ Floor, AngleAroundBomb(Floor), Spot->GetWatchPoint(), 3.f + Spot->Priority * 0.5f + (SeesBomb(Floor) ? 1.f : 0.f) });
 		}
-		FHitResult Hit;
-		if (!World->LineTraceSingleByObjectType(Hit, Point.Location + FVector(0.f, 0.f, WDBotSquad::EyeHeight), BombAim, Geometry, Params))
+	}
+	const int32 PlacedCount = Candidates.Num();
+
+	// 모자랄 때만 내비메시에서 폭탄이 보이는(해체하는 적을 쏠 수 있는) 지점을 찾는다
+	if (PlacedCount < Members.Num() && Navigation && !Approaches.IsEmpty())
+	{
+		for (int32 Sample = 0; Sample < PostPlantSamples; ++Sample)
 		{
-			const FVector Offset = Point.Location - BombLocation;
-			Candidates.Add({ Point.Location, static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Offset.Y, Offset.X))) });
+			FNavLocation Point;
+			if (Navigation->GetRandomPointInNavigableRadius(BombLocation, PostPlantRadius, Point)
+				&& FVector::Dist2D(Point.Location, BombLocation) >= PostPlantMinDistance && SeesBomb(Point.Location))
+			{
+				Candidates.Add({ Point.Location, AngleAroundBomb(Point.Location) });
+			}
 		}
 	}
 	if (Candidates.IsEmpty())
@@ -268,32 +351,35 @@ void UWDBotSquad::AssignPostPlant(const AWDBomb& Bomb, const TArray<AWDBotContro
 	// 봇마다 입구 하나를 맡겨 돌아가며 나누고, 그 입구에서 가려지면서 이미 고른 자리와 다른 각도인 자리를 고른다
 	TArray<float> TakenAngles;
 	TArray<AWDBotController*> Others = Members;
-	for (int32 Index = 0; !Others.IsEmpty(); ++Index)
+	for (int32 Index = 0; !Others.IsEmpty() && !Candidates.IsEmpty(); ++Index)
 	{
-		const FVector& Watch = Approaches[Index % Approaches.Num()];
+		const FVector* Approach = Approaches.IsEmpty() ? nullptr : &Approaches[Index % Approaches.Num()];
 		int32 Best = INDEX_NONE;
 		float BestScore = -1.f;
 		for (int32 CandidateIndex = 0; CandidateIndex < Candidates.Num(); ++CandidateIndex)
 		{
 			const FCandidate& Candidate = Candidates[CandidateIndex];
-			const FVector Chest = Candidate.Location + FVector(0.f, 0.f, WDBotSquad::ChestHeight);
-			FHitResult Hit;
-			const bool bCovered = World->LineTraceSingleByObjectType(Hit, Chest, Chest + (Watch - Candidate.Location).GetSafeNormal2D() * WDBotSquad::CoverReach, Geometry, Params);
 			float MinAngle = 180.f;
 			for (const float Taken : TakenAngles)
 			{
 				MinAngle = FMath::Min(MinAngle, FMath::Abs(FMath::FindDeltaAngleDegrees(Taken, Candidate.Angle)));
 			}
-			// 각도가 벌어진 것이 가장 중요하고, 그다음이 엄폐, 입구에서 너무 가깝지 않은 것
-			const float Score = FMath::Min(MinAngle, WDBotSquad::SpreadAngle) / WDBotSquad::SpreadAngle * 2.f + (bCovered ? 1.f : 0.f)
-				+ FMath::Clamp(FVector::Dist2D(Candidate.Location, Watch) / ApproachDistance, 0.f, 1.f) * 0.5f;
+			// 각도가 벌어진 것이 가장 중요하고, 그다음이 엄폐, 입구에서 너무 가깝지 않은 것. 찍어 둔 자리의 엄폐는 디자이너가 정했다
+			float Score = FMath::Min(MinAngle, WDBotSquad::SpreadAngle) / WDBotSquad::SpreadAngle * 2.f + Candidate.Bonus;
+			if (!Candidate.Watch.IsSet() && Approach)
+			{
+				const FVector Chest = Candidate.Location + FVector(0.f, 0.f, WDBotSquad::ChestHeight);
+				FHitResult Hit;
+				const bool bCovered = World->LineTraceSingleByObjectType(Hit, Chest, Chest + (*Approach - Candidate.Location).GetSafeNormal2D() * WDBotSquad::CoverReach, Geometry, Params);
+				Score += (bCovered ? 1.f : 0.f) + FMath::Clamp(FVector::Dist2D(Candidate.Location, *Approach) / ApproachDistance, 0.f, 1.f) * 0.5f;
+			}
 			if (Score > BestScore)
 			{
 				BestScore = Score;
 				Best = CandidateIndex;
 			}
 		}
-		// 각자 맡은 입구에 가까운 봇이 그 자리로
+		// 그 자리에 가까운 봇이 간다
 		const FCandidate Chosen = Candidates[Best];
 		Candidates.RemoveAtSwap(Best);
 		TakenAngles.Add(Chosen.Angle);
@@ -303,14 +389,18 @@ void UWDBotSquad::AssignPostPlant(const AWDBomb& Bomb, const TArray<AWDBotContro
 		FWDBotOrder Hold;
 		Hold.Role = EWDBotRole::PostPlant;
 		Hold.Location = Chosen.Location;
-		Hold.WatchFrom = Watch;
-		Orders.Add(Bot, Hold);
-		LogOrder(*Bot, Hold, TEXT("holds post-plant"));
-		if (Candidates.IsEmpty())
+		if (Chosen.Watch.IsSet())
 		{
-			break;
+			Hold.WatchFrom = Chosen.Watch;
 		}
+		else if (Approach)
+		{
+			Hold.WatchFrom = *Approach;
+		}
+		Orders.Add(Bot, Hold);
+		LogOrder(*Bot, Hold, Chosen.Watch.IsSet() ? TEXT("holds placed post-plant") : TEXT("holds post-plant"));
 	}
+	UE_LOGF(LogMultiFPS, Log, "Squad %d: %d placed post-plant spots on this site", Team, PlacedCount);
 }
 
 TArray<FVector> UWDBotSquad::FindApproaches(const FVector& BombLocation, FName EnemyStartTag) const

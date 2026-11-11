@@ -164,6 +164,14 @@
     - 경계 중 다친 봇이 기다리는 것은 맞은 뒤 `UnderFireTime` 안에만(전엔 체력 낮으면 경계가 이어지는 내내 제자리).
   - 찾은 맵 문제: Tower 남벽(x 2000)에 붙은 모래주머니 `Dress_Mil_Trench_Barrier_Sandbag_Canvas_Square_01`(1924, 782, 높이 44)과 벽 사이 4cm 틈으로 내비메시가 길을 냄(x 1957) → 수비가 B로 가다 (1960, 648)에서 매 라운드 끼였음. 지금은 첫 끼임 때 막혀 돌아감.
   - 확인 방법: 에디터를 닫고 에디터 타깃 빌드 → `UnrealEditor-Cmd <uproject> /Game/Maps/L_Outpost -game -nullrhi -nosound -unattended -log=X.log -LogCmds="LogMultiFPS Verbose" -ExecCmds="EnableCheats, WDKillCarrier 25"`(`WDKillCarrier N`: 라운드마다 전투 N초 뒤 폭탄 든 병사를 죽임) 5~7분 → grep `Squad|stuck at|Navigation says|picked up`. 결과: 줍기 0.3 · 0.5 · 2.2 · 4.9초(멀면 교전하느라 11~16초), 설치 뒤 3~4명이 서로 다른 각도 · 입구 2곳 나눔, 해체 성공 라운드 나옴, 봇끼리 엉킴 없어짐.
+- [~] 봇 자리 지점(2026-11-11)
+  - `AWDTacticalSpot`(`AI/WDTacticalSpot.*`): 레벨에 놓는 표시. `Kind`(Defend · PostPlant), `Site`(비우면 가장 가까운 지점), `Priority` 0~3, 액터 앞 방향 = 겨눌 쪽(`GetWatchPoint`: 10m 앞 바닥). 서버 봇만 써서 `bNetLoadOnClient = false`, 게임에서 숨김. 에디터에선 눈높이 화살표(수비 파랑 · 설치 뒤 빨강)와 표적 아이콘.
+  - 분대 계획 키 `EWDSquadPlan`(None · Fetch · Hold · PostPlant · Retake): 폭탄 상태 대신 계획이 바뀔 때만 다시 나눔 — 수비는 폭탄을 들든 떨어뜨리든 같은 자리 유지.
+  - Hold(설치 전 수비): 봇마다 지점 = `GetTeamOrder() % 지점 수`(혼자 판단할 때와 같은 순서), 그 지점 Defend 자리를 `Priority + 0~0.5 무작위` 높은 순으로 하나씩. 자리가 모자란 봇은 역할 없이 예전처럼 `GetPost` → 지점 둘레 엄폐 자리. 봇은 가까운 소리 조사(`UpdateInvestigation`)를 먼저 하고 끝나면 자리로 돌아옴(`MoveExactly`), 서 있으면 화살표 쪽 겨눔.
+  - PostPlant: 폭탄이 있는 지점의 찍은 자리를 후보로(점수 3 + 우선순위×0.5 + 폭탄 보이면 1 — 자동 후보 최고 3.5보다 앞섬), 찍은 자리 수가 봇보다 적을 때만 내비메시 40점 샘플링. 각도 벌리기 점수는 둘 다 적용. 찍은 자리는 화살표 쪽, 자동 자리는 맡은 입구를 겨눔. 로그 `post-plant spots chosen in N ms`, `N placed post-plant spots on this site`.
+  - `StepToward`(MoveNear에서 꺼냄): 찍은 자리가 아직 내비메시 밖(봇 주변 60m만 생성)이면 `MoveExactly`도 그 방향 중간 지점으로 감.
+  - `L_Outpost` 배치: `Tools/Map/outpost_layout.py` `ENTRANCES`(사이트 입구 6곳) · `BOT_SPOTS`(사이트마다 Defend 3 · PostPlant 3), `Tools/Map/place_bot_spots.py`가 있던 자리를 지우고 다시 놓음(`build_outpost.py` 끝에서도 부름). 처음 값은 지형 배치(상자 · 단상 · 문 좌표)에서 고른 것, 꾸미기 소품과 겹치는지는 아직 모름.
+  - [ ] 통합 테스트 · 수치는 봇 고도화 다음 단계들과 함께(사용자 결정).
 
 ## 5. 맵
 - [ ] 실전 맵 1개 — 설치 구역 2곳, 길 3개, 자체 디자인. 가져온 에셋 · 마켓 에셋으로 꾸미기

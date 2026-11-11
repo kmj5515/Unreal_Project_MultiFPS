@@ -48,7 +48,8 @@ struct FWDBotOrder;
  *   다른 지점으로 옮기고, 지점을 지키거나 설치된 폭탄을 지킬 때는 적이 오는 방향에서 엄폐가 되는 지점을 고른다(PickCoverSpot).
  * - 분대(UWDBotSquad): 폭탄이 떨어지거나 설치되면 팀 분대가 역할을 준다. 줍는 봇 하나만 폭탄에 정확히 올라서고(가까우면
  *   교전 중에도) 나머지는 그 주변을 엄호한다. 설치 뒤 공격은 분대가 고른 자리에 멈춰 맡은 입구를 겨누고, 수비는 하나가
- *   해체하고 나머지가 엄호한다. 역할이 있으면 위 기본 판단보다 먼저 따른다.
+ *   해체하고 나머지가 엄호한다. 설치 전 수비는 지점에 찍어 둔 자리(AWDTacticalSpot)를 받으면 거기서 화살표 쪽을 겨눈다.
+ *   역할이 있으면 위 기본 판단보다 먼저 따른다.
  * - 끼임: 이동 중 StuckTime 동안 제자리면 근처로 빠져나온다(CheckStuck).
  */
 UCLASS(Config = Game)
@@ -72,6 +73,9 @@ public:
 
 	/** 구매 시간: 이미 주무기가 없으면 살 수 있는 가장 비싼 주무기를 사고, 남은 돈으로 방어구를 산다. */
 	void BuyWeapons();
+
+	/** 팀원(사람 포함) 중 몇 번째인지. 수비가 지점을 나누는 순서. */
+	int32 GetTeamOrder() const;
 
 protected:
 	virtual void BeginPlay() override;
@@ -378,6 +382,8 @@ private:
 	const FWDBotOrder* GetOrder() const;
 	/** 정확히 Spot으로 가서 멈춰 있는다(배회하지 않음). 줍기 · 설치 뒤 자리 지키기. bDirect면 경로 찾기 없이 곧장. */
 	void MoveExactly(const FVector& Spot, float Acceptance, bool bDirect = false);
+	/** 아직 내비메시가 없는 먼 Location 쪽으로 내비메시가 있는 곳까지 간다. 못 가면 false. */
+	bool StepToward(const FVector& Location, float Radius);
 	/** 떨어진 폭탄에 정확히 올라선다. 줍는 반경이 작아 보통 이동의 도착 판정으로는 못 줍는다. */
 	void FetchBomb(const AWDBomb& Bomb);
 	/** 이동하는데 위치가 그대로면 근처로 빠져나온다. 판단마다 부른다. */

@@ -16,6 +16,7 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outpost_layout import BLOCKS, BUILDING, CALLOUTS, COVER, HALF_X, HALF_Y, SITES, SPAWN_YS, platform_boxes
 import dress_outpost
+import place_bot_spots
 
 SOURCE = "/Game/Maps/L_TestRange"
 LEVEL = "/Game/Maps/L_Outpost"
@@ -104,5 +105,6 @@ for key, name, center, extent in CALLOUTS:
 map_info.set_editor_property("callouts", callouts)
 
 dress_outpost.dress()
+place_bot_spots.place()
 unreal.EditorLoadingAndSavingUtils.save_current_level()
 unreal.log("Built %s: %d blocks, %d cover, %d callouts" % (LEVEL, len(BLOCKS), len(COVER), len(callouts)))

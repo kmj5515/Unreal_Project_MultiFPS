@@ -105,6 +105,12 @@ void AWDBotController::UpdateMovement()
 	{
 		return;
 	}
+	// 수비가 찍어 둔 자리: 가까운 소리는 확인하러 갔다가(위) 다시 돌아온다
+	if (Order && Order->Role == EWDBotRole::Hold)
+	{
+		MoveExactly(Order->Location, 30.f);
+		return;
+	}
 
 	FVector Post;
 	float PostRadius = 0.f;
@@ -270,18 +276,8 @@ bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius, TOptional
 
 	if (!WDGameState->IsAttacking(WDPlayerState->GetTeamIndex()))
 	{
-		// 수비는 팀 순서대로 지점에 흩어진다
-		int32 Order = 0;
-		for (const APlayerState* Other : WDGameState->PlayerArray)
-		{
-			if (Other == WDPlayerState)
-			{
-				break;
-			}
-			const AWDPlayerState* Teammate = Cast<AWDPlayerState>(Other);
-			Order += Teammate && Teammate->GetTeamIndex() == WDPlayerState->GetTeamIndex() ? 1 : 0;
-		}
-		OutLocation = Sites[Order % Sites.Num()]->GetActorLocation();
+		// 수비는 팀 순서대로 지점에 흩어진다. 분대가 찍어 둔 자리를 줬으면 그리 간다(UpdateMovement)
+		OutLocation = Sites[GetTeamOrder() % Sites.Num()]->GetActorLocation();
 		OutRadius = SiteRadius;
 		FVector AttackersCenter;
 		if (GetStartsCenter(AWDGameState::AttackStartTag, AttackersCenter))
@@ -441,24 +437,9 @@ void AWDBotController::MoveNear(const FVector& Location, float Radius, const TOp
 		Spot = Point.Location;
 	}
 	EPathFollowingRequestResult::Type Result = bFound ? MoveToLocation(Spot, 100.f, true, true, false, /*bCanStrafe*/ false) : EPathFollowingRequestResult::Failed;
-	if (Result == EPathFollowingRequestResult::Failed && Navigation && GetBotCharacter())
+	if (Result == EPathFollowingRequestResult::Failed && StepToward(Location, Radius))
 	{
-		// 목표 주변이 아직 내비메시 밖(봇 주변 NavigationRadius에만 만들어짐)이면 무작위 지점이 없다. 그 방향으로
-		// 내비메시가 있는 곳까지라도 간다. 가면서 내비메시가 따라 생긴다. 여기서 멈추면 봇이 몇 초씩 서 있었다
-		const FVector From = GetBotCharacter()->GetActorLocation();
-		const FVector Toward = Location - From;
-		const float Reach = NavigationRadius * 0.7f;
-		const FVector Step = Toward.Size2D() <= Reach ? Location : From + Toward.GetSafeNormal2D() * Reach;
-		FNavLocation Projected;
-		if (Navigation->ProjectPointToNavigation(Step, Projected, FVector(Radius + 300.f, Radius + 300.f, 500.f))
-			&& MoveToLocation(Projected.Location, 100.f, true, true, false, false) == EPathFollowingRequestResult::RequestSuccessful)
-		{
-			// 목표는 그대로 둬야 HeadFor가 중간 지점을 다른 목표로 보고 판단마다 다시 출발하지 않는다
-			bMoving = true;
-			bMovingInSteps = true;
-			MoveGoal = Location;
-			return;
-		}
+		return;
 	}
 	bMovingInSteps = false;
 	if (Result == EPathFollowingRequestResult::RequestSuccessful)
@@ -471,6 +452,53 @@ void AWDBotController::MoveNear(const FVector& Location, float Radius, const TOp
 	// 이미 도착했으면 쉬었다 옮기고, 갈 길이 없으면 곧 다시 시도한다
 	bMoving = false;
 	NextWanderTime = GetWorld()->GetTimeSeconds() + (Result == EPathFollowingRequestResult::AlreadyAtGoal ? FMath::FRandRange(WanderPause.X, WanderPause.Y) : 1.0);
+}
+
+bool AWDBotController::StepToward(const FVector& Location, float Radius)
+{
+	const UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	if (!Navigation || !GetBotCharacter())
+	{
+		return false;
+	}
+	// 목표 주변이 아직 내비메시 밖(봇 주변 NavigationRadius에만 만들어짐)이면 경로가 없다. 그 방향으로
+	// 내비메시가 있는 곳까지라도 간다. 가면서 내비메시가 따라 생긴다. 여기서 멈추면 봇이 몇 초씩 서 있었다
+	const FVector From = GetBotCharacter()->GetActorLocation();
+	const FVector Toward = Location - From;
+	const float Reach = NavigationRadius * 0.7f;
+	const FVector Step = Toward.Size2D() <= Reach ? Location : From + Toward.GetSafeNormal2D() * Reach;
+	FNavLocation Projected;
+	if (!Navigation->ProjectPointToNavigation(Step, Projected, FVector(Radius + 300.f, Radius + 300.f, 500.f))
+		|| MoveToLocation(Projected.Location, 100.f, true, true, false, false) != EPathFollowingRequestResult::RequestSuccessful)
+	{
+		return false;
+	}
+	// 목표는 그대로 둬야 HeadFor · MoveExactly가 중간 지점을 다른 목표로 보고 판단마다 다시 출발하지 않는다
+	bMoving = true;
+	bMovingInSteps = true;
+	MoveGoal = Location;
+	return true;
+}
+
+int32 AWDBotController::GetTeamOrder() const
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	int32 Order = 0;
+	if (!WDGameState || !WDPlayerState)
+	{
+		return Order;
+	}
+	for (const APlayerState* Other : WDGameState->PlayerArray)
+	{
+		if (Other == WDPlayerState)
+		{
+			break;
+		}
+		const AWDPlayerState* Teammate = Cast<AWDPlayerState>(Other);
+		Order += Teammate && Teammate->GetTeamIndex() == WDPlayerState->GetTeamIndex() ? 1 : 0;
+	}
+	return Order;
 }
 
 const FWDBotOrder* AWDBotController::GetOrder() const
@@ -501,6 +529,11 @@ void AWDBotController::MoveExactly(const FVector& Spot, float Acceptance, bool b
 	const EPathFollowingRequestResult::Type Result = MoveToLocation(Spot, Acceptance, /*bStopOnOverlap*/ false, !bDirect, false, /*bCanStrafe*/ Target.IsValid());
 	bMoving = Result == EPathFollowingRequestResult::RequestSuccessful;
 	MoveGoal = Spot;
+	// 찍어 둔 자리는 아직 내비메시가 없는 먼 곳일 수 있다
+	if (!bMoving && !bDirect && StepToward(Spot, 0.f))
+	{
+		return;
+	}
 	if (!bMoving)
 	{
 		UE_LOGF(LogMultiFPS, Verbose, "%ls can't move to %ls (%ls, result %d)", *GetNameSafe(GetPlayerState<APlayerState>()), *Spot.ToCompactString(),
