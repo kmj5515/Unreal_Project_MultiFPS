@@ -151,6 +151,19 @@
 - [~] 라운드 행동 — [x] 구매(1라운드 포함: 첫 라운드는 GameState가 경기 진행을 안 다음 틱에 시작), [x] 폭탄 소지 봇은 무작위 구역으로 가서 설치, 떨어진 폭탄은 공격 봇이 주우러 감, 설치되면 수비 봇 전원이 해체하러 감(`AWDBotController::UpdateBombObjective`), [x] 구역 지키기 · 역할 나누기(`AWDBotController::GetPost`: 수비는 팀 순서대로 구역에 나뉘어 `SiteRadius` 안에서 자리 옮기며 지킴, 공격은 돌파 · 정찰 요원이 이번 라운드 구역으로 먼저 · 나머지는 운반자 호위 `EscortRadius`, 설치 후 폭탄 지킴. 공격 구역 = 봇 운반자가 고른 곳 또는 폭탄에서 가까운 곳). [x] 구역 안 엄폐 지점(`PickCoverSpot`: 구역 둘레 8곳 중 적이 올 쪽(상대 스폰 중심)으로 가슴 높이가 막히고 눈높이는 트인 곳). [ ] 화면으로 위치 확인
 - [x] 교전 동작(`WDBotController_Combat.cpp`) — 목표는 거리 · 돌릴 각도 · 설치/해체 중 · 나를 겨누는지로 고름, 시선은 `MaxTurnRate`까지 부드럽게 돌고 조준이 닿아야 쏨(순간 조준 없앰), 교전마다 `HeadAimChance`로 머리 노림, 멈춰 쏘기 ↔ 옆으로 비키기 반복(판단 주기 교전 중 0.1초), 먼 거리 연사는 짧은 점사 · 앉아 쏘기, 단발은 퍼짐 가라앉으면 쏨, 체력 낮거나 탄창 비면 적 시야 밖으로 물러나 재장전, 놓친 적은 사라진 곳을 겨누고 기다렸다 걸어서 확인. [x] PIE 봇끼리 라운드 끝까지(헤드샷 킬 확인), [ ] 화면으로 움직임 확인
 - [x] 스킬 사용(간단한 것부터) — `UpdateAbilities`: `AbilityPause`(4초)마다 쓸 만한 것 하나(`WantsToUse`)를 꺼내 0.4초 뒤 사용, 충전 남으면 1초 뒤 총으로. 치유: 체력 60% 미만(교전 중엔 궁극기만) · 팀 치유는 다친 아군이 범위에 있을 때, 탐지: 적이 안 보일 때 경보가 있거나 공격 구역 근처(궁극기는 바로), 포격: 15m~사거리 적, 방패: 수비 중 8m 밖 적, 세열 수류탄: 7~20m 적, 섬광: 경보 지점이나 앞의 구역에 던지고 터질 때까지 등 돌림, 연막: 공격은 구역에서 수비 쪽 8m 앞 · 수비는 해체하러 가는 폭탄 위(이미 연기 있으면 안 씀), 돌진: 구역 · 폭탄 15m 안으로 이동 중, 가속: 30m 안으로 이동 중(즉시 사용이라 꺼내지 않음). 던지기는 `SuggestProjectileVelocity`로 포물선 조준. 전투 단계에서만 씀. PIE 3라운드: 음파 · 방패 · 수류탄 · 응급 치료, 섬광 · 연막 · 돌진 사용 확인(`LogMultiFPS Verbose` "uses"). [ ] 궁극기 사용 확인, [ ] 던진 곳 화면 확인
+- [x] 분대 역할 · 멈춤 방지(2026-11-11)
+  - 분대 `UWDBotSquad`(`AI/WDBotSquad.*`): 팀마다 하나, `AWDGameMode::GetBotSquad(팀)`이 처음 부를 때 만듦. 게임 상태 `OnBombChanged` · `OnPhaseChanged`와 역할 가진 봇의 사망 때만 다시 나눔(같은 폭탄 상태면 다시 안 함 — 설치 뒤 자리를 사망마다 다시 계산하지 않음). 봇은 `GetOrder()`로 역할을 보고 기본 판단보다 먼저 따름.
+    - 떨어짐(공격): 가장 가까운 봇 하나 `Retriever`, 나머지 `Escort`(폭탄 둘레 `CoverRadius` 700, 입구 쪽 엄폐). 줍는 반경(60)이 일반 이동 도착 판정(100)보다 작아 못 줍던 것 → `FetchBomb`: 폭탄을 내비메시에 투영해 도착 10cm로, 1.5m 안이면 경로 없이 곧장. 폭탄이 `RetrieveUnderFireDistance`(10m) 안이면 교전 중에도 쏘며(옆걸음) 주우러 감.
+    - 설치(공격): `FindApproaches` — 수비 스폰 중심 · 폭탄 없는 지점에서 폭탄까지의 내비 경로가 폭탄에서 `ApproachDistance`(15m) 되는 점을 입구로 봄(내비메시가 봇 주변에만 있어 부분 경로, 실패하면 직선 방향). 폭탄 둘레 4.5~15m 내비 점 40개 중 눈높이에서 폭탄이 보이는 곳만 후보, 봇마다 입구를 돌아가며 맡기고 "이미 고른 자리와 50° 이상 벌어짐 ×2 + 맡은 입구 쪽 가슴 높이 엄폐 + 입구에서 먼 정도"로 고름. 봇은 그 자리에 정확히 가서 멈추고(`MoveExactly`, 소리가 나도 안 떠남) 서 있는 동안 맡은 입구를 겨눔(`UpdateTarget`).
+    - 설치(수비): 가장 가까운 봇 하나 `Defuser`, 나머지 `DefuseCover`(폭탄 둘레, 폭탄 쪽 엄폐).
+    - 로그(`LogMultiFPS`): `Squad N: Bot X retrieves/holds post-plant/defuses ...`, `bomb picked up by ... s after the drop`.
+  - 멈춤 방지:
+    - `CheckStuck`(판단마다): 이동 중 `StuckTime` 3초 동안 50cm도 못 가면 가려던 쪽 반대로 3~5m 빠져나옴(`UnstickTime` 동안 다른 이동 안 함). 목표 1.5m 앞이면 도착으로 침(소품 위 자리). 근처에 다른 병사가 없으면 가려던 경로 다음 점 쪽 앞을 `AWDNavBlocker`(NavModifier + `NavArea_Null`, 반지름 40, 600초)로 내비메시에서 빼 다음 경로가 돌아가게 함 — "Navigation says ... is open" 로그가 맵에서 고칠 곳.
+    - 봇 병사는 RVO 회피 켬(`OnPossess`) — 같은 문으로 가던 봇끼리 벽 모서리에서 라운드 내내 엉킴.
+    - `MoveNear`: 목표 주변에 내비 점이 없으면(내비메시 밖) 그 방향 `NavigationRadius`×0.7 지점을 투영해 중간 지점으로 감(`bMovingInSteps`, 도착해도 쉬지 않음). 경로 실패는 1초 뒤 다시(전엔 2~6초 서 있었음).
+    - 경계 중 다친 봇이 기다리는 것은 맞은 뒤 `UnderFireTime` 안에만(전엔 체력 낮으면 경계가 이어지는 내내 제자리).
+  - 찾은 맵 문제: Tower 남벽(x 2000)에 붙은 모래주머니 `Dress_Mil_Trench_Barrier_Sandbag_Canvas_Square_01`(1924, 782, 높이 44)과 벽 사이 4cm 틈으로 내비메시가 길을 냄(x 1957) → 수비가 B로 가다 (1960, 648)에서 매 라운드 끼였음. 지금은 첫 끼임 때 막혀 돌아감.
+  - 확인 방법: 에디터를 닫고 에디터 타깃 빌드 → `UnrealEditor-Cmd <uproject> /Game/Maps/L_Outpost -game -nullrhi -nosound -unattended -log=X.log -LogCmds="LogMultiFPS Verbose" -ExecCmds="EnableCheats, WDKillCarrier 25"`(`WDKillCarrier N`: 라운드마다 전투 N초 뒤 폭탄 든 병사를 죽임) 5~7분 → grep `Squad|stuck at|Navigation says|picked up`. 결과: 줍기 0.3 · 0.5 · 2.2 · 4.9초(멀면 교전하느라 11~16초), 설치 뒤 3~4명이 서로 다른 각도 · 입구 2곳 나눔, 해체 성공 라운드 나옴, 봇끼리 엉킴 없어짐.
 
 ## 5. 맵
 - [ ] 실전 맵 1개 — 설치 구역 2곳, 길 3개, 자체 디자인. 가져온 에셋 · 마켓 에셋으로 꾸미기

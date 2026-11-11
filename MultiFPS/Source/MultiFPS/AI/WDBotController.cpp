@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "AI/WDBotController.h"
+#include "AI/WDBotSquad.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Comms/WDPingSubsystem.h"
@@ -11,6 +12,7 @@
 #include "Game/WDBombSite.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -88,7 +90,9 @@ void AWDBotController::OnMoveCompleted(FAIRequestID RequestID, const FPathFollow
 	Super::OnMoveCompleted(RequestID, Result);
 
 	bMoving = false;
-	NextWanderTime = GetWorld()->GetTimeSeconds() + FMath::FRandRange(WanderPause.X, WanderPause.Y);
+	// 먼 목표의 중간 지점에 닿았으면 쉬지 않고 이어 간다
+	NextWanderTime = GetWorld()->GetTimeSeconds() + (bMovingInSteps ? 0.0 : FMath::FRandRange(WanderPause.X, WanderPause.Y));
+	bMovingInSteps = false;
 }
 
 void AWDBotController::BeginPlay()
@@ -131,6 +135,11 @@ void AWDBotController::OnPossess(APawn* InPawn)
 	if (AWDCharacter* NewCharacter = Cast<AWDCharacter>(InPawn))
 	{
 		SetOwnedCharacter(NewCharacter);
+		// 봇끼리 서로 비켜 간다. 없으면 같은 문으로 가는 봇들이 벽 모서리에서 서로 밀며 라운드 내내 엉켰다
+		if (UCharacterMovementComponent* Movement = NewCharacter->GetCharacterMovement())
+		{
+			Movement->SetAvoidanceEnabled(true);
+		}
 	}
 	UpdateThinking();
 }
@@ -221,6 +230,7 @@ void AWDBotController::Think()
 		UpdateWeapon();
 	}
 	UpdateMovement();
+	CheckStuck();
 }
 
 void AWDBotController::StopActing()
@@ -232,6 +242,7 @@ void AWDBotController::StopActing()
 	bMoving = false;
 	AlertTime = -UE_BIG_NUMBER;
 	InvestigateGoal.Reset();
+	ExactSettledSpot.Reset();
 	PendingAbility.Reset();
 	PendingAbilitySpot.Reset();
 	PendingAimTarget.Reset();
@@ -331,6 +342,12 @@ void AWDBotController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus 
 
 void AWDBotController::HandleCharacterDied(AWDCharacter* DeadCharacter)
 {
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	if (UWDBotSquad* Squad = GameMode && WDPlayerState ? GameMode->GetBotSquad(WDPlayerState->GetTeamIndex()) : nullptr)
+	{
+		Squad->HandleMemberDied();
+	}
 	UpdateThinking();
 }
 

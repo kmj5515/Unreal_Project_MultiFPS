@@ -2,6 +2,7 @@
 
 #include "Game/WDGameMode.h"
 #include "AI/WDBotController.h"
+#include "AI/WDBotSquad.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Game/WDBomb.h"
@@ -912,6 +913,25 @@ void AWDGameMode::HandleRoundEndOver()
 AWDGameState* AWDGameMode::GetWDGameState() const
 {
 	return GetGameState<AWDGameState>();
+}
+
+UWDBotSquad* AWDGameMode::GetBotSquad(int32 Team)
+{
+	AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState || Team < 0 || Team >= NumTeams)
+	{
+		return nullptr;
+	}
+	if (BotSquads.Num() < NumTeams)
+	{
+		BotSquads.SetNum(NumTeams);
+	}
+	if (!BotSquads[Team])
+	{
+		BotSquads[Team] = NewObject<UWDBotSquad>(this);
+		BotSquads[Team]->Init(*this, *WDGameState, Team);
+	}
+	return BotSquads[Team];
 }
 
 void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, AActor* DamageCauser)

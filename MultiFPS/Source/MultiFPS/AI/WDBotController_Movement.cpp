@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "AI/WDBotController.h"
+#include "AI/WDBotSquad.h"
+#include "AI/WDNavBlocker.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Comms/WDPingSubsystem.h"
@@ -49,9 +51,23 @@ namespace WDBot
 
 void AWDBotController::UpdateMovement()
 {
+	const FWDBotOrder* Order = GetOrder();
 	if (Target.IsValid())
 	{
-		UpdateCombatMovement();
+		// 줍는 봇은 폭탄이 가까우면 싸우면서 줍는다. 아니면 폭탄이 떨어진 채 모두 교전만 하다 라운드가 끝난다
+		const AWDGameState* CombatGameState = GetWDGameState();
+		const AWDBomb* Bomb = CombatGameState ? CombatGameState->GetBomb() : nullptr;
+		const bool bRetrieve = Order && Order->Role == EWDBotRole::Retriever && Bomb
+			&& FVector::Dist(Bomb->GetActorLocation(), GetBotCharacter()->GetActorLocation()) <= RetrieveUnderFireDistance;
+		if (bRetrieve)
+		{
+			SetCrouching(false);
+			bStrafing = false;
+		}
+		if (!bRetrieve || !UpdateBombObjective())
+		{
+			UpdateCombatMovement();
+		}
 		return;
 	}
 	SetCrouching(false);
@@ -68,13 +84,24 @@ void AWDBotController::UpdateMovement()
 		}
 		return;
 	}
-	// 물러나는 중이면 숨을 곳까지 간다
-	if (bMoving && GetWorld()->GetTimeSeconds() < RetreatEndTime)
+	// 물러나거나 끼인 곳에서 빠져나오는 중이면 거기까지 간다
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (bMoving && (Now < RetreatEndTime || Now < UnstickEndTime))
 	{
 		return;
 	}
 
-	if (UpdateBombObjective() || UpdateInvestigation())
+	if (UpdateBombObjective())
+	{
+		return;
+	}
+	// 설치 뒤 자리는 소리가 나도 떠나지 않는다. 시선은 경계 쪽으로 돈다(UpdateTarget)
+	if (Order && Order->Role == EWDBotRole::PostPlant)
+	{
+		MoveExactly(Order->Location, 30.f);
+		return;
+	}
+	if (UpdateInvestigation())
 	{
 		return;
 	}
@@ -145,18 +172,24 @@ bool AWDBotController::UpdateBombObjective()
 		Radius = 400.f;
 		break;
 	case EWDBombState::Dropped:
-		if (!bAttacker)
+	{
+		// 분대가 있으면 줍는 봇 하나만 간다. 나머지는 엄호(GetPost)
+		const FWDBotOrder* Order = GetOrder();
+		if (!bAttacker || (Order && Order->Role != EWDBotRole::Retriever))
 		{
 			return false;
 		}
-		Goal = Bomb->GetActorLocation();
-		Radius = 50.f;
-		break;
+		FetchBomb(*Bomb);
+		return true;
+	}
 	case EWDBombState::Planted:
-		if (bAttacker)
+	{
+		const FWDBotOrder* Order = GetOrder();
+		if (bAttacker || (Order && Order->Role != EWDBotRole::Defuser))
 		{
 			return false;
 		}
+	}
 		if (FVector::Dist(Location, Bomb->GetActorLocation()) <= Bomb->DefuseRange && Bomb->StartAction(*BotCharacter))
 		{
 			HaltMovement();
@@ -225,6 +258,15 @@ bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius, TOptional
 		return false;
 	}
 	const AWDBomb* Bomb = WDGameState->GetBomb();
+
+	const FWDBotOrder* SquadOrder = GetOrder();
+	if (SquadOrder && (SquadOrder->Role == EWDBotRole::Escort || SquadOrder->Role == EWDBotRole::DefuseCover))
+	{
+		OutLocation = SquadOrder->Location;
+		OutRadius = SquadOrder->Radius;
+		OutThreatFrom = SquadOrder->WatchFrom;
+		return true;
+	}
 
 	if (!WDGameState->IsAttacking(WDPlayerState->GetTeamIndex()))
 	{
@@ -356,9 +398,11 @@ bool AWDBotController::UpdateInvestigation()
 		return false;
 	}
 
-	// 놓친 적이 다시 나올 곳을 겨누고 기다린다. 다쳤거나 재장전 중이면 찾으러 가지 않는다
+	// 놓친 적이 다시 나올 곳을 겨누고 기다린다. 재장전 중이거나, 다친 채 방금 맞았으면 찾으러 가지 않는다.
+	// 다친 것만으로 기다리면 경계가 이어지는 동안(소리가 계속 나면 몇십 초) 제자리에 멈춰 있었다
 	const double Now = GetWorld()->GetTimeSeconds();
-	if (Now < HoldAngleEndTime || IsReloading() || GetHealthFraction(*GetBotCharacter()) < RetreatHealth)
+	const bool bHurtUnderFire = bAlertFromDamage && Now - AlertTime <= UnderFireTime && GetHealthFraction(*GetBotCharacter()) < RetreatHealth;
+	if (Now < HoldAngleEndTime || IsReloading() || bHurtUnderFire)
 	{
 		if (bMoving)
 		{
@@ -388,7 +432,7 @@ bool AWDBotController::UpdateInvestigation()
 void AWDBotController::MoveNear(const FVector& Location, float Radius, const TOptional<FVector>& ThreatFrom)
 {
 	const UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-	FVector Spot;
+	FVector Spot = Location;
 	bool bFound = ThreatFrom.IsSet() && PickCoverSpot(Location, Radius, ThreatFrom.GetValue(), Spot);
 	if (!bFound)
 	{
@@ -396,14 +440,155 @@ void AWDBotController::MoveNear(const FVector& Location, float Radius, const TOp
 		bFound = Navigation && Navigation->GetRandomPointInNavigableRadius(Location, Radius, Point);
 		Spot = Point.Location;
 	}
-	if (bFound && MoveToLocation(Spot, 100.f, true, true, false, /*bCanStrafe*/ false) == EPathFollowingRequestResult::RequestSuccessful)
+	EPathFollowingRequestResult::Type Result = bFound ? MoveToLocation(Spot, 100.f, true, true, false, /*bCanStrafe*/ false) : EPathFollowingRequestResult::Failed;
+	if (Result == EPathFollowingRequestResult::Failed && Navigation && GetBotCharacter())
+	{
+		// 목표 주변이 아직 내비메시 밖(봇 주변 NavigationRadius에만 만들어짐)이면 무작위 지점이 없다. 그 방향으로
+		// 내비메시가 있는 곳까지라도 간다. 가면서 내비메시가 따라 생긴다. 여기서 멈추면 봇이 몇 초씩 서 있었다
+		const FVector From = GetBotCharacter()->GetActorLocation();
+		const FVector Toward = Location - From;
+		const float Reach = NavigationRadius * 0.7f;
+		const FVector Step = Toward.Size2D() <= Reach ? Location : From + Toward.GetSafeNormal2D() * Reach;
+		FNavLocation Projected;
+		if (Navigation->ProjectPointToNavigation(Step, Projected, FVector(Radius + 300.f, Radius + 300.f, 500.f))
+			&& MoveToLocation(Projected.Location, 100.f, true, true, false, false) == EPathFollowingRequestResult::RequestSuccessful)
+		{
+			// 목표는 그대로 둬야 HeadFor가 중간 지점을 다른 목표로 보고 판단마다 다시 출발하지 않는다
+			bMoving = true;
+			bMovingInSteps = true;
+			MoveGoal = Location;
+			return;
+		}
+	}
+	bMovingInSteps = false;
+	if (Result == EPathFollowingRequestResult::RequestSuccessful)
 	{
 		bMoving = true;
 		MoveGoal = Spot;
 		return;
 	}
 
-	// 이미 도착했거나 갈 길이 없다. 쉬는 시간 뒤 다시 시도한다
+	// 이미 도착했으면 쉬었다 옮기고, 갈 길이 없으면 곧 다시 시도한다
 	bMoving = false;
-	NextWanderTime = GetWorld()->GetTimeSeconds() + FMath::FRandRange(WanderPause.X, WanderPause.Y);
+	NextWanderTime = GetWorld()->GetTimeSeconds() + (Result == EPathFollowingRequestResult::AlreadyAtGoal ? FMath::FRandRange(WanderPause.X, WanderPause.Y) : 1.0);
+}
+
+const FWDBotOrder* AWDBotController::GetOrder() const
+{
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	UWDBotSquad* Squad = GameMode && WDPlayerState ? GameMode->GetBotSquad(WDPlayerState->GetTeamIndex()) : nullptr;
+	return Squad ? Squad->GetOrder(*this) : nullptr;
+}
+
+void AWDBotController::MoveExactly(const FVector& Spot, float Acceptance, bool bDirect)
+{
+	const double Now = GetWorld()->GetTimeSeconds();
+	const float Reached = ExactSettledSpot.IsSet() && FVector::Dist2D(ExactSettledSpot.GetValue(), Spot) <= 1.f ? 150.f : Acceptance;
+	if (FVector::Dist2D(GetBotCharacter()->GetActorLocation(), Spot) <= Reached)
+	{
+		if (bMoving && FVector::Dist2D(MoveGoal, Spot) > Acceptance)
+		{
+			HaltMovement();
+		}
+		return;
+	}
+	if ((bMoving && FVector::Dist2D(MoveGoal, Spot) <= Acceptance) || (!bMoving && Now < NextExactMoveTime))
+	{
+		return;
+	}
+	// 교전 중이면 목표를 겨눈 채 옆걸음으로
+	const EPathFollowingRequestResult::Type Result = MoveToLocation(Spot, Acceptance, /*bStopOnOverlap*/ false, !bDirect, false, /*bCanStrafe*/ Target.IsValid());
+	bMoving = Result == EPathFollowingRequestResult::RequestSuccessful;
+	MoveGoal = Spot;
+	if (!bMoving)
+	{
+		UE_LOGF(LogMultiFPS, Verbose, "%ls can't move to %ls (%ls, result %d)", *GetNameSafe(GetPlayerState<APlayerState>()), *Spot.ToCompactString(),
+			bDirect ? TEXT("direct") : TEXT("path"), static_cast<int32>(Result));
+		NextExactMoveTime = Now + 1.0;
+	}
+}
+
+void AWDBotController::FetchBomb(const AWDBomb& Bomb)
+{
+	// 폭탄은 바닥에 떨어져 있어 내비메시 위로 옮겨야 경로가 나온다. 바로 옆이면 경로 없이 곧장 밟는다
+	// (내비메시 가장자리 · 소품 옆에 떨어지면 경로의 끝이 줍는 반경 밖일 수 있음)
+	FVector Spot = Bomb.GetActorLocation();
+	const FVector Location = GetBotCharacter()->GetActorLocation();
+	const bool bDirect = FVector::Dist2D(Location, Spot) <= 150.f;
+	FNavLocation Projected;
+	const UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	if (!bDirect && Navigation && Navigation->ProjectPointToNavigation(Spot, Projected, FVector(200.f, 200.f, 300.f)))
+	{
+		Spot = Projected.Location;
+	}
+	// 폭탄은 가까이로는 안 되고 밟아야 줍는다
+	ExactSettledSpot.Reset();
+	MoveExactly(Spot, 10.f, bDirect);
+}
+
+void AWDBotController::CheckStuck()
+{
+	const double Now = GetWorld()->GetTimeSeconds();
+	const FVector Location = GetBotCharacter()->GetActorLocation();
+	// 교전 중 멈춰 쏘기와 일부러 서 있는 것은 끼임이 아니다
+	if (!bMoving || Target.IsValid() || FVector::Dist(Location, StuckCheckLocation) > StuckDistance)
+	{
+		StuckCheckLocation = Location;
+		StuckCheckTime = Now;
+		return;
+	}
+	if (Now - StuckCheckTime < StuckTime)
+	{
+		return;
+	}
+
+	StuckCheckLocation = Location;
+	StuckCheckTime = Now;
+	// 목표 바로 앞에서 막혔으면(소품 위 · 다른 병사가 선 자리) 거기를 도착으로 친다. 빠져나오면 다시 같은 곳에 막힌다
+	if (FVector::Dist2D(Location, MoveGoal) <= 150.f)
+	{
+		HaltMovement();
+		ExactSettledSpot = MoveGoal;
+		return;
+	}
+	const UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	FNavLocation Point;
+	// 끼인 방향(가려던 쪽)이 아닌 곳으로
+	const FVector Away = (Location - MoveGoal).GetSafeNormal2D();
+	const FVector Probe = Location + (Away.IsNearlyZero() ? FMath::VRand().GetSafeNormal2D() : Away) * FMath::FRandRange(UnstickDistance.X, UnstickDistance.Y);
+	const bool bFound = Navigation && Navigation->GetRandomPointInNavigableRadius(Probe, UnstickDistance.X, Point);
+
+	// 가려던 경로의 다음 점. 다른 병사에 막힌 게 아니면 내비메시와 실제 충돌이 어긋난 곳이라 그 앞을 잠시 막아 다음 경로가 돌아가게 한다
+	TOptional<FVector> NextPoint;
+	const UPathFollowingComponent* PathFollowing = GetPathFollowingComponent();
+	if (const FNavPathSharedPtr Path = PathFollowing ? PathFollowing->GetPath() : nullptr; Path.IsValid())
+	{
+		const int32 Next = static_cast<int32>(PathFollowing->GetNextPathIndex());
+		if (Path->GetPathPoints().IsValidIndex(Next))
+		{
+			NextPoint = Path->GetPathPoints()[Next].Location;
+		}
+	}
+	bool bPawnInTheWay = false;
+	for (TActorIterator<AWDCharacter> It(GetWorld()); It && !bPawnInTheWay; ++It)
+	{
+		bPawnInTheWay = *It != GetBotCharacter() && !It->IsDead() && FVector::Dist(It->GetActorLocation(), Location) <= 150.f;
+	}
+	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
+	UE_LOGF(LogMultiFPS, Verbose, "%ls is stuck at %ls heading for %ls (goal %ls)%ls; %ls", WDPlayerState ? *WDPlayerState->GetPlayerName() : *GetName(),
+		*Location.ToCompactString(), NextPoint.IsSet() ? *NextPoint->ToCompactString() : TEXT("?"), *MoveGoal.ToCompactString(),
+		bPawnInTheWay ? TEXT(" behind someone") : TEXT(""), bFound ? TEXT("backing off") : TEXT("no spot to back off to"));
+	if (NextPoint.IsSet() && !bPawnInTheWay)
+	{
+		const FVector Ahead = (NextPoint.GetValue() - Location).GetSafeNormal2D();
+		AWDNavBlocker::Place(*GetWorld(), Location + Ahead * StuckBlockerRadius * 2.f, StuckBlockerRadius, StuckBlockerTime);
+	}
+	HaltMovement();
+	if (bFound && MoveToLocation(Point.Location, 50.f, true, true, false, false) == EPathFollowingRequestResult::RequestSuccessful)
+	{
+		bMoving = true;
+		MoveGoal = Point.Location;
+		UnstickEndTime = Now + UnstickTime;
+	}
 }

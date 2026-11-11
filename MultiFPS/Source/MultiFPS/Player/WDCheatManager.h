@@ -129,6 +129,13 @@ public:
 	void WDBombAction();
 
 	/**
+	 * 라운드마다 전투가 시작되고 Seconds 뒤 폭탄을 든 병사를 죽여 폭탄을 떨어뜨린다(봇이 줍는지 확인용). 0이면 끈다.
+	 * 실행 시점을 못 맞추는 -ExecCmds로도 쓸 수 있게 한 번 켜면 계속 간다. 서버 전용.
+	 */
+	UFUNCTION(Exec)
+	void WDKillCarrier(float Seconds = 15.f);
+
+	/**
 	 * 모든 봇이 Slot번 슬롯(0-7, SelectSlot과 같음)의 것을 꺼내고, bUse면 한 번 사용한다. 다른 플레이어에게
 	 * 어떻게 보이는지 확인하는 용도다. 구매 시간처럼 쓸 수 없는 곳에서는 사용 효과만 재생된다. 봇은 계속
 	 * 판단하므로 다시 집어넣을 수 있다. 효과가 보이는 리슨 서버나 스탠드얼론에서만 쓴다.
@@ -153,4 +160,9 @@ private:
 	/** 클라이언트에서는 서버 상태를 바꿀 수 없으므로 false. */
 	bool HasServerAuthority() const;
 	static void ApplyDamage(AWDCharacter& Target, float Amount);
+	void HandleKillCarrierPhase(class AWDGameState* GameState);
+
+	float KillCarrierDelay = 0.f;
+	FDelegateHandle KillCarrierHandle;
+	FTimerHandle KillCarrierTimer;
 };

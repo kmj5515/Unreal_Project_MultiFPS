@@ -535,6 +535,49 @@ void UWDCheatManager::WDKill(const FString& Name, float Amount)
 	UE_LOGF(LogMultiFPS, Log, "Cheat: no living soldier like %ls", *Name);
 }
 
+void UWDCheatManager::WDKillCarrier(float Seconds)
+{
+	AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	if (!HasServerAuthority() || !WDGameState)
+	{
+		return;
+	}
+	KillCarrierDelay = Seconds;
+	WDGameState->OnPhaseChanged.Remove(KillCarrierHandle);
+	GetWorld()->GetTimerManager().ClearTimer(KillCarrierTimer);
+	if (Seconds > 0.f)
+	{
+		KillCarrierHandle = WDGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandleKillCarrierPhase);
+	}
+	UE_LOGF(LogMultiFPS, Log, "Cheat: killing the bomb carrier %.0f s into each round (0 = off)", Seconds);
+}
+
+void UWDCheatManager::HandleKillCarrierPhase(AWDGameState* GameState)
+{
+	// 같은 전투 단계에서 여러 번 불려도(시간 갱신) 타이머는 처음 한 번만
+	FTimerManager& Timers = GetWorld()->GetTimerManager();
+	if (!GameState || GameState->GetRound().Phase != EWDRoundPhase::Combat)
+	{
+		Timers.ClearTimer(KillCarrierTimer);
+		return;
+	}
+	if (Timers.IsTimerActive(KillCarrierTimer))
+	{
+		return;
+	}
+	Timers.SetTimer(KillCarrierTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+		const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+		if (AWDCharacter* Carrier = Bomb && Bomb->GetState() == EWDBombState::Carried ? Bomb->GetCarrier() : nullptr)
+		{
+			UE_LOGF(LogMultiFPS, Log, "Cheat: killing bomb carrier %ls at %ls", *GetNameSafe(Carrier->GetPlayerState()),
+				*Carrier->GetActorLocation().ToCompactString());
+			ApplyDamage(*Carrier, 10000.f);
+		}
+	}), KillCarrierDelay, false);
+}
+
 void UWDCheatManager::WDAddMoney(int32 Amount)
 {
 	const APlayerController* Controller = GetPlayerController();

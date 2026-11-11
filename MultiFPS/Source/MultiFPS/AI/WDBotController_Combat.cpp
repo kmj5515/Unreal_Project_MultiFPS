@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "AI/WDBotController.h"
+#include "AI/WDBotSquad.h"
 #include "AbilitySystem/WDAttributeSet.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDCharacterMovementComponent.h"
@@ -232,6 +233,11 @@ void AWDBotController::UpdateTarget()
 	{
 		// 사람이 서 있을 만한 높이를 겨눈다
 		SetFocalPoint(AlertLocation + FVector(0.f, 0.f, AimHeight), EAIFocusPriority::Gameplay);
+	}
+	else if (const FWDBotOrder* Order = !bMoving ? GetOrder() : nullptr; Order && Order->WatchFrom.IsSet())
+	{
+		// 분대가 맡긴 입구를 겨누고 기다린다. 걷는 동안은 가는 쪽을 본다. WatchFrom은 바닥 높이라 사람 가슴께로 올린다
+		SetFocalPoint(Order->WatchFrom.GetValue() + FVector(0.f, 0.f, 120.f), EAIFocusPriority::Gameplay);
 	}
 	else
 	{

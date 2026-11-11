@@ -17,6 +17,7 @@ enum class EWDWeaponSlot : uint8;
 
 class AWDBomb;
 class AWDBotController;
+class UWDBotSquad;
 class AWDCharacter;
 class AWDGameState;
 class AWDPlayerState;
@@ -202,6 +203,11 @@ public:
 	 * (기본 무기 · 사망 때 남은 능력 충전 · 체력 가득, 방어구 없음). 되살렸으면 true.
 	 */
 	bool Revive(AWDCharacter& Body, AWDCharacter* Reviver);
+
+	const TArray<TObjectPtr<AWDBotController>>& GetBots() const { return Bots; }
+
+	/** Team 봇들의 역할을 나누는 분대. 처음 부를 때 만든다. 팀 번호가 틀리면 null. */
+	UWDBotSquad* GetBotSquad(int32 Team);
 
 protected:
 	virtual bool ReadyToStartMatch_Implementation() override;
@@ -427,6 +433,9 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AWDBotController>> Bots;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UWDBotSquad>> BotSquads;
 
 	/** 시작 때 한 번 읽어 붙잡은 DefaultLoadout. 리스폰마다 읽으면 GC가 내린 뒤 디스크에서 동기로 다시 읽음. */
 	UPROPERTY(Transient)

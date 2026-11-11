@@ -19,6 +19,7 @@ class AWDGameState;
 class UAISenseConfig_Damage;
 class UAISenseConfig_Hearing;
 class UAISenseConfig_Sight;
+struct FWDBotOrder;
 
 /**
  * 병사로 뛰는 서버 측 팀원. 플레이어처럼 PlayerState와 팀이 있으며 게임 모드가 같은 방식으로
@@ -45,6 +46,10 @@ class UAISenseConfig_Sight;
  *   위치(GetPost)를 지킨다. 수비는 폭탄 지점에 흩어져 자기 지점을 지키고, 공격은 라운드의 지점을 향해 Entry와
  *   Recon 요원이 먼저 가고 나머지는 폭탄 소지자와 함께하며 설치된 뒤에는 폭탄을 지킨다. WanderPause마다 위치 안의
  *   다른 지점으로 옮기고, 지점을 지키거나 설치된 폭탄을 지킬 때는 적이 오는 방향에서 엄폐가 되는 지점을 고른다(PickCoverSpot).
+ * - 분대(UWDBotSquad): 폭탄이 떨어지거나 설치되면 팀 분대가 역할을 준다. 줍는 봇 하나만 폭탄에 정확히 올라서고(가까우면
+ *   교전 중에도) 나머지는 그 주변을 엄호한다. 설치 뒤 공격은 분대가 고른 자리에 멈춰 맡은 입구를 겨누고, 수비는 하나가
+ *   해체하고 나머지가 엄호한다. 역할이 있으면 위 기본 판단보다 먼저 따른다.
+ * - 끼임: 이동 중 StuckTime 동안 제자리면 근처로 빠져나온다(CheckStuck).
  */
 UCLASS(Config = Game)
 class MULTIFPS_API AWDBotController : public AAIController
@@ -213,6 +218,31 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
 	float EscortRadius = 600.f;
 
+	/** 떨어진 폭탄을 줍는 봇은 폭탄이 이 거리 안이면 교전 중에도 쏘면서 주우러 간다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
+	float RetrieveUnderFireDistance = 1000.f;
+
+	/** 이동 중 StuckTime 동안 StuckDistance도 못 움직이면 끼었다고 보고 근처로 빠져나온다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0.5", Units = "s"))
+	float StuckTime = 3.f;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "cm"))
+	float StuckDistance = 50.f;
+
+	/** 빠져나올 때 가는 거리(최소, 최대)와 그동안 다른 이동을 하지 않는 시간. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (Units = "cm"))
+	FVector2D UnstickDistance = FVector2D(300.f, 500.f);
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "s"))
+	float UnstickTime = 1.5f;
+
+	/** 다른 병사 없이 끼였으면 가려던 쪽 앞을 이 반지름으로 이 시간 동안 내비메시에서 뺀다(AWDNavBlocker). */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "10", Units = "cm"))
+	float StuckBlockerRadius = 40.f;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Movement", meta = (ClampMin = "0", Units = "s"))
+	float StuckBlockerTime = 600.f;
+
 	/**
 	 * 내비메시는 내비게이션 인보커 주변에만 만들어진다. 봇이 조종하는 폰과 활성
 	 * 구역이다. 더 먼 곳으로의 경로는 만들어진 범위 끝에서 끝나고 봇이 움직이면서 이어진다(경로 재탐색).
@@ -339,8 +369,19 @@ private:
 	 */
 	void HeadFor(const FVector& Goal, float Radius, float Slack, const TOptional<FVector>& ThreatFrom = TOptional<FVector>());
 	void HaltMovement();
-	/** Location에서 Radius 안의 무작위 지점으로 간다. ThreatFrom이 있으면 그에 대해 엄폐가 되는 지점. */
+	/**
+	 * Location에서 Radius 안의 무작위 지점으로 간다. ThreatFrom이 있으면 그에 대해 엄폐가 되는 지점.
+	 * 무작위 지점이 없으면(내비메시 가장자리 등) Location에 가장 가까운 내비 지점으로 간다.
+	 */
 	void MoveNear(const FVector& Location, float Radius, const TOptional<FVector>& ThreatFrom = TOptional<FVector>());
+	/** 분대가 준 역할(UWDBotSquad). 없으면 null. */
+	const FWDBotOrder* GetOrder() const;
+	/** 정확히 Spot으로 가서 멈춰 있는다(배회하지 않음). 줍기 · 설치 뒤 자리 지키기. bDirect면 경로 찾기 없이 곧장. */
+	void MoveExactly(const FVector& Spot, float Acceptance, bool bDirect = false);
+	/** 떨어진 폭탄에 정확히 올라선다. 줍는 반경이 작아 보통 이동의 도착 판정으로는 못 줍는다. */
+	void FetchBomb(const AWDBomb& Bomb);
+	/** 이동하는데 위치가 그대로면 근처로 빠져나온다. 판단마다 부른다. */
+	void CheckStuck();
 	void SetTriggerHeld(bool bHeld);
 
 	UFUNCTION()
@@ -401,6 +442,17 @@ private:
 	bool bMoving = false;
 	FVector MoveGoal = FVector::ZeroVector;
 	double NextWanderTime = 0.0;
+	/** 목표가 내비메시 밖이라 중간 지점으로 가는 중. MoveGoal은 최종 목표. */
+	bool bMovingInSteps = false;
+	/** MoveExactly가 실패한 뒤 다시 시도하는 시각. 실패한 경로를 판단마다 다시 찾지 않게. */
+	double NextExactMoveTime = 0.0;
+
+	/** 끼임 감시: 마지막으로 움직였다고 본 위치와 시각, 빠져나오는 중이면 그 끝 시각. */
+	FVector StuckCheckLocation = FVector::ZeroVector;
+	double StuckCheckTime = 0.0;
+	double UnstickEndTime = -1.0;
+	/** MoveExactly 자리 앞에서 막혀 도착으로 친 자리. 그 자리는 가까이만 있으면 다시 가지 않는다. */
+	TOptional<FVector> ExactSettledSpot;
 
 	/** 이번 라운드 소지자가 향하는 지점. 라운드마다 한 번 고른다. */
 	TWeakObjectPtr<AWDBombSite> ObjectiveSite;

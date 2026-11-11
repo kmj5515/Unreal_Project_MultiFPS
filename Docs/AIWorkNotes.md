@@ -163,6 +163,7 @@
   - MCP `ProgrammaticToolset.execute_tool_script`는 `unreal` 모듈을 못 불러온다(json · math · re 등만, 다른 MCP 도구 호출용). 에디터 Python은 콘솔 `py "<파일>"`로 돌린다(2026-11-09).
   - 에디터를 강제 종료하면 자동 저장된 패키지가 있을 때 다음 시작이 "패키지 복원" 창에서 멈추고 MCP도 안 뜬다. 목록은 `Saved/Autosaves/PackageRestoreData.json` — 지운 임시 에셋 같은 것뿐이면 그 json과 자동 저장 파일을 지우고 켠다. 백그라운드 작업으로 에디터를 띄우면 그 작업을 멈출 때 에디터도 같이 꺼지므로 `Start-Process`만 따로 부른다(2026-11-09).
   - 머티리얼 색 확인은 임시 MI를 만들어 `CaptureAssetImage`(구 썸네일)로 보면 빠르다. 썸네일 조명이 밝아 리니어 값보다 밝게 보인다(2026-11-09).
+  - 봇 행동은 `UnrealEditor-Cmd ... -game -nullrhi -LogCmds="LogMultiFPS Verbose"`로 패키징 없이 몇 분 돌려 로그로 검증하는 게 빠르다(빌드 → 5분). 시점이 필요한 상황(폭탄 떨어뜨리기 등)은 `-ExecCmds`가 시작 때 한 번만 돌므로 "라운드마다 N초 뒤" 식의 치트로 만든다. 끼임 같은 맵 문제는 로그에 위치 · 경로 다음 점을 남기고, 헤드리스 에디터 Python(`-run=pythonscript`)으로 그 근처 액터를 찾으면 화면 없이도 원인을 찾을 수 있다(2026-11-11).
   - Standalone(`-game`) 확인은 화면을 찍을 수 없으니 확인할 지점에 로그 한 줄을 두고 `-LOG=<파일>` · `-ExecCmds`로 돌려 grep한다. 에디터 DLL을 쓰므로 에디터를 닫고 에디터 타깃을 빌드한 뒤(2026-11-09).
 
 ## 같이 일하는 방법
