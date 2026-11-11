@@ -9,6 +9,9 @@
 
 class AWDPlayerState;
 
+/** 플레이어가 핑을 찍었다(Ping). 내렸으면 Ping이 null. 봇의 알림(PingEnemy)은 오지 않는다. */
+DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnPlayerPinged, AWDPlayerState& /*Pinger*/, const FWDPing* /*Ping*/);
+
 /**
  * 서버: 진행 중인 핑, 플레이어당 하나. 핑이 무엇을 가리키는지 정하고, 도배를 막고, 각 핑을 핑 찍은 사람의
  * 팀에 보낸다(UWDPingComponent::ClientReceivePing). 플레이어는 컨트롤러의 UWDPingComponent로 핑을 찍고,
@@ -31,6 +34,9 @@ public:
 
 	/** 플레이어가 핑을 찍을 수 있는 최대 거리. */
 	static constexpr float MaxDistance = 100000.f;
+
+	/** 서버: 봇 분대가 사람의 핑을 따른다(UWDBotSquad). */
+	FWDOnPlayerPinged OnPlayerPinged;
 
 private:
 	struct FActivePing

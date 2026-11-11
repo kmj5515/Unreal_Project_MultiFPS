@@ -4,6 +4,7 @@
 #include "AI/WDBotController.h"
 #include "AI/WDTacticalSpot.h"
 #include "Character/WDCharacter.h"
+#include "Comms/WDPingSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/WDBomb.h"
@@ -40,6 +41,10 @@ void UWDBotSquad::Init(AWDGameMode& InGameMode, AWDGameState& InGameState, int32
 	Team = InTeam;
 	BombChangedHandle = InGameState.OnBombChanged.AddUObject(this, &ThisClass::HandleGameStateChanged);
 	PhaseChangedHandle = InGameState.OnPhaseChanged.AddUObject(this, &ThisClass::HandleGameStateChanged);
+	if (UWDPingSubsystem* Pings = GetWorld()->GetSubsystem<UWDPingSubsystem>())
+	{
+		PingHandle = Pings->OnPlayerPinged.AddUObject(this, &ThisClass::HandlePlayerPinged);
+	}
 	// 라운드 도중 처음 만들어졌으면 지금 상태로 바로 나눈다
 	Reassign();
 }
@@ -50,6 +55,11 @@ void UWDBotSquad::BeginDestroy()
 	{
 		OldGameState->OnBombChanged.Remove(BombChangedHandle);
 		OldGameState->OnPhaseChanged.Remove(PhaseChangedHandle);
+	}
+	const UWorld* World = GetWorld();
+	if (UWDPingSubsystem* Pings = World ? World->GetSubsystem<UWDPingSubsystem>() : nullptr)
+	{
+		Pings->OnPlayerPinged.Remove(PingHandle);
 	}
 	Super::BeginDestroy();
 }
@@ -107,6 +117,9 @@ void UWDBotSquad::ResetRound()
 	bAttackGo = false;
 	FakeContactTime = -1.0;
 	GetWorld()->GetTimerManager().ClearTimer(StageTimer);
+	GetWorld()->GetTimerManager().ClearTimer(PingTimer);
+	PingFollows.Reset();
+	CalledSite.Reset();
 }
 
 void UWDBotSquad::ChooseAttack(const AWDBomb& Bomb, const TArray<AWDBotController*>& Members)
@@ -117,8 +130,8 @@ void UWDBotSquad::ChooseAttack(const AWDBomb& Bomb, const TArray<AWDBotControlle
 	AWDBotController* CarrierBot = Carrier ? Cast<AWDBotController>(Carrier->GetController()) : nullptr;
 	AttackStyle = EWDAttackStyle::Rush;
 	bAttackGo = true;
-	// 사람이 든 폭탄은 사람이 이끈다
-	if (Sites.IsEmpty() || !CarrierBot)
+	// 사람이 든 폭탄은 사람이 이끈다. 전술 없는 난이도는 늘 바로 간다
+	if (Sites.IsEmpty() || !CarrierBot || !HasTeamTactics())
 	{
 		return;
 	}
@@ -329,27 +342,33 @@ void UWDBotSquad::ReportEnemy(const AWDBotController& Reporter, const AWDCharact
 {
 	CSV_SCOPED_TIMING_STAT(WDBots, SquadReport);
 	const AWDGameState* WDGameState = GameState.Get();
-	if (!WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat)
+	if (!WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat || !HasTeamTactics())
 	{
 		return;
 	}
-	const double Now = GetWorld()->GetTimeSeconds();
 	if (FakeContactTime < 0.0 && Fakers.Contains(&Reporter))
 	{
-		FakeContactTime = Now;
+		FakeContactTime = GetWorld()->GetTimeSeconds();
 		UE_LOGF(LogMultiFPS, Log, "Squad %d: the fake made contact", Team);
 	}
+	NoteEnemy(&Reporter, Enemy, Location, bSeen);
+}
+
+void UWDBotSquad::NoteEnemy(const AWDBotController* Reporter, const AWDCharacter& Enemy, const FVector& Location, bool bSeen)
+{
+	const AWDGameState* WDGameState = GameState.Get();
+	const double Now = GetWorld()->GetTimeSeconds();
 	FWDSighting& Sighting = Sightings.FindOrAdd(&Enemy);
 	Sighting.Location = Location;
 	Sighting.Time = Now;
-	// 본 것만 알린다. 들은 것은 들은 봇도 위치가 부정확하다
+	// 본 것만 알린다. 들은 것은 들은 봇도 위치가 부정확하다. 사람 핑은 멀리서 찍으므로 더 넓게
 	if (bSeen && Now - Sighting.SharedTime >= ShareInterval)
 	{
 		Sighting.SharedTime = Now;
-		ShareSighting(Reporter, Location);
+		ShareSighting(Reporter, Location, Reporter ? ShareRadius : PingShareRadius);
 	}
 
-	if (const AWDBombSite* Site = FindSiteNear(Location))
+	if (const AWDBombSite* Site = WDGameState ? FindSiteNear(Location) : nullptr)
 	{
 		if (WDGameState->IsAttacking(Team))
 		{
@@ -362,11 +381,11 @@ void UWDBotSquad::ReportEnemy(const AWDBotController& Reporter, const AWDCharact
 	}
 }
 
-void UWDBotSquad::ShareSighting(const AWDBotController& Reporter, const FVector& Location)
+void UWDBotSquad::ShareSighting(const AWDBotController* Reporter, const FVector& Location, float Radius)
 {
 	for (AWDBotController* Member : GetLivingMembers())
 	{
-		if (Member != &Reporter && FVector::Dist(Member->GetBotCharacter()->GetActorLocation(), Location) <= ShareRadius)
+		if (Member != Reporter && FVector::Dist(Member->GetBotCharacter()->GetActorLocation(), Location) <= Radius)
 		{
 			Member->ReceiveCallout(Location);
 		}
@@ -517,6 +536,12 @@ void UWDBotSquad::ConsiderReroute(const AWDBombSite& Site)
 	UE_LOGF(LogMultiFPS, Log, "Squad %d: %d defenders seen at %ls; carrier switches to %ls", Team, EnemyCount, *Site.GetName(), *Best->GetName());
 }
 
+bool UWDBotSquad::HasTeamTactics() const
+{
+	const AWDGameMode* Mode = GameMode.Get();
+	return !Mode || Mode->GetBotSkillLevel().bTeamTactics;
+}
+
 TArray<AWDBotController*> UWDBotSquad::GetLivingMembers() const
 {
 	TArray<AWDBotController*> Members;
@@ -572,7 +597,9 @@ void UWDBotSquad::Reassign()
 			{
 				ChooseAttack(*Bomb, GetLivingMembers());
 			}
-			Plan = bAttackGo ? EWDSquadPlan::None : EWDSquadPlan::Stage;
+			const AWDCharacter* Carrier = Bomb->GetCarrier();
+			const bool bHumanCarrier = Carrier && !Cast<AWDBotController>(Carrier->GetController());
+			Plan = bHumanCarrier ? EWDSquadPlan::EscortHuman : bAttackGo ? EWDSquadPlan::None : EWDSquadPlan::Stage;
 		}
 		else
 		{
@@ -585,6 +612,9 @@ void UWDBotSquad::Reassign()
 	}
 	AssignedPlan = Plan;
 	Orders.Reset();
+	// 새 계획이 핑을 따르던 역할도 덮는다
+	PingFollows.Reset();
+	GetWorld()->GetTimerManager().ClearTimer(PingTimer);
 
 	TArray<AWDBotController*> Members = GetLivingMembers();
 	if (Members.IsEmpty())
@@ -616,6 +646,9 @@ void UWDBotSquad::Reassign()
 	}
 	case EWDSquadPlan::Retake:
 		AssignRetake(*Bomb, Members);
+		break;
+	case EWDSquadPlan::EscortHuman:
+		AssignEscortHuman(*Bomb->GetCarrier(), Members);
 		break;
 	default:
 		break;

@@ -102,6 +102,18 @@ void UWDLobbyWidget::NativeOnInitialized()
 			MapChoice->OnChanged.BindUObject(this, &ThisClass::HandleMapChanged);
 			MapRow->AddChild(MapChoice);
 		}
+		TArray<FText> SkillNames;
+		for (int32 Index = 0; Index < WDBotSkill::Num; ++Index)
+		{
+			SkillNames.Add(WDBotSkill::GetDisplayName(static_cast<EWDBotSkill>(Index)));
+		}
+		BotSkillChoice = CreateWidget<UWDSettingChoiceWidget>(this, ChoiceClass);
+		if (BotSkillChoice)
+		{
+			BotSkillChoice->Setup(LOCTEXT("BotSkill", "Bot Difficulty"), SkillNames, static_cast<int32>(EWDBotSkill::Normal));
+			BotSkillChoice->OnChanged.BindUObject(this, &ThisClass::HandleBotSkillChanged);
+			MapRow->AddChild(BotSkillChoice);
+		}
 	}
 	if (AgentRow && AgentCardClass)
 	{
@@ -356,6 +368,11 @@ void UWDLobbyWidget::Refresh()
 		MapChoice->SetSelected(Lobby ? Lobby->GetSelectedMap() : 0);
 		MapChoice->SetIsEnabled(bLeader && !bStarting);
 	}
+	if (BotSkillChoice)
+	{
+		BotSkillChoice->SetSelected(static_cast<int32>(Lobby ? Lobby->GetBotSkill() : EWDBotSkill::Normal));
+		BotSkillChoice->SetIsEnabled(bLeader && !bStarting);
+	}
 	for (int32 Team = 0; Team < Teams.Num(); ++Team)
 	{
 		RefreshTeam(Team);
@@ -570,6 +587,14 @@ void UWDLobbyWidget::HandleMapChanged(int32 Index)
 	if (AWDLobbyPlayerController* Controller = GetOwningPlayer<AWDLobbyPlayerController>())
 	{
 		Controller->ServerSelectMap(Index);
+	}
+}
+
+void UWDLobbyWidget::HandleBotSkillChanged(int32 Index)
+{
+	if (AWDLobbyPlayerController* Controller = GetOwningPlayer<AWDLobbyPlayerController>())
+	{
+		Controller->ServerSelectBotSkill(Index);
 	}
 }
 

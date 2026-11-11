@@ -14,6 +14,9 @@ class AWDBotController;
 class AWDCharacter;
 class AWDGameMode;
 class AWDGameState;
+class AWDPlayerState;
+class AWDWeapon;
+struct FWDPing;
 
 /** 분대가 봇에게 준 역할. None이면 봇이 스스로 판단한다(AWDBotController 설명). */
 enum class EWDBotRole : uint8
@@ -35,6 +38,8 @@ enum class EWDBotRole : uint8
 	Stage,
 	/** 공격: 다른 지점에 먼저 들어가 수비를 끈다. */
 	Fake,
+	/** 사람 팀원이 찍은 위치 핑으로 가서 지킨다. 시간이 지나면 원래 역할로 돌아간다. */
+	FollowPing,
 };
 
 /** 공격이 라운드마다 고르는 진입 방식. */
@@ -49,6 +54,19 @@ enum class EWDAttackStyle : uint8
 	Fake,
 };
 
+/** 팀이 라운드마다 고르는 구매 방식(UWDBotSquad::BuyForRound). */
+enum class EWDBuyStyle : uint8
+{
+	/** 돈을 아껴 다음 라운드에 풀바이. 아낄 돈 위로만 쓴다. */
+	Eco,
+	/** 싼 주무기 · 방어구까지. */
+	Half,
+	/** 소총 · 좋은 방어구. 돈 많은 봇이 모자란 봇에게 소총을 사 준다. */
+	Full,
+	/** 다 쓴다(하프 첫 라운드, 다음 라운드 돈이 새로 시작될 때, 지면 끝날 때). */
+	Force,
+};
+
 /** 분대가 지금 짜 둔 계획. 같은 계획이면 다시 나누지 않는다(수비는 폭탄을 들든 떨어뜨리든 같은 자리를 지킴). */
 enum class EWDSquadPlan : uint8
 {
@@ -58,6 +76,8 @@ enum class EWDSquadPlan : uint8
 	Stage,
 	PostPlant,
 	Retake,
+	/** 사람이 폭탄을 들었다: 가까운 봇 몇이 호위한다. */
+	EscortHuman,
 	/** 아직 나누지 않음. 다음 Reassign이 반드시 나눈다. */
 	Unassigned,
 };
@@ -70,6 +90,8 @@ struct FWDBotOrder
 	float Radius = 0.f;
 	/** 적이 올 것으로 보는 곳. 거기를 겨누고, 그쪽에서 가려지는 자리를 고른다. */
 	TOptional<FVector> WatchFrom;
+	/** 있으면 Location 대신 이 액터(호위할 사람) 앞쪽 Radius 안에 선다. */
+	TWeakObjectPtr<const AActor> Follow;
 };
 
 /**
@@ -87,6 +109,9 @@ struct FWDBotOrder
  * - 정보 공유: 봇이 적을 보거나 들으면(ReportEnemy) 가까운 팀원이 그쪽을 경계한다. 한 지점에 적이 몰리면 수비는 다른
  *   지점에 한 명만 남기고 지원 가고, 공격은 폭탄 든 봇이 아직 멀면 수비가 적은 지점으로 바꾼다(라운드에 한 번씩).
  * - 설치되면(수비) 가장 가까운 봇 하나가 해체하고 나머지는 폭탄 주변을 엄호한다.
+ * - 사람과 협동: 사람이 폭탄을 들면 가까운 봇 HumanEscortCount명이 그 앞쪽에서 호위한다. 사람이 찍은 적 핑은 본 적처럼
+ *   알리고, 위치 핑에는 가까운 봇 PingFollowers명이 PingFollowTime 동안 가서 지킨다. 공격 중 지점에 찍으면 그 지점으로 간다.
+ * - 팀 경제: 구매 시간이 시작되면 팀(사람 포함) 돈으로 구매 방식(EWDBuyStyle)을 정하고 봇마다 쓸 돈 · 주무기 상한을 준다.
  * 서버에만 있다. AWDGameMode::GetBotSquad가 팀마다 만든다.
  */
 UCLASS(Config = Game)
@@ -110,7 +135,66 @@ public:
 	 */
 	void ReportEnemy(const AWDBotController& Reporter, const AWDCharacter& Enemy, const FVector& Location, bool bSeen);
 
+	/** 구매 시간 시작(병사 스폰 뒤): 구매 방식을 정하고 봇들이 산다. bFreshStart면 하프 첫 라운드(모두 같은 돈, 권총만). */
+	void BuyForRound(bool bFreshStart);
+
+	EWDBuyStyle GetBuyStyle() const { return BuyStyle; }
+
+	/** 이번 라운드 사람이 핑으로 부른 공격 지점. 없으면 null. */
+	AWDBombSite* GetCalledSite() const;
+
 protected:
+	/** 사람 소지자를 호위하는 봇 수와 소지자 앞 반경(cm). 나머지는 지점으로 먼저 간다. */
+	UPROPERTY(Config)
+	int32 HumanEscortCount = 2;
+
+	UPROPERTY(Config)
+	float HumanEscortRadius = 500.f;
+
+	/** 사람의 위치 핑에 가는 봇 수, 지키는 시간(초), 반경(cm). */
+	UPROPERTY(Config)
+	int32 PingFollowers = 2;
+
+	UPROPERTY(Config)
+	float PingFollowTime = 20.f;
+
+	UPROPERTY(Config)
+	float PingFollowRadius = 300.f;
+
+	/** 사람이 찍은 적 핑을 이 거리(cm) 안의 봇에게 알린다. 사람 핑은 멀리서 보고 찍으므로 ShareRadius보다 넓다. */
+	UPROPERTY(Config)
+	float PingShareRadius = 6000.f;
+
+	/** 팀에서 이 비율 이상이 풀바이할 수 있으면(사 주기 포함) 풀바이. 아니면 다음 라운드를 위해 아낀다. */
+	UPROPERTY(Config)
+	float FullBuyRatio = 0.8f;
+
+	/** 풀바이 판단 때 주무기 · 방어구 말고 능력에 남길 돈. */
+	UPROPERTY(Config)
+	int32 AbilityReserve = 400;
+
+	/** 풀바이 · 사 주기의 기본 주무기. 풀바이 · 포스바이 봇은 이 값보다 비싼 주무기를 사지 않는다(저격총 한 명 빼고). */
+	UPROPERTY(Config)
+	TSoftClassPtr<AWDWeapon> FullBuyWeapon = TSoftClassPtr<AWDWeapon>(FSoftObjectPath(TEXT("/Game/Blueprints/Weapons/BP_Weapon_Rifle.BP_Weapon_Rifle_C")));
+
+	/** 이보다 비싼 주무기(저격총)는 팀에 PremiumLimit명까지, 풀바이 때 PremiumChance로. */
+	UPROPERTY(Config)
+	int32 PremiumPrice = 4000;
+
+	UPROPERTY(Config)
+	int32 PremiumLimit = 1;
+
+	UPROPERTY(Config)
+	float PremiumChance = 0.4f;
+
+	/** 하프바이 주무기 상한(기관단총 · 산탄총). */
+	UPROPERTY(Config)
+	int32 HalfBuyMaxPrimary = 1600;
+
+	/** 풀바이도 못 하고 아껴도 다음 라운드 풀바이가 안 될 때, 평균 돈이 이만큼 있으면 하프바이. */
+	UPROPERTY(Config)
+	int32 HalfBuyMinMoney = 2400;
+
 	/** 설치 뒤 지킬 자리를 찾는 반경과, 폭탄에 너무 붙지 않는 최소 거리. */
 	UPROPERTY(Config)
 	float PostPlantRadius = 1500.f;
@@ -225,7 +309,18 @@ private:
 	int32 CountEnemiesNear(const AWDBombSite& Site) const;
 	/** Location에서 SiteContactRadius 안의 가장 가까운 지점. 없으면 null. */
 	AWDBombSite* FindSiteNear(const FVector& Location) const;
-	void ShareSighting(const AWDBotController& Reporter, const FVector& Location);
+	/** Reporter(사람 핑이면 null) 말고 Radius 안의 봇에게 알린다. */
+	void ShareSighting(const AWDBotController* Reporter, const FVector& Location, float Radius);
+	/** 본 적을 기록하고 알리며, 지점에 몰린 적으로 지원 이동 · 지점 바꾸기를 판단한다. */
+	void NoteEnemy(const AWDBotController* Reporter, const AWDCharacter& Enemy, const FVector& Location, bool bSeen);
+	void HandlePlayerPinged(AWDPlayerState& Pinger, const FWDPing* Ping);
+	/** 사람이 Location에 위치 핑: 가까운 봇들이 가서 지킨다. */
+	void FollowPing(AWDPlayerState& Pinger, const FVector& Location);
+	/** Pinger(null이면 모두)의 핑을 따르던 봇을 원래 역할로 돌린다. */
+	void EndPingFollow(const AWDPlayerState* Pinger);
+	/** 사람이 공격 지점을 불렀다. 봇 소지자도 그리 가고, 모이던 중이면 바로 들어간다. */
+	void CallSite(AWDBombSite& Site);
+	void AssignEscortHuman(const AWDCharacter& Carrier, const TArray<AWDBotController*>& Members);
 	void ConsiderRotation(const AWDBombSite& Site, const FVector& Contact);
 	void ConsiderReroute(const AWDBombSite& Site);
 	/** 이번 라운드 공격 지점과 진입 방식. 폭탄 든 봇이 있을 때 한 번. */
@@ -236,6 +331,8 @@ private:
 	void Go(const TCHAR* Reason);
 	void HandleGameStateChanged(AWDGameState* ChangedGameState);
 	void Reassign();
+	/** 난이도가 분대 전술을 쓰는지(FWDBotSkillLevel::bTeamTactics). */
+	bool HasTeamTactics() const;
 	/** 살아 있는 팀 봇. */
 	TArray<AWDBotController*> GetLivingMembers() const;
 	void AssignDropped(const AWDBomb& Bomb, const TArray<AWDBotController*>& Members);
@@ -246,6 +343,9 @@ private:
 	TArray<FVector> FindApproaches(const FVector& BombLocation, FName EnemyStartTag) const;
 	static AWDBotController* PopNearest(TArray<AWDBotController*>& Members, const FVector& Location);
 	void LogOrder(const AWDBotController& Bot, const FWDBotOrder& Order, const TCHAR* What) const;
+	/** 지면 다음 라운드 돈이 새로 시작되거나 매치가 끝나서, 아낄 이유가 없다. 이유를 돌려준다. 아니면 null. */
+	const TCHAR* GetMustSpendReason() const;
+	EWDBuyStyle BuyStyle = EWDBuyStyle::Force;
 
 	TWeakObjectPtr<AWDGameMode> GameMode;
 	TWeakObjectPtr<AWDGameState> GameState;
@@ -280,6 +380,17 @@ private:
 	/** 내비메시 밖이라 경고한 자리. 라운드마다 같은 경고를 남기지 않게. */
 	mutable TSet<TWeakObjectPtr<const AWDTacticalSpot>> WarnedSpots;
 
+	/** 사람 핑을 따르는 봇과 그 전 역할. */
+	struct FWDPingFollow
+	{
+		TWeakObjectPtr<const AWDPlayerState> Pinger;
+		TOptional<FWDBotOrder> Previous;
+	};
+	TMap<TWeakObjectPtr<const AWDBotController>, FWDPingFollow> PingFollows;
+	FTimerHandle PingTimer;
+	TWeakObjectPtr<AWDBombSite> CalledSite;
+
 	FDelegateHandle BombChangedHandle;
 	FDelegateHandle PhaseChangedHandle;
+	FDelegateHandle PingHandle;
 };

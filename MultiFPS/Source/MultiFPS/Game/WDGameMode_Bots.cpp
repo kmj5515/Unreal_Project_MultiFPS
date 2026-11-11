@@ -157,6 +157,24 @@ void AWDGameMode::UpdateBots(const AController* Leaving)
 	CheckElimination();
 }
 
+const FWDBotSkillLevel& AWDGameMode::GetBotSkillLevel() const
+{
+	return GetDefault<UWDBotSkillSettings>()->GetLevel(BotSkill);
+}
+
+void AWDGameMode::SetBotSkill(EWDBotSkill Skill)
+{
+	BotSkill = Skill;
+	for (AWDBotController* Bot : Bots)
+	{
+		if (Bot)
+		{
+			Bot->ApplySkill(GetBotSkillLevel());
+		}
+	}
+	UE_LOGF(LogMultiFPS, Log, "Bot skill: %ls", WDBotSkill::ToOptionValue(Skill));
+}
+
 void AWDGameMode::AddBot(uint8 Team)
 {
 	FActorSpawnParameters SpawnParams;
@@ -175,6 +193,7 @@ void AWDGameMode::AddBot(uint8 Team)
 		return;
 	}
 	Bots.Add(Bot);
+	Bot->ApplySkill(GetBotSkillLevel());
 
 	ChangeName(Bot, FString::Printf(TEXT("Bot %d"), NextBotNumber++), false);
 	BotState->SetMoney(Rules.StartingMoney);

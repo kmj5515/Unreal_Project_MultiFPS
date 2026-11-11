@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameStateBase.h"
 #include "Game/WDMatchMode.h"
+#include "AI/WDBotSkill.h"
 #include "WDLobbyGameState.generated.h"
 
 class AWDLobbyPlayerState;
@@ -32,6 +33,7 @@ public:
 	bool IsStarting() const { return bStarting; }
 	EWDMatchMode GetMode() const { return Mode; }
 	int32 GetTeamBots(int32 Team) const { return TeamBots.IsValidIndex(Team) ? TeamBots[Team] : 0; }
+	EWDBotSkill GetBotSkill() const { return BotSkill; }
 
 	/** 매치가 자동으로 시작하는 서버 월드 시간 (GetServerWorldTimeSeconds). 카운트다운 중이 아니면 음수. */
 	double GetCountdownEndTime() const { return CountdownEndTime; }
@@ -43,6 +45,7 @@ public:
 	void SetStarting();
 	void SetMode(EWDMatchMode InMode);
 	void SetTeamBots(int32 Team, int32 Count);
+	void SetBotSkill(EWDBotSkill Skill);
 	/** 음수면 카운트다운을 멈춘다. */
 	void SetCountdownEndTime(double EndTime);
 
@@ -73,6 +76,9 @@ private:
 	/** 팀 인덱스별. */
 	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
 	TArray<int32> TeamBots;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
+	EWDBotSkill BotSkill = EWDBotSkill::Normal;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Lobby)
 	double CountdownEndTime = -1.0;

@@ -258,6 +258,14 @@ AWDBombSite* AWDBotController::GetAttackSite() const
 	{
 		return CarrierBot->ObjectiveSite.Get();
 	}
+	// 사람 소지자가 핑으로 부른 지점
+	if (const UWDBotSquad* Squad = GetSquad())
+	{
+		if (AWDBombSite* Called = Squad->GetCalledSite())
+		{
+			return Called;
+		}
+	}
 
 	// 아니면 폭탄이 가장 가까운 곳. 플레이어가 들고 있으면 그 위치, 떨어졌으면 떨어진 위치
 	const FVector BombLocation = Carrier ? Carrier->GetActorLocation() : Bomb ? Bomb->GetActorLocation() : GetBotCharacter()->GetActorLocation();
@@ -290,6 +298,11 @@ bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius, TOptional
 		OutLocation = SquadOrder->Location;
 		OutRadius = SquadOrder->Radius;
 		OutThreatFrom = SquadOrder->WatchFrom;
+		if (const AActor* Followed = SquadOrder->Follow.Get())
+		{
+			// 호위하는 사람이 가는 쪽 앞에 선다. 서 있으면 그 둘레
+			OutLocation = Followed->GetActorLocation() + Followed->GetVelocity().GetSafeNormal2D() * SquadOrder->Radius;
+		}
 		return true;
 	}
 
@@ -322,7 +335,9 @@ bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius, TOptional
 	const UWDAgentDefinition* Agent = WDPlayerState->GetAgent();
 	const bool bGoesAhead = Agent && (Agent->Role == EWDAgentRole::Entry || Agent->Role == EWDAgentRole::Recon);
 	const AWDCharacter* Carrier = Bomb ? Bomb->GetCarrier() : nullptr;
-	if (!bGoesAhead && Carrier && Carrier != BotCharacter && !Carrier->IsDead())
+	// 사람 소지자는 분대가 정한 호위(Escort 역할, 위)만 붙고 나머지는 지점으로 먼저 간다
+	const bool bHumanCarrier = Carrier && !Cast<AWDBotController>(Carrier->GetController());
+	if (!bGoesAhead && !bHumanCarrier && Carrier && Carrier != BotCharacter && !Carrier->IsDead())
 	{
 		OutLocation = Carrier->GetActorLocation();
 		OutRadius = EscortRadius;
@@ -430,7 +445,8 @@ bool AWDBotController::UpdateInvestigation()
 	// 먼 소음은 몸만 돌리고 하던 일을 계속한다. 팀원이 알려 준 적도 자리를 지키는 봇은 몸만 돌린다(자리를 비우면 각이 빈다)
 	const float AlertDistance = FVector::Dist(GetBotCharacter()->GetActorLocation(), AlertLocation);
 	const FWDBotOrder* Order = bAlertShared ? GetOrder() : nullptr;
-	const bool bKeepsSpot = Order && (Order->Role == EWDBotRole::Hold || Order->Role == EWDBotRole::PostPlant || Order->Role == EWDBotRole::Stage);
+	const bool bKeepsSpot = Order && (Order->Role == EWDBotRole::Hold || Order->Role == EWDBotRole::PostPlant || Order->Role == EWDBotRole::Stage
+		|| Order->Role == EWDBotRole::FollowPing);
 	if ((!bAlertFromDamage && AlertDistance > InvestigateDistance) || bKeepsSpot)
 	{
 		return false;

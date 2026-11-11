@@ -53,6 +53,14 @@ void AWDLobbyPlayerController::ServerSelectMap_Implementation(int32 Index)
 	}
 }
 
+void AWDLobbyPlayerController::ServerSelectBotSkill_Implementation(int32 Index)
+{
+	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())
+	{
+		GameMode->SelectBotSkill(this, Index);
+	}
+}
+
 void AWDLobbyPlayerController::ServerChangeTeam_Implementation(int32 Team)
 {
 	if (AWDLobbyGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDLobbyGameMode>())

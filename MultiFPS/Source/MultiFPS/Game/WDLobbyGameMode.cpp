@@ -31,6 +31,7 @@ void AWDLobbyGameMode::InitGame(const FString& MapName, const FString& Options, 
 	Super::InitGame(MapName, Options, ErrorMessage);
 
 	Mode = WDMatchMode::Parse(UGameplayStatics::ParseOption(Options, WDMatchMode::Option));
+	InitialBotSkill = WDBotSkill::Parse(UGameplayStatics::ParseOption(Options, WDBotSkill::Option), GetDefault<UWDBotSkillSettings>()->DefaultSkill);
 	InitialTeamBots.SetNumZeroed(NumTeams);
 	for (int32 Team = 0; Mode == EWDMatchMode::Normal && Team < NumTeams; ++Team)
 	{
@@ -51,6 +52,7 @@ void AWDLobbyGameMode::InitGameState()
 	if (AWDLobbyGameState* LobbyState = GetLobbyState())
 	{
 		LobbyState->SetMode(Mode);
+		LobbyState->SetBotSkill(InitialBotSkill);
 		for (int32 Team = 0; Team < NumTeams; ++Team)
 		{
 			LobbyState->SetTeamBots(Team, InitialTeamBots[Team]);
@@ -199,6 +201,15 @@ void AWDLobbyGameMode::SelectMap(AController* Player, int32 Index)
 	}
 }
 
+void AWDLobbyGameMode::SelectBotSkill(AController* Player, int32 Index)
+{
+	AWDLobbyGameState* LobbyState = GetLobbyState();
+	if (LobbyState && !LobbyState->IsStarting() && IsLeader(Player) && Index >= 0 && Index < WDBotSkill::Num)
+	{
+		LobbyState->SetBotSkill(static_cast<EWDBotSkill>(Index));
+	}
+}
+
 void AWDLobbyGameMode::StartMatch(AController* Player)
 {
 	if (IsLeader(Player))
@@ -273,6 +284,7 @@ void AWDLobbyGameMode::TravelToMatch()
 	const FName Rules = Mode == EWDMatchMode::Normal ? NormalRules : MatchRules;
 	FString URL = FString::Printf(TEXT("%s?listen?%s?%s=%s?%s=%s"), *MapName, FromLobbyOption, AWDGameMode::RulesOption, *Rules.ToString(),
 		WDMatchMode::Option, WDMatchMode::ToOptionValue(Mode));
+	URL += FString::Printf(TEXT("?%s=%s"), WDBotSkill::Option, WDBotSkill::ToOptionValue(LobbyState->GetBotSkill()));
 	// Bots 모드는 매치가 빈자리를 알아서 채운다
 	for (int32 Team = 0; Mode == EWDMatchMode::Normal && Team < NumTeams; ++Team)
 	{

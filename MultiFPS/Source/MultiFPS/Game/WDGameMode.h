@@ -8,6 +8,7 @@
 #include "GenericTeamAgentInterface.h"
 #include "Progression/WDProgressionTypes.h"
 #include "Game/WDMatchMode.h"
+#include "AI/WDBotSkill.h"
 #include "WDGameMode.generated.h"
 
 enum class EWDDeathCause : uint8;
@@ -171,6 +172,20 @@ public:
 	/** 이번 구매 단계에 산 방어구를 산 값에 되팔고 원래 방어구를 돌려준다. */
 	EWDBuyResult SellArmor(AWDCharacter& Character);
 
+	/**
+	 * Buyer가 돈을 내고 같은 팀 Recipient의 빈 슬롯에 WeaponClass를 준다(봇 팀 경제의 무기 사 주기). 받은 무기는 되팔 수 없다.
+	 * 구매 단계에서만.
+	 */
+	EWDBuyResult BuyWeaponFor(AWDCharacter& Buyer, AWDCharacter& Recipient, TSubclassOf<AWDWeapon> WeaponClass);
+
+	/** Team이 이번 라운드를 지면 한 사람이 받을 돈(연패 보너스 포함). */
+	int32 GetLossIncome(int32 Team) const;
+
+	/** Team이 지금까지 이어서 진 라운드 수. 지난 라운드를 이겼으면 0. */
+	int32 GetLossStreak(int32 Team) const { return Team >= 0 && Team < NumTeams ? LossStreaks[Team] : 0; }
+
+	const FWDRoundRules& GetRules() const { return Rules; }
+
 	/** Reason이 지급하는 금액. 없으면 0. */
 	int32 GetReward(EWDRewardReason Reason) const;
 
@@ -210,6 +225,12 @@ public:
 
 	/** Team 봇들의 역할을 나누는 분대. 처음 부를 때 만든다. 팀 번호가 틀리면 null. */
 	UWDBotSquad* GetBotSquad(int32 Team);
+
+	/** 봇 난이도. URL 옵션 BotSkill(WDBotSkill::Option), 없으면 UWDBotSkillSettings::DefaultSkill. */
+	EWDBotSkill GetBotSkill() const { return BotSkill; }
+	const FWDBotSkillLevel& GetBotSkillLevel() const;
+	/** 모든 봇에 바로 적용한다(치트 WDBotSkill). */
+	void SetBotSkill(EWDBotSkill Skill);
 
 protected:
 	virtual bool ReadyToStartMatch_Implementation() override;
@@ -427,6 +448,8 @@ private:
 	bool bFromLobby = false;
 	/** 로비가 넘긴 게임 모드 (WDMatchMode URL 옵션). 로비에서 오지 않았으면 Bots. */
 	EWDMatchMode MatchMode = EWDMatchMode::Bots;
+
+	EWDBotSkill BotSkill = EWDBotSkill::Normal;
 	/** Normal 로비가 정한 팀별 봇 수. 비어 있으면 BotFillTeamSize까지 자동으로 채운다. */
 	TArray<int32> FixedTeamBots;
 

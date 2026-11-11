@@ -21,6 +21,18 @@ class UAISenseConfig_Damage;
 class UAISenseConfig_Hearing;
 class UAISenseConfig_Sight;
 struct FWDBotOrder;
+struct FWDBotSkillLevel;
+
+/** 분대가 구매 시간에 봇에게 주는 한도(UWDBotSquad::BuyForRound). */
+struct FWDBuyBudget
+{
+	/** 이만큼은 남긴다(에코). */
+	int32 KeepMoney = 0;
+	/** 이보다 비싼 주무기는 사지 않는다. */
+	int32 MaxPrimaryPrice = MAX_int32;
+	/** 살 수 있으면 이 주무기를 산다(풀바이의 기본 소총). 아니면 상한 아래 가장 비싼 것. */
+	TSubclassOf<AWDWeapon> PreferredPrimary;
+};
 
 /**
  * 병사로 뛰는 서버 측 팀원. 플레이어처럼 PlayerState와 팀이 있으며 게임 모드가 같은 방식으로
@@ -73,8 +85,14 @@ public:
 
 	AWDCharacter* GetBotCharacter() const { return OwnedCharacter.Get(); }
 
-	/** 구매 시간: 이미 주무기가 없으면 살 수 있는 가장 비싼 주무기를 사고, 남은 돈으로 방어구를 산다. */
-	void BuyWeapons();
+	/**
+	 * 구매 시간: Budget.KeepMoney를 남기고, 주무기가 없으면 상한 아래 살 수 있는 가장 비싼 주무기, 그다음 가장 좋은 방어구,
+	 * 남은 돈으로 능력을 슬롯마다 돌아가며 산다.
+	 */
+	void BuyLoadout(const FWDBuyBudget& Budget);
+
+	/** 난이도 수치를 반응 · 조준 · 능력 간격에 넣는다. 게임 모드가 봇을 만들 때와 난이도를 바꿀 때 부른다. */
+	void ApplySkill(const FWDBotSkillLevel& Level);
 
 	/** 팀원(사람 포함) 중 몇 번째인지. 수비가 지점을 나누는 순서. */
 	int32 GetTeamOrder() const;

@@ -7,6 +7,7 @@
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
+#include "Comms/WDPingSubsystem.h"
 #include "EngineUtils.h"
 #include "Game/WDBomb.h"
 #include "Game/WDBombBlast.h"
@@ -417,7 +418,9 @@ void UWDCheatManager::WDGiveBomb()
 	AWDCharacter* Character = GetLocalCharacter();
 	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
-	if (HasServerAuthority() && Character && Bomb)
+	const AWDPlayerState* WDPlayerState = Character ? Character->GetWDPlayerState() : nullptr;
+	// 수비가 폭탄을 들면 라운드가 꼬인다. WDRoundExec로 라운드마다 부를 때 수비 라운드는 건너뛴다
+	if (HasServerAuthority() && Character && Bomb && WDPlayerState && WDGameState->IsAttacking(WDPlayerState->GetTeamIndex()))
 	{
 		Bomb->GiveTo(*Character);
 	}
@@ -550,6 +553,90 @@ void UWDCheatManager::WDKillCarrier(float Seconds)
 		KillCarrierHandle = WDGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandleKillCarrierPhase);
 	}
 	UE_LOGF(LogMultiFPS, Log, "Cheat: killing the bomb carrier %.0f s into each round (0 = off)", Seconds);
+}
+
+void UWDCheatManager::WDBotSkill(const FString& Skill)
+{
+	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
+	if (!GameMode)
+	{
+		return;
+	}
+	GameMode->SetBotSkill(WDBotSkill::Parse(Skill, GameMode->GetBotSkill()));
+}
+
+void UWDCheatManager::WDPingSite(const FString& Name)
+{
+	const APlayerController* Controller = GetPlayerController();
+	AWDPlayerState* WDPlayerState = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
+	UWDPingSubsystem* Pings = GetWorld()->GetSubsystem<UWDPingSubsystem>();
+	const AWDBombSite* Site = nullptr;
+	for (TActorIterator<AWDBombSite> It(GetWorld()); It && !Site; ++It)
+	{
+		Site = Name.IsEmpty() || It->SiteName.ToString().Equals(Name, ESearchCase::IgnoreCase) ? *It : nullptr;
+	}
+	if (!HasServerAuthority() || !WDPlayerState || !Pings || !Site)
+	{
+		return;
+	}
+	const FVector Location = Site->GetActorLocation();
+	// 시점 거리 검사만 통과하게 바로 위에서 본 것으로 한다
+	const bool bPinged = Pings->Ping(WDPlayerState, Location + FVector(0.f, 0.f, 100.f), Location, nullptr);
+	UE_LOGF(LogMultiFPS, Log, "Cheat: ping at %ls %ls", *Location.ToCompactString(), bPinged ? TEXT("sent") : TEXT("refused"));
+}
+
+void UWDCheatManager::WDRoundExec(float Seconds, const FString& Command)
+{
+	AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	if (!WDGameState)
+	{
+		return;
+	}
+	if (Seconds < 0.f)
+	{
+		RoundCommands.Reset();
+		WDGameState->OnPhaseChanged.Remove(RoundExecHandle);
+		RoundExecHandle.Reset();
+		return;
+	}
+	RoundCommands.Emplace(Seconds, Command);
+	if (!RoundExecHandle.IsValid())
+	{
+		RoundExecHandle = WDGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandleRoundExecPhase);
+	}
+	UE_LOGF(LogMultiFPS, Log, "Cheat: each round %.0f s into combat: %ls", Seconds, *Command);
+}
+
+void UWDCheatManager::HandleRoundExecPhase(AWDGameState* GameState)
+{
+	FTimerManager& Timers = GetWorld()->GetTimerManager();
+	if (!GameState || GameState->GetRound().Phase != EWDRoundPhase::Combat)
+	{
+		for (FTimerHandle& Timer : RoundExecTimers)
+		{
+			Timers.ClearTimer(Timer);
+		}
+		RoundExecTimers.Reset();
+		return;
+	}
+	// 같은 전투 단계에서 여러 번 불려도(시간 갱신) 라운드마다 한 번만
+	if (RoundExecRound == GameState->GetRound().Number)
+	{
+		return;
+	}
+	RoundExecRound = GameState->GetRound().Number;
+	for (const TPair<float, FString>& Entry : RoundCommands)
+	{
+		FTimerHandle& Timer = RoundExecTimers.AddDefaulted_GetRef();
+		const FString Command = Entry.Value;
+		Timers.SetTimer(Timer, FTimerDelegate::CreateWeakLambda(this, [this, Command]()
+		{
+			if (APlayerController* Controller = GetPlayerController())
+			{
+				Controller->ConsoleCommand(Command);
+			}
+		}), FMath::Max(Entry.Key, KINDA_SMALL_NUMBER), false);
+	}
 }
 
 void UWDCheatManager::HandleKillCarrierPhase(AWDGameState* GameState)

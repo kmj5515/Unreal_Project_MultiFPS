@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "Game/WDMatchMode.h"
+#include "AI/WDBotSkill.h"
 #include "WDLobbyGameMode.generated.h"
 
 class AWDLobbyGameState;
@@ -38,6 +39,8 @@ public:
 
 	/** AWDLobbyPlayerController의 요청. 여기서 방장 · 모드 · 자리를 확인한다. */
 	void SelectMap(AController* Player, int32 Index);
+	/** 방장 전용. 매치 URL 옵션 BotSkill로 넘긴다. */
+	void SelectBotSkill(AController* Player, int32 Index);
 	void StartMatch(AController* Player);
 	/** Normal 전용. 그 팀에 빈자리가 있어야 한다. */
 	void ChangeTeam(AController* Player, int32 Team);
@@ -91,5 +94,6 @@ private:
 	EWDMatchMode Mode = EWDMatchMode::Bots;
 	/** 매치에서 돌아올 때 URL로 받은 팀별 봇 수. InitGameState에서 로비 상태로 옮긴다. */
 	TArray<int32> InitialTeamBots;
+	EWDBotSkill InitialBotSkill = EWDBotSkill::Normal;
 	FTimerHandle CountdownTimer;
 };

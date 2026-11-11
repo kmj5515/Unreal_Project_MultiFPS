@@ -77,6 +77,7 @@ bool UWDPingSubsystem::Ping(AWDPlayerState* Pinger, const FVector& ViewLocation,
 	{
 		Entry.ExpireTime = 0.0;
 		Broadcast(*Pinger, nullptr);
+		OnPlayerPinged.Broadcast(*Pinger, nullptr);
 		return true;
 	}
 
@@ -88,6 +89,7 @@ bool UWDPingSubsystem::Ping(AWDPlayerState* Pinger, const FVector& ViewLocation,
 	Entry.ExpireTime = Now + Entry.Ping.Lifetime;
 	UE_LOGF(LogMultiFPS, Verbose, "%ls pinged %ls (kind %d)", *Pinger->GetPlayerName(), *GetNameSafe(Target ? Target : HitActor), static_cast<int32>(Kind));
 	Broadcast(*Pinger, &Entry.Ping);
+	OnPlayerPinged.Broadcast(*Pinger, &Entry.Ping);
 	return true;
 }
 

@@ -103,6 +103,7 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 
 	bFromLobby = UGameplayStatics::HasOption(Options, AWDLobbyGameMode::FromLobbyOption);
 	MatchMode = bFromLobby ? WDMatchMode::Parse(UGameplayStatics::ParseOption(Options, WDMatchMode::Option)) : EWDMatchMode::Bots;
+	BotSkill = WDBotSkill::Parse(UGameplayStatics::ParseOption(Options, WDBotSkill::Option), GetDefault<UWDBotSkillSettings>()->DefaultSkill);
 	FixedTeamBots.Reset();
 	for (int32 Team = 0; bFromLobby && MatchMode == EWDMatchMode::Normal && Team < NumTeams; ++Team)
 	{
@@ -520,8 +521,9 @@ void AWDGameMode::FinishMatch()
 	const FString Lobby = UWDMapSettings::GetMapName(GetDefault<UWDMapSettings>()->LobbyMap);
 	if (bFromLobby && !Lobby.IsEmpty())
 	{
-		// 같은 모드 · 봇 수로 로비를 다시 연다
-		FString URL = FString::Printf(TEXT("%s?listen?%s=%s"), *Lobby, WDMatchMode::Option, WDMatchMode::ToOptionValue(MatchMode));
+		// 같은 모드 · 봇 수 · 난이도로 로비를 다시 연다
+		FString URL = FString::Printf(TEXT("%s?listen?%s=%s?%s=%s"), *Lobby, WDMatchMode::Option, WDMatchMode::ToOptionValue(MatchMode),
+			WDBotSkill::Option, WDBotSkill::ToOptionValue(BotSkill));
 		for (int32 Team = 0; Team < FixedTeamBots.Num(); ++Team)
 		{
 			URL += FString::Printf(TEXT("?%s%d=%d"), WDMatchMode::TeamBotsOption, Team, FixedTeamBots[Team]);
@@ -674,15 +676,26 @@ void AWDGameMode::StartRound()
 		}
 	}
 
+	bool bTeamHasBots[NumTeams] = {};
 	for (AController* Controller : Fighters)
 	{
 		if (AWDCharacter* Soldier = Cast<AWDCharacter>(Controller->GetPawn()))
 		{
 			GrantRoundAbilityCharges(*Soldier);
 		}
-		if (AWDBotController* Bot = Cast<AWDBotController>(Controller))
+		const int32 Team = Controller->GetPlayerState<AWDPlayerState>()->GetTeamIndex();
+		if (Cast<AWDBotController>(Controller) && Team >= 0 && Team < NumTeams)
 		{
-			Bot->BuyWeapons();
+			bTeamHasBots[Team] = true;
+		}
+	}
+	// 봇은 팀 단위로 산다: 분대가 팀 돈을 보고 풀바이 · 에코 등을 정한다
+	for (int32 Team = 0; Team < NumTeams; ++Team)
+	{
+		UWDBotSquad* Squad = bTeamHasBots[Team] ? GetBotSquad(Team) : nullptr;
+		if (Squad)
+		{
+			Squad->BuyForRound(bFreshStart);
 		}
 	}
 	SpawnBomb();

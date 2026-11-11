@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-11 01:17\n"
-"PO-Revision-Date: 2026-11-11 01:17\n"
+"POT-Creation-Date: 2026-11-11 07:35\n"
+"PO-Revision-Date: 2026-11-11 07:35\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -761,6 +761,34 @@ msgstr "Effects volume"
 msgctxt "WDAudio,Interface"
 msgid "Interface volume"
 msgstr "Interface volume"
+
+#. Key:	Easy
+#. SourceLocation:	Source/MultiFPS/AI/WDBotSkill.cpp(83)
+#: Source/MultiFPS/AI/WDBotSkill.cpp(83)
+msgctxt "WDBotSkill,Easy"
+msgid "Easy"
+msgstr "Easy"
+
+#. Key:	Hard
+#. SourceLocation:	Source/MultiFPS/AI/WDBotSkill.cpp(85)
+#: Source/MultiFPS/AI/WDBotSkill.cpp(85)
+msgctxt "WDBotSkill,Hard"
+msgid "Hard"
+msgstr "Hard"
+
+#. Key:	Expert
+#. SourceLocation:	Source/MultiFPS/AI/WDBotSkill.cpp(87)
+#: Source/MultiFPS/AI/WDBotSkill.cpp(87)
+msgctxt "WDBotSkill,Expert"
+msgid "Expert"
+msgstr "Expert"
+
+#. Key:	Normal
+#. SourceLocation:	Source/MultiFPS/AI/WDBotSkill.cpp(89)
+#: Source/MultiFPS/AI/WDBotSkill.cpp(89)
+msgctxt "WDBotSkill,Normal"
+msgid "Normal"
+msgstr "Normal"
 
 #. Key:	RoleEntry
 #. SourceLocation:	Source/MultiFPS/Character/WDAgentDefinition.cpp(29)
@@ -2001,135 +2029,142 @@ msgctxt "WDLobby,Map"
 msgid "Map"
 msgstr "Map"
 
+#. Key:	BotSkill
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(113)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(113)
+msgctxt "WDLobby,BotSkill"
+msgid "Bot Difficulty"
+msgstr "Bot Difficulty"
+
 #. Key:	AgentLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(168)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(168)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(180)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(180)
 msgctxt "WDLobby,AgentLabel"
 msgid "AGENT"
 msgstr "AGENT"
 
 #. Key:	Start
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(207)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(207)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(219)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(219)
 msgctxt "WDLobby,Start"
 msgid "START MATCH"
 msgstr "START MATCH"
 
 #. Key:	Settings
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(208)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(208)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(220)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(220)
 msgctxt "WDLobby,Settings"
 msgid "SETTINGS"
 msgstr "SETTINGS"
 
 #. Key:	Leave
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(209)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(209)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(221)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(221)
 msgctxt "WDLobby,Leave"
 msgid "LEAVE"
 msgstr "LEAVE"
 
 #. Key:	JoinTeam
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(242)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(242)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(254)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(254)
 msgctxt "WDLobby,JoinTeam"
 msgid "JOIN"
 msgstr "JOIN"
 
 #. Key:	RemoveBot
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(243)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(243)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(255)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(255)
 msgctxt "WDLobby,RemoveBot"
 msgid "- BOT"
 msgstr "- BOT"
 
 #. Key:	AddBot
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(244)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(244)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(256)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(256)
 msgctxt "WDLobby,AddBot"
 msgid "+ BOT"
 msgstr "+ BOT"
 
 #. Key:	TeamTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(410)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(410)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(427)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(427)
 msgctxt "WDLobby,TeamTitle"
 msgid "{0}  {1}/{2}"
 msgstr "{0}  {1}/{2}"
 
 #. Key:	LeaderName
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(424)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(424)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(441)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(441)
 msgctxt "WDLobby,LeaderName"
 msgid "{0}  (leader)"
 msgstr "{0}  (leader)"
 
 #. Key:	SeatAgent
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(428)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(428)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(445)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(445)
 msgctxt "WDLobby,SeatAgent"
 msgid "{0}  ·  {1}"
 msgstr "{0}  ·  {1}"
 
 #. Key:	BotSeat
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(435)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(435)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(452)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(452)
 msgctxt "WDLobby,BotSeat"
 msgid "Bot"
 msgstr "Bot"
 
 #. Key:	EmptySeat
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(439)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(439)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(456)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(456)
 msgctxt "WDLobby,EmptySeat"
 msgid "Empty"
 msgstr "Empty"
 
 #. Key:	Connecting
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(501)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(501)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(518)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(518)
 msgctxt "WDLobby,Connecting"
 msgid "Joining the lobby..."
 msgstr "Joining the lobby..."
 
 #. Key:	Starting
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(505)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(505)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(522)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(522)
 msgctxt "WDLobby,Starting"
 msgid "Starting the match..."
 msgstr "Starting the match..."
 
 #. Key:	Countdown
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(510)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(510)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(527)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(527)
 msgctxt "WDLobby,Countdown"
 msgid "The lobby is full. The match starts in {0}..."
 msgstr "The lobby is full. The match starts in {0}..."
 
 #. Key:	WaitingLeader
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(514)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(514)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(531)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(531)
 msgctxt "WDLobby,WaitingLeader"
 msgid "The match starts when the lobby is full, or when the leader starts it."
 msgstr "The match starts when the lobby is full, or when the leader starts it."
 
 #. Key:	TeamEmpty
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(518)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(518)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(535)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(535)
 msgctxt "WDLobby,TeamEmpty"
 msgid "Each team needs at least one player or bot. Add a bot to start."
 msgstr "Each team needs at least one player or bot. Add a bot to start."
 
 #. Key:	CanStartNormal
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(523)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(523)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(540)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(540)
 msgctxt "WDLobby,CanStartNormal"
 msgid "Wait for players, or add bots to the empty places and start when you like."
 msgstr "Wait for players, or add bots to the empty places and start when you like."
 
 #. Key:	CanStartBots
-#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(524)
-#: Source/MultiFPS/UI/WDLobbyWidget.cpp(524)
+#. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(541)
+#: Source/MultiFPS/UI/WDLobbyWidget.cpp(541)
 msgctxt "WDLobby,CanStartBots"
 msgid "Start the match when you like; bots take the empty places. It starts by itself when the team is full."
 msgstr "Start the match when you like; bots take the empty places. It starts by itself when the team is full."

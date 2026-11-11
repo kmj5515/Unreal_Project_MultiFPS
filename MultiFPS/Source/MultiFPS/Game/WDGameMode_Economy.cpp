@@ -215,6 +215,46 @@ EWDBuyResult AWDGameMode::SellArmor(AWDCharacter& Character)
 	return EWDBuyResult::Sold;
 }
 
+EWDBuyResult AWDGameMode::BuyWeaponFor(AWDCharacter& Buyer, AWDCharacter& Recipient, TSubclassOf<AWDWeapon> WeaponClass)
+{
+	AWDPlayerState* Payer = nullptr;
+	AWDPlayerState* Receiver = nullptr;
+	if (const TOptional<EWDBuyResult> Refused = CheckTrader(Buyer, Payer); Refused.IsSet())
+	{
+		return Refused.GetValue();
+	}
+	if (const TOptional<EWDBuyResult> Refused = CheckTrader(Recipient, Receiver); Refused.IsSet())
+	{
+		return Refused.GetValue();
+	}
+	const UWDWeaponCatalog* Catalog = GetWDGameState()->GetWeaponCatalog();
+	const FWDWeaponShopItem* Item = Catalog && WeaponClass ? Catalog->FindItem(WeaponClass) : nullptr;
+	if (!Item || &Buyer == &Recipient || Payer->GetTeamIndex() != Receiver->GetTeamIndex())
+	{
+		return EWDBuyResult::NotForSale;
+	}
+	UWDEquipmentComponent* Equipment = Recipient.GetEquipment();
+	if (Equipment->GetWeapon(GetDefault<AWDWeapon>(WeaponClass)->Slot))
+	{
+		return EWDBuyResult::AlreadyOwned;
+	}
+	if (Payer->GetMoney() < Item->Price)
+	{
+		return EWDBuyResult::NotEnoughMoney;
+	}
+	Payer->SetMoney(Payer->GetMoney() - Item->Price);
+	Equipment->GiveWeapon(WeaponClass);
+	UE_LOGF(LogMultiFPS, Log, "%ls bought %ls for %ls", *Payer->GetPlayerName(), *GetNameSafe(WeaponClass), *Receiver->GetPlayerName());
+	return EWDBuyResult::Bought;
+}
+
+int32 AWDGameMode::GetLossIncome(int32 Team) const
+{
+	// 지면 연패가 하나 늘어나고, PayRoundIncome은 직전까지의 연패 수만큼 보너스를 준다
+	const int32 Streak = Team >= 0 && Team < NumTeams ? LossStreaks[Team] : 0;
+	return RoundLossReward + FMath::Clamp(Streak, 0, MaxLossStreakBonuses) * LossStreakBonus;
+}
+
 void AWDGameMode::PayRoundIncome(int32 Winner)
 {
 	for (int32 Team = 0; Team < NumTeams; ++Team)

@@ -19,6 +19,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerSelectMap(int32 Index);
 
+	/** 리더 전용. EWDBotSkill 순서. */
+	UFUNCTION(Server, Reliable)
+	void ServerSelectBotSkill(int32 Index);
+
 	/** 리더 전용. 빈자리는 봇이 채운다. */
 	UFUNCTION(Server, Reliable)
 	void ServerStartMatch();

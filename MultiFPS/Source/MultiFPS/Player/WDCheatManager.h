@@ -135,6 +135,21 @@ public:
 	UFUNCTION(Exec)
 	void WDKillCarrier(float Seconds = 15.f);
 
+	/** 모든 봇의 난이도를 바로 바꾼다: Easy · Normal · Hard · Expert. 서버 전용. */
+	UFUNCTION(Exec)
+	void WDBotSkill(const FString& Skill);
+
+	/** 내가 폭탄 지점(A · B, 비우면 첫 지점) 가운데에 위치 핑을 찍은 것으로 한다(봇의 핑 따르기 확인용). 서버 전용. */
+	UFUNCTION(Exec)
+	void WDPingSite(const FString& Name);
+
+	/**
+	 * 라운드마다 전투가 시작되고 Seconds 뒤 Command를 이 콘솔에서 실행한다. -ExecCmds로 헤드리스 시험 순서를 짜는 용도.
+	 * 여러 번 부르면 쌓인다. Seconds가 음수면 모두 지운다.
+	 */
+	UFUNCTION(Exec)
+	void WDRoundExec(float Seconds, const FString& Command);
+
 	/**
 	 * 모든 봇이 Slot번 슬롯(0-7, SelectSlot과 같음)의 것을 꺼내고, bUse면 한 번 사용한다. 다른 플레이어에게
 	 * 어떻게 보이는지 확인하는 용도다. 구매 시간처럼 쓸 수 없는 곳에서는 사용 효과만 재생된다. 봇은 계속
@@ -161,6 +176,14 @@ private:
 	bool HasServerAuthority() const;
 	static void ApplyDamage(AWDCharacter& Target, float Amount);
 	void HandleKillCarrierPhase(class AWDGameState* GameState);
+
+	void HandleRoundExecPhase(class AWDGameState* GameState);
+
+	/** WDRoundExec로 쌓은 명령과 지연(초). */
+	TArray<TPair<float, FString>> RoundCommands;
+	FDelegateHandle RoundExecHandle;
+	TArray<FTimerHandle> RoundExecTimers;
+	int32 RoundExecRound = 0;
 
 	float KillCarrierDelay = 0.f;
 	FDelegateHandle KillCarrierHandle;

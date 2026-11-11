@@ -13,6 +13,7 @@ void AWDLobbyGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AWDLobbyGameState, SelectedMap);
 	DOREPLIFETIME(AWDLobbyGameState, Mode);
 	DOREPLIFETIME(AWDLobbyGameState, TeamBots);
+	DOREPLIFETIME(AWDLobbyGameState, BotSkill);
 	DOREPLIFETIME(AWDLobbyGameState, CountdownEndTime);
 	DOREPLIFETIME(AWDLobbyGameState, bStarting);
 }
@@ -68,6 +69,12 @@ void AWDLobbyGameState::SetTeamBots(int32 Team, int32 Count)
 		TeamBots[Team] = Count;
 		NotifyLobbyChanged();
 	}
+}
+
+void AWDLobbyGameState::SetBotSkill(EWDBotSkill Skill)
+{
+	BotSkill = Skill;
+	NotifyLobbyChanged();
 }
 
 void AWDLobbyGameState::SetCountdownEndTime(double EndTime)

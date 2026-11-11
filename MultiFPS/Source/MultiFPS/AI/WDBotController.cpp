@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "AI/WDBotController.h"
+#include "AI/WDBotSkill.h"
 #include "AI/WDBotSquad.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
@@ -387,7 +388,17 @@ void AWDBotController::HandlePhaseChanged(AWDGameState* GameState)
 	UpdateThinking();
 }
 
-void AWDBotController::BuyWeapons()
+void AWDBotController::ApplySkill(const FWDBotSkillLevel& Level)
+{
+	ReactionTime = Level.ReactionTime;
+	MaxTurnRate = Level.MaxTurnRate;
+	AimErrorAngle = Level.AimErrorAngle;
+	SettledAimErrorAngle = Level.SettledAimErrorAngle;
+	HeadAimChance = Level.HeadAimChance;
+	AbilityPause = Level.AbilityPause;
+}
+
+void AWDBotController::BuyLoadout(const FWDBuyBudget& Budget)
 {
 	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());
 	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
@@ -398,40 +409,52 @@ void AWDBotController::BuyWeapons()
 	{
 		return;
 	}
+	auto CanSpend = [&](int32 Price) { return WDPlayerState->GetMoney() - Price >= Budget.KeepMoney; };
 
 	if (!Soldier->GetEquipment()->GetWeapon(EWDWeaponSlot::Primary))
 	{
-		const FWDWeaponShopItem* Best = nullptr;
+		// 기본 소총을 살 수 있으면 그것, 아니면 상한 아래 가장 비싼 주무기
+		const FWDWeaponShopItem* Preferred = Budget.PreferredPrimary ? Catalog->FindItem(Budget.PreferredPrimary) : nullptr;
+		const FWDWeaponShopItem* Chosen = Preferred && CanSpend(Preferred->Price) ? Preferred : nullptr;
 		for (const FWDWeaponShopItem& Item : Catalog->Items)
 		{
 			const AWDWeapon* Weapon = Item.WeaponClass ? GetDefault<AWDWeapon>(Item.WeaponClass) : nullptr;
-			if (Weapon && Weapon->Slot == EWDWeaponSlot::Primary && Item.Price <= WDPlayerState->GetMoney() && (!Best || Item.Price > Best->Price))
+			if (Chosen == Preferred && Chosen)
 			{
-				Best = &Item;
+				break;
+			}
+			if (Weapon && Weapon->Slot == EWDWeaponSlot::Primary && Item.Price <= Budget.MaxPrimaryPrice && CanSpend(Item.Price) && (!Chosen || Item.Price > Chosen->Price))
+			{
+				Chosen = &Item;
 			}
 		}
-		if (Best)
+		if (Chosen)
 		{
-			GameMode->BuyWeapon(*Soldier, Best->WeaponClass);
+			UE_LOGF(LogMultiFPS, Verbose, "%ls buys %ls", *WDPlayerState->GetPlayerName(), *GetNameSafe(Chosen->WeaponClass));
+			GameMode->BuyWeapon(*Soldier, Chosen->WeaponClass);
 		}
 	}
 
-	// 남은 돈으로 살 수 있는 가장 좋은 방어구
 	for (int32 Index = Catalog->Armors.Num() - 1; Index >= 0; --Index)
 	{
-		if (Catalog->Armors[Index].Price <= WDPlayerState->GetMoney() && GameMode->BuyArmor(*Soldier, Index) == EWDBuyResult::Bought)
+		if (CanSpend(Catalog->Armors[Index].Price) && GameMode->BuyArmor(*Soldier, Index) == EWDBuyResult::Bought)
 		{
 			break;
 		}
 	}
 
-	// 남은 돈으로 능력을 슬롯마다 한 번씩 돌아가며 채운다. 한 능력에 몰지 않게
-	for (bool bBoughtAny = true; bBoughtAny;)
+	// 능력은 슬롯마다 한 번씩 돌아가며 채운다. 한 능력에 몰지 않게
+	const UWDAgentDefinition* Agent = WDPlayerState->GetAgent();
+	for (bool bBoughtAny = true; bBoughtAny && Agent;)
 	{
 		bBoughtAny = false;
 		for (const EWDWeaponSlot Slot : { EWDWeaponSlot::Ability1, EWDWeaponSlot::Ability2, EWDWeaponSlot::Signature })
 		{
-			bBoughtAny |= GameMode->BuyAbilityCharge(*Soldier, Slot) == EWDBuyResult::Bought;
+			const FWDAgentAbility* Ability = Agent->FindAbility(Slot);
+			if (Ability && CanSpend(Ability->Price))
+			{
+				bBoughtAny |= GameMode->BuyAbilityCharge(*Soldier, Slot) == EWDBuyResult::Bought;
+			}
 		}
 	}
 }

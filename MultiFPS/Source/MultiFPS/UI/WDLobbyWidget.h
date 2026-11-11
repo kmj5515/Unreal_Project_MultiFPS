@@ -104,6 +104,7 @@ private:
 	bool AreTeamsReady() const;
 
 	void HandleMapChanged(int32 Index);
+	void HandleBotSkillChanged(int32 Index);
 	UFUNCTION()
 	void HandleStartClicked();
 	UFUNCTION()
@@ -125,6 +126,10 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UWDSettingChoiceWidget> MapChoice;
+
+	/** 봇 난이도(EWDBotSkill 순서). MapRow에 맵 아래로 들어간다. */
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> BotSkillChoice;
 
 	/** AgentRow의 카드와 그 요원(같은 순서). */
 	UPROPERTY(Transient)
