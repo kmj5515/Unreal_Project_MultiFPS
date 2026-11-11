@@ -18,6 +18,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "NavigationSystem.h"
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Damage.h"
 #include "Perception/AISense_Hearing.h"
@@ -39,6 +40,8 @@
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDWeaponCatalog.h"
 #include "MultiFPS.h"
+
+CSV_DEFINE_CATEGORY(WDBots, true);
 
 namespace WDBot
 {
@@ -216,6 +219,9 @@ void AWDBotController::SetThinkInterval(float Interval)
 
 void AWDBotController::Think()
 {
+	// 봇 비용 측정: csvprofile의 WDBots 열 · Insights
+	CSV_SCOPED_TIMING_STAT(WDBots, Think);
+	TRACE_CPUPROFILER_EVENT_SCOPE(AWDBotController::Think);
 	AWDCharacter* BotCharacter = GetBotCharacter();
 	if (!BotCharacter || BotCharacter->IsDead())
 	{

@@ -17,6 +17,7 @@ enum class EWDWeaponSlot : uint8;
 
 class AWDBomb;
 class AWDBotController;
+class ANavigationData;
 class UWDBotSquad;
 class AWDCharacter;
 class AWDGameState;
@@ -116,6 +117,7 @@ public:
 	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void InitGameState() override;
+	virtual void BeginPlay() override;
 	virtual void SetPlayerDefaults(APawn* PlayerPawn) override;
 	virtual void Logout(AController* Exiting) override;
 
@@ -436,6 +438,11 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UWDBotSquad>> BotSquads;
+
+	/** 맵 전체 내비메시를 다 만든 시각을 남긴다(BeginPlay에서 만들기 시작). */
+	UFUNCTION()
+	void HandleNavigationBuilt(ANavigationData* NavData);
+	double NavigationBuildStartTime = -1.0;
 
 	/** 시작 때 한 번 읽어 붙잡은 DefaultLoadout. 리스폰마다 읽으면 GC가 내린 뒤 디스크에서 동기로 다시 읽음. */
 	UPROPERTY(Transient)

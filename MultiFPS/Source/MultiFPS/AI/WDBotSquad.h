@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "AI/WDTacticalSpot.h"
 #include "Engine/TimerHandle.h"
 #include "UObject/Object.h"
 #include "WDBotSquad.generated.h"
@@ -200,6 +201,17 @@ protected:
 	float StageCheckInterval = 0.5f;
 
 private:
+	/** 내비메시로 내린 찍은 자리. */
+	struct FWDPlacedSpot
+	{
+		FVector Location = FVector::ZeroVector;
+		FVector Watch = FVector::ZeroVector;
+		int32 Priority = 0;
+	};
+
+	/** Site의 Kind 자리를 우선순위 높은 순(같으면 무작위)으로. 내비메시에 못 내리는 자리는 한 번 경고하고 뺀다. */
+	TArray<FWDPlacedSpot> GetSpots(EWDTacticalSpotKind Kind, const AWDBombSite* Site) const;
+
 	struct FWDSighting
 	{
 		FVector Location = FVector::ZeroVector;
@@ -264,6 +276,9 @@ private:
 	double AllArrivedTime = -1.0;
 	double FakeContactTime = -1.0;
 	FTimerHandle StageTimer;
+
+	/** 내비메시 밖이라 경고한 자리. 라운드마다 같은 경고를 남기지 않게. */
+	mutable TSet<TWeakObjectPtr<const AWDTacticalSpot>> WarnedSpots;
 
 	FDelegateHandle BombChangedHandle;
 	FDelegateHandle PhaseChangedHandle;

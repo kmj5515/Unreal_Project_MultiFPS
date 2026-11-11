@@ -188,6 +188,12 @@
   - 지점 바꾸기(정보 공유)와 함께: 모이는 중 바뀌면 새 지점 Stage 자리로 다시 모임, 페이크 지점이 거기면 서로 바꿈.
   - `AWDTacticalSpot` 종류 `Stage`(화살표 초록). `L_Outpost` 사이트마다 메인 초크 앞 3(초크 바깥 블록 · 상자 뒤) + 짧은 문 앞 코트야드 1(사이트 벽 뒤) → 신호에 두 길로 들어감.
   - 로그 `Squad N attacks X: rush/execute/fake from Y`, `gathers`, `fakes`, `the fake made contact`, `go into X, <이유> (N s after gathering started)`.
+- [x] 봇 고도화 1~3 통합 테스트(2026-11-11) — 헤드리스 봇전 8분 × 5
+  - 내비메시를 맵 전체로: `DefaultEngine.ini` `bGenerateNavigationOnlyAroundNavigationInvokers=False`(WarDogs의 넓은 맵용 설정을 물려받았던 것). 봇 주변 60m만 있으면 87m 먼 대기 자리로 직선 방향 중간 지점을 찍어 가다 A 메인 대신 미드 → A 링크로 들어가 죽었음. 런타임 생성은 맵에 구운 데이터가 없으면 스스로 처음부터 만들지 않아 끄기만 하면 경로가 전부 실패(`can't move to` 1860회) → `AWDGameMode::BeginPlay`에서 기본 내비 데이터 `RebuildAll()`(비동기, 일꾼 스레드), 끝나면 로그 `Bot navigation built in N s`(0.46~0.67초). 동적 생성은 그대로라 `AWDNavBlocker`는 계속 동작. `MoveNear`/`StepToward`의 중간 지점 이동은 다른 맵용으로 남김.
+  - 찍은 자리는 쓸 때 내비메시로 내림(`UWDBotSquad::GetSpots`, 범위 80×80×200): B 설치 뒤 자리 (3500, 5200)가 소품과 겹쳐 경로가 없어 32번 실패하던 것. 못 내리는 자리는 빼고 `Tactical spot ... is off the navigation mesh` 경고 한 번.
+  - 모이는 중 교전으로 바로 들어가는 것은 이미 도착한 봇이 싸울 때만(가는 길에 소리 듣고 나온 수비와의 교전은 그 봇만 싸움) — 전엔 Execute가 매번 11초 만에 신호.
+  - 측정 지점: `CSV_SCOPED_TIMING_STAT(WDBots, Think / SquadReassign / SquadReport / SquadStage)` + Insights `AWDBotController::Think`. `csvprofile frames=N` 결과 `Saved/Profiling/CSV`.
+  - 결과(테스트 4): 이동 실패 0, 끼임 1(알려진 모래주머니, 첫 끼임에 막힘), 팀원 알림 54회, 지원 이동 1, 페이크 14초 만에 마주침, 설치 뒤 자리 계산 0.29~1.04ms(자동만 쓸 때 2.13ms). 테스트 3: 5라운드 중 설치 3(폭발 2 · 해체 1). 헤드리스 실행엔 공격 팀에 움직이지 않는 사람 자리가 하나 있어 그 팀 봇이 다 죽으면 시간 초과로 끝남(봇 판단 문제 아님).
 
 ## 5. 맵
 - [ ] 실전 맵 1개 — 설치 구역 2곳, 길 3개, 자체 디자인. 가져온 에셋 · 마켓 에셋으로 꾸미기

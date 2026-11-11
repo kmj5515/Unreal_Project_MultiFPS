@@ -11,6 +11,8 @@
 #include "Game/WDLobbyGameMode.h"
 #include "Game/WDMapSettings.h"
 #include "Kismet/GameplayStatics.h"
+#include "NavigationData.h"
+#include "NavigationSystem.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
@@ -26,6 +28,31 @@
 #include "Weapon/WDShieldWall.h"
 #include "Weapon/WDWeaponPickup.h"
 #include "Weapon/WDWeapon.h"
+
+void AWDGameMode::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// 봇 경로용 내비메시를 맵 전체에 만든다(DefaultEngine.ini에서 봇 주변에만 만들지 않게 함). 런타임 생성은 맵에 구운 데이터가
+	// 없으면 스스로 처음부터 만들지 않는다. 일꾼 스레드에서 돌아 구매 시간 안에 끝난다
+	UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	ANavigationData* NavData = Navigation && !Navigation->IsActiveTilesGenerationEnabled() ? Navigation->GetDefaultNavDataInstance(FNavigationSystem::DontCreate) : nullptr;
+	if (NavData)
+	{
+		NavigationBuildStartTime = FPlatformTime::Seconds();
+		Navigation->OnNavigationGenerationFinishedDelegate.AddDynamic(this, &ThisClass::HandleNavigationBuilt);
+		NavData->RebuildAll();
+	}
+}
+
+void AWDGameMode::HandleNavigationBuilt(ANavigationData* NavData)
+{
+	UE_LOGF(LogMultiFPS, Log, "Bot navigation built in %.2f s", FPlatformTime::Seconds() - NavigationBuildStartTime);
+	if (UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld()))
+	{
+		Navigation->OnNavigationGenerationFinishedDelegate.RemoveDynamic(this, &ThisClass::HandleNavigationBuilt);
+	}
+}
 
 uint8 AWDGameMode::ChooseTeamFor(const AWDPlayerState* PlayerState) const
 {

@@ -15,6 +15,10 @@
 #include "NavigationSystem.h"
 #include "Player/WDPlayerState.h"
 #include "MultiFPS.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+
+// AWDBotController.cpp에 정의
+CSV_DECLARE_CATEGORY_EXTERN(WDBots);
 
 namespace WDBotSquad
 {
@@ -25,6 +29,8 @@ namespace WDBotSquad
 	constexpr float CoverReach = 250.f;
 	// 두 자리가 폭탄을 중심으로 이 각도(도) 이상 벌어지면 서로 다른 각으로 본다
 	constexpr float SpreadAngle = 50.f;
+	// cm. 찍은 자리를 내비메시로 내릴 때 찾는 범위. 바닥에서 조금 떠 있거나 벽에 붙은 정도는 받아 준다
+	const FVector SpotProjectExtent(80.f, 80.f, 200.f);
 }
 
 void UWDBotSquad::Init(AWDGameMode& InGameMode, AWDGameState& InGameState, int32 InTeam)
@@ -121,7 +127,7 @@ void UWDBotSquad::ChooseAttack(const AWDBomb& Bomb, const TArray<AWDBotControlle
 	CarrierBot->SetObjectiveSite(Site);
 
 	// 진입 대기 자리가 없는 지점은 모였다 들어가지 않는다
-	const bool bCanStage = !AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::Stage, Site).IsEmpty();
+	const bool bCanStage = !GetSpots(EWDTacticalSpotKind::Stage, Site).IsEmpty();
 	const bool bCanFake = bCanStage && Sites.Num() > 1 && Members.Num() >= MinFakeTeam;
 	const float RushWeight = AttackStyleWeights.IsValidIndex(0) ? AttackStyleWeights[0] : 1.f;
 	const float ExecuteWeight = bCanStage && AttackStyleWeights.IsValidIndex(1) ? AttackStyleWeights[1] : 0.f;
@@ -140,17 +146,51 @@ void UWDBotSquad::ChooseAttack(const AWDBomb& Bomb, const TArray<AWDBotControlle
 		FakeSite.IsValid() ? *FakeSite->GetName() : TEXT(""));
 }
 
+TArray<UWDBotSquad::FWDPlacedSpot> UWDBotSquad::GetSpots(EWDTacticalSpotKind Kind, const AWDBombSite* Site) const
+{
+	const UWorld* World = GetWorld();
+	const UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+	TArray<TPair<float, FWDPlacedSpot>> Ranked;
+	for (const AWDTacticalSpot* Spot : AWDTacticalSpot::GetAll(World, Kind, Site))
+	{
+		// 찍은 자리가 소품 안이나 턱 위면 경로가 없어 봇이 그 앞에서 계속 실패한다. 내비메시로 내려 쓰고, 못 내리면 빼고 알린다
+		FNavLocation Projected;
+		if (!Navigation || !Navigation->ProjectPointToNavigation(Spot->GetActorLocation(), Projected, WDBotSquad::SpotProjectExtent))
+		{
+			if (!WarnedSpots.Contains(Spot))
+			{
+				WarnedSpots.Add(Spot);
+				UE_LOGF(LogMultiFPS, Warning, "Tactical spot %ls at %ls is off the navigation mesh; bots skip it (move it in the level)",
+					*Spot->GetActorNameOrLabel(), *Spot->GetActorLocation().ToCompactString());
+			}
+			continue;
+		}
+		// 같은 우선순위는 라운드마다 섞어 사람이 자리를 외우기 어렵게
+		FWDPlacedSpot Placed;
+		Placed.Location = Projected.Location;
+		Placed.Watch = Spot->GetWatchPoint();
+		Placed.Priority = Spot->Priority;
+		Ranked.Emplace(Spot->Priority + FMath::FRand() * 0.5f, Placed);
+	}
+	Ranked.Sort([](const TPair<float, FWDPlacedSpot>& A, const TPair<float, FWDPlacedSpot>& B) { return A.Key > B.Key; });
+	TArray<FWDPlacedSpot> Spots;
+	for (const TPair<float, FWDPlacedSpot>& Entry : Ranked)
+	{
+		Spots.Add(Entry.Value);
+	}
+	return Spots;
+}
+
 void UWDBotSquad::AssignStage(const TArray<AWDBotController*>& Members)
 {
 	UWorld* World = GetWorld();
 	const AWDBombSite* Site = AttackSite.Get();
-	TArray<AWDTacticalSpot*> Spots = Site ? AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::Stage, Site) : TArray<AWDTacticalSpot*>();
+	const TArray<FWDPlacedSpot> Spots = Site ? GetSpots(EWDTacticalSpotKind::Stage, Site) : TArray<FWDPlacedSpot>();
 	if (Spots.IsEmpty())
 	{
 		Go(TEXT("no place to gather"));
 		return;
 	}
-	Spots.Sort([](const AWDTacticalSpot& A, const AWDTacticalSpot& B) { return A.Priority > B.Priority; });
 
 	const AWDGameState* WDGameState = GameState.Get();
 	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
@@ -189,12 +229,12 @@ void UWDBotSquad::AssignStage(const TArray<AWDBotController*>& Members)
 	Waiting.Sort([Carrier](const AWDBotController& A, const AWDBotController& B) { return A.GetBotCharacter() == Carrier && B.GetBotCharacter() != Carrier; });
 	for (int32 Index = 0; Index < Waiting.Num(); ++Index)
 	{
-		const AWDTacticalSpot* Spot = Spots[Index % Spots.Num()];
+		const FWDPlacedSpot& Spot = Spots[Index % Spots.Num()];
 		FWDBotOrder Gather;
 		Gather.Role = EWDBotRole::Stage;
-		Gather.Location = Spot->GetActorLocation();
+		Gather.Location = Spot.Location;
 		Gather.Radius = Index < Spots.Num() ? 0.f : StageArriveDistance;
-		Gather.WatchFrom = Spot->GetWatchPoint();
+		Gather.WatchFrom = Spot.Watch;
 		Orders.Add(Waiting[Index], Gather);
 		LogOrder(*Waiting[Index], Gather, TEXT("gathers"));
 	}
@@ -207,6 +247,7 @@ void UWDBotSquad::AssignStage(const TArray<AWDBotController*>& Members)
 
 void UWDBotSquad::CheckStage()
 {
+	CSV_SCOPED_TIMING_STAT(WDBots, SquadStage);
 	UWorld* World = GetWorld();
 	const AWDGameState* WDGameState = GameState.Get();
 	if (AssignedPlan != EWDSquadPlan::Stage || bAttackGo || !WDGameState)
@@ -227,8 +268,10 @@ void UWDBotSquad::CheckStage()
 			continue;
 		}
 		++Waiting;
-		Arrived += FVector::Dist2D(BotCharacter->GetActorLocation(), Entry.Value.Location) <= Entry.Value.Radius + StageArriveDistance ? 1 : 0;
-		bFighting |= Bot->HasTarget();
+		const bool bArrived = FVector::Dist2D(BotCharacter->GetActorLocation(), Entry.Value.Location) <= Entry.Value.Radius + StageArriveDistance;
+		Arrived += bArrived ? 1 : 0;
+		// 모이러 가는 길의 교전(소리를 듣고 나온 수비)은 그 봇만 싸운다. 모인 자리가 들켰을 때만 기다리지 않고 들어간다
+		bFighting |= bArrived && Bot->HasTarget();
 	}
 	if (Arrived > 0 && FirstArrivalTime < 0.0)
 	{
@@ -284,6 +327,7 @@ void UWDBotSquad::Go(const TCHAR* Reason)
 
 void UWDBotSquad::ReportEnemy(const AWDBotController& Reporter, const AWDCharacter& Enemy, const FVector& Location, bool bSeen)
 {
+	CSV_SCOPED_TIMING_STAT(WDBots, SquadReport);
 	const AWDGameState* WDGameState = GameState.Get();
 	if (!WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat)
 	{
@@ -374,19 +418,18 @@ void UWDBotSquad::ConsiderRotation(const AWDBombSite& Site, const FVector& Conta
 	const int32 SiteIndex = Sites.IndexOfByKey(&Site);
 
 	// 아직 아무도 서지 않은 그 지점 수비 자리
-	TArray<AWDTacticalSpot*> FreeSpots = AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::Defend, &Site);
-	FreeSpots.RemoveAll([this](const AWDTacticalSpot* Spot)
+	TArray<FWDPlacedSpot> FreeSpots = GetSpots(EWDTacticalSpotKind::Defend, &Site);
+	FreeSpots.RemoveAll([this](const FWDPlacedSpot& Spot)
 	{
 		for (const TPair<TWeakObjectPtr<const AWDBotController>, FWDBotOrder>& Entry : Orders)
 		{
-			if (FVector::DistSquared(Entry.Value.Location, Spot->GetActorLocation()) < 1.f)
+			if (FVector::DistSquared(Entry.Value.Location, Spot.Location) < 1.f)
 			{
 				return true;
 			}
 		}
 		return false;
 	});
-	FreeSpots.Sort([](const AWDTacticalSpot& A, const AWDTacticalSpot& B) { return A.Priority > B.Priority; });
 
 	// 다른 지점마다 한 명은 남는다(그쪽이 페이크일 수 있음)
 	TSet<int32> AnchoredSites;
@@ -407,10 +450,9 @@ void UWDBotSquad::ConsiderRotation(const AWDBombSite& Site, const FVector& Conta
 		Support.Role = EWDBotRole::Hold;
 		if (!FreeSpots.IsEmpty())
 		{
-			const AWDTacticalSpot* Spot = FreeSpots[0];
+			Support.Location = FreeSpots[0].Location;
+			Support.WatchFrom = FreeSpots[0].Watch;
 			FreeSpots.RemoveAt(0);
-			Support.Location = Spot->GetActorLocation();
-			Support.WatchFrom = Spot->GetWatchPoint();
 		}
 		else
 		{
@@ -495,6 +537,7 @@ TArray<AWDBotController*> UWDBotSquad::GetLivingMembers() const
 
 void UWDBotSquad::Reassign()
 {
+	CSV_SCOPED_TIMING_STAT(WDBots, SquadReassign);
 	const AWDGameState* WDGameState = GameState.Get();
 	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
 	const bool bCombat = WDGameState && WDGameState->IsMatchInProgress() && WDGameState->GetRound().Phase == EWDRoundPhase::Combat;
@@ -657,21 +700,11 @@ void UWDBotSquad::AssignHold(const TArray<AWDBotController*>& Members)
 	{
 		return;
 	}
-	// 지점마다 찍어 둔 수비 자리를 우선순위 순으로. 같은 우선순위는 라운드마다 섞는다
-	TArray<TArray<AWDTacticalSpot*>> SiteSpots;
+	// 지점마다 찍어 둔 수비 자리를 우선순위 순으로
+	TArray<TArray<FWDPlacedSpot>> SiteSpots;
 	for (const AWDBombSite* Site : Sites)
 	{
-		TArray<TPair<float, AWDTacticalSpot*>> Ranked;
-		for (AWDTacticalSpot* Spot : AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::Defend, Site))
-		{
-			Ranked.Add({ Spot->Priority + FMath::FRand() * 0.5f, Spot });
-		}
-		Ranked.Sort([](const TPair<float, AWDTacticalSpot*>& A, const TPair<float, AWDTacticalSpot*>& B) { return A.Key > B.Key; });
-		TArray<AWDTacticalSpot*>& Spots = SiteSpots.AddDefaulted_GetRef();
-		for (const TPair<float, AWDTacticalSpot*>& Entry : Ranked)
-		{
-			Spots.Add(Entry.Value);
-		}
+		SiteSpots.Add(GetSpots(EWDTacticalSpotKind::Defend, Site));
 	}
 
 	// 지점은 봇이 혼자 판단할 때와 같은 순서로 나눈다. 자리가 모자란 봇은 역할 없이 그 지점 주변에서 엄폐할 곳을 고른다(GetPost)
@@ -679,17 +712,17 @@ void UWDBotSquad::AssignHold(const TArray<AWDBotController*>& Members)
 	{
 		const int32 SiteIndex = Member->GetTeamOrder() % Sites.Num();
 		HoldSites.Add(Member, SiteIndex);
-		TArray<AWDTacticalSpot*>& Spots = SiteSpots[SiteIndex];
+		TArray<FWDPlacedSpot>& Spots = SiteSpots[SiteIndex];
 		if (Spots.IsEmpty())
 		{
 			continue;
 		}
-		const AWDTacticalSpot* Spot = Spots[0];
+		const FWDPlacedSpot Spot = Spots[0];
 		Spots.RemoveAt(0);
 		FWDBotOrder Hold;
 		Hold.Role = EWDBotRole::Hold;
-		Hold.Location = Spot->GetActorLocation();
-		Hold.WatchFrom = Spot->GetWatchPoint();
+		Hold.Location = Spot.Location;
+		Hold.WatchFrom = Spot.Watch;
 		Orders.Add(Member, Hold);
 		LogOrder(*Member, Hold, TEXT("holds"));
 	}
@@ -734,10 +767,9 @@ void UWDBotSquad::AssignPostPlant(const AWDBomb& Bomb, const TArray<AWDBotContro
 	// 찍어 둔 자리. 폭탄이 안 보이는 자리(입구만 지키는 자리)도 쓰지만 보이는 자리를 먼저
 	if (const AWDBombSite* Site = AWDBombSite::FindAt(World, BombLocation))
 	{
-		for (const AWDTacticalSpot* Spot : AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::PostPlant, Site))
+		for (const FWDPlacedSpot& Spot : GetSpots(EWDTacticalSpotKind::PostPlant, Site))
 		{
-			const FVector Floor = Spot->GetActorLocation();
-			Candidates.Add({ Floor, AngleAroundBomb(Floor), Spot->GetWatchPoint(), 3.f + Spot->Priority * 0.5f + (SeesBomb(Floor) ? 1.f : 0.f) });
+			Candidates.Add({ Spot.Location, AngleAroundBomb(Spot.Location), Spot.Watch, 3.f + Spot.Priority * 0.5f + (SeesBomb(Spot.Location) ? 1.f : 0.f) });
 		}
 	}
 	const int32 PlacedCount = Candidates.Num();
