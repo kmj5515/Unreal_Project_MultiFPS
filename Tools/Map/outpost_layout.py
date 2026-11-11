@@ -110,6 +110,7 @@ ENTRANCES = {
 
 # 봇이 설 자리(AWDTacticalSpot): (종류, 사이트, x, y, 바닥 높이, 겨눌 입구, 우선순위 0~3).
 # Defend는 설치 전 수비가 공격이 들어오는 길을, PostPlant는 설치 뒤 공격이 수비가 돌아오는 길을 지킨다.
+# Stage는 공격이 들어가기 전 모이는 곳이고 화살표는 들어갈 입구다.
 # 처음 값은 지형 배치에서 고른 것이라 에디터에서 끌어 옮겨 다듬는다(다시 실행하면 이 값으로 되돌아감).
 BOT_SPOTS = [
     ("Defend", "BombSite_A", 4300, -4150, 130, "A_Main", 2),     # 단상 위 긴 각
@@ -124,6 +125,16 @@ BOT_SPOTS = [
     ("PostPlant", "BombSite_B", 1900, 4750, 0, "B_Back", 2),
     ("PostPlant", "BombSite_B", 2000, 2300, 0, "B_Short", 2),
     ("PostPlant", "BombSite_B", 3500, 5200, 0, "B_Main", 1),
+    # 공격 진입 대기: 메인 초크 앞(초크 바깥 블록 · 상자 뒤라 사이트에서 안 보임)과 짧은 문 앞 코트야드(사이트 벽 뒤).
+    # 메인과 짧은 문에 나눠 모이므로 신호가 나면 두 길로 함께 들어간다
+    ("Stage", "BombSite_A", 200, -4950, 0, "A_Main", 2),
+    ("Stage", "BombSite_A", -600, -4400, 0, "A_Main", 1),
+    ("Stage", "BombSite_A", -700, -4800, 0, "A_Main", 1),
+    ("Stage", "BombSite_A", 1800, -1300, 0, "A_Short", 1),
+    ("Stage", "BombSite_B", 200, 4950, 0, "B_Main", 2),
+    ("Stage", "BombSite_B", -600, 4400, 0, "B_Main", 1),
+    ("Stage", "BombSite_B", -700, 4800, 0, "B_Main", 1),
+    ("Stage", "BombSite_B", 1800, 1300, 0, "B_Short", 1),
 ]
 
 

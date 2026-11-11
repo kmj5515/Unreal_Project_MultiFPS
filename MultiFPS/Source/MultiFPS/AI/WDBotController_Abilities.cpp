@@ -8,6 +8,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
 #include "Game/WDBomb.h"
+#include "AI/WDBotSquad.h"
 #include "Game/WDBombSite.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
@@ -242,6 +243,18 @@ AWDBotController::FAbilitySituation AWDBotController::GetAbilitySituation() cons
 	Situation.Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
 	const bool bPlanted = Situation.Bomb && Situation.Bomb->GetState() == EWDBombState::Planted;
 	Situation.SiteAhead = Situation.bAttacker && !bPlanted ? GetAttackSite() : nullptr;
+	// 모이는 동안은 지점용 연막 · 섬광을 아껴 진입할 때 쓴다. 페이크는 그 지점에 써서 진짜처럼 보이게 한다
+	if (const FWDBotOrder* Order = Situation.SiteAhead ? GetOrder() : nullptr)
+	{
+		if (Order->Role == EWDBotRole::Stage)
+		{
+			Situation.SiteAhead = nullptr;
+		}
+		else if (Order->Role == EWDBotRole::Fake)
+		{
+			Situation.SiteAhead = AWDBombSite::FindAt(GetWorld(), Order->Location);
+		}
+	}
 	Situation.SiteDistance = Situation.SiteAhead ? FVector::Dist2D(Situation.Location, Situation.SiteAhead->GetActorLocation()) : 0.f;
 	if (Situation.SiteAhead && (Situation.SiteDistance <= SiteRadius || AWDBombSite::FindAt(GetWorld(), Situation.Location)))
 	{

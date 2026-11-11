@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/TimerHandle.h"
 #include "UObject/Object.h"
 #include "WDBotSquad.generated.h"
 
@@ -29,6 +30,22 @@ enum class EWDBotRole : uint8
 	DefuseCover,
 	/** 설치 전 수비: 찍어 둔 자리(AWDTacticalSpot)에 서서 입구를 겨눈다. */
 	Hold,
+	/** 공격: 진입 대기 자리에 모여 들어갈 신호를 기다린다. 폭탄 든 봇도. */
+	Stage,
+	/** 공격: 다른 지점에 먼저 들어가 수비를 끈다. */
+	Fake,
+};
+
+/** 공격이 라운드마다 고르는 진입 방식. */
+enum class EWDAttackStyle : uint8
+{
+	Undecided,
+	/** 모이지 않고 바로 간다(역할 없이 봇이 혼자 판단). */
+	Rush,
+	/** 진입 대기 자리에 모두 모였다가 한꺼번에 들어간다. */
+	Execute,
+	/** 둘이 다른 지점에 먼저 들어가 수비를 끌고, 나머지는 모여 있다가 그 뒤에 들어간다. */
+	Fake,
 };
 
 /** 분대가 지금 짜 둔 계획. 같은 계획이면 다시 나누지 않는다(수비는 폭탄을 들든 떨어뜨리든 같은 자리를 지킴). */
@@ -37,6 +54,7 @@ enum class EWDSquadPlan : uint8
 	None,
 	Fetch,
 	Hold,
+	Stage,
 	PostPlant,
 	Retake,
 	/** 아직 나누지 않음. 다음 Reassign이 반드시 나눈다. */
@@ -62,6 +80,9 @@ struct FWDBotOrder
  *   각도로 하나씩 준다. 봇은 그 자리에서 맡은 길(찍어 둔 자리는 그 화살표)을 겨누고 기다린다.
  * - 설치 전(수비) 봇마다 지점을 정하고(AWDBotController::GetTeamOrder 순) 그 지점에 찍어 둔 수비 자리를 하나씩 준다.
  *   자리가 없으면 역할 없이 봇이 지점 주변에서 엄폐할 곳을 스스로 고른다.
+ * - 공격 계획: 폭탄을 봇이 들면 라운드마다 지점과 진입 방식(EWDAttackStyle)을 고른다. Execute · Fake는 지점의 진입 대기
+ *   자리(Stage)에 모두 모였다가(또는 기다리다 시간이 되면) 함께 들어간다. Fake는 둘이 다른 지점에 먼저 들어가고, 그쪽이 적과
+ *   마주치면 나머지가 들어간다. 대기 중에는 지점용 연막 · 섬광을 아끼고, 들어가며 지점에 가까워지면 쓴다.
  * - 정보 공유: 봇이 적을 보거나 들으면(ReportEnemy) 가까운 팀원이 그쪽을 경계한다. 한 지점에 적이 몰리면 수비는 다른
  *   지점에 한 명만 남기고 지원 가고, 공격은 폭탄 든 봇이 아직 멀면 수비가 적은 지점으로 바꾼다(라운드에 한 번씩).
  * - 설치되면(수비) 가장 가까운 봇 하나가 해체하고 나머지는 폭탄 주변을 엄호한다.
@@ -136,6 +157,48 @@ protected:
 	UPROPERTY(Config)
 	float RerouteMinDistance = 2500.f;
 
+	/** 공격 진입 방식을 고르는 가중치. Rush · Execute · Fake 순. */
+	UPROPERTY(Config)
+	TArray<float> AttackStyleWeights = { 3.f, 5.f, 2.f };
+
+	/** Fake로 다른 지점에 보내는 봇 수와, Fake를 고를 수 있는 최소 봇 수. */
+	UPROPERTY(Config)
+	int32 FakeCount = 2;
+
+	UPROPERTY(Config)
+	int32 MinFakeTeam = 4;
+
+	/** 대기 자리에서 이 거리(cm) 안이면 도착으로 친다. */
+	UPROPERTY(Config)
+	float StageArriveDistance = 300.f;
+
+	/** 첫 봇이 도착하고 이 시간(초)이 지나면 다 모이지 않아도 들어간다. */
+	UPROPERTY(Config)
+	float StageWaitTime = 15.f;
+
+	/** 모이기 시작하고 이 시간(초)이 지나면 아무도 도착하지 못했어도 들어간다(길이 막힌 자리 등). */
+	UPROPERTY(Config)
+	float StageMaxTime = 35.f;
+
+	/** 다 모이고 이 시간(초) 뒤 들어간다. 마지막 봇이 자리를 잡고 몸을 돌릴 틈. */
+	UPROPERTY(Config)
+	float StageSettleTime = 1.f;
+
+	/** Fake: 모인 뒤 페이크 쪽이 적과 마주치지 않아도 이 시간(초)이 지나면 들어간다. 마주치면 FakeFollowTime 뒤. */
+	UPROPERTY(Config)
+	float FakeWaitTime = 12.f;
+
+	UPROPERTY(Config)
+	float FakeFollowTime = 3.f;
+
+	/** 라운드 남은 시간(초)이 이보다 적으면 기다리지 않고 들어간다. 설치할 시간이 있어야 한다. */
+	UPROPERTY(Config)
+	float GoTimeLeft = 40.f;
+
+	/** 모이는 동안 도착을 확인하는 간격(초). 매 프레임 확인하지 않는다. */
+	UPROPERTY(Config)
+	float StageCheckInterval = 0.5f;
+
 private:
 	struct FWDSighting
 	{
@@ -153,6 +216,12 @@ private:
 	void ShareSighting(const AWDBotController& Reporter, const FVector& Location);
 	void ConsiderRotation(const AWDBombSite& Site, const FVector& Contact);
 	void ConsiderReroute(const AWDBombSite& Site);
+	/** 이번 라운드 공격 지점과 진입 방식. 폭탄 든 봇이 있을 때 한 번. */
+	void ChooseAttack(const AWDBomb& Bomb, const TArray<AWDBotController*>& Members);
+	void AssignStage(const TArray<AWDBotController*>& Members);
+	/** 모이는 동안 StageCheckInterval마다: 다 모였거나 기다릴 만큼 기다렸으면 들어간다. */
+	void CheckStage();
+	void Go(const TCHAR* Reason);
 	void HandleGameStateChanged(AWDGameState* ChangedGameState);
 	void Reassign();
 	/** 살아 있는 팀 봇. */
@@ -182,6 +251,19 @@ private:
 	TMap<TWeakObjectPtr<const AWDBotController>, int32> HoldSites;
 	bool bRotated = false;
 	bool bRerouted = false;
+
+	EWDAttackStyle AttackStyle = EWDAttackStyle::Undecided;
+	TWeakObjectPtr<AWDBombSite> AttackSite;
+	TWeakObjectPtr<AWDBombSite> FakeSite;
+	/** Fake로 보낸 봇. 폭탄이 떨어졌다 다시 모일 때도 같은 봇이 간다. */
+	TSet<TWeakObjectPtr<const AWDBotController>> Fakers;
+	/** 신호가 나서 이번 라운드는 더 모이지 않는다. */
+	bool bAttackGo = false;
+	double StageStartTime = -1.0;
+	double FirstArrivalTime = -1.0;
+	double AllArrivedTime = -1.0;
+	double FakeContactTime = -1.0;
+	FTimerHandle StageTimer;
 
 	FDelegateHandle BombChangedHandle;
 	FDelegateHandle PhaseChangedHandle;

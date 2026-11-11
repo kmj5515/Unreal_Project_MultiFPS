@@ -12,7 +12,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outpost_layout import BOT_SPOTS, ENTRANCES
 
 LEVEL = "/Game/Maps/L_Outpost"
-KINDS = {"Defend": unreal.WDTacticalSpotKind.DEFEND, "PostPlant": unreal.WDTacticalSpotKind.POST_PLANT}
+KINDS = {
+    "Defend": unreal.WDTacticalSpotKind.DEFEND,
+    "PostPlant": unreal.WDTacticalSpotKind.POST_PLANT,
+    "Stage": unreal.WDTacticalSpotKind.STAGE,
+}
 
 
 def place():

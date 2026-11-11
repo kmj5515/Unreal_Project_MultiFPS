@@ -178,6 +178,16 @@
   - 지원 이동(수비, Hold 계획): 보고 위치에서 `SiteContactRadius` 25m 안 가장 가까운 지점의 적 수(`ContactMemory` 10초 안, 살아 있는 적)가 `RotateEnemyCount` 2 이상이면 라운드에 한 번 — 다른 지점을 맡은 봇(`HoldSites`) 중 지점마다 첫 한 명은 남고 나머지는 그 지점의 빈 Defend 자리(우선순위 순), 없으면 지점 둘레 `CoverRadius` 안에서 적이 보인 쪽 엄폐(Hold + Radius → `GetPost`). 로그 `N enemies seen at X; M rotate there`, `rotates to support`.
   - 지점 바꾸기(공격): 폭탄을 봇이 들고 있고 그 봇의 `ObjectiveSite` 근처에 수비가 `RerouteEnemyCount` 3 이상 보였고 소지자가 지점에서 `RerouteMinDistance` 25m 넘게 떨어져 있으면, 라운드에 한 번 수비가 가장 적은 지점으로 `SetObjectiveSite`. 돌파 · 정찰과 호위는 소지자 지점을 따라감(`GetAttackSite`). 로그 `carrier switches to`.
   - [ ] 통합 테스트는 다음 단계들과 함께.
+- [~] 공격 실행 계획(2026-11-11)
+  - 고르기(`UWDBotSquad::ChooseAttack`): 공격 분대가 폭탄을 든 채 전투에 들어가는 첫 `Reassign`에서 라운드에 한 번. 사람이 들었으면 Rush(사람이 이끔). 지점은 무작위로 골라 소지 봇 `SetObjectiveSite`. 방식 가중치 `AttackStyleWeights`(Rush 3 · Execute 5 · Fake 2) — 그 지점에 `Stage` 자리가 없으면 Execute · Fake 빠짐, Fake는 봇 `MinFakeTeam` 4명 이상 · 지점 둘 이상.
+  - 계획 `EWDSquadPlan::Stage`(공격 + 들고 있음 + 아직 신호 전). 떨어지면 Fetch, 주우면 다시 Stage(같은 페이크 봇).
+  - `AssignStage`: Fake면 소지자 말고 페이크 지점에 가까운 `FakeCount` 2명에게 `Fake`(그 지점 둘레 `CoverRadius`). 나머지는 소지자를 먼저 세워 우선순위 순 Stage 자리에 하나씩(넘치면 앞 자리 둘레 `StageArriveDistance`), 화살표 쪽 겨눔. 소지자도 `UpdateBombObjective`가 Stage면 지점에 가지 않음. Stage 봇은 팀원 알림에 자리를 안 떠남.
+  - `CheckStage`(타이머 `StageCheckInterval` 0.5초, Stage 계획일 때만): 도착 = 자리에서 Radius + 3m 안. 신호(`Go`) 조건 — 다 모이고 `StageSettleTime` 1초 / 첫 도착 뒤 `StageWaitTime` 15초 / 대기 봇이 교전 / 라운드 남은 시간 `GoTimeLeft` 40초 이하 / 시작 뒤 `StageMaxTime` 35초 / 남은 대기 봇 없음. Fake는 모일 조건이 된 뒤 페이크가 적과 마주치면(페이크 봇의 `ReportEnemy`나 사망) `FakeFollowTime` 3초 뒤, 아니면 `FakeWaitTime` 12초 뒤.
+  - `Go`: 역할을 모두 풀어(`Unassigned` → `Reassign` → None) 봇이 혼자 판단해 소지자 지점으로(돌파 · 정찰 먼저, 나머지 호위, 페이크도 합류).
+  - 스킬: `GetAbilitySituation`에서 Stage 봇은 `SiteAhead` 없음 → 대기 중 지점 연막 · 섬광 · 돌진 안 씀, 신호 뒤 지점 25m 안에 들면 기존 규칙대로 씀. Fake 봇은 페이크 지점을 `SiteAhead`로.
+  - 지점 바꾸기(정보 공유)와 함께: 모이는 중 바뀌면 새 지점 Stage 자리로 다시 모임, 페이크 지점이 거기면 서로 바꿈.
+  - `AWDTacticalSpot` 종류 `Stage`(화살표 초록). `L_Outpost` 사이트마다 메인 초크 앞 3(초크 바깥 블록 · 상자 뒤) + 짧은 문 앞 코트야드 1(사이트 벽 뒤) → 신호에 두 길로 들어감.
+  - 로그 `Squad N attacks X: rush/execute/fake from Y`, `gathers`, `fakes`, `the fake made contact`, `go into X, <이유> (N s after gathering started)`.
 
 ## 5. 맵
 - [ ] 실전 맵 1개 — 설치 구역 2곳, 길 3개, 자체 디자인. 가져온 에셋 · 마켓 에셋으로 꾸미기

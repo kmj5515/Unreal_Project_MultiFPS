@@ -51,8 +51,9 @@ void AWDTacticalSpot::OnConstruction(const FTransform& Transform)
 	Super::OnConstruction(Transform);
 	if (Arrow)
 	{
-		// 종류를 색으로 구분: 수비 파랑, 설치 뒤 빨강
-		Arrow->SetArrowColor(Kind == EWDTacticalSpotKind::Defend ? FLinearColor(0.1f, 0.4f, 1.f) : FLinearColor(1.f, 0.15f, 0.1f));
+		// 종류를 색으로 구분: 수비 파랑, 설치 뒤 빨강, 진입 대기 초록
+		Arrow->SetArrowColor(Kind == EWDTacticalSpotKind::Defend ? FLinearColor(0.1f, 0.4f, 1.f)
+			: Kind == EWDTacticalSpotKind::PostPlant ? FLinearColor(1.f, 0.15f, 0.1f) : FLinearColor(0.2f, 0.9f, 0.2f));
 	}
 }
 #endif

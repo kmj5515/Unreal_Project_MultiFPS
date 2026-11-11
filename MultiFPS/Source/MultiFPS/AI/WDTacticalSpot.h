@@ -17,6 +17,8 @@ enum class EWDTacticalSpotKind : uint8
 	Defend,
 	/** 공격이 설치한 뒤 해체하러 오는 수비를 기다리는 자리. */
 	PostPlant,
+	/** 공격이 지점에 들어가기 전 모여 기다리는 자리. 화살표는 들어갈 입구. 없는 지점은 모였다 들어가지 않는다. */
+	Stage,
 };
 
 /**

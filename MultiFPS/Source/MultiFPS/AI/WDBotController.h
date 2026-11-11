@@ -83,6 +83,8 @@ public:
 	void ReceiveCallout(const FVector& Location);
 
 	/** 폭탄을 들면 설치하러 갈 지점. 분대가 수비가 몰린 것을 보고 바꿀 수 있다. */
+	bool HasTarget() const;
+
 	AWDBombSite* GetObjectiveSite() const;
 	void SetObjectiveSite(AWDBombSite* Site);
 

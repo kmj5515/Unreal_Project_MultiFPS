@@ -63,6 +63,15 @@ void UWDBotSquad::HandleMemberDied()
 		const AWDCharacter* BotCharacter = Bot ? Bot->GetBotCharacter() : nullptr;
 		bLostKeyRole |= (Entry.Value.Role == EWDBotRole::Retriever || Entry.Value.Role == EWDBotRole::Defuser) && (!BotCharacter || BotCharacter->IsDead());
 	}
+	// 페이크 간 봇이 죽었으면 그쪽에서 적과 마주친 것이다
+	for (const TWeakObjectPtr<const AWDBotController>& Faker : Fakers)
+	{
+		const AWDCharacter* FakerCharacter = Faker.IsValid() ? Faker->GetBotCharacter() : nullptr;
+		if (FakeContactTime < 0.0 && (!FakerCharacter || FakerCharacter->IsDead()))
+		{
+			FakeContactTime = GetWorld()->GetTimeSeconds();
+		}
+	}
 	if (bLostKeyRole)
 	{
 		AssignedPlan = EWDSquadPlan::Unassigned;
@@ -85,6 +94,192 @@ void UWDBotSquad::ResetRound()
 	HoldSites.Reset();
 	bRotated = false;
 	bRerouted = false;
+	AttackStyle = EWDAttackStyle::Undecided;
+	AttackSite.Reset();
+	FakeSite.Reset();
+	Fakers.Reset();
+	bAttackGo = false;
+	FakeContactTime = -1.0;
+	GetWorld()->GetTimerManager().ClearTimer(StageTimer);
+}
+
+void UWDBotSquad::ChooseAttack(const AWDBomb& Bomb, const TArray<AWDBotController*>& Members)
+{
+	const UWorld* World = GetWorld();
+	const TArray<AWDBombSite*> Sites = AWDBombSite::GetAll(World);
+	const AWDCharacter* Carrier = Bomb.GetCarrier();
+	AWDBotController* CarrierBot = Carrier ? Cast<AWDBotController>(Carrier->GetController()) : nullptr;
+	AttackStyle = EWDAttackStyle::Rush;
+	bAttackGo = true;
+	// 사람이 든 폭탄은 사람이 이끈다
+	if (Sites.IsEmpty() || !CarrierBot)
+	{
+		return;
+	}
+	AWDBombSite* Site = Sites[FMath::RandRange(0, Sites.Num() - 1)];
+	AttackSite = Site;
+	CarrierBot->SetObjectiveSite(Site);
+
+	// 진입 대기 자리가 없는 지점은 모였다 들어가지 않는다
+	const bool bCanStage = !AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::Stage, Site).IsEmpty();
+	const bool bCanFake = bCanStage && Sites.Num() > 1 && Members.Num() >= MinFakeTeam;
+	const float RushWeight = AttackStyleWeights.IsValidIndex(0) ? AttackStyleWeights[0] : 1.f;
+	const float ExecuteWeight = bCanStage && AttackStyleWeights.IsValidIndex(1) ? AttackStyleWeights[1] : 0.f;
+	const float FakeWeight = bCanFake && AttackStyleWeights.IsValidIndex(2) ? AttackStyleWeights[2] : 0.f;
+	const float Roll = FMath::FRand() * (RushWeight + ExecuteWeight + FakeWeight);
+	AttackStyle = Roll < RushWeight ? EWDAttackStyle::Rush : Roll < RushWeight + ExecuteWeight ? EWDAttackStyle::Execute : EWDAttackStyle::Fake;
+	if (AttackStyle == EWDAttackStyle::Fake)
+	{
+		TArray<AWDBombSite*> Others = Sites;
+		Others.Remove(Site);
+		FakeSite = Others[FMath::RandRange(0, Others.Num() - 1)];
+	}
+	bAttackGo = AttackStyle == EWDAttackStyle::Rush;
+	UE_LOGF(LogMultiFPS, Log, "Squad %d attacks %ls: %ls%ls", Team, *Site->GetName(),
+		AttackStyle == EWDAttackStyle::Rush ? TEXT("rush") : AttackStyle == EWDAttackStyle::Execute ? TEXT("execute") : TEXT("fake from "),
+		FakeSite.IsValid() ? *FakeSite->GetName() : TEXT(""));
+}
+
+void UWDBotSquad::AssignStage(const TArray<AWDBotController*>& Members)
+{
+	UWorld* World = GetWorld();
+	const AWDBombSite* Site = AttackSite.Get();
+	TArray<AWDTacticalSpot*> Spots = Site ? AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::Stage, Site) : TArray<AWDTacticalSpot*>();
+	if (Spots.IsEmpty())
+	{
+		Go(TEXT("no place to gather"));
+		return;
+	}
+	Spots.Sort([](const AWDTacticalSpot& A, const AWDTacticalSpot& B) { return A.Priority > B.Priority; });
+
+	const AWDGameState* WDGameState = GameState.Get();
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	const AWDCharacter* Carrier = Bomb ? Bomb->GetCarrier() : nullptr;
+	TArray<AWDBotController*> Waiting = Members;
+
+	// 페이크: 폭탄 든 봇 말고 그 지점에 가까운 봇들이 먼저 들어간다
+	if (const AWDBombSite* Decoy = AttackStyle == EWDAttackStyle::Fake ? FakeSite.Get() : nullptr)
+	{
+		if (Fakers.IsEmpty())
+		{
+			TArray<AWDBotController*> Candidates = Members.FilterByPredicate([Carrier](const AWDBotController* Member) { return Member->GetBotCharacter() != Carrier; });
+			for (int32 Count = 0; Count < FakeCount && !Candidates.IsEmpty(); ++Count)
+			{
+				AWDBotController* Faker = PopNearest(Candidates, Decoy->GetActorLocation());
+				Candidates.Remove(Faker);
+				Fakers.Add(Faker);
+			}
+		}
+		for (AWDBotController* Member : Members)
+		{
+			if (Fakers.Contains(Member))
+			{
+				FWDBotOrder Feint;
+				Feint.Role = EWDBotRole::Fake;
+				Feint.Location = Decoy->GetActorLocation();
+				Feint.Radius = CoverRadius;
+				Orders.Add(Member, Feint);
+				Waiting.Remove(Member);
+				LogOrder(*Member, Feint, TEXT("fakes"));
+			}
+		}
+	}
+
+	// 폭탄 든 봇이 가장 앞선 자리. 자리보다 봇이 많으면 앞 자리 둘레에 선다
+	Waiting.Sort([Carrier](const AWDBotController& A, const AWDBotController& B) { return A.GetBotCharacter() == Carrier && B.GetBotCharacter() != Carrier; });
+	for (int32 Index = 0; Index < Waiting.Num(); ++Index)
+	{
+		const AWDTacticalSpot* Spot = Spots[Index % Spots.Num()];
+		FWDBotOrder Gather;
+		Gather.Role = EWDBotRole::Stage;
+		Gather.Location = Spot->GetActorLocation();
+		Gather.Radius = Index < Spots.Num() ? 0.f : StageArriveDistance;
+		Gather.WatchFrom = Spot->GetWatchPoint();
+		Orders.Add(Waiting[Index], Gather);
+		LogOrder(*Waiting[Index], Gather, TEXT("gathers"));
+	}
+
+	StageStartTime = World->GetTimeSeconds();
+	FirstArrivalTime = -1.0;
+	AllArrivedTime = -1.0;
+	World->GetTimerManager().SetTimer(StageTimer, this, &ThisClass::CheckStage, StageCheckInterval, true);
+}
+
+void UWDBotSquad::CheckStage()
+{
+	UWorld* World = GetWorld();
+	const AWDGameState* WDGameState = GameState.Get();
+	if (AssignedPlan != EWDSquadPlan::Stage || bAttackGo || !WDGameState)
+	{
+		World->GetTimerManager().ClearTimer(StageTimer);
+		return;
+	}
+	const double Now = World->GetTimeSeconds();
+	int32 Waiting = 0;
+	int32 Arrived = 0;
+	bool bFighting = false;
+	for (const TPair<TWeakObjectPtr<const AWDBotController>, FWDBotOrder>& Entry : Orders)
+	{
+		const AWDBotController* Bot = Entry.Key.Get();
+		const AWDCharacter* BotCharacter = Bot ? Bot->GetBotCharacter() : nullptr;
+		if (Entry.Value.Role != EWDBotRole::Stage || !BotCharacter || BotCharacter->IsDead())
+		{
+			continue;
+		}
+		++Waiting;
+		Arrived += FVector::Dist2D(BotCharacter->GetActorLocation(), Entry.Value.Location) <= Entry.Value.Radius + StageArriveDistance ? 1 : 0;
+		bFighting |= Bot->HasTarget();
+	}
+	if (Arrived > 0 && FirstArrivalTime < 0.0)
+	{
+		FirstArrivalTime = Now;
+	}
+	if (Waiting > 0 && Arrived == Waiting && AllArrivedTime < 0.0)
+	{
+		AllArrivedTime = Now;
+	}
+
+	// 다 모였으면 잠깐 뒤, 아니면 첫 도착에서 StageWaitTime 뒤
+	const double ReadyTime = AllArrivedTime >= 0.0 ? AllArrivedTime + StageSettleTime : FirstArrivalTime >= 0.0 ? FirstArrivalTime + StageWaitTime : -1.0;
+	if (Waiting == 0)
+	{
+		Go(TEXT("nobody left waiting"));
+	}
+	else if (WDGameState->GetPhaseTimeRemaining() <= GoTimeLeft)
+	{
+		Go(TEXT("running out of time"));
+	}
+	else if (bFighting)
+	{
+		Go(TEXT("found while waiting"));
+	}
+	else if (Now - StageStartTime >= StageMaxTime)
+	{
+		Go(TEXT("could not gather"));
+	}
+	else if (ReadyTime >= 0.0 && Now >= ReadyTime)
+	{
+		if (AttackStyle != EWDAttackStyle::Fake)
+		{
+			Go(AllArrivedTime >= 0.0 ? TEXT("everyone is in place") : TEXT("waited long enough"));
+		}
+		else if (FakeContactTime >= 0.0 ? Now >= FakeContactTime + FakeFollowTime : Now >= ReadyTime + FakeWaitTime)
+		{
+			Go(FakeContactTime >= 0.0 ? TEXT("the fake drew them") : TEXT("the fake drew nobody"));
+		}
+	}
+}
+
+void UWDBotSquad::Go(const TCHAR* Reason)
+{
+	UWorld* World = GetWorld();
+	World->GetTimerManager().ClearTimer(StageTimer);
+	bAttackGo = true;
+	UE_LOGF(LogMultiFPS, Log, "Squad %d: go into %ls, %ls (%.1f s after gathering started)", Team, AttackSite.IsValid() ? *AttackSite->GetName() : TEXT("?"),
+		Reason, StageStartTime >= 0.0 ? World->GetTimeSeconds() - StageStartTime : 0.0);
+	// 역할을 풀면 봇이 혼자 판단해 소지자의 지점으로 간다(페이크도 합류). 지점에 가까워지면 연막 · 섬광을 쓴다
+	AssignedPlan = EWDSquadPlan::Unassigned;
+	Reassign();
 }
 
 void UWDBotSquad::ReportEnemy(const AWDBotController& Reporter, const AWDCharacter& Enemy, const FVector& Location, bool bSeen)
@@ -95,6 +290,11 @@ void UWDBotSquad::ReportEnemy(const AWDBotController& Reporter, const AWDCharact
 		return;
 	}
 	const double Now = GetWorld()->GetTimeSeconds();
+	if (FakeContactTime < 0.0 && Fakers.Contains(&Reporter))
+	{
+		FakeContactTime = Now;
+		UE_LOGF(LogMultiFPS, Log, "Squad %d: the fake made contact", Team);
+	}
 	FWDSighting& Sighting = Sightings.FindOrAdd(&Enemy);
 	Sighting.Location = Location;
 	Sighting.Time = Now;
@@ -261,6 +461,17 @@ void UWDBotSquad::ConsiderReroute(const AWDBombSite& Site)
 	}
 	bRerouted = true;
 	CarrierBot->SetObjectiveSite(Best);
+	// 모이던 중이면 새 지점의 대기 자리로 다시 모인다. 페이크 지점이 거기였으면 서로 바꾼다
+	if (FakeSite == Best)
+	{
+		FakeSite = AttackSite;
+	}
+	AttackSite = Best;
+	if (AssignedPlan == EWDSquadPlan::Stage)
+	{
+		AssignedPlan = EWDSquadPlan::Unassigned;
+		Reassign();
+	}
 	UE_LOGF(LogMultiFPS, Log, "Squad %d: %d defenders seen at %ls; carrier switches to %ls", Team, EnemyCount, *Site.GetName(), *Best->GetName());
 }
 
@@ -308,9 +519,17 @@ void UWDBotSquad::Reassign()
 		{
 			Plan = bAttacking ? EWDSquadPlan::PostPlant : EWDSquadPlan::Retake;
 		}
+		else if (bAttacking && Bomb->GetState() == EWDBombState::Dropped)
+		{
+			Plan = EWDSquadPlan::Fetch;
+		}
 		else if (bAttacking)
 		{
-			Plan = Bomb->GetState() == EWDBombState::Dropped ? EWDSquadPlan::Fetch : EWDSquadPlan::None;
+			if (AttackStyle == EWDAttackStyle::Undecided)
+			{
+				ChooseAttack(*Bomb, GetLivingMembers());
+			}
+			Plan = bAttackGo ? EWDSquadPlan::None : EWDSquadPlan::Stage;
 		}
 		else
 		{
@@ -340,6 +559,9 @@ void UWDBotSquad::Reassign()
 		break;
 	case EWDSquadPlan::Hold:
 		AssignHold(Members);
+		break;
+	case EWDSquadPlan::Stage:
+		AssignStage(Members);
 		break;
 	case EWDSquadPlan::PostPlant:
 	{
