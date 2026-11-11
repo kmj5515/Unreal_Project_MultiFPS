@@ -11,6 +11,18 @@ class USoundClass;
 class USoundMix;
 namespace Audio { using FDeviceId = uint32; }
 
+/** 플레이어가 고르는 안티에일리어싱. 값 순서는 설정 화면 선택지 순서. */
+UENUM()
+enum class EWDAntiAliasing : uint8
+{
+	Off,
+	FXAA,
+	/** 원래 해상도에서 가볍다. 렌더 해상도를 낮추면 흐려진다. */
+	TAA,
+	/** 업스케일 품질이 좋고 더 무겁다. */
+	TSR,
+};
+
 /**
  * 플레이어 본인의 설정. 이 머신의 GameUserSettings.ini에 저장된다: 엔진 비디오 설정, 시점 감도,
  * 시야각, 볼륨, 메인 메뉴에서 마지막으로 접속한 주소. 키 바인딩은 Enhanced Input의
@@ -37,6 +49,22 @@ public:
 
 	/** 렌더 스케일과 상관없이 모든 그룹이 공유하는 품질 레벨. 직접 섞었으면 INDEX_NONE. */
 	int32 GetGraphicsQuality() const;
+
+	/**
+	 * 하드웨어 벤치마크(몇 초)로 품질을 골라 적용 · 저장하고 고른 레벨을 돌려준다(그룹이 갈리면 INDEX_NONE).
+	 * 기준값은 DefaultScalability.ini PerfIndexThresholds — 이 프로젝트에서 잰 fps에 맞춰 둠.
+	 */
+	int32 RunAutoDetect();
+	/** 이 PC에서 아직 자동 감지를 안 했거나 품질 단계가 바뀐 뒤 처음이면 한 번 돌린다. 게임 시작 때. */
+	void RunAutoDetectIfNeeded();
+
+	EWDAntiAliasing GetAntiAliasing() const { return static_cast<EWDAntiAliasing>(AntiAliasing); }
+	void SetAntiAliasing(EWDAntiAliasing Method) { AntiAliasing = static_cast<uint8>(Method); }
+
+	bool IsMotionBlurEnabled() const { return bMotionBlur; }
+	void SetMotionBlurEnabled(bool bEnabled) { bMotionBlur = bEnabled; }
+
+	static constexpr EWDAntiAliasing DefaultAntiAliasing = EWDAntiAliasing::TAA;
 
 	/** 업스케일 전에 장면을 그리는 화면 해상도의 퍼센트. 0이면 그래픽 품질을 따른다. */
 	float GetRenderScale() const { return RenderScale; }
@@ -152,4 +180,19 @@ private:
 
 	UPROPERTY(Config)
 	float RenderScale = 0.f;
+
+	/** EWDAntiAliasing. */
+	UPROPERTY(Config)
+	uint8 AntiAliasing = static_cast<uint8>(DefaultAntiAliasing);
+
+	/** 경쟁 FPS 관례대로 기본 끔(움직일 때 적이 번져 보임). */
+	UPROPERTY(Config)
+	bool bMotionBlur = false;
+
+	/** 마지막 자동 감지 때의 AutoDetectVersion. 다르면 다음 시작에 다시 감지. */
+	UPROPERTY(Config)
+	int32 AutoDetectedVersion = 0;
+
+	/** 품질 단계나 감지 기준을 바꾸면 올린다 → 모든 PC가 한 번 다시 감지. */
+	static constexpr int32 AutoDetectVersion = 1;
 };

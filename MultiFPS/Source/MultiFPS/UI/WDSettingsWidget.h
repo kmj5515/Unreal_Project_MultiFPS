@@ -256,6 +256,8 @@ private:
 	UWDSettingChoiceWidget* AddChoice(UPanelWidget* List, const FText& Label, const TArray<FText>& Options);
 	UWDSettingSliderWidget* AddSlider(UPanelWidget* List, const FText& Label, float Min, float Max, float Step, EWDSettingValueFormat Format);
 	void AddHeader(UPanelWidget* List, const FText& Label);
+	/** 라벨 열 + 버튼 하나인 행. */
+	UButton* AddButtonRow(UPanelWidget* List, const FText& Label, const FText& ButtonLabel);
 
 	UFUNCTION()
 	void HandleGeneralPageClicked() { ShowPage(EPage::General); }
@@ -281,6 +283,12 @@ private:
 	void HandleResolutionChanged(int32 Index);
 	void HandleVSyncChanged(int32 Index);
 	void HandleFrameRateChanged(int32 Index);
+	void HandleAntiAliasingChanged(int32 Index);
+	void HandleMotionBlurChanged(int32 Index);
+	/** Index가 먼저: 델리게이트 페이로드(Group)는 뒤에 붙는다. */
+	void HandleDetailChanged(int32 Index, int32 Group);
+	UFUNCTION()
+	void HandleAutoDetectClicked();
 	/** 변경 후 비디오 설정을 적용하고 저장한다. */
 	void ApplyVideo();
 
@@ -314,6 +322,13 @@ private:
 	TObjectPtr<UWDSettingChoiceWidget> VSyncChoice;
 	UPROPERTY(Transient)
 	TObjectPtr<UWDSettingChoiceWidget> FrameRateChoice;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> AntiAliasingChoice;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> MotionBlurChoice;
+	/** 품질 그룹별 세부 행, WDSettingsStyle::QualityGroups 순서. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UWDSettingChoiceWidget>> DetailChoices;
 	UPROPERTY(Transient)
 	TObjectPtr<UWDSettingSliderWidget> VolumeSlider;
 	/** UWDAudioSettings의 볼륨 카테고리마다 하나, Name 기준. */

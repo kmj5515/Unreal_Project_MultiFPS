@@ -6,6 +6,7 @@
 #include "Engine/PendingNetGame.h"
 #include "Engine/World.h"
 #include "MultiFPS.h"
+#include "Settings/WDGameUserSettings.h"
 
 #define LOCTEXT_NAMESPACE "WDGameInstance"
 
@@ -17,6 +18,15 @@ void UWDGameInstance::Init()
 	{
 		GEngine->OnNetworkFailure().AddUObject(this, &ThisClass::HandleNetworkFailure);
 		GEngine->OnTravelFailure().AddUObject(this, &ThisClass::HandleTravelFailure);
+	}
+
+	// 에디터 PIE는 에디터 설정을 함께 쓰므로 건드리지 않는다
+	if (!GIsEditor && !IsDedicatedServerInstance() && !IsRunningCommandlet())
+	{
+		if (UWDGameUserSettings* Settings = UWDGameUserSettings::Get())
+		{
+			Settings->RunAutoDetectIfNeeded();
+		}
 	}
 }
 

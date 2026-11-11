@@ -5,6 +5,8 @@
 #include "AudioDevice.h"
 #include "AudioDeviceManager.h"
 #include "Engine/Engine.h"
+#include "HAL/IConsoleManager.h"
+#include "MultiFPS.h"
 #include "Sound/SoundClass.h"
 #include "Sound/SoundMix.h"
 
@@ -47,6 +49,8 @@ void UWDGameUserSettings::SetToDefaults()
 	CategoryVolumes.Reset();
 	RenderScale = 0.f;
 	EnemyColorIndex = 0;
+	AntiAliasing = static_cast<uint8>(DefaultAntiAliasing);
+	bMotionBlur = false;
 }
 
 namespace WDEnemyColors
@@ -79,7 +83,42 @@ void UWDGameUserSettings::ApplyNonResolutionSettings()
 {
 	Super::ApplyNonResolutionSettings();
 
+	// 게임 설정 우선순위로 덮어 품질 단계(스케일러빌리티)가 바뀌어도 유지된다
+	static const int32 EngineAntiAliasing[] = { 0, 1, 2, 4 };
+	if (IConsoleVariable* Method = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod")))
+	{
+		Method->Set(EngineAntiAliasing[FMath::Min<int32>(AntiAliasing, UE_ARRAY_COUNT(EngineAntiAliasing) - 1)], ECVF_SetByGameSetting);
+	}
+	// -1은 후처리 볼륨 값(엔진 기본 0.5)을 따름
+	if (IConsoleVariable* Blur = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MotionBlur.Amount")))
+	{
+		Blur->Set(bMotionBlur ? -1.f : 0.f, ECVF_SetByGameSetting);
+	}
+
 	ApplyVolumes();
+}
+
+int32 UWDGameUserSettings::RunAutoDetect()
+{
+	RunHardwareBenchmark();
+	ApplyHardwareBenchmarkResults();
+	if (RenderScale > 0.f)
+	{
+		SetResolutionScaleValueEx(RenderScale);
+		ApplySettings(false);
+	}
+	AutoDetectedVersion = AutoDetectVersion;
+	SaveSettings();
+	UE_LOGF(LogMultiFPS, Log, "Auto-detected graphics quality %d (CPU index %.0f, GPU index %.0f)", GetGraphicsQuality(), GetLastCPUBenchmarkResult(), GetLastGPUBenchmarkResult());
+	return GetGraphicsQuality();
+}
+
+void UWDGameUserSettings::RunAutoDetectIfNeeded()
+{
+	if (AutoDetectedVersion != AutoDetectVersion)
+	{
+		RunAutoDetect();
+	}
 }
 
 void UWDGameUserSettings::SetOverallScalabilityLevel(int32 Value)

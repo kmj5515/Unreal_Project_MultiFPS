@@ -39,6 +39,8 @@ namespace WDSettingsStyle
 	constexpr float ValueWidth = 70.f;
 	constexpr float ButtonGap = 4.f;
 	constexpr int32 RowFontSize = 13;
+	/** 그래픽 품질 선택지에서 "사용자 지정"의 자리: 낮음~최고 다음. */
+	constexpr int32 CustomQualityIndex = 4;
 
 	/** 행: 고정 열의 Label, 나머지를 채우는 컨트롤. */
 	UHorizontalBox* MakeRow(UWidgetTree& Tree, UTextBlock*& OutLabel)
@@ -57,6 +59,33 @@ namespace WDSettingsStyle
 			FillSlot->SetVerticalAlignment(VAlign_Center);
 			FillSlot->SetPadding(FMargin(ButtonGap, 0.f));
 		}
+	}
+
+	/** 세부 그래픽 행 하나: 엔진 스케일러빌리티 그룹. GI · 식생 · 지형은 이 게임에 없어(구운 조명 · 지형 없음) 뺐다. */
+	struct FQualityGroup
+	{
+		FText Label;
+		int32 (UGameUserSettings::*Get)() const;
+		void (UGameUserSettings::*Set)(int32);
+	};
+
+	TArray<FQualityGroup> QualityGroups()
+	{
+		return {
+			{ LOCTEXT("ViewDistanceQuality", "View distance"), &UGameUserSettings::GetViewDistanceQuality, &UGameUserSettings::SetViewDistanceQuality },
+			{ LOCTEXT("TextureQuality", "Textures"), &UGameUserSettings::GetTextureQuality, &UGameUserSettings::SetTextureQuality },
+			{ LOCTEXT("ShadowQuality", "Shadows"), &UGameUserSettings::GetShadowQuality, &UGameUserSettings::SetShadowQuality },
+			{ LOCTEXT("EffectsQuality", "Effects"), &UGameUserSettings::GetVisualEffectQuality, &UGameUserSettings::SetVisualEffectQuality },
+			{ LOCTEXT("PostProcessQuality", "Post-processing"), &UGameUserSettings::GetPostProcessingQuality, &UGameUserSettings::SetPostProcessingQuality },
+			{ LOCTEXT("AntiAliasingQuality", "Anti-aliasing quality"), &UGameUserSettings::GetAntiAliasingQuality, &UGameUserSettings::SetAntiAliasingQuality },
+			{ LOCTEXT("ReflectionQuality", "Reflections"), &UGameUserSettings::GetReflectionQuality, &UGameUserSettings::SetReflectionQuality },
+			{ LOCTEXT("ShadingQuality", "Shading"), &UGameUserSettings::GetShadingQuality, &UGameUserSettings::SetShadingQuality },
+		};
+	}
+
+	TArray<FText> QualityNames()
+	{
+		return { LOCTEXT("QualityLow", "Low"), LOCTEXT("QualityMedium", "Medium"), LOCTEXT("QualityHigh", "High"), LOCTEXT("QualityEpic", "Epic") };
 	}
 
 	/** 바인딩 버튼에 Key가 표시되는 모양. */
@@ -601,11 +630,17 @@ void UWDSettingsWidget::BuildRows()
 			}
 		});
 	}
-	QualityChoice = AddChoice(VideoList, LOCTEXT("Quality", "Graphics quality"),
-		{ LOCTEXT("QualityLow", "Low"), LOCTEXT("QualityMedium", "Medium"), LOCTEXT("QualityHigh", "High"), LOCTEXT("QualityEpic", "Epic") });
+	// 세부 그룹을 섞으면 마지막 "사용자 지정"으로 표시
+	TArray<FText> OverallNames = WDSettingsStyle::QualityNames();
+	OverallNames.Add(LOCTEXT("QualityCustom", "Custom"));
+	QualityChoice = AddChoice(VideoList, LOCTEXT("Quality", "Graphics quality"), OverallNames);
 	if (QualityChoice)
 	{
 		QualityChoice->OnChanged.BindUObject(this, &ThisClass::HandleQualityChanged);
+	}
+	if (UButton* AutoDetectButton = AddButtonRow(VideoList, FText::GetEmpty(), LOCTEXT("AutoDetect", "AUTO-DETECT FOR THIS PC")))
+	{
+		AutoDetectButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAutoDetectClicked);
 	}
 	TArray<FText> RenderScaleNames;
 	for (const float ScaleOption : RenderScales)
@@ -616,6 +651,18 @@ void UWDSettingsWidget::BuildRows()
 	if (RenderScaleChoice)
 	{
 		RenderScaleChoice->OnChanged.BindUObject(this, &ThisClass::HandleRenderScaleChanged);
+	}
+	// EWDAntiAliasing 순서
+	AntiAliasingChoice = AddChoice(VideoList, LOCTEXT("AntiAliasing", "Anti-aliasing"),
+		{ Off, FText::AsCultureInvariant(TEXT("FXAA")), FText::AsCultureInvariant(TEXT("TAA")), LOCTEXT("AntiAliasingTSR", "TSR (best upscaling)") });
+	if (AntiAliasingChoice)
+	{
+		AntiAliasingChoice->OnChanged.BindUObject(this, &ThisClass::HandleAntiAliasingChanged);
+	}
+	MotionBlurChoice = AddChoice(VideoList, LOCTEXT("MotionBlur", "Motion blur"), { Off, On });
+	if (MotionBlurChoice)
+	{
+		MotionBlurChoice->OnChanged.BindUObject(this, &ThisClass::HandleMotionBlurChanged);
 	}
 	WindowModeChoice = AddChoice(VideoList, LOCTEXT("WindowMode", "Display mode"),
 		{ LOCTEXT("Fullscreen", "Fullscreen"), LOCTEXT("Borderless", "Borderless window"), LOCTEXT("Windowed", "Windowed") });
@@ -654,6 +701,17 @@ void UWDSettingsWidget::BuildRows()
 	if (FrameRateChoice)
 	{
 		FrameRateChoice->OnChanged.BindUObject(this, &ThisClass::HandleFrameRateChanged);
+	}
+	AddHeader(VideoList, LOCTEXT("DetailHeader", "Graphics details"));
+	const TArray<WDSettingsStyle::FQualityGroup> Groups = WDSettingsStyle::QualityGroups();
+	for (int32 Group = 0; Group < Groups.Num(); ++Group)
+	{
+		UWDSettingChoiceWidget* Detail = AddChoice(VideoList, Groups[Group].Label, WDSettingsStyle::QualityNames());
+		if (Detail)
+		{
+			Detail->OnChanged.BindUObject(this, &ThisClass::HandleDetailChanged, Group);
+		}
+		DetailChoices.Add(Detail);
 	}
 
 	// 오디오
@@ -770,8 +828,24 @@ void UWDSettingsWidget::RefreshRows()
 		}
 		if (QualityChoice)
 		{
-			// 손으로 섞은 커스텀 수준은 가장 가까운 것으로 표시
-			QualityChoice->SetSelected(FMath::Clamp(Settings->GetGraphicsQuality(), 0, 3));
+			const int32 Level = Settings->GetGraphicsQuality();
+			QualityChoice->SetSelected(Level == INDEX_NONE ? WDSettingsStyle::CustomQualityIndex : FMath::Clamp(Level, 0, WDSettingsStyle::CustomQualityIndex - 1));
+		}
+		if (AntiAliasingChoice)
+		{
+			AntiAliasingChoice->SetSelected(static_cast<int32>(Settings->GetAntiAliasing()));
+		}
+		if (MotionBlurChoice)
+		{
+			MotionBlurChoice->SetSelected(Settings->IsMotionBlurEnabled() ? 1 : 0);
+		}
+		const TArray<WDSettingsStyle::FQualityGroup> Groups = WDSettingsStyle::QualityGroups();
+		for (int32 Group = 0; Group < DetailChoices.Num() && Group < Groups.Num(); ++Group)
+		{
+			if (DetailChoices[Group])
+			{
+				DetailChoices[Group]->SetSelected(FMath::Clamp((Settings->*Groups[Group].Get)(), 0, WDSettingsStyle::CustomQualityIndex - 1));
+			}
 		}
 		if (RenderScaleChoice)
 		{
@@ -891,6 +965,25 @@ UWDSettingSliderWidget* UWDSettingsWidget::AddSlider(UPanelWidget* List, const F
 	return Slider;
 }
 
+UButton* UWDSettingsWidget::AddButtonRow(UPanelWidget* List, const FText& Label, const FText& ButtonLabel)
+{
+	if (!List)
+	{
+		return nullptr;
+	}
+	using namespace WDSettingsStyle;
+	UTextBlock* LabelBlock = nullptr;
+	UHorizontalBox* RowBox = MakeRow(*WidgetTree, LabelBlock);
+	LabelBlock->SetText(Label);
+	UButton* RowButton = MakeButton(*WidgetTree, ButtonLabel, RowFontSize);
+	AddFill(RowBox, RowButton);
+	if (UVerticalBoxSlot* RowSlot = Cast<UVerticalBoxSlot>(List->AddChild(RowBox)))
+	{
+		RowSlot->SetPadding(FMargin(0.f, WDUIStyle::RowSpacing * 0.5f));
+	}
+	return RowButton;
+}
+
 void UWDSettingsWidget::AddHeader(UPanelWidget* List, const FText& Label)
 {
 	if (!List)
@@ -937,7 +1030,10 @@ void UWDSettingsWidget::HandleResetClicked()
 		{
 			Settings->SetFieldOfView(UWDGameUserSettings::DefaultFieldOfView);
 			Settings->SetRenderScale(0.f);
-			Settings->SetOverallScalabilityLevel(3);
+			Settings->SetAntiAliasing(UWDGameUserSettings::DefaultAntiAliasing);
+			Settings->SetMotionBlurEnabled(false);
+			// 기본 품질은 이 PC에 맞춘 값(첫 실행과 같음)
+			Settings->RunAutoDetect();
 			Settings->SetFullscreenMode(Settings->GetDefaultWindowMode());
 			Settings->SetScreenResolution(Settings->GetDefaultResolution());
 			Settings->SetVSyncEnabled(false);
@@ -1051,11 +1147,63 @@ void UWDSettingsWidget::HandleLanguageChanged(int32 Index)
 
 void UWDSettingsWidget::HandleQualityChanged(int32 Index)
 {
-	if (UWDGameUserSettings* Settings = UWDGameUserSettings::Get())
+	UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
+	if (!Settings)
+	{
+		return;
+	}
+	// "사용자 지정"은 고르는 값이 아니라 표시용: 지금 상태를 다시 보여 준다
+	if (Index < WDSettingsStyle::CustomQualityIndex)
 	{
 		Settings->SetOverallScalabilityLevel(Index);
 		ApplyVideo();
 	}
+	RefreshRows();
+}
+
+void UWDSettingsWidget::HandleAntiAliasingChanged(int32 Index)
+{
+	if (UWDGameUserSettings* Settings = UWDGameUserSettings::Get())
+	{
+		Settings->SetAntiAliasing(static_cast<EWDAntiAliasing>(Index));
+		ApplyVideo();
+	}
+}
+
+void UWDSettingsWidget::HandleMotionBlurChanged(int32 Index)
+{
+	if (UWDGameUserSettings* Settings = UWDGameUserSettings::Get())
+	{
+		Settings->SetMotionBlurEnabled(Index == 1);
+		ApplyVideo();
+	}
+}
+
+void UWDSettingsWidget::HandleDetailChanged(int32 Index, int32 Group)
+{
+	UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
+	const TArray<WDSettingsStyle::FQualityGroup> Groups = WDSettingsStyle::QualityGroups();
+	if (Settings && Groups.IsValidIndex(Group))
+	{
+		(Settings->*Groups[Group].Set)(Index);
+		ApplyVideo();
+		// 전체 품질 줄이 "사용자 지정"으로 바뀌는 것 등
+		RefreshRows();
+	}
+}
+
+void UWDSettingsWidget::HandleAutoDetectClicked()
+{
+	UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
+	if (!Settings)
+	{
+		return;
+	}
+	const int32 Level = Settings->RunAutoDetect();
+	RefreshRows();
+	const TArray<FText> Names = WDSettingsStyle::QualityNames();
+	ShowMessage(FText::Format(LOCTEXT("AutoDetected", "Detected for this PC: {0}"), Names.IsValidIndex(Level) ? Names[Level] : LOCTEXT("QualityCustom", "Custom")),
+		WDUIStyle::Text);
 }
 
 void UWDSettingsWidget::HandleRenderScaleChanged(int32 Index)
