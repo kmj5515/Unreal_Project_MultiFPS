@@ -25,6 +25,7 @@ public:
 	void SetGameState(AWDGameState* InGameState);
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Announcer")
@@ -61,10 +62,17 @@ protected:
 
 private:
 	void HandlePhaseChanged(AWDGameState* ChangedGameState);
-	void Play(const TSoftObjectPtr<USoundBase>& Sound) const;
+	/** 미리 읽기가 아직 안 끝났으면 다 읽은 뒤에 낸다(조금 늦어도 게임을 멈추지 않게). */
+	void Play(const TSoftObjectPtr<USoundBase>& Sound);
 	int32 GetLocalTeam() const;
 
 	TWeakObjectPtr<AWDGameState> GameState;
+
+	/**
+	 * 모든 알림 소리를 BeginPlay에 비동기로 읽어 붙잡는다. 붙잡지 않으면 GC(60초마다)가 내려
+	 * 라운드 사건마다 디스크에서 동기로 다시 읽느라 게임 스레드가 멈췄다(FlushAsyncLoading).
+	 */
+	TSharedPtr<struct FStreamableHandle> SoundsHandle;
 
 	/** 마지막으로 본 상태. 같은 라운드 · 단계의 반복 알림(시간 갱신 등)을 거른다. */
 	bool bSeenState = false;

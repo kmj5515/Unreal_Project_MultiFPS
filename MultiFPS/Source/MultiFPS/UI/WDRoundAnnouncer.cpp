@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "UI/WDRoundAnnouncer.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "GameFramework/GameMode.h"
 #include "GameFramework/HUD.h"
@@ -35,9 +37,33 @@ void UWDRoundAnnouncer::SetGameState(AWDGameState* InGameState)
 	}
 }
 
+void UWDRoundAnnouncer::BeginPlay()
+{
+	Super::BeginPlay();
+
+	TArray<FSoftObjectPath> Paths;
+	for (const TSoftObjectPtr<USoundBase>* Sound : { &BuyPhaseSound, &MatchPointSound, &RoundStartSound, &RoundWonSound, &RoundLostSound,
+		&BombPlantedSound, &BombDefusedSound, &VictorySound, &DefeatSound })
+	{
+		if (!Sound->IsNull())
+		{
+			Paths.Add(Sound->ToSoftObjectPath());
+		}
+	}
+	if (!Paths.IsEmpty())
+	{
+		SoundsHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+	}
+}
+
 void UWDRoundAnnouncer::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	SetGameState(nullptr);
+	if (SoundsHandle)
+	{
+		SoundsHandle->CancelHandle();
+		SoundsHandle.Reset();
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -117,12 +143,21 @@ void UWDRoundAnnouncer::HandlePhaseChanged(AWDGameState* ChangedGameState)
 	}
 }
 
-void UWDRoundAnnouncer::Play(const TSoftObjectPtr<USoundBase>& Sound) const
+void UWDRoundAnnouncer::Play(const TSoftObjectPtr<USoundBase>& Sound)
 {
-	// 짧은 UI 소리라 처음 쓸 때 바로 불러도 걸림이 없다
-	if (USoundBase* Loaded = Sound.LoadSynchronous())
+	if (USoundBase* Loaded = Sound.Get())
 	{
 		UGameplayStatics::PlaySound2D(this, Loaded);
+	}
+	else if (!Sound.IsNull())
+	{
+		UAssetManager::GetStreamableManager().RequestAsyncLoad(Sound.ToSoftObjectPath(), FStreamableDelegate::CreateWeakLambda(this, [this, Sound]()
+		{
+			if (USoundBase* Arrived = Sound.Get())
+			{
+				UGameplayStatics::PlaySound2D(this, Arrived);
+			}
+		}));
 	}
 }
 

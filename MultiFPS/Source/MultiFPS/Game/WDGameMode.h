@@ -428,6 +428,10 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AWDBotController>> Bots;
 
+	/** 시작 때 한 번 읽어 붙잡은 DefaultLoadout. 리스폰마다 읽으면 GC가 내린 뒤 디스크에서 동기로 다시 읽음. */
+	UPROPERTY(Transient)
+	TObjectPtr<const UWDLoadout> LoadedDefaultLoadout;
+
 	/** 다음 봇 이름에 붙일 번호. */
 	int32 NextBotNumber = 1;
 

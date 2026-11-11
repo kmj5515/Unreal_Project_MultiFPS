@@ -80,12 +80,15 @@ void AWDGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 	}
 
 	// 무료 무기. 나머지는 구매 단계에 산다
-	const UWDLoadout* Loadout = DefaultLoadout.LoadSynchronous();
-	if (!Loadout)
+	if (!LoadedDefaultLoadout)
 	{
-		UE_LOGF(LogMultiFPS, Warning, "Default loadout %ls not found; %ls spawns unarmed", *DefaultLoadout.ToString(), *Character->GetName());
+		LoadedDefaultLoadout = DefaultLoadout.LoadSynchronous();
+		if (!LoadedDefaultLoadout)
+		{
+			UE_LOGF(LogMultiFPS, Warning, "Default loadout %ls not found; %ls spawns unarmed", *DefaultLoadout.ToString(), *Character->GetName());
+		}
 	}
-	Character->GetEquipment()->GiveLoadout(Loadout);
+	Character->GetEquipment()->GiveLoadout(LoadedDefaultLoadout);
 	GiveAbilities(*Character);
 	if (AWDPlayerState* WDPlayerState = Character->GetPlayerState<AWDPlayerState>())
 	{
@@ -133,6 +136,7 @@ void AWDGameMode::InitGameState()
 
 	LoadWeaponCatalog();
 	LoadAgents();
+	LoadedDefaultLoadout = DefaultLoadout.LoadSynchronous();
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
 		WDGameState->SetMaxTeamImbalance(MaxTeamImbalance);
