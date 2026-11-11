@@ -7,7 +7,9 @@
 #include "WDBotSquad.generated.h"
 
 class AWDBomb;
+class AWDBombSite;
 class AWDBotController;
+class AWDCharacter;
 class AWDGameMode;
 class AWDGameState;
 
@@ -60,6 +62,8 @@ struct FWDBotOrder
  *   각도로 하나씩 준다. 봇은 그 자리에서 맡은 길(찍어 둔 자리는 그 화살표)을 겨누고 기다린다.
  * - 설치 전(수비) 봇마다 지점을 정하고(AWDBotController::GetTeamOrder 순) 그 지점에 찍어 둔 수비 자리를 하나씩 준다.
  *   자리가 없으면 역할 없이 봇이 지점 주변에서 엄폐할 곳을 스스로 고른다.
+ * - 정보 공유: 봇이 적을 보거나 들으면(ReportEnemy) 가까운 팀원이 그쪽을 경계한다. 한 지점에 적이 몰리면 수비는 다른
+ *   지점에 한 명만 남기고 지원 가고, 공격은 폭탄 든 봇이 아직 멀면 수비가 적은 지점으로 바꾼다(라운드에 한 번씩).
  * - 설치되면(수비) 가장 가까운 봇 하나가 해체하고 나머지는 폭탄 주변을 엄호한다.
  * 서버에만 있다. AWDGameMode::GetBotSquad가 팀마다 만든다.
  */
@@ -78,6 +82,12 @@ public:
 	/** 팀원이 죽었다. 그 역할을 다른 봇에게 넘긴다. */
 	void HandleMemberDied();
 
+	/**
+	 * 팀 봇이 적을 보거나(bSeen) 그 적의 소리를 들었다. 지각 이벤트마다 부른다.
+	 * 가까운 팀원에게 알리고, 한 지점에 몰린 적 수로 수비 지원 이동 · 공격 지점 바꾸기를 판단한다.
+	 */
+	void ReportEnemy(const AWDBotController& Reporter, const AWDCharacter& Enemy, const FVector& Location, bool bSeen);
+
 protected:
 	/** 설치 뒤 지킬 자리를 찾는 반경과, 폭탄에 너무 붙지 않는 최소 거리. */
 	UPROPERTY(Config)
@@ -94,11 +104,55 @@ protected:
 	UPROPERTY(Config)
 	float ApproachDistance = 1500.f;
 
-	/** 떨어진 폭탄 · 해체하는 팀원을 엄호하는 반경. */
+	/** 떨어진 폭탄 · 해체하는 팀원을 엄호하는 반경. 자리 없이 지원 간 수비도 이 반경 안에서 지킨다. */
 	UPROPERTY(Config)
 	float CoverRadius = 700.f;
 
+	/** 본 적을 이 거리 안의 팀원에게 알린다. 먼 팀원은 벽 너머를 보게 될 뿐이라 알리지 않는다. */
+	UPROPERTY(Config)
+	float ShareRadius = 3000.f;
+
+	/** 같은 적을 다시 알리는 간격(초). 지각 이벤트가 몰려도 팀원 경계를 매번 덮지 않게. */
+	UPROPERTY(Config)
+	float ShareInterval = 2.f;
+
+	/** 이 시간(초) 안에 보거나 들은 적만 센다. */
+	UPROPERTY(Config)
+	float ContactMemory = 10.f;
+
+	/** 지점 중심에서 이 거리 안의 적을 그 지점의 적으로 센다(초크까지 들어감). */
+	UPROPERTY(Config)
+	float SiteContactRadius = 2500.f;
+
+	/** 수비: 한 지점에 적이 이만큼 보이면 다른 지점에서 한 명만 남기고 지원 간다. 라운드에 한 번. */
+	UPROPERTY(Config)
+	int32 RotateEnemyCount = 2;
+
+	/** 공격: 가려던 지점에 수비가 이만큼 보이면 수비가 적은 지점으로 바꾼다. 라운드에 한 번. */
+	UPROPERTY(Config)
+	int32 RerouteEnemyCount = 3;
+
+	/** 공격: 폭탄 든 봇이 지점에서 이보다 가까우면 이미 들어간 것으로 보고 바꾸지 않는다. */
+	UPROPERTY(Config)
+	float RerouteMinDistance = 2500.f;
+
 private:
+	struct FWDSighting
+	{
+		FVector Location = FVector::ZeroVector;
+		double Time = 0.0;
+		double SharedTime = -UE_BIG_NUMBER;
+	};
+
+	/** 라운드마다 비운다. */
+	void ResetRound();
+	/** Site 근처에서 ContactMemory 안에 보거나 들은 살아 있는 적 수. */
+	int32 CountEnemiesNear(const AWDBombSite& Site) const;
+	/** Location에서 SiteContactRadius 안의 가장 가까운 지점. 없으면 null. */
+	AWDBombSite* FindSiteNear(const FVector& Location) const;
+	void ShareSighting(const AWDBotController& Reporter, const FVector& Location);
+	void ConsiderRotation(const AWDBombSite& Site, const FVector& Contact);
+	void ConsiderReroute(const AWDBombSite& Site);
 	void HandleGameStateChanged(AWDGameState* ChangedGameState);
 	void Reassign();
 	/** 살아 있는 팀 봇. */
@@ -122,6 +176,12 @@ private:
 	EWDSquadPlan AssignedPlan = EWDSquadPlan::Unassigned;
 	/** 폭탄이 떨어진 시각. 주울 때 걸린 시간을 남긴다. */
 	double DropTime = -1.0;
+
+	TMap<TWeakObjectPtr<const AWDCharacter>, FWDSighting> Sightings;
+	/** 설치 전 수비 봇이 맡은 지점(AWDBombSite::GetAll 순서). 지원 이동 때 남길 봇과 보낼 봇을 가린다. */
+	TMap<TWeakObjectPtr<const AWDBotController>, int32> HoldSites;
+	bool bRotated = false;
+	bool bRerouted = false;
 
 	FDelegateHandle BombChangedHandle;
 	FDelegateHandle PhaseChangedHandle;

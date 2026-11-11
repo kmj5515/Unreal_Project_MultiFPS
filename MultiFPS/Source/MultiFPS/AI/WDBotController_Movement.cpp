@@ -105,8 +105,8 @@ void AWDBotController::UpdateMovement()
 	{
 		return;
 	}
-	// 수비가 찍어 둔 자리: 가까운 소리는 확인하러 갔다가(위) 다시 돌아온다
-	if (Order && Order->Role == EWDBotRole::Hold)
+	// 수비가 찍어 둔 자리: 가까운 소리는 확인하러 갔다가(위) 다시 돌아온다. 자리 없이 지원 간 봇은 지점 둘레(GetPost)
+	if (Order && Order->Role == EWDBotRole::Hold && Order->Radius <= 0.f)
 	{
 		MoveExactly(Order->Location, 30.f);
 		return;
@@ -228,6 +228,16 @@ void AWDBotController::HaltMovement()
 	bMoving = false;
 }
 
+AWDBombSite* AWDBotController::GetObjectiveSite() const
+{
+	return ObjectiveSite.Get();
+}
+
+void AWDBotController::SetObjectiveSite(AWDBombSite* Site)
+{
+	ObjectiveSite = Site;
+}
+
 AWDBombSite* AWDBotController::GetAttackSite() const
 {
 	const AWDGameState* WDGameState = GetWDGameState();
@@ -266,7 +276,7 @@ bool AWDBotController::GetPost(FVector& OutLocation, float& OutRadius, TOptional
 	const AWDBomb* Bomb = WDGameState->GetBomb();
 
 	const FWDBotOrder* SquadOrder = GetOrder();
-	if (SquadOrder && (SquadOrder->Role == EWDBotRole::Escort || SquadOrder->Role == EWDBotRole::DefuseCover))
+	if (SquadOrder && (SquadOrder->Role == EWDBotRole::Escort || SquadOrder->Role == EWDBotRole::DefuseCover || SquadOrder->Role == EWDBotRole::Hold))
 	{
 		OutLocation = SquadOrder->Location;
 		OutRadius = SquadOrder->Radius;
@@ -408,9 +418,11 @@ bool AWDBotController::UpdateInvestigation()
 		return true;
 	}
 
-	// 먼 소음은 몸만 돌리고 하던 일을 계속한다
+	// 먼 소음은 몸만 돌리고 하던 일을 계속한다. 팀원이 알려 준 적도 자리를 지키는 봇은 몸만 돌린다(자리를 비우면 각이 빈다)
 	const float AlertDistance = FVector::Dist(GetBotCharacter()->GetActorLocation(), AlertLocation);
-	if (!bAlertFromDamage && AlertDistance > InvestigateDistance)
+	const FWDBotOrder* Order = bAlertShared ? GetOrder() : nullptr;
+	const bool bKeepsSpot = Order && (Order->Role == EWDBotRole::Hold || Order->Role == EWDBotRole::PostPlant);
+	if ((!bAlertFromDamage && AlertDistance > InvestigateDistance) || bKeepsSpot)
 	{
 		return false;
 	}
@@ -501,11 +513,16 @@ int32 AWDBotController::GetTeamOrder() const
 	return Order;
 }
 
-const FWDBotOrder* AWDBotController::GetOrder() const
+UWDBotSquad* AWDBotController::GetSquad() const
 {
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
 	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
-	UWDBotSquad* Squad = GameMode && WDPlayerState ? GameMode->GetBotSquad(WDPlayerState->GetTeamIndex()) : nullptr;
+	return GameMode && WDPlayerState ? GameMode->GetBotSquad(WDPlayerState->GetTeamIndex()) : nullptr;
+}
+
+const FWDBotOrder* AWDBotController::GetOrder() const
+{
+	const UWDBotSquad* Squad = GetSquad();
 	return Squad ? Squad->GetOrder(*this) : nullptr;
 }
 

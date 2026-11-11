@@ -72,7 +72,196 @@ void UWDBotSquad::HandleMemberDied()
 
 void UWDBotSquad::HandleGameStateChanged(AWDGameState* ChangedGameState)
 {
+	if (ChangedGameState && ChangedGameState->GetRound().Phase != EWDRoundPhase::Combat)
+	{
+		ResetRound();
+	}
 	Reassign();
+}
+
+void UWDBotSquad::ResetRound()
+{
+	Sightings.Reset();
+	HoldSites.Reset();
+	bRotated = false;
+	bRerouted = false;
+}
+
+void UWDBotSquad::ReportEnemy(const AWDBotController& Reporter, const AWDCharacter& Enemy, const FVector& Location, bool bSeen)
+{
+	const AWDGameState* WDGameState = GameState.Get();
+	if (!WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat)
+	{
+		return;
+	}
+	const double Now = GetWorld()->GetTimeSeconds();
+	FWDSighting& Sighting = Sightings.FindOrAdd(&Enemy);
+	Sighting.Location = Location;
+	Sighting.Time = Now;
+	// 본 것만 알린다. 들은 것은 들은 봇도 위치가 부정확하다
+	if (bSeen && Now - Sighting.SharedTime >= ShareInterval)
+	{
+		Sighting.SharedTime = Now;
+		ShareSighting(Reporter, Location);
+	}
+
+	if (const AWDBombSite* Site = FindSiteNear(Location))
+	{
+		if (WDGameState->IsAttacking(Team))
+		{
+			ConsiderReroute(*Site);
+		}
+		else
+		{
+			ConsiderRotation(*Site, Location);
+		}
+	}
+}
+
+void UWDBotSquad::ShareSighting(const AWDBotController& Reporter, const FVector& Location)
+{
+	for (AWDBotController* Member : GetLivingMembers())
+	{
+		if (Member != &Reporter && FVector::Dist(Member->GetBotCharacter()->GetActorLocation(), Location) <= ShareRadius)
+		{
+			Member->ReceiveCallout(Location);
+		}
+	}
+}
+
+AWDBombSite* UWDBotSquad::FindSiteNear(const FVector& Location) const
+{
+	AWDBombSite* Nearest = nullptr;
+	double NearestDistance = SiteContactRadius;
+	for (AWDBombSite* Site : AWDBombSite::GetAll(GetWorld()))
+	{
+		const double Distance = FVector::Dist2D(Site->GetActorLocation(), Location);
+		if (Distance <= NearestDistance)
+		{
+			NearestDistance = Distance;
+			Nearest = Site;
+		}
+	}
+	return Nearest;
+}
+
+int32 UWDBotSquad::CountEnemiesNear(const AWDBombSite& Site) const
+{
+	const double Now = GetWorld()->GetTimeSeconds();
+	int32 Count = 0;
+	for (const TPair<TWeakObjectPtr<const AWDCharacter>, FWDSighting>& Entry : Sightings)
+	{
+		const AWDCharacter* Enemy = Entry.Key.Get();
+		Count += Enemy && !Enemy->IsDead() && Now - Entry.Value.Time <= ContactMemory && FindSiteNear(Entry.Value.Location) == &Site ? 1 : 0;
+	}
+	return Count;
+}
+
+void UWDBotSquad::ConsiderRotation(const AWDBombSite& Site, const FVector& Contact)
+{
+	if (AssignedPlan != EWDSquadPlan::Hold || bRotated)
+	{
+		return;
+	}
+	const int32 EnemyCount = CountEnemiesNear(Site);
+	if (EnemyCount < RotateEnemyCount)
+	{
+		return;
+	}
+	bRotated = true;
+	const UWorld* World = GetWorld();
+	const TArray<AWDBombSite*> Sites = AWDBombSite::GetAll(World);
+	const int32 SiteIndex = Sites.IndexOfByKey(&Site);
+
+	// 아직 아무도 서지 않은 그 지점 수비 자리
+	TArray<AWDTacticalSpot*> FreeSpots = AWDTacticalSpot::GetAll(World, EWDTacticalSpotKind::Defend, &Site);
+	FreeSpots.RemoveAll([this](const AWDTacticalSpot* Spot)
+	{
+		for (const TPair<TWeakObjectPtr<const AWDBotController>, FWDBotOrder>& Entry : Orders)
+		{
+			if (FVector::DistSquared(Entry.Value.Location, Spot->GetActorLocation()) < 1.f)
+			{
+				return true;
+			}
+		}
+		return false;
+	});
+	FreeSpots.Sort([](const AWDTacticalSpot& A, const AWDTacticalSpot& B) { return A.Priority > B.Priority; });
+
+	// 다른 지점마다 한 명은 남는다(그쪽이 페이크일 수 있음)
+	TSet<int32> AnchoredSites;
+	int32 Rotating = 0;
+	for (AWDBotController* Member : GetLivingMembers())
+	{
+		const int32* HeldSite = HoldSites.Find(Member);
+		if (!HeldSite || *HeldSite == SiteIndex)
+		{
+			continue;
+		}
+		if (!AnchoredSites.Contains(*HeldSite))
+		{
+			AnchoredSites.Add(*HeldSite);
+			continue;
+		}
+		FWDBotOrder Support;
+		Support.Role = EWDBotRole::Hold;
+		if (!FreeSpots.IsEmpty())
+		{
+			const AWDTacticalSpot* Spot = FreeSpots[0];
+			FreeSpots.RemoveAt(0);
+			Support.Location = Spot->GetActorLocation();
+			Support.WatchFrom = Spot->GetWatchPoint();
+		}
+		else
+		{
+			// 자리가 없으면 지점 둘레에서 적이 보인 쪽에 대해 엄폐되는 곳
+			Support.Location = Site.GetActorLocation();
+			Support.Radius = CoverRadius;
+			Support.WatchFrom = Contact;
+		}
+		Orders.Add(Member, Support);
+		HoldSites.Add(Member, SiteIndex);
+		LogOrder(*Member, Support, TEXT("rotates to support"));
+		++Rotating;
+	}
+	UE_LOGF(LogMultiFPS, Log, "Squad %d: %d enemies seen at %ls; %d rotate there", Team, EnemyCount, *Site.GetName(), Rotating);
+}
+
+void UWDBotSquad::ConsiderReroute(const AWDBombSite& Site)
+{
+	const AWDGameState* WDGameState = GameState.Get();
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	const AWDCharacter* Carrier = Bomb && Bomb->GetState() == EWDBombState::Carried ? Bomb->GetCarrier() : nullptr;
+	AWDBotController* CarrierBot = Carrier ? Cast<AWDBotController>(Carrier->GetController()) : nullptr;
+	// 사람이 든 폭탄은 사람이 정한다
+	if (bRerouted || !CarrierBot || CarrierBot->GetObjectiveSite() != &Site
+		|| FVector::Dist2D(Carrier->GetActorLocation(), Site.GetActorLocation()) < RerouteMinDistance)
+	{
+		return;
+	}
+	const int32 EnemyCount = CountEnemiesNear(Site);
+	if (EnemyCount < RerouteEnemyCount)
+	{
+		return;
+	}
+	AWDBombSite* Best = nullptr;
+	int32 BestCount = EnemyCount;
+	for (AWDBombSite* Other : AWDBombSite::GetAll(GetWorld()))
+	{
+		const int32 OtherCount = Other != &Site ? CountEnemiesNear(*Other) : BestCount;
+		if (OtherCount < BestCount)
+		{
+			BestCount = OtherCount;
+			Best = Other;
+		}
+	}
+	if (!Best)
+	{
+		return;
+	}
+	bRerouted = true;
+	CarrierBot->SetObjectiveSite(Best);
+	UE_LOGF(LogMultiFPS, Log, "Squad %d: %d defenders seen at %ls; carrier switches to %ls", Team, EnemyCount, *Site.GetName(), *Best->GetName());
 }
 
 TArray<AWDBotController*> UWDBotSquad::GetLivingMembers() const
@@ -266,7 +455,9 @@ void UWDBotSquad::AssignHold(const TArray<AWDBotController*>& Members)
 	// 지점은 봇이 혼자 판단할 때와 같은 순서로 나눈다. 자리가 모자란 봇은 역할 없이 그 지점 주변에서 엄폐할 곳을 고른다(GetPost)
 	for (AWDBotController* Member : Members)
 	{
-		TArray<AWDTacticalSpot*>& Spots = SiteSpots[Member->GetTeamOrder() % Sites.Num()];
+		const int32 SiteIndex = Member->GetTeamOrder() % Sites.Num();
+		HoldSites.Add(Member, SiteIndex);
+		TArray<AWDTacticalSpot*>& Spots = SiteSpots[SiteIndex];
 		if (Spots.IsEmpty())
 		{
 			continue;

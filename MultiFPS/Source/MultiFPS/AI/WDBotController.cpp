@@ -261,21 +261,31 @@ bool AWDBotController::HasAlert() const
 	return GetWorld()->GetTimeSeconds() - AlertTime <= AlertMemory;
 }
 
-void AWDBotController::Alert(const FVector& Location, bool bFromDamage)
+void AWDBotController::Alert(const FVector& Location, bool bFromDamage, bool bShared)
 {
-	// 피격이 직후에 들린 소음보다 우선한다
+	// 피격이 직후에 들린 소음보다, 직접 겪은 것이 직후에 들은 팀원의 말보다 우선한다
 	const double Now = GetWorld()->GetTimeSeconds();
-	if (!bFromDamage && bAlertFromDamage && Now - AlertTime <= UnderFireTime)
+	if ((!bFromDamage && bAlertFromDamage && Now - AlertTime <= UnderFireTime)
+		|| (bShared && !bAlertShared && Now - AlertTime <= UnderFireTime))
 	{
 		return;
 	}
 	AlertLocation = Location;
 	AlertTime = Now;
 	bAlertFromDamage = bFromDamage;
+	bAlertShared = bShared;
 
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
 	UE_LOGF(LogMultiFPS, Verbose, "%ls %ls something %.0f m away", WDPlayerState ? *WDPlayerState->GetPlayerName() : *GetName(),
-		bFromDamage ? TEXT("was hurt by") : TEXT("heard"), FVector::Dist(GetBotCharacter()->GetActorLocation(), Location) / 100.f);
+		bFromDamage ? TEXT("was hurt by") : bShared ? TEXT("was told about") : TEXT("heard"), FVector::Dist(GetBotCharacter()->GetActorLocation(), Location) / 100.f);
+}
+
+void AWDBotController::ReceiveCallout(const FVector& Location)
+{
+	if (!Target.IsValid() && GetBotCharacter())
+	{
+		Alert(Location, false, true);
+	}
 }
 
 bool AWDBotController::IsEnemy(const AWDCharacter* Other) const
@@ -308,6 +318,11 @@ void AWDBotController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus 
 		if (Stimulus.WasSuccessfullySensed())
 		{
 			SeenCharacters.AddUnique(Seen);
+			UWDBotSquad* Squad = IsEnemy(Seen) ? GetSquad() : nullptr;
+			if (Squad)
+			{
+				Squad->ReportEnemy(*this, *Seen, Seen->GetActorLocation(), true);
+			}
 		}
 		else
 		{
@@ -338,13 +353,17 @@ void AWDBotController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus 
 	{
 		Alert(Stimulus.StimulusLocation, bDamage);
 	}
+	// 누가 낸 소리인지 알면 분대가 그 적이 어디 있는지 센다
+	UWDBotSquad* Squad = Source ? GetSquad() : nullptr;
+	if (Squad)
+	{
+		Squad->ReportEnemy(*this, *Source, Stimulus.StimulusLocation, false);
+	}
 }
 
 void AWDBotController::HandleCharacterDied(AWDCharacter* DeadCharacter)
 {
-	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
-	AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>();
-	if (UWDBotSquad* Squad = GameMode && WDPlayerState ? GameMode->GetBotSquad(WDPlayerState->GetTeamIndex()) : nullptr)
+	if (UWDBotSquad* Squad = GetSquad())
 	{
 		Squad->HandleMemberDied();
 	}

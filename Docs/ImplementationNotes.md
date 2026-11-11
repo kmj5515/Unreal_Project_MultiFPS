@@ -172,6 +172,12 @@
   - `StepToward`(MoveNear에서 꺼냄): 찍은 자리가 아직 내비메시 밖(봇 주변 60m만 생성)이면 `MoveExactly`도 그 방향 중간 지점으로 감.
   - `L_Outpost` 배치: `Tools/Map/outpost_layout.py` `ENTRANCES`(사이트 입구 6곳) · `BOT_SPOTS`(사이트마다 Defend 3 · PostPlant 3), `Tools/Map/place_bot_spots.py`가 있던 자리를 지우고 다시 놓음(`build_outpost.py` 끝에서도 부름). 처음 값은 지형 배치(상자 · 단상 · 문 좌표)에서 고른 것, 꾸미기 소품과 겹치는지는 아직 모름.
   - [ ] 통합 테스트 · 수치는 봇 고도화 다음 단계들과 함께(사용자 결정).
+- [~] 팀 정보 공유 · 지원 이동(2026-11-11)
+  - 보고: `HandleTargetPerceptionUpdated`에서 적을 본 순간(시야 획득 이벤트), 누가 냈는지 아는 소리 · 피격 때 `UWDBotSquad::ReportEnemy(보고자, 적, 위치, bSeen)`. 지각 이벤트에서만 불려 매 프레임 계산 없음. 분대는 적마다 마지막 위치 · 시각(`Sightings`)을 라운드 동안 기억(전투 아닌 페이즈에 비움).
+  - 알림: 본 것만, 같은 적은 `ShareInterval` 2초에 한 번, 보고자 빼고 `ShareRadius` 30m 안 팀원 → `ReceiveCallout` → `Alert(위치, false, bShared)`. 교전 중인 봇은 무시, 직접 겪은 경계가 `UnderFireTime` 안이면 덮지 않음. 일반 봇은 소음처럼 확인하러 감, Hold · PostPlant 봇은 몸만 돌림(`UpdateInvestigation`의 `bKeepsSpot`).
+  - 지원 이동(수비, Hold 계획): 보고 위치에서 `SiteContactRadius` 25m 안 가장 가까운 지점의 적 수(`ContactMemory` 10초 안, 살아 있는 적)가 `RotateEnemyCount` 2 이상이면 라운드에 한 번 — 다른 지점을 맡은 봇(`HoldSites`) 중 지점마다 첫 한 명은 남고 나머지는 그 지점의 빈 Defend 자리(우선순위 순), 없으면 지점 둘레 `CoverRadius` 안에서 적이 보인 쪽 엄폐(Hold + Radius → `GetPost`). 로그 `N enemies seen at X; M rotate there`, `rotates to support`.
+  - 지점 바꾸기(공격): 폭탄을 봇이 들고 있고 그 봇의 `ObjectiveSite` 근처에 수비가 `RerouteEnemyCount` 3 이상 보였고 소지자가 지점에서 `RerouteMinDistance` 25m 넘게 떨어져 있으면, 라운드에 한 번 수비가 가장 적은 지점으로 `SetObjectiveSite`. 돌파 · 정찰과 호위는 소지자 지점을 따라감(`GetAttackSite`). 로그 `carrier switches to`.
+  - [ ] 통합 테스트는 다음 단계들과 함께.
 
 ## 5. 맵
 - [ ] 실전 맵 1개 — 설치 구역 2곳, 길 3개, 자체 디자인. 가져온 에셋 · 마켓 에셋으로 꾸미기

@@ -16,6 +16,7 @@ class APlayerStart;
 enum class EWDWeaponSlot : uint8;
 class AWDCharacter;
 class AWDGameState;
+class UWDBotSquad;
 class UAISenseConfig_Damage;
 class UAISenseConfig_Hearing;
 class UAISenseConfig_Sight;
@@ -49,7 +50,8 @@ struct FWDBotOrder;
  * - 분대(UWDBotSquad): 폭탄이 떨어지거나 설치되면 팀 분대가 역할을 준다. 줍는 봇 하나만 폭탄에 정확히 올라서고(가까우면
  *   교전 중에도) 나머지는 그 주변을 엄호한다. 설치 뒤 공격은 분대가 고른 자리에 멈춰 맡은 입구를 겨누고, 수비는 하나가
  *   해체하고 나머지가 엄호한다. 설치 전 수비는 지점에 찍어 둔 자리(AWDTacticalSpot)를 받으면 거기서 화살표 쪽을 겨눈다.
- *   역할이 있으면 위 기본 판단보다 먼저 따른다.
+ *   역할이 있으면 위 기본 판단보다 먼저 따른다. 본 적 · 누군지 아는 소리는 분대에 알리고(ReportEnemy), 팀원이 본 적은
+ *   경계처럼 받는다(ReceiveCallout).
  * - 끼임: 이동 중 StuckTime 동안 제자리면 근처로 빠져나온다(CheckStuck).
  */
 UCLASS(Config = Game)
@@ -76,6 +78,13 @@ public:
 
 	/** 팀원(사람 포함) 중 몇 번째인지. 수비가 지점을 나누는 순서. */
 	int32 GetTeamOrder() const;
+
+	/** 팀원이 Location에서 적을 봤다(UWDBotSquad). 교전 중이 아니면 그쪽을 경계한다. 자리를 지키는 봇은 자리를 떠나지 않는다. */
+	void ReceiveCallout(const FVector& Location);
+
+	/** 폭탄을 들면 설치하러 갈 지점. 분대가 수비가 몰린 것을 보고 바꿀 수 있다. */
+	AWDBombSite* GetObjectiveSite() const;
+	void SetObjectiveSite(AWDBombSite* Site);
 
 protected:
 	virtual void BeginPlay() override;
@@ -360,7 +369,7 @@ private:
 	AWDBombSite* GetAttackSite() const;
 	bool HasAlert() const;
 	/** 볼 수 없는 적이 피해를 준 방향이나 소음이 난 곳을 기억한다. */
-	void Alert(const FVector& Location, bool bFromDamage);
+	void Alert(const FVector& Location, bool bFromDamage, bool bShared = false);
 
 	bool IsEnemy(const AWDCharacter* Other) const;
 	/** 자극을 일으킨 병사. 캐릭터 자신이나 투사체를 던진 사람. */
@@ -380,6 +389,7 @@ private:
 	void MoveNear(const FVector& Location, float Radius, const TOptional<FVector>& ThreatFrom = TOptional<FVector>());
 	/** 분대가 준 역할(UWDBotSquad). 없으면 null. */
 	const FWDBotOrder* GetOrder() const;
+	UWDBotSquad* GetSquad() const;
 	/** 정확히 Spot으로 가서 멈춰 있는다(배회하지 않음). 줍기 · 설치 뒤 자리 지키기. bDirect면 경로 찾기 없이 곧장. */
 	void MoveExactly(const FVector& Spot, float Acceptance, bool bDirect = false);
 	/** 아직 내비메시가 없는 먼 Location 쪽으로 내비메시가 있는 곳까지 간다. 못 가면 false. */
@@ -423,6 +433,8 @@ private:
 	FVector AlertLocation = FVector::ZeroVector;
 	double AlertTime = -UE_BIG_NUMBER;
 	bool bAlertFromDamage = false;
+	/** 팀원이 알려 준 경계. 자리를 지키는 봇은 몸만 돌린다. */
+	bool bAlertShared = false;
 	/** 마지막으로 향한 경계 위치. 실패한 경로를 판단마다 다시 시도하지 않게 한다. */
 	TOptional<FVector> InvestigateGoal;
 
