@@ -59,6 +59,13 @@ namespace WDCharacterAnim
 	constexpr float ActionBlendTime = 0.2f;
 	// 걷기 클립이 섞이는 이동 방향이 이 속도로 돈다
 	constexpr float MoveDirectionInterpSpeed = 8.f;
+	// 맞으면 HitReactRise초에 걸쳐 젖혔다가 HitReactRecover초에 걸쳐 돌아온다. 각도는 수평으로 맞았을 때 최대(도)
+	constexpr float HitReactRise = 0.04f;
+	constexpr float HitReactRecover = 0.3f;
+	constexpr float HitReactSpineBody = 9.f;
+	constexpr float HitReactHeadBody = 4.f;
+	constexpr float HitReactSpineHead = 3.f;
+	constexpr float HitReactHeadHead = 16.f;
 
 	/** 액터 프레임(전방, 오른쪽, 위)을 메시 컴포넌트 공간으로: +Y를 향하고 +X가 왼쪽이다. */
 	// 콘솔 명령을 실행할 때마다 늘고, 각 몸은 다음 평가에서 한 번 기록한다
@@ -205,6 +212,16 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 		RunSpeed = FMath::Max(RunGait.Speed, WalkSpeed + 1.f);
 		RunCycleLength = RunGait.Length;
 	}
+	TimeSinceHit = BIG_NUMBER;
+	if (Character && Character->GetHitReactTime() >= 0.0)
+	{
+		TimeSinceHit = static_cast<float>(Character->GetWorld()->GetTimeSeconds() - Character->GetHitReactTime());
+		if (const USkeletalMeshComponent* HitMesh = Instance->GetSkelMeshComponent())
+		{
+			HitDirection = HitMesh->GetComponentTransform().InverseTransformVectorNoScale(Character->GetHitReactDirection());
+		}
+		bHitHead = Character->WasHitReactHead();
+	}
 	if (!Character)
 	{
 		LocalVelocity = FVector::ZeroVector;
@@ -331,6 +348,10 @@ bool FWDCharacterAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		{
 			ApplyProceduralPose(Output);
 		}
+	}
+	if (!bDead)
+	{
+		ApplyHitReact(Output);
 	}
 	return true;
 }
@@ -700,5 +721,38 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 		}
 	}
 
+	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);
+}
+
+void FWDCharacterAnimInstanceProxy::ApplyHitReact(FPoseContext& Output) const
+{
+	using namespace WDCharacterAnim;
+
+	if (TimeSinceHit >= HitReactRise + HitReactRecover)
+	{
+		return;
+	}
+	// 빠르게 젖히고 천천히 돌아온다
+	const float Recover = FMath::Clamp((TimeSinceHit - HitReactRise) / HitReactRecover, 0.f, 1.f);
+	const float Alpha = TimeSinceHit < HitReactRise ? TimeSinceHit / HitReactRise : FMath::Square(1.f - Recover);
+	// 위쪽 본을 탄이 날아간 쪽으로 넘기는 축. 크기는 수평 성분이라 위아래로 맞으면 덜 젖힌다
+	const FVector Axis = FVector::CrossProduct(FVector::UpVector, HitDirection);
+	const float AxisSize = Axis.Size();
+	if (Alpha <= KINDA_SMALL_NUMBER || AxisSize <= KINDA_SMALL_NUMBER)
+	{
+		return;
+	}
+	const FVector AxisNormal = Axis / AxisSize;
+	const float Spine = (bHitHead ? HitReactSpineHead : HitReactSpineBody) * Alpha * AxisSize;
+	const float Head = (bHitHead ? HitReactHeadHead : HitReactHeadBody) * Alpha * AxisSize;
+
+	FCSPose<FCompactPose> Pose;
+	Pose.InitPose(Output.Pose);
+	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+	const FQuat SpineStep = AxisRotation(AxisNormal, Spine / 3.f);
+	RotateBone(Pose, FindBone(Bones, TEXT("spine_03")), SpineStep);
+	RotateBone(Pose, FindBone(Bones, TEXT("spine_04")), SpineStep);
+	RotateBone(Pose, FindBone(Bones, TEXT("spine_05")), SpineStep);
+	RotateBone(Pose, FindBone(Bones, TEXT("head")), AxisRotation(AxisNormal, Head));
 	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);
 }

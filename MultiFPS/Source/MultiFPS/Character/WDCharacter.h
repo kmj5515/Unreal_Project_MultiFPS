@@ -252,6 +252,16 @@ public:
 	/** 서버: 병사를 해친 마지막 피격이 헤드샷이었는지. 킬피드용. */
 	bool WasLastHitHeadshot() const { return bLastHitHeadshot; }
 
+	/**
+	 * 탄에 맞은 몸이 움찔한다(연출만, 복제 없음). 각 머신이 피 효과를 내는 AWDWeapon::PlayImpactEffects에서 부르고
+	 * 3인칭 애니메이션(UWDCharacterAnimInstance)이 읽는다. ShotDirection은 월드 방향.
+	 */
+	void PlayHitReact(const FVector& ShotDirection, FName Bone);
+	/** 마지막 움찔임: 탄이 날아간 월드 방향, 머리였는지, 이 머신 월드 시간(없으면 음수). */
+	const FVector& GetHitReactDirection() const { return HitReactDirection; }
+	bool WasHitReactHead() const { return bHitReactHead; }
+	double GetHitReactTime() const { return HitReactTime; }
+
 	virtual void PostInitializeComponents() override;
 	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
 	virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
@@ -450,6 +460,10 @@ protected:
 	TArray<TWeakObjectPtr<AWDPlayerState>> Attackers;
 
 	bool bLastHitHeadshot = false;
+
+	FVector HitReactDirection = FVector::ForwardVector;
+	bool bHitReactHead = false;
+	double HitReactTime = -1.0;
 
 	/** 스캔이 병사를 보여 주는 서버 월드 시간(AGameStateBase::GetServerWorldTimeSeconds). */
 	UPROPERTY(Replicated)

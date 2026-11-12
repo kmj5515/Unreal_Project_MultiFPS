@@ -386,7 +386,13 @@ void AWDWeapon::PlayImpactEffects(const FHitResult& Hit) const
 	}
 
 	// 캐릭터가 아닌 것은 모두 표면으로 본다
-	const bool bHitCharacter = Hit.GetActor() && Hit.GetActor()->IsA<AWDCharacter>();
+	AWDCharacter* HitCharacter = Cast<AWDCharacter>(Hit.GetActor());
+	const bool bHitCharacter = HitCharacter != nullptr;
+	if (HitCharacter)
+	{
+		// 피 효과와 같은 판정으로 움찔해 둘이 어긋나 보이지 않는다
+		HitCharacter->PlayHitReact(Hit.TraceEnd - Hit.TraceStart, Hit.BoneName);
+	}
 	if (UParticleSystem* Effect = bHitCharacter ? ImpactPawnEffect : ImpactEffect)
 	{
 		UGameplayStatics::SpawnEmitterAtLocation(this, Effect, Hit.ImpactPoint, FRotationMatrix::MakeFromZ(Hit.ImpactNormal).Rotator());

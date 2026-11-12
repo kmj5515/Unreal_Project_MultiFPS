@@ -136,6 +136,18 @@ bool AWDCharacter::IsHeadBone(FName Bone) const
 	return false;
 }
 
+void AWDCharacter::PlayHitReact(const FVector& ShotDirection, FName Bone)
+{
+	// 래그돌은 피직스가 포즈를 잡는다
+	if (IsDead() || ShotDirection.IsNearlyZero())
+	{
+		return;
+	}
+	HitReactDirection = ShotDirection.GetSafeNormal();
+	bHitReactHead = IsHeadBone(Bone);
+	HitReactTime = GetWorld()->GetTimeSeconds();
+}
+
 float AWDCharacter::GetBoneDamageMultiplier(FName Bone, float HeadshotMultiplier) const
 {
 	const USkeletalMeshComponent* Body = GetMesh();

@@ -73,6 +73,8 @@ private:
 	float ApplyArmedActions(FPoseContext& Output) const;
 	/** 조준 피치, 시점 방향으로 돌린 무기, 그 위의 왼손. ActionAlpha가 손을 차지하는 만큼 줄어든다. */
 	void ApplyArmedPose(FPoseContext& Output, float ActionAlpha) const;
+	/** 맞은 직후 상체와 머리를 탄이 날아간 쪽으로 잠깐 젖힌다(AWDCharacter::PlayHitReact). */
+	void ApplyHitReact(FPoseContext& Output) const;
 
 	// 캐릭터에서 복사한 클립
 	const UAnimSequence* IdleClip = nullptr;
@@ -96,6 +98,11 @@ private:
 	float TargetAimPitch = 0.f;
 	FWDThirdPersonHold Hold;
 	FTransform WeaponSocket = FTransform::Identity;
+	/** 마지막 피격 뒤의 초. 없으면 큰 값. */
+	float TimeSinceHit = BIG_NUMBER;
+	/** 메시 컴포넌트 공간에서 탄이 날아간 방향. */
+	FVector HitDirection = FVector::ZeroVector;
+	bool bHitHead = false;
 
 	// Update에서 진행하는 보간 상태
 	float IdleTime = 0.f;

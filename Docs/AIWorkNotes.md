@@ -117,6 +117,7 @@
   - 파이썬으로 나이아가라 시스템을 새로 만들 수 없다. 넓은 대기 효과(먼지 등)는 큰 상자에 시선을 따라 샘플링하는 커스텀 HLSL 재질로 만든다(`Tools/Map/place_dust.py`).
   - 파이썬에서 `get_editor_property`로 꺼낸 배열의 구조체 요소는 복사본이다. `for item in items: item.set_editor_property(...)`는 아무것도 바꾸지 않고 에러도 없다. `items[i] = item`으로 다시 넣고 배열을 `set_editor_property`한다. 넣은 뒤 다시 뽑아 값을 확인해서 알았다(2026-11-12).
   - `UFUNCTION(Exec)`의 마지막 FString 인자는 줄 끝까지 받는다. 그래서 `WDRoundExec 8 WDPingSite B`처럼 띄어 쓴 명령도 넘어간다. 앞쪽 FString 인자는 한 낱말만 받는다(2026-11-12).
+  - 헤드리스(`-nullrhi`)에서도 3인칭 애니메이션 프록시가 평가된다. 절차적 포즈의 방향 · 크기는 임시 로그(본 위치 변화를 기대 방향에 내적)로 숫자 확인할 수 있다. 다만 Git Bash `sed -i`로 그 줄을 지우면 CRLF 파일이 LF로 바뀌니 `file`로 확인하고 되돌린다(2026-11-12).
   - MCP `load_level`은 에디터가 막 켜진 직후나 PIE 중에는 조용히 실패하거나 "level does not exist"라고 답한다. PIE를 끄고 다시 부른다.
   - `build_warden_assets.py`를 에디터 콘솔에서 다시 돌리면 `MaterialEditingLibrary.delete_all_material_expressions`(M_TacticalGear 다시 만들기)에서 `!IsRooted()`로 에디터가 죽었다. 이미 있는 재질을 지우고 다시 만드는 스크립트 전체를 돌리지 말고, 바꿀 부분만 작은 스크립트로 돌린다(예: `build_barricade_kit.py`, 2026-11-06).
   - UE Python `unreal.Rotator(a, b, c)` 위치 인자는 (roll, pitch, yaw) 순서다. `Rotator(0, 0, 90)`은 yaw 90. 늘 이름(`roll=`, `pitch=`, `yaw=`)으로 넣는다(2026-11-06).
