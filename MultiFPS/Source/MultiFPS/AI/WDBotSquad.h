@@ -316,8 +316,12 @@ private:
 	void HandlePlayerPinged(AWDPlayerState& Pinger, const FWDPing* Ping);
 	/** 사람이 Location에 위치 핑: 가까운 봇들이 가서 지킨다. */
 	void FollowPing(AWDPlayerState& Pinger, const FVector& Location);
-	/** Pinger(null이면 모두)의 핑을 따르던 봇을 원래 역할로 돌린다. */
-	void EndPingFollow(const AWDPlayerState* Pinger);
+	/** Pinger의 핑을 따르던 봇을 원래 역할로 돌린다. */
+	void EndPingFollow(const AWDPlayerState& Pinger);
+	/** 따를 시간이 지난 봇을 돌려보내고, 남은 것 중 가장 이른 끝 시각에 다시 깬다. */
+	void ExpirePingFollows();
+	/** 아직 핑을 따르는 중이면 Previous로 돌린다(그 사이 새 계획이 역할을 바꿨으면 둔다). */
+	void RestorePingFollower(const AWDBotController* Bot, const TOptional<FWDBotOrder>& Previous);
 	/** 사람이 공격 지점을 불렀다. 봇 소지자도 그리 가고, 모이던 중이면 바로 들어간다. */
 	void CallSite(AWDBombSite& Site);
 	void AssignEscortHuman(const AWDCharacter& Carrier, const TArray<AWDBotController*>& Members);
@@ -380,11 +384,13 @@ private:
 	/** 내비메시 밖이라 경고한 자리. 라운드마다 같은 경고를 남기지 않게. */
 	mutable TSet<TWeakObjectPtr<const AWDTacticalSpot>> WarnedSpots;
 
-	/** 사람 핑을 따르는 봇과 그 전 역할. */
+	/** 사람 핑을 따르는 봇과 그 전 역할. 다른 사람 핑으로 옮겨 가도 Previous는 처음 역할을 지킨다. */
 	struct FWDPingFollow
 	{
 		TWeakObjectPtr<const AWDPlayerState> Pinger;
 		TOptional<FWDBotOrder> Previous;
+		/** 월드 시각(초). 핑마다 따로 끝난다. */
+		double EndTime = 0.0;
 	};
 	TMap<TWeakObjectPtr<const AWDBotController>, FWDPingFollow> PingFollows;
 	FTimerHandle PingTimer;

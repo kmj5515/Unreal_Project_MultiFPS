@@ -27,7 +27,7 @@ void UWDBotSquad::HandlePlayerPinged(AWDPlayerState& Pinger, const FWDPing* Ping
 	}
 	if (!Ping)
 	{
-		EndPingFollow(&Pinger);
+		EndPingFollow(Pinger);
 		return;
 	}
 	switch (Ping->Kind)
@@ -50,7 +50,7 @@ void UWDBotSquad::HandlePlayerPinged(AWDPlayerState& Pinger, const FWDPing* Ping
 void UWDBotSquad::FollowPing(AWDPlayerState& Pinger, const FVector& Location)
 {
 	// 같은 사람의 새 핑은 이전 핑을 대신한다
-	EndPingFollow(&Pinger);
+	EndPingFollow(Pinger);
 
 	const AWDGameState* WDGameState = GameState.Get();
 	if (WDGameState->IsAttacking(Team))
@@ -73,12 +73,19 @@ void UWDBotSquad::FollowPing(AWDPlayerState& Pinger, const FVector& Location)
 		AWDBotController* Bot = PopNearest(Candidates, Location);
 		Candidates.Remove(Bot);
 
-		FWDPingFollow& Follow = PingFollows.Add(Bot);
-		Follow.Pinger = &Pinger;
-		if (const FWDBotOrder* Previous = Orders.Find(Bot))
+		// 다른 사람 핑을 따르던 봇이면 처음 역할을 그대로 들고 간다(핑 역할을 Previous로 덮으면 못 돌아간다)
+		FWDPingFollow* Follow = PingFollows.Find(Bot);
+		if (!Follow)
 		{
-			Follow.Previous = *Previous;
+			Follow = &PingFollows.Add(Bot);
+			if (const FWDBotOrder* Previous = Orders.Find(Bot))
+			{
+				Follow->Previous = *Previous;
+			}
 		}
+		Follow->Pinger = &Pinger;
+		Follow->EndTime = GetWorld()->GetTimeSeconds() + PingFollowTime;
+
 		FWDBotOrder Order;
 		Order.Role = EWDBotRole::FollowPing;
 		Order.Location = Location;
@@ -86,30 +93,65 @@ void UWDBotSquad::FollowPing(AWDPlayerState& Pinger, const FVector& Location)
 		Orders.Add(Bot, Order);
 		LogOrder(*Bot, Order, TEXT("follows a player's ping"));
 	}
-	GetWorld()->GetTimerManager().SetTimer(PingTimer, FTimerDelegate::CreateUObject(this, &ThisClass::EndPingFollow, static_cast<const AWDPlayerState*>(nullptr)), PingFollowTime, false);
+	ExpirePingFollows();
 }
 
-void UWDBotSquad::EndPingFollow(const AWDPlayerState* Pinger)
+void UWDBotSquad::EndPingFollow(const AWDPlayerState& Pinger)
 {
 	for (auto It = PingFollows.CreateIterator(); It; ++It)
 	{
-		if (Pinger && It.Value().Pinger.Get() != Pinger)
+		if (It.Value().Pinger.Get() == &Pinger)
 		{
-			continue;
+			RestorePingFollower(It.Key().Get(), It.Value().Previous);
+			It.RemoveCurrent();
 		}
-		const FWDBotOrder* Current = Orders.Find(It.Key());
-		if (Current && Current->Role == EWDBotRole::FollowPing)
+	}
+}
+
+void UWDBotSquad::ExpirePingFollows()
+{
+	const double Now = GetWorld()->GetTimeSeconds();
+	double NextEnd = TNumericLimits<double>::Max();
+	for (auto It = PingFollows.CreateIterator(); It; ++It)
+	{
+		if (It.Value().EndTime <= Now)
 		{
-			if (It.Value().Previous.IsSet())
-			{
-				Orders.Add(It.Key(), It.Value().Previous.GetValue());
-			}
-			else
-			{
-				Orders.Remove(It.Key());
-			}
+			RestorePingFollower(It.Key().Get(), It.Value().Previous);
+			It.RemoveCurrent();
 		}
-		It.RemoveCurrent();
+		else
+		{
+			NextEnd = FMath::Min(NextEnd, It.Value().EndTime);
+		}
+	}
+	FTimerManager& TimerManager = GetWorld()->GetTimerManager();
+	if (PingFollows.IsEmpty())
+	{
+		TimerManager.ClearTimer(PingTimer);
+	}
+	else
+	{
+		TimerManager.SetTimer(PingTimer, this, &ThisClass::ExpirePingFollows, FMath::Max(NextEnd - Now, KINDA_SMALL_NUMBER), false);
+	}
+}
+
+void UWDBotSquad::RestorePingFollower(const AWDBotController* Bot, const TOptional<FWDBotOrder>& Previous)
+{
+	const FWDBotOrder* Current = Bot ? Orders.Find(Bot) : nullptr;
+	if (!Current || Current->Role != EWDBotRole::FollowPing)
+	{
+		return;
+	}
+	if (Previous.IsSet())
+	{
+		Orders.Add(Bot, Previous.GetValue());
+		LogOrder(*Bot, Previous.GetValue(), TEXT("stops following a ping and returns"));
+	}
+	else
+	{
+		Orders.Remove(Bot);
+		const AWDPlayerState* BotState = Bot->GetPlayerState<AWDPlayerState>();
+		UE_LOGF(LogMultiFPS, Log, "Squad %d: %ls stops following a ping and acts on its own", Team, BotState ? *BotState->GetPlayerName() : *Bot->GetName());
 	}
 }
 
