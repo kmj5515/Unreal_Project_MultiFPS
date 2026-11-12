@@ -254,7 +254,7 @@ private:
 	void HandleCharacterStateChanged(AWDCharacter* ChangedCharacter);
 	void HandleSpreadMayChange();
 	void HandleShotFired(AWDWeapon* Weapon);
-	void HandleHitConfirmed(bool bKilled);
+	void HandleHitConfirmed(bool bKilled, bool bHeadshot);
 
 	/** 퍼짐, 시야각, 조준을 읽는다. 퍼짐이 변하는 동안은 빠르게, 멈추면 느리게 다시 읽는다. */
 	void UpdateSpread();
@@ -273,6 +273,7 @@ private:
 
 	double LastHitTime = -1.0;
 	bool bLastHitKilled = false;
+	bool bLastHitHeadshot = false;
 };
 
 /**

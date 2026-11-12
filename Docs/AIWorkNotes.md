@@ -115,6 +115,8 @@
   - PIE 콘솔 `py "<파일>"`로 PIE 월드에 효과를 띄워 비교할 수 있다(`get_game_world()`, 카메라 앞 300cm). 경로를 sed로 스크립트에 넣으면 역슬래시가 깨진다. 스크립트 옆 파일을 `__file__` 기준으로 읽는다.
   - 재질을 바꾼 직후의 스크린샷은 셰이더가 비동기로 컴파일되는 중이라 재질이 아예 안 보일 수 있다(오류도 없음). "안 보인다"고 판단하기 전에 30초쯤 기다린다(2026-11-05, 먼지 재질에서 헛디버깅).
   - 파이썬으로 나이아가라 시스템을 새로 만들 수 없다. 넓은 대기 효과(먼지 등)는 큰 상자에 시선을 따라 샘플링하는 커스텀 HLSL 재질로 만든다(`Tools/Map/place_dust.py`).
+  - 파이썬에서 `get_editor_property`로 꺼낸 배열의 구조체 요소는 복사본이다. `for item in items: item.set_editor_property(...)`는 아무것도 바꾸지 않고 에러도 없다. `items[i] = item`으로 다시 넣고 배열을 `set_editor_property`한다. 넣은 뒤 다시 뽑아 값을 확인해서 알았다(2026-11-12).
+  - `UFUNCTION(Exec)`의 마지막 FString 인자는 줄 끝까지 받는다. 그래서 `WDRoundExec 8 WDPingSite B`처럼 띄어 쓴 명령도 넘어간다. 앞쪽 FString 인자는 한 낱말만 받는다(2026-11-12).
   - MCP `load_level`은 에디터가 막 켜진 직후나 PIE 중에는 조용히 실패하거나 "level does not exist"라고 답한다. PIE를 끄고 다시 부른다.
   - `build_warden_assets.py`를 에디터 콘솔에서 다시 돌리면 `MaterialEditingLibrary.delete_all_material_expressions`(M_TacticalGear 다시 만들기)에서 `!IsRooted()`로 에디터가 죽었다. 이미 있는 재질을 지우고 다시 만드는 스크립트 전체를 돌리지 말고, 바꿀 부분만 작은 스크립트로 돌린다(예: `build_barricade_kit.py`, 2026-11-06).
   - UE Python `unreal.Rotator(a, b, c)` 위치 인자는 (roll, pitch, yaw) 순서다. `Rotator(0, 0, 90)`은 yaw 90. 늘 이름(`roll=`, `pitch=`, `yaw=`)으로 넣는다(2026-11-06).

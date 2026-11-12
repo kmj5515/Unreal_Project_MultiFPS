@@ -587,6 +587,35 @@ def sniper_bolt_close():
     return s
 
 
+# ── 맞힘 확인(본인만, 2D) ─────────────────────────────────
+# 연사 중 수십 번 들리므로 짧고 낮게. 몸통 < 머리 < 처치 순으로 또렷하게.
+
+
+def hit_body():
+    """몸통: 둔탁하고 짧은 툭."""
+    out = apply(lowpass(noise(0.05), 1800), env(int(0.05 * RATE), 0.001, 0.02))
+    return mix(out, thump(170, 0.06, 0.8), gain=0.9)
+
+
+def hit_head():
+    """머리: 헬멧을 때린 듯 맑은 팅 + 짧은 딸깍."""
+    out = metal(0.16, [(2350, 1.0), (3720, 0.45), (5100, 0.2)], 0.06)
+    return mix(out, click(0.01, 5000), gain=0.6)
+
+
+def hit_kill():
+    """처치: 낮게 쿵 + 두 음이 내려앉는 확인음."""
+    out = thump(120, 0.25, 0.6)
+    mix(out, apply(tone(note("E5"), 0.09), env(int(0.09 * RATE), 0.002, 0.05)), at=0.0, gain=0.35)
+    mix(out, apply(tone(note("A4"), 0.2), env(int(0.2 * RATE), 0.002, 0.1)), at=0.07, gain=0.4)
+    return out
+
+
+def hit_head_kill():
+    """머리 처치: 처치음 위에 맑은 팅을 얹는다."""
+    return mix(hit_kill(), metal(0.3, [(2350, 1.0), (3720, 0.5), (5100, 0.25)], 0.12), gain=0.5)
+
+
 SOUNDS = {
     "S_Gear_Deploy": gear_deploy,
     "S_Grenade_Throw": grenade_throw,
@@ -623,9 +652,13 @@ SOUNDS = {
     "S_Bomb_Explosion": bomb_explosion,
     "S_Sniper_Bolt_Open": sniper_bolt_open,
     "S_Sniper_Bolt_Close": sniper_bolt_close,
+    "S_Hit_Body": hit_body,
+    "S_Hit_Head": hit_head,
+    "S_Hit_Kill": hit_kill,
+    "S_Hit_HeadKill": hit_head_kill,
 }
 # 기본(0.89)보다 작게 쓸 것: 귀를 찌르는 높은 음
-PEAKS = {"S_Flash_Tinnitus": 0.4}
+PEAKS = {"S_Flash_Tinnitus": 0.4, "S_Hit_Body": 0.3, "S_Hit_Head": 0.4, "S_Hit_Kill": 0.55, "S_Hit_HeadKill": 0.6}
 
 if __name__ == "__main__":
     for name, make in SOUNDS.items():

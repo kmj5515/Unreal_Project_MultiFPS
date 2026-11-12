@@ -1012,10 +1012,11 @@ void UWDCrosshairWidget::HandleSpreadMayChange()
 	UpdateSpread();
 }
 
-void UWDCrosshairWidget::HandleHitConfirmed(bool bKilled)
+void UWDCrosshairWidget::HandleHitConfirmed(bool bKilled, bool bHeadshot)
 {
 	LastHitTime = GetWorldTime();
 	bLastHitKilled = bKilled;
+	bLastHitHeadshot = bHeadshot;
 }
 
 void UWDCrosshairWidget::UpdateSpread()
@@ -1102,13 +1103,16 @@ int32 UWDCrosshairWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 	if (LastHitTime >= 0.0 && HitAge <= HitMarkerLifetime)
 	{
 		const float Alpha = 1.f - static_cast<float>(HitAge) / FMath::Max(HitMarkerLifetime, KINDA_SMALL_NUMBER);
-		const FLinearColor Color = bLastHitKilled ? FLinearColor(1.f, 0.2f, 0.15f, Alpha) : FLinearColor(1.f, 1.f, 1.f, Alpha);
+		// 처치 빨강, 머리 노랑, 몸통 흰색. 머리 · 처치는 더 크고 굵어 연사 중에도 구분된다
+		const FLinearColor Color = bLastHitKilled ? FLinearColor(1.f, 0.2f, 0.15f, Alpha)
+			: bLastHitHeadshot ? FLinearColor(1.f, 0.82f, 0.2f, Alpha) : FLinearColor(1.f, 1.f, 1.f, Alpha);
 		const float Inner = 6.f;
-		const float Outer = 14.f * (bLastHitKilled ? 1.3f : 1.f);
+		const float Outer = 14.f * (bLastHitKilled ? 1.3f : 1.f) * (bLastHitHeadshot ? 1.15f : 1.f);
+		const float MarkerThickness = Thickness * (bLastHitHeadshot || bLastHitKilled ? 1.5f : 1.f);
 		for (const FVector2f Diagonal : { FVector2f(1.f, 1.f), FVector2f(1.f, -1.f), FVector2f(-1.f, 1.f), FVector2f(-1.f, -1.f) })
 		{
 			const FVector2f Direction = Diagonal.GetSafeNormal();
-			WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, Center + Direction * Inner, Center + Direction * Outer, Color, Thickness);
+			WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, Center + Direction * Inner, Center + Direction * Outer, Color, MarkerThickness);
 		}
 	}
 	return LayerId;

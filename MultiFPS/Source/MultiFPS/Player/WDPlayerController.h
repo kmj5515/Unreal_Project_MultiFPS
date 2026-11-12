@@ -16,12 +16,13 @@ class AWDWeapon;
 class UWDAgentDefinition;
 class UWDChatComponent;
 class UWDFlashEffectComponent;
+class UWDHitFeedbackComponent;
 class UWDPingComponent;
 class UWDPlayerInputConfig;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnKillfeedEntry, const FWDKillfeedEntry& /*Entry*/);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnDamageTaken, const FVector& /*SourceLocation*/, float /*Damage*/);
-DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnHitConfirmed, bool /*bKilled*/);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnHitConfirmed, bool /*bKilled*/, bool /*bHeadshot*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnScoreboardRequested, bool /*bVisible*/);
 DECLARE_MULTICAST_DELEGATE(FWDOnShopRequested);
 DECLARE_MULTICAST_DELEGATE(FWDOnMapRequested);
@@ -216,7 +217,7 @@ public:
 
 	/** 이 플레이어의 공격이 누군가를 다치게 했거나 죽였다. */
 	UFUNCTION(Client, Unreliable)
-	void ClientConfirmedHit(bool bKilled);
+	void ClientConfirmedHit(bool bKilled, bool bHeadshot);
 
 	/** 이 플레이어가 Amount를 받고 Experience를 얻었다. 잔액 자체는 PlayerState로 도착한다. */
 	UFUNCTION(Client, Unreliable)
@@ -311,4 +312,7 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Flash")
 	TObjectPtr<UWDFlashEffectComponent> FlashEffect;
+
+	UPROPERTY(VisibleAnywhere, Category = "Combat")
+	TObjectPtr<UWDHitFeedbackComponent> HitFeedback;
 };

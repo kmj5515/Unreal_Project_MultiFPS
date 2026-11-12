@@ -848,15 +848,7 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		VictimController->ClientReceivedDamage(DamageCauser ? DamageCauser->GetActorLocation() : GetActorLocation(), Damage);
 	}
 
-	// 자해에는 히트 마커가 없다
 	const AWDPlayerState* AttackerState = Cast<AWDPlayerState>(DamageInstigator);
-	AWDPlayerController* AttackerController = AttackerState ? Cast<AWDPlayerController>(AttackerState->GetPlayerController()) : nullptr;
-	if (AttackerController && AttackerState != VictimState)
-	{
-		const UWDAttributeSet* HealthSet = BoundHealthSet.Get();
-		AttackerController->ClientConfirmedHit(HealthSet && HealthSet->GetHealth() <= 0.f);
-	}
-
 	if (HasAuthority() && AttackerState && AttackerState != VictimState)
 	{
 		Attackers.AddUnique(Cast<AWDPlayerState>(DamageInstigator));
@@ -876,6 +868,16 @@ void AWDCharacter::HandleDamageReceived(const FGameplayEffectContextHandle& Cont
 	// 치명타가 사망보다 먼저 기록되도록 OnOutOfHealth보다 먼저 방송한다
 	const FHitResult* Hit = Context.GetHitResult();
 	bLastHitHeadshot = Hit && IsHeadBone(Hit->BoneName);
+
+	// 히트 마커는 머리 판정이 필요해 OnDamaged가 아니라 여기서 보낸다. 자해에는 없다
+	const AWDPlayerState* VictimState = GetWDPlayerState();
+	const AWDPlayerState* AttackerState = Cast<AWDPlayerState>(Context.GetOriginalInstigator());
+	AWDPlayerController* AttackerController = AttackerState ? Cast<AWDPlayerController>(AttackerState->GetPlayerController()) : nullptr;
+	if (!IsDead() && AttackerController && AttackerState != VictimState)
+	{
+		const UWDAttributeSet* HealthSet = BoundHealthSet.Get();
+		AttackerController->ClientConfirmedHit(HealthSet && HealthSet->GetHealth() <= 0.f, bLastHitHeadshot);
+	}
 }
 
 void AWDCharacter::HandleOutOfHealth(AActor* DamageInstigator, AActor* DamageCauser)

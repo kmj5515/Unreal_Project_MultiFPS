@@ -3,6 +3,7 @@
   /Game/Audio/Abilities  능력 소리(SC_Effects, 3D 감쇠)
   /Game/Audio/Announcer  라운드 알림(SC_Interface, 2D) — 연결은 DefaultGame.ini [/Script/MultiFPS.WDRoundAnnouncer]
   /Game/Audio/Bomb       폭탄 설치 · 해체 반복음(SC_Effects, 감쇠는 AWDBomb의 오디오 컴포넌트) — 연결은 AWDBomb 생성자
+  /Game/Audio/Hits       맞힘 확인음(SC_Interface, 2D) — 연결은 DefaultGame.ini [/Script/MultiFPS.WDHitFeedbackComponent]
   /Game/Audio/Weapons    무기 손놀림(SC_Effects, 3D) — 저격총 노리쇠는 Tools/Weapons/set_sniper_bolt.py가 애니메이션 알림에 넣는다
   S_Heal_Loop은 UWDHealCueComponent, S_Flash_Tinnitus(SC_Interface, 2D — 섬광 먹먹함이 Effects만 줄이므로)는 UWDFlashEffectComponent 생성자가 찾는다
 환경 변수 SOUNDS_ONLY="S_A,S_B"면 그 소리만 가져오고 BP 연결은 건너뛴다(안 바뀐 에셋을 다시 저장하지 않게).
@@ -14,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WAV = os.path.join(HERE, "Wav")
 ABILITY_SOUNDS = "/Game/Audio/Abilities"
 ANNOUNCER_SOUNDS = "/Game/Audio/Announcer"
+HIT_SOUNDS = "/Game/Audio/Hits"
 BOMB_SOUNDS = "/Game/Audio/Bomb"
 WEAPON_SOUNDS = "/Game/Audio/Weapons"
 ABILITIES = "/Game/Blueprints/Abilities/"
@@ -54,6 +56,8 @@ BLAST = ["S_Bomb_Explosion"]
 BLAST_ATTENUATION = BOMB_SOUNDS + "/ATT_BombExplosion"
 # 본인 귀에만 나는 소리(2D, Interface)
 SCREEN = ["S_Flash_Tinnitus"]
+# 맞힘 확인(2D, Interface — 섬광 먹먹함 중에도 들리게). 연결은 DefaultGame.ini [/Script/MultiFPS.WDHitFeedbackComponent]
+HITS = ["S_Hit_Body", "S_Hit_Head", "S_Hit_Kill", "S_Hit_HeadKill"]
 ANNOUNCER = ["S_Announce_Buy", "S_Announce_MatchPoint", "S_Announce_RoundStart", "S_Announce_RoundWon", "S_Announce_RoundLost",
              "S_Announce_BombPlanted", "S_Announce_BombDefused", "S_Announce_Victory", "S_Announce_Defeat"]
 
@@ -133,6 +137,10 @@ for name in filter(wanted, BLAST):
     saved.append(sound.get_path_name())
 for name in filter(wanted, SCREEN):
     sound = import_wav(name, ABILITY_SOUNDS)
+    sound.set_editor_property("sound_class_object", interface)
+    saved.append(sound.get_path_name())
+for name in filter(wanted, HITS):
+    sound = import_wav(name, HIT_SOUNDS)
     sound.set_editor_property("sound_class_object", interface)
     saved.append(sound.get_path_name())
 for name in filter(wanted, ANNOUNCER):

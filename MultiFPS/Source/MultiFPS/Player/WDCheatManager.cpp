@@ -713,7 +713,7 @@ void UWDCheatManager::WDForceTeam(int32 Number)
 	UE_LOGF(LogMultiFPS, Log, "Cheat: forced onto team %d", Number - 1);
 }
 
-void UWDCheatManager::WDShoot(const FString& TargetName)
+void UWDCheatManager::WDShoot(const FString& TargetName, bool bHead)
 {
 	AWDCharacter* Character = GetLocalCharacter();
 	APlayerController* Controller = GetPlayerController();
@@ -743,7 +743,8 @@ void UWDCheatManager::WDShoot(const FString& TargetName)
 	if (Target)
 	{
 		const FVector Eye = Character->GetFirstPersonCamera()->GetComponentLocation();
-		Controller->SetControlRotation((Target->GetActorLocation() - Eye).Rotation());
+		const FVector Aim = bHead ? Target->GetMesh()->GetBoneLocation(Target->GetHeadBone()) : Target->GetActorLocation();
+		Controller->SetControlRotation((Aim - Eye).Rotation());
 		UE_LOGF(LogMultiFPS, Log, "Cheat: shooting at %ls, %.0f m away", *Target->GetName(), BestDistance / 100.f);
 	}
 	else

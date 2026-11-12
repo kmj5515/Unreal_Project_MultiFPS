@@ -42,10 +42,10 @@ public:
 	/**
 	 * 시야 안에서 가장 가까운 적을 향해 돌아서 든 무기를 한 발 쏜다. 발사 입력과 같다.
 	 * 입력만 쓰므로 클라이언트에서도 되며, 마우스 없이 명중 테스트를 할 때 쓴다. TargetName이 있으면 이름에 그 글자가
-	 * 든 적만 대상으로 한다. 시야에 적이 없으면 능력을 쓸 때처럼 보는 방향으로 쏜다.
+	 * 든 적만 대상으로 한다. 시야에 적이 없으면 능력을 쓸 때처럼 보는 방향으로 쏜다. bHead면 몸 가운데 대신 머리를 겨눈다.
 	 */
 	UFUNCTION(Exec)
-	void WDShoot(const FString& TargetName = TEXT(""));
+	void WDShoot(const FString& TargetName = TEXT(""), bool bHead = false);
 
 	/** 조준 키를 누른 것처럼 조준을 켜고 끈다. 1이면 켬, 0이면 끔. 마우스 없이 조준 · 스코프를 볼 때 쓴다. 클라이언트에서도 된다. */
 	UFUNCTION(Exec)

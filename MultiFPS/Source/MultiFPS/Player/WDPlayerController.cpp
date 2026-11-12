@@ -20,6 +20,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Player/WDCheatManager.h"
 #include "Player/WDFlashEffectComponent.h"
+#include "Player/WDHitFeedbackComponent.h"
 #include "Player/WDPlayerCameraManager.h"
 #include "Player/WDPlayerState.h"
 #include "Progression/WDProfileSubsystem.h"
@@ -47,6 +48,7 @@ AWDPlayerController::AWDPlayerController()
 	PingComponent = CreateDefaultSubobject<UWDPingComponent>(TEXT("PingComponent"));
 	ChatComponent = CreateDefaultSubobject<UWDChatComponent>(TEXT("ChatComponent"));
 	FlashEffect = CreateDefaultSubobject<UWDFlashEffectComponent>(TEXT("FlashEffect"));
+	HitFeedback = CreateDefaultSubobject<UWDHitFeedbackComponent>(TEXT("HitFeedback"));
 }
 
 void AWDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -570,9 +572,9 @@ void AWDPlayerController::ClientFlashed_Implementation(float Duration, float Str
 	FlashEffect->Flash(Duration, Strength, Origin);
 }
 
-void AWDPlayerController::ClientConfirmedHit_Implementation(bool bKilled)
+void AWDPlayerController::ClientConfirmedHit_Implementation(bool bKilled, bool bHeadshot)
 {
-	OnHitConfirmed.Broadcast(bKilled);
+	OnHitConfirmed.Broadcast(bKilled, bHeadshot);
 }
 
 void AWDPlayerController::ClientReceivedReward_Implementation(EWDRewardReason Reason, int32 Amount, int32 Experience)

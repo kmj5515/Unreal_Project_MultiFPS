@@ -247,6 +247,7 @@ public:
 	float GetBoneDamageMultiplier(FName Bone, float HeadshotMultiplier) const;
 	/** Bone에 맞은 것이 헤드샷인지: HeadBone 또는 그 아래. */
 	bool IsHeadBone(FName Bone) const;
+	FName GetHeadBone() const { return HeadBone; }
 
 	/** 서버: 병사를 해친 마지막 피격이 헤드샷이었는지. 킬피드용. */
 	bool WasLastHitHeadshot() const { return bLastHitHeadshot; }
