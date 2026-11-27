@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "WDPingTarget.h"
 #include "WDBomb.generated.h"
 
 class AWDBombBlast;
@@ -37,7 +38,7 @@ enum class EWDBombState : uint8
  * 서버가 돌리고 모든 머신이 상태를 본다. 상태가 바뀔 때마다 AWDGameState::OnBombChanged가 호출된다.
  */
 UCLASS()
-class MULTIFPS_API AWDBomb : public AActor
+class MULTIFPS_API AWDBomb : public AActor, public IWDPingTarget
 {
 	GENERATED_BODY()
 
@@ -45,6 +46,11 @@ public:
 	AWDBomb();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	// IWDPingTarget: 바닥의 폭탄은 작으므로 근처 핑도 받는다. 누가 들면 숨긴다(소지자 위치가 드러나지 않게)
+	virtual EWDPingKind GetPingKind(FGenericTeamId PingerTeam) const override;
+	virtual bool IsPingMarkable() const override { return !Carrier; }
+	virtual float GetPingSnapRadius() const override { return 200.f; }
 
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "0", Units = "s"))
 	float PlantTime = 4.f;
@@ -140,6 +146,7 @@ public:
 	void Freeze();
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:

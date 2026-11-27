@@ -10,7 +10,7 @@
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Comms/WDChatComponent.h"
-#include "Comms/WDPingComponent.h"
+#include "WDPingComponent.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"

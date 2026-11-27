@@ -1,0 +1,19 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "WD Hit Registration",
+	"Description": "Server-authoritative hitscan validation: lag compensation (capsule rewind), wall penetration traces and per-surface penetration scales.",
+	"Category": "Gameplay",
+	"CreatedBy": "",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "WDHitRegistration",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Layout/Geometry.h"
 #include "Comms/WDChatTypes.h"
-#include "Comms/WDPingTypes.h"
+#include "WDPingTypes.h"
 
 class AWDPlayerState;
 class FSlateWindowElementList;

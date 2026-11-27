@@ -8,6 +8,7 @@
 #include "ActiveGameplayEffectHandle.h"
 #include "GenericTeamAgentInterface.h"
 #include "Perception/AISightTargetInterface.h"
+#include "WDPingTarget.h"
 #include "WDCharacter.generated.h"
 
 class UAbilitySystemComponent;
@@ -90,7 +91,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnCharacterStateChanged, AWDCharacter* /*
  */
 UCLASS()
 class MULTIFPS_API AWDCharacter : public ACharacter, public IAbilitySystemInterface, public IGenericTeamAgentInterface,
-	public IAISightTargetInterface
+	public IAISightTargetInterface, public IWDPingTarget
 {
 	GENERATED_BODY()
 
@@ -109,6 +110,10 @@ public:
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
 	virtual FGenericTeamId GetGenericTeamId() const override;
+
+	// IWDPingTarget: 살아 있는 다른 팀 병사만 적 핑. 죽으면 마커를 숨기고 핑도 못 찍는다
+	virtual EWDPingKind GetPingKind(FGenericTeamId PingerTeam) const override;
+	virtual bool IsPingMarkable() const override { return !IsDead(); }
 
 	// IAISightTargetInterface: 기본 시야 판정과 같지만 사이의 연막이 봇에게서 이 캐릭터를 가린다
 	virtual UAISense_Sight::EVisibilityResult CanBeSeenFrom(const FCanBeSeenFromContext& Context, FVector& OutSeenLocation,

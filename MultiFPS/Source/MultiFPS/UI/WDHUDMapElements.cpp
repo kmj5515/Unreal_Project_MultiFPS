@@ -11,7 +11,7 @@
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Comms/WDChatComponent.h"
-#include "Comms/WDPingComponent.h"
+#include "WDPingComponent.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -195,7 +195,7 @@ int32 UWDWorldMarkersWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 				DrawEdgeArrow(OutDrawElements, LayerId, AllottedGeometry, Center, Radius, EdgeDirection, Color);
 			}
 
-			if (const AWDPlayerState* Pinger = Shown.Ping.Pinger.Get())
+			if (const APlayerState* Pinger = Shown.Ping.Pinger.Get())
 			{
 				const FText Name = FText::AsCultureInvariant(Pinger->GetPlayerName());
 				const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 11);

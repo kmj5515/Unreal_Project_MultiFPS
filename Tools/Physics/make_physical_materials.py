@@ -1,7 +1,7 @@
 """표면 물리 재질을 만들고 맵에서 쓰는 재질에 넣는다. 다시 돌려도 된다.
 에디터를 끄고 커맨드릿 -run=pythonscript, 또는 에디터 콘솔 `py "<이 파일>"`.
 
-  /Game/Physics/PM_<표면>  표면 종류(DefaultEngine.ini PhysicalSurfaces, Game/WDSurfaceSettings.h WDSurfaces)
+  /Game/Physics/PM_<표면>  표면 종류(DefaultEngine.ini PhysicalSurfaces, 관통 배율은 DefaultGame.ini WDSurfaceSettings)
   재질 → 표면은 MATERIALS. 충돌이 단순 도형이어도 메시 첫 재질의 물리 재질을 쓴다.
   새 재질을 맵에 쓰면 여기에 더하고 다시 돌린다. 없는 재질은 Default(콘크리트와 같은 배율).
 """

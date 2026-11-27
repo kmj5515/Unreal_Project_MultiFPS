@@ -3,7 +3,8 @@
 #include "Player/WDPlayerController.h"
 #include "Character/WDCharacter.h"
 #include "Comms/WDChatComponent.h"
-#include "Comms/WDPingComponent.h"
+#include "WDPingComponent.h"
+#include "Weapon/WDFogZone.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
@@ -237,6 +238,9 @@ void AWDPlayerController::OnRep_PlayerState()
 void AWDPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// 적의 짙은 안개 안에서는 남의 핑을 받지 못한다(핑 플러그인은 안개를 모르므로 게임이 걸러 준다)
+	PingComponent->ReceiveFilter.BindWeakLambda(this, [this](const FWDPing&) { return !UWDFogZoneSubsystem::IsPawnFogged(GetPawn()); });
 
 	// 리슨 서버나 스탠드얼론 플레이어는 PlayerState가 처음부터 있다
 	SendProfile();

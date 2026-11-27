@@ -11,7 +11,7 @@
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Character/WDHealCueComponent.h"
 #include "Comms/WDChatComponent.h"
-#include "Comms/WDPingComponent.h"
+#include "WDPingComponent.h"
 #include "Components/Border.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/Texture2D.h"

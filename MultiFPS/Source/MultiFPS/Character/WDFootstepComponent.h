@@ -25,7 +25,7 @@ struct FWDFootstepSounds
  * 붙어 있는 캐릭터의 발소리. 달리기만 들린다: 걷기(느린 걷기)와 웅크림은 조용하며, 이는 속도만으로
  * 모든 머신에서 판단한다. StrideLength만큼 이동할 때마다 한 걸음이며 착지는 항상 한 걸음이다.
  * 모든 머신이 보이는 걸음을 재생하고, 서버는 봇의 청각에도(NoiseRange) 알린다.
- * 소리는 걸음마다 발밑 표면(물리 재질의 표면 종류, Game/WDSurfaceSettings.h)으로 고른다.
+ * 소리는 걸음마다 발밑 표면(물리 재질의 표면 종류, DefaultEngine.ini PhysicalSurfaces)으로 고른다.
  *
  * 속도는 연속값이라 매 프레임이 아닌 저빈도 타이머로 샘플링한다.
  */

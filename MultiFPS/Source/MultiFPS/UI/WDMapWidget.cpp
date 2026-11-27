@@ -3,7 +3,7 @@
 #include "UI/WDMapWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Character/WDCharacter.h"
-#include "Comms/WDPingComponent.h"
+#include "WDPingComponent.h"
 #include "Components/Border.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"

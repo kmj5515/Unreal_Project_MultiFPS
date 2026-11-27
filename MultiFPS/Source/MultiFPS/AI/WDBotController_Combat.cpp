@@ -5,7 +5,7 @@
 #include "AbilitySystem/WDAttributeSet.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDCharacterMovementComponent.h"
-#include "Comms/WDPingSubsystem.h"
+#include "WDPingSubsystem.h"
 #include "Engine/World.h"
 #include "Game/WDBomb.h"
 #include "Game/WDGameState.h"

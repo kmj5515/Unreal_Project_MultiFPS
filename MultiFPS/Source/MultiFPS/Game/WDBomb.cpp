@@ -21,6 +21,7 @@
 #include "Weapon/WDBombWeapon.h"
 #include "Weapon/WDEquipmentComponent.h"
 #include "Weapon/WDExplosion.h"
+#include "WDPingSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "WDBomb"
 
@@ -102,8 +103,28 @@ AWDBomb::AWDBomb()
 	CarriedWeaponClass = AWDBombWeapon::StaticClass();
 }
 
+EWDPingKind AWDBomb::GetPingKind(FGenericTeamId PingerTeam) const
+{
+	return Carrier ? EWDPingKind::Location : EWDPingKind::Objective;
+}
+
+void AWDBomb::BeginPlay()
+{
+	Super::BeginPlay();
+
+	UWDPingSubsystem* Pings = GetWorld()->GetSubsystem<UWDPingSubsystem>();
+	if (HasAuthority() && Pings)
+	{
+		Pings->RegisterSnapTarget(this);
+	}
+}
+
 void AWDBomb::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UWDPingSubsystem* Pings = GetWorld()->GetSubsystem<UWDPingSubsystem>())
+	{
+		Pings->UnregisterSnapTarget(this);
+	}
 	// 새 라운드의 폭탄이 이 폭탄을 대체한다. 든 사람은 새 것만 가진다
 	if (HasAuthority())
 	{

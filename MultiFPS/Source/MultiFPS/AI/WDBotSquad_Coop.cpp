@@ -3,7 +3,7 @@
 #include "AI/WDBotSquad.h"
 #include "AI/WDBotController.h"
 #include "Character/WDCharacter.h"
-#include "Comms/WDPingTypes.h"
+#include "WDPingTypes.h"
 #include "Engine/World.h"
 #include "Game/WDBomb.h"
 #include "Game/WDBombSite.h"
@@ -17,10 +17,16 @@ AWDBombSite* UWDBotSquad::GetCalledSite() const
 	return CalledSite.Get();
 }
 
-void UWDBotSquad::HandlePlayerPinged(AWDPlayerState& Pinger, const FWDPing* Ping)
+void UWDBotSquad::HandlePlayerPinged(APlayerState& PingerState, const FWDPing* Ping)
 {
+	AWDPlayerState* PingerPtr = Cast<AWDPlayerState>(&PingerState);
 	const AWDGameState* WDGameState = GameState.Get();
-	if (!WDGameState || Pinger.GetTeamIndex() != Team || Cast<AWDBotController>(Pinger.GetOwningController())
+	if (!PingerPtr || !WDGameState)
+	{
+		return;
+	}
+	AWDPlayerState& Pinger = *PingerPtr;
+	if (Pinger.GetTeamIndex() != Team || Cast<AWDBotController>(Pinger.GetOwningController())
 		|| WDGameState->GetRound().Phase != EWDRoundPhase::Combat || !HasTeamTactics())
 	{
 		return;

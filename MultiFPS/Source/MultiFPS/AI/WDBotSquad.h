@@ -14,6 +14,7 @@ class AWDBotController;
 class AWDCharacter;
 class AWDGameMode;
 class AWDGameState;
+class APlayerState;
 class AWDPlayerState;
 class AWDWeapon;
 struct FWDPing;
@@ -313,7 +314,7 @@ private:
 	void ShareSighting(const AWDBotController* Reporter, const FVector& Location, float Radius);
 	/** 본 적을 기록하고 알리며, 지점에 몰린 적으로 지원 이동 · 지점 바꾸기를 판단한다. */
 	void NoteEnemy(const AWDBotController* Reporter, const AWDCharacter& Enemy, const FVector& Location, bool bSeen);
-	void HandlePlayerPinged(AWDPlayerState& Pinger, const FWDPing* Ping);
+	void HandlePlayerPinged(APlayerState& PingerState, const FWDPing* Ping);
 	/** 사람이 Location에 위치 핑: 가까운 봇들이 가서 지킨다. */
 	void FollowPing(AWDPlayerState& Pinger, const FVector& Location);
 	/** Pinger의 핑을 따르던 봇을 원래 역할로 돌린다. */

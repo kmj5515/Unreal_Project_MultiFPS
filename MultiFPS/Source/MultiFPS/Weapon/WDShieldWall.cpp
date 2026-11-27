@@ -15,7 +15,7 @@
 #include "MultiFPS.h"
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
-#include "Weapon/WDWeaponHits.h"
+#include "WDPenetration.h"
 
 AWDShieldWall::AWDShieldWall()
 {
@@ -31,7 +31,7 @@ AWDShieldWall::AWDShieldWall()
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(RootComponent);
 	Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
-	Mesh->ComponentTags.Add(WDWeaponHits::ImpenetrableTag);
+	Mesh->ComponentTags.Add(WDPenetration::ImpenetrableTag);
 	if (Cube.Succeeded())
 	{
 		Mesh->SetStaticMesh(Cube.Object);

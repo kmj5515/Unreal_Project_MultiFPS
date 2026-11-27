@@ -169,6 +169,8 @@
   - 봇 행동은 `UnrealEditor-Cmd ... -game -nullrhi -LogCmds="LogMultiFPS Verbose"`로 패키징 없이 몇 분 돌려 로그로 검증하는 게 빠르다(빌드 → 5분). 시점이 필요한 상황(폭탄 떨어뜨리기 등)은 `-ExecCmds`가 시작 때 한 번만 돌므로 "라운드마다 N초 뒤" 식의 치트로 만든다. 끼임 같은 맵 문제는 로그에 위치 · 경로 다음 점을 남기고, 헤드리스 에디터 Python(`-run=pythonscript`)으로 그 근처 액터를 찾으면 화면 없이도 원인을 찾을 수 있다(2026-11-11).
   - 봇 기능을 여러 개 쌓을 때는 한 번에 통합 테스트하되 첫 판을 2~3분짜리로 돌려 "이동 실패 · 끼임" 숫자부터 본다. 설정 하나(내비메시 생성 범위)가 모든 경로를 깨뜨린 걸 8분 판 하나를 다 쓰고서야 알았다. 헤드리스 서버는 프레임 제한이 없어 약 215fps로 도니 성능 측정 때는 `t.MaxFPS 60`을 함께 준다(2026-11-11).
   - 헤드리스 `-game` 실행의 로컬 플레이어는 움직이지 않는 "사람"이라 사람과 협동하는 봇 기능(사람 소지자 호위 · 핑 따르기)도 치트로 시험할 수 있다: `WDRoundExec 1 WDGiveBomb, WDRoundExec 8 WDPingSite A`. 단 그 사람이 폭탄을 든 공격 라운드는 시간 초과로 지므로 승패 · 설치 수는 봇끼리 판과 따로 본다(2026-11-11).
+  - 클래스를 게임 모듈에서 플러그인으로 옮길 땐 빌드 통과로 끝내지 말고 그 클래스를 쓰는 에셋을 헤드리스 Python(`-run=pythonscript`)으로 불러 값을 읽는다. WarDogs에서 온 에셋은 `/Script/WarDogs.X`를 가리키고, 패키지 리다이렉트 뒤에 클래스 리다이렉트가 이어서 적용되지 않아 컴포넌트 설정이 조용히 비었다(로그 `Unable to load ... class does not exist`). 옛 경로에서 바로 가는 리다이렉트를 따로 둔다. 어느 경로를 쓰는지는 `grep -a -oE "/Script/[A-Za-z]+" <uasset>`으로 본다(2026-11-27).
+  - 플러그인 자동화 테스트는 `UnrealEditor-Cmd <uproject> -ExecCmds="Automation RunTests WD.X; Quit" -unattended -nullrhi`로 돌리고 `Result={` 줄을 센다. 시작 직후의 `LogAutomationTest: Error: Condition failed`는 엔진 자체 점검이라 무관(2026-11-27).
   - Standalone(`-game`) 확인은 화면을 찍을 수 없으니 확인할 지점에 로그 한 줄을 두고 `-LOG=<파일>` · `-ExecCmds`로 돌려 grep한다. 에디터 DLL을 쓰므로 에디터를 닫고 에디터 타깃을 빌드한 뒤(2026-11-09).
 
 ## 같이 일하는 방법

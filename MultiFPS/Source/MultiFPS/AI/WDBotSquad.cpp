@@ -4,7 +4,7 @@
 #include "AI/WDBotController.h"
 #include "AI/WDTacticalSpot.h"
 #include "Character/WDCharacter.h"
-#include "Comms/WDPingSubsystem.h"
+#include "WDPingSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/WDBomb.h"

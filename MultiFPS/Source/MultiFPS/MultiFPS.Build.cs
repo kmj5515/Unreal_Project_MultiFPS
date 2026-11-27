@@ -13,6 +13,9 @@ public class MultiFPS : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayAbilities", "GameplayTags", "GameplayTasks", "AIModule", "NavigationSystem", "PhysicsCore", "AnimationCore", "UMG", "CommonUI", "DeveloperSettings", "Niagara" });
 
+		// 따로 저장소에서 관리하는 재사용 플러그인(Plugins/): 사격 판정, 전술 핑
+		PublicDependencyModuleNames.AddRange(new string[] { "WDHitRegistration", "WDTacticalPing" });
+
 		PrivateDependencyModuleNames.AddRange(new string[] { "NetCore", "Slate", "SlateCore", "MoviePlayer", "EngineSettings", "CommonInput", "RenderCore", "RHI", "Chaos", "GeometryCollectionEngine", "FieldSystemEngine" });
 
 		// Iris로 복제한다 (DefaultEngine.ini의 net.Iris.UseIrisReplication)

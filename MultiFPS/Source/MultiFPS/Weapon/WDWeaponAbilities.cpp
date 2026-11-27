@@ -19,6 +19,8 @@
 #include "Weapon/WDProjectile.h"
 #include "Weapon/WDProjectileWeapon.h"
 #include "Weapon/WDWeaponHits.h"
+#include "WDLagCompensation.h"
+#include "WDPenetration.h"
 #include "MultiFPS.h"
 
 namespace WDWeaponAbilities
@@ -240,7 +242,7 @@ void UWDGameplayAbility_FireWeapon::ApplyHits(const FGameplayAbilityTargetDataHa
 		const FGameplayAbilityTargetData* TargetData = Data.Get(Index);
 		const FHitResult* Hit = TargetData ? TargetData->GetHitResult() : nullptr;
 		const float DamageScale = Hit && Hit->GetActor() ? GetHitDamageScale(*Hit) * AttackDamageScale : 0.f;
-		if (DamageScale > 0.f && WDWeaponHits::IsTargetWhereShooterSawIt(Character, *Hit))
+		if (DamageScale > 0.f && UWDLagCompensation::IsHitWhereShooterSawIt(Character, *Hit))
 		{
 			WDWeaponHits::ApplyHit(Character, Weapon, *Hit, DamageScale);
 		}
@@ -260,7 +262,7 @@ float UWDGameplayAbility_FireWeapon::GetHitDamageScale(const FHitResult& Hit) co
 
 	// 서버가 아는 사수 위치에서, 무기가 관통하는 수준까지만 레벨 지오메트리를 통과한다
 	float Thickness = 0.f;
-	if (!WDWeaponHits::MeasureWalls(*GetWorld(), Character, Hit.GetActor(), Eye, Hit.ImpactPoint, Weapon->PenetrationDepth, Thickness))
+	if (!WDPenetration::MeasureWalls(*GetWorld(), Character, Hit.GetActor(), Eye, Hit.ImpactPoint, Weapon->PenetrationDepth, Thickness))
 	{
 		return 0.f;
 	}

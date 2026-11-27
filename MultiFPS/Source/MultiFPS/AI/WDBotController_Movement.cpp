@@ -5,7 +5,7 @@
 #include "AI/WDNavBlocker.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
-#include "Comms/WDPingSubsystem.h"
+#include "WDPingSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"

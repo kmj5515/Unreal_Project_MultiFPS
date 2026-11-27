@@ -37,11 +37,13 @@
 | `Game/` | `AWDGameMode`(+`_Agents` `_Bots` `_Economy` `_Surrender`), `AWDGameState`, `AWDLobbyGameMode/State`, `AWDMainMenuGameMode`, `AWDBomb`, `AWDBombSite`, `AWDMapInfo`, `AWDMenuStage`, `UWDGameInstance`, `UWDMapSettings` |
 | `Player/` | `AWDPlayerController`, `AWDPlayerState`, `AWDLobbyPlayerController/State`, `AWDPlayerCameraManager`, `UWDCheatManager`, `UWDFlashEffectComponent` |
 | `Character/` | `AWDCharacter`, `UWDCharacterMovementComponent`, `UWDCharacterAnimInstance`, `UWDFirstPersonAnimComponent`, `UWDAgentDefinition`, `UWDAgentSettings` |
-| `Weapon/` | `AWDWeapon` 계열, `UWDWeaponAbilities`, `UWDEquipmentComponent`, `WDWeaponHits`, `UWDLagCompensation`, `UWDShotEffects`, 투사체 · 구역 · 장치 |
+| `Weapon/` | `AWDWeapon` 계열, `UWDWeaponAbilities`, `UWDEquipmentComponent`, `WDWeaponHits`(무기 → 플러그인 입력, 피해 규칙), `UWDShotEffects`, 투사체 · 구역 · 장치 |
 | `AbilitySystem/` | `UWDAttributeSet`, `UWDGameplayEffect_Damage/Heal/Blinded`, `WDGameplayTags` |
 | `UI/` | `AWDLayoutHUD` 계열, `UWDPlayerHUDWidget`, `UWDHUDElementWidget` 20종, `UWDMenuWidget` 8종, `UWDLoadingScreenSubsystem`, `WDUIStyle` |
 | `AI/` | `AWDBotController`(+`_Abilities` `_Combat` `_Movement`) |
-| `Comms/` | `UWDChatComponent`, `UWDPingComponent`, `UWDPingSubsystem` |
+| `Comms/` | `UWDChatComponent` |
+| 플러그인 `Plugins/WDHitRegistration` | `UWDLagCompensation`, `WDPenetration`, `UWDSurfaceSettings` — 게임 클래스를 모르는 사격 판정 |
+| 플러그인 `Plugins/WDTacticalPing` | `UWDPingComponent`, `UWDPingSubsystem`, `IWDPingTarget` — 게임은 인터페이스로만 알려 줌(병사 · 폭탄이 구현) |
 | `Online/` · `Progression/` | `UWDSessionSubsystem` · `UWDProfileSubsystem`, `UWDProgressionSettings` |
 | `Input/` · `Settings/` · `Audio/` | `UWDInputSettings`, `UWDInputConfig` · `UWDGameUserSettings` · `UWDAudioSettings` |
 
@@ -172,7 +174,7 @@ classDiagram
 - **장비** `UWDEquipmentComponent`: 슬롯별 무기 배열과 든 무기를 복제(`OnRep_Weapons`, `OnRep_CurrentWeapon`), `OnWeaponChanged` 방송.
 - **상점** `UWDWeaponCatalog`(무기 · 방어구 가격), **기본 지급** `UWDLoadout`. 구매는 `AWDGameMode::BuyWeapon` 등이 `EWDBuyResult`로 결과를 돌려줍니다.
 - **투사체** `AWDProjectile` → `Explosive` · `Flash`(→ `Nearsight`) · `Slow` · `Smoke`. **구역** `AWDFogZone` · `AWDSlowZone` · `AWDShieldWall` · `AWDLaunchPad`, 각각 월드 서브시스템이 목록을 관리합니다.
-- **관통** `WDWeaponHits::TraceBullet`: 벽 최대 3장, `PenetrationDepth` × 표면 배율(`UWDSurfaceSettings`, 물리 머티리얼 SurfaceType1~6). `ImpenetrableTag`가 붙은 액터(바리게이트)는 못 뚫습니다.
+- **관통** `WDWeaponHits::TraceBullet` → 플러그인 `WDPenetration::TraceBullet`: 벽 최대 3장, `PenetrationDepth` × 표면 배율(`UWDSurfaceSettings`, 물리 머티리얼 SurfaceType1~6, 값은 DefaultGame.ini). `ImpenetrableTag`가 붙은 액터(바리게이트)는 못 뚫습니다.
 
 ### 3.4 GAS · 요원 능력
 
@@ -240,14 +242,14 @@ classDiagram
 | 시스템 | 클래스 | 위치 · 메모 |
 |---|---|---|
 | 채팅 | `UWDChatComponent` | PlayerController. 전체 / 팀 채널 RPC |
-| 핑 | `UWDPingComponent` + `UWDPingSubsystem` | PlayerController + World. 위치 / 적 / 폭탄 |
+| 핑 | `UWDPingComponent` + `UWDPingSubsystem`(플러그인) | PlayerController + World. 위치 / 적 / 목표물(폭탄) |
 | 아나운서 | `UWDRoundAnnouncer` | AWDHUD. `OnPhaseChanged`만 구독 |
 | 세션 | `UWDSessionSubsystem` | GameInstance. 로비 + 빈자리일 때만 광고 |
 | 진행도 | `UWDProfileSubsystem` + `UWDProfileSaveGame` | GameInstance. 로컬 저장, 서버는 `MatchProgress`만 쌓음 |
 | 입력 | `UWDInputSettings` → `UWDCharacterInputConfig`, `UWDPlayerInputConfig` | Enhanced Input, 재지정 `UWDKeyBindingWidget` |
 | 사용자 설정 | `UWDGameUserSettings` | 감도, 시야각, 음량(사운드 믹스), 렌더 배율 |
 | 사격 연출 | `UWDShotEffects` | World(Tickable). 탄도 · 탄흔 · 다른 클라이언트 사격 재생 |
-| 지연 보상 | `UWDLagCompensation` | World. 캐릭터 캡슐 샘플 기록 · 되감기 |
+| 지연 보상 | `UWDLagCompensation`(플러그인) | World. 등록된 액터(캐릭터) 캡슐 샘플 기록 · 되감기 |
 
 > ⚠️ `ServerSetProfile`은 클라이언트가 보낸 XP를 검증 없이 받습니다. 공개 서버로 가려면 서버 쪽 저장으로 바꿔야 합니다.
 
@@ -311,7 +313,7 @@ sequenceDiagram
     C->>S: CallServerSetReplicatedTargetData
     S->>S: OnTargetDataReady → CanFire(Now, bServerCheck)
     S->>S: ApplyHits → 탄마다 GetHitDamageScale<br/>(사거리, MeasureWalls로 벽 두께)
-    S->>S: IsTargetWhereShooterSawIt<br/>(UWDLagCompensation 되감기)
+    S->>S: UWDLagCompensation::IsHitWhereShooterSawIt<br/>(되감기, WDPenetration::MeasureWalls)
     S->>S: WDWeaponHits::ApplyHit<br/>→ GE_Damage (SetByCaller)
     S-->>O: Weapon->MulticastFired(FWDShot) 비신뢰
     O->>O: UWDShotEffects::PlayShot (연출만, 피해 없음)
@@ -399,7 +401,7 @@ BuyMenu 버튼 → AWDPlayerController::ServerBuyWeapon
 |---|---|---|
 | `UWDAgentSettings` | MultiFPS Agents | `Agents`(화면 순서), `DefaultAgent` |
 | `UWDMapSettings` | MultiFPS Maps | 메뉴 · 로비 맵, `MatchMaps`(이름, 로딩 배치도), 최대 인원, 포트 |
-| `UWDSurfaceSettings` | MultiFPS Surfaces | 표면별 관통 배율 |
+| `UWDSurfaceSettings` | Hit Registration Surfaces | 표면별 관통 배율(플러그인) |
 | `UWDProgressionSettings` | MultiFPS Progression | 최대 레벨, 레벨 곡선 |
 | `UWDAudioSettings` | MultiFPS Audio | 음량 분류 → 사운드 클래스 |
 | `UWDInputSettings` | MultiFPS Input | 입력 설정 데이터 에셋 |

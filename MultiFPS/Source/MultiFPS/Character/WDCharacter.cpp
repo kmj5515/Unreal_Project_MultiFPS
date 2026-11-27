@@ -43,7 +43,7 @@
 #include "MultiFPS.h"
 #include "Weapon/WDDeviceWeapon.h"
 #include "Weapon/WDEquipmentComponent.h"
-#include "Weapon/WDLagCompensation.h"
+#include "WDLagCompensation.h"
 #include "Weapon/WDWeapon.h"
 #include "Weapon/WDSmokeSubsystem.h"
 #include "Weapon/WDWeaponAbilities.h"
@@ -431,6 +431,12 @@ FGenericTeamId AWDCharacter::GetGenericTeamId() const
 {
 	const AWDPlayerState* WDPlayerState = GetWDPlayerState();
 	return WDPlayerState ? WDPlayerState->GetGenericTeamId() : FGenericTeamId::NoTeam;
+}
+
+EWDPingKind AWDCharacter::GetPingKind(FGenericTeamId PingerTeam) const
+{
+	const FGenericTeamId Team = GetGenericTeamId();
+	return IsDead() || Team == FGenericTeamId::NoTeam || Team == PingerTeam ? EWDPingKind::Location : EWDPingKind::Enemy;
 }
 
 AWDPlayerState* AWDCharacter::GetWDPlayerState() const

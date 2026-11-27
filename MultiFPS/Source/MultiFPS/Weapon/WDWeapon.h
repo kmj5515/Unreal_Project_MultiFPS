@@ -338,7 +338,7 @@ public:
 	float TraceRadius = 0.f;
 
 	/**
-	 * 탄이 통과하는 벽의 양(경로의 모든 벽 합계, WDWeaponHits::MeasureWalls). 0이면 첫 벽에서 멈춘다.
+	 * 탄이 통과하는 벽의 양(경로의 모든 벽 합계, WDPenetration::MeasureWalls). 0이면 첫 벽에서 멈춘다.
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Penetration", meta = (ClampMin = "0", Units = "cm"))
 	float PenetrationDepth = 0.f;

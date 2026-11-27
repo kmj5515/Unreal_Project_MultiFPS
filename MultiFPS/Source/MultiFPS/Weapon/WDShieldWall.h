@@ -13,7 +13,7 @@ class UStaticMesh;
 class UStaticMeshComponent;
 
 /**
- * 요원이 세우는 벽(AWDShieldDevice). 수명이 다할 때까지 모든 이동과 총알(WDWeaponHits::ImpenetrableTag)을 막는다.
+ * 요원이 세우는 벽(AWDShieldDevice). 수명이 다할 때까지 모든 이동과 총알(WDPenetration::ImpenetrableTag)을 막는다.
  * 폭을 Segments칸으로 나눌 수 있고, SegmentHealth가 있으면 칸마다 총에 맞아 따로 부서진다(누구 총이든).
  * 서버가 스폰해 복제하며, 다음 라운드에 정리된다. 설치 미리보기는 소유 클라이언트가 로컬로 스폰한다(SetPreview).
  * RiseTime 동안 바닥에서 솟고 수명 마지막 SinkTime 동안 가라앉는다(충돌도 함께). 서버 시간 기준이라 머신마다 같다.

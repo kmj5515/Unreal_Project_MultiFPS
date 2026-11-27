@@ -171,3 +171,8 @@
 - [x] 사운드 — 라운드 알림(`UWDRoundAnnouncer`) · 능력 소리, 직접 합성(`SourceArt/Sounds`)
   - [x] 폭탄 설치 · 해체 진행 소리, 치유 받는 소리
 - [x] 다국어(한국어)
+- [~] 포트폴리오용 플러그인 분리 — 사격 판정 `WDHitRegistration` · 전술 핑 `WDTacticalPing`(`MultiFPS/Plugins/`, 각 README)
+  - [ ] 저장소 분리 — 사용자가 GitHub 저장소 2개 만들면 `git subtree split`으로 기록째 옮기고 서브모듈로 연결
+  - [ ] **확인:** PIE에서 핑 찍기(지점 · 적 · 폭탄) 마커 · 소리, 쏴서 맞히기(벽 관통 포함)
+  - [ ] 지연 환경 수치(`NetEmulation.PktLag` 50/100/200ms에서 서버 인정 비율) → README에
+  - [ ] WarDogs에도 같은 플러그인 연결(재사용 증명)
