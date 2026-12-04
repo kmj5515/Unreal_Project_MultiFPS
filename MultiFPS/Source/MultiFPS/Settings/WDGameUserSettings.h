@@ -194,5 +194,5 @@ private:
 	int32 AutoDetectedVersion = 0;
 
 	/** 품질 단계나 감지 기준을 바꾸면 올린다 → 모든 PC가 한 번 다시 감지. */
-	static constexpr int32 AutoDetectVersion = 1;
+	static constexpr int32 AutoDetectVersion = 2;
 };
