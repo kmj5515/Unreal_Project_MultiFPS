@@ -64,6 +64,7 @@ void UWDHUDElementWidget::NativeOnInitialized()
 		BuildDefaultLayout(*Root);
 	}
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	ForceVolatile(PaintsEveryFrame());
 }
 
 void UWDHUDElementWidget::NativeConstruct()

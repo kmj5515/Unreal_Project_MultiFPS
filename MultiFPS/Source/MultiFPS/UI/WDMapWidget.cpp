@@ -46,6 +46,8 @@ void UWDMapViewWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
+	// 병사 · 핑 위치를 NativePaint로 직접 그려 Slate 전역 무효화에서도 매 프레임 다시 그려야 함
+	ForceVolatile(true);
 	GatherWorld();
 }
 

@@ -49,6 +49,12 @@ protected:
 	/** 화면 전체 Root를 이 요소의 기본 레이아웃으로 채운다. */
 	virtual void BuildDefaultLayout(UCanvasPanel& Root) {}
 
+	/**
+	 * NativePaint로 직접 그리고 그 내용이 알림 없이 매 프레임 바뀌면 true.
+	 * Slate 전역 무효화(DefaultEngine.ini)는 바뀌었다고 알린 위젯만 다시 그리므로, true면 이 위젯만 매 프레임 다시 그린다(volatile).
+	 */
+	virtual bool PaintsEveryFrame() const { return false; }
+
 	/** 소유 컨트롤러의 이벤트. 요소가 화면에 있는 동안 바인딩된다. */
 	virtual void BindController(AWDPlayerController& Controller) {}
 	virtual void UnbindController(AWDPlayerController& Controller) {}

@@ -137,6 +137,14 @@ public:
 	virtual void SetEquipped(bool bEquipped);
 
 	/**
+	 * 메시 틱을 지금 상태에 맞춘다: 넣어 둔 무기는 둘 다 끄고, 1인칭은 이 머신의 플레이어가 들 때만.
+	 * 소지자의 조종자가 바뀌면(빙의 · 클라이언트에 늦게 온 소유자) 다시 부른다.
+	 */
+	void RefreshMeshTicks();
+	/** 무기 전시처럼 조종자 없이 1인칭을 보여 줄 때. */
+	void SetAlwaysTickFirstPerson(bool bAlways) { bAlwaysTickFirstPerson = bAlways; RefreshMeshTicks(); }
+
+	/**
 	 * 소유 클라이언트: 우클릭(조준 입력)을 이 무기가 쓰면 true. 기본은 AltFireAbility가 있으면 그것을 활성화한다.
 	 * false면 캐릭터가 조준한다.
 	 */
@@ -612,6 +620,8 @@ public:
 	bool IsHeldByLocalPlayer() const;
 
 protected:
+	virtual void OnRep_Owner() override;
+
 	UFUNCTION()
 	void OnRep_Ammo();
 
@@ -666,4 +676,7 @@ private:
 	double LastReloadEffectTime = -1.0;
 	float LastReloadDuration = 0.f;
 	double LastEquipTime = -1.0;
+	bool bAlwaysTickFirstPerson = false;
+	/** 마지막 SetEquipped 값. 메시가 보이는지로 판단하면 부모(1인칭 리그)를 숨긴 경우에 틀린다. 처음엔 장착 전이라도 켜 둔다. */
+	bool bMeshesEquipped = true;
 };

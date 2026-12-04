@@ -130,5 +130,10 @@ AWDCharacter* AWDWeaponShowcase::SpawnCharacter(TSubclassOf<AWDWeapon> WeaponCla
 	// 화면 밖에서 찍어도(뷰포트 캡처 · 다른 창) 자세가 멈춰 있지 않게
 	Character->GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	Character->GetFirstPersonMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	// 조종자가 없어 무기 1인칭 메시는 기본으로 틱이 꺼진다
+	if (AWDWeapon* Weapon = Character->GetEquipment()->GetCurrentWeapon())
+	{
+		Weapon->SetAlwaysTickFirstPerson(true);
+	}
 	return Character;
 }

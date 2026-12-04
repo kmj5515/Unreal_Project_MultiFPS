@@ -26,6 +26,7 @@ protected:
 	virtual void UnbindController(AWDPlayerController& Controller) override;
 	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
 	virtual void OnLocalTeamChanged() override;
+	virtual bool PaintsEveryFrame() const override { return true; }
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
 
@@ -63,6 +64,7 @@ class MULTIFPS_API UWDMinimapWidget : public UWDHUDElementWidget
 
 protected:
 	virtual void NativeConstruct() override;
+	virtual bool PaintsEveryFrame() const override { return true; }
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
 

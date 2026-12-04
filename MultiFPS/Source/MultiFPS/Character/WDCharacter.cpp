@@ -254,6 +254,14 @@ void AWDCharacter::NotifyControllerChanged()
 	FirstPersonMesh->VisibilityBasedAnimTickOption = bLocalPlayer
 		? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones
 		: EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	// 무기의 1인칭 메시도 이 머신의 플레이어가 들 때만 돈다
+	for (AWDWeapon* Weapon : Equipment->GetWeapons())
+	{
+		if (Weapon)
+		{
+			Weapon->RefreshMeshTicks();
+		}
+	}
 }
 
 void AWDCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -609,6 +617,8 @@ void AWDCharacter::ApplyAppearance(const UWDAgentDefinition* Agent)
 			Part->SetupAttachment(Body);
 			Part->SetSkeletalMeshAsset(PartAsset);
 			Part->SetLeaderPoseComponent(Body);
+			// 몸과 같은 포즈라 경계도 몸 것을 쓴다(부위마다 매 프레임 경계 계산을 안 함)
+			Part->bUseAttachParentBound = true;
 			SetUpPart(Part);
 		}
 	}

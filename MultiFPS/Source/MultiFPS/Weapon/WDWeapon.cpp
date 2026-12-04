@@ -122,6 +122,8 @@ void AWDWeapon::SetEquipped(bool bEquipped)
 	const bool bWasEquipped = FirstPersonMesh->IsVisible();
 	FirstPersonMesh->SetVisibility(bEquipped, true);
 	ThirdPersonMesh->SetVisibility(bEquipped, true);
+	bMeshesEquipped = bEquipped;
+	RefreshMeshTicks();
 	if (bEquipped && !bWasEquipped)
 	{
 		LastEquipTime = GetWorld()->GetTimeSeconds();
@@ -492,6 +494,21 @@ void AWDWeapon::EjectShell(USkeletalMeshComponent* Mesh) const
 USkeletalMeshComponent* AWDWeapon::GetVisibleMesh() const
 {
 	return IsHeldByLocalPlayer() ? FirstPersonMesh : ThirdPersonMesh;
+}
+
+void AWDWeapon::RefreshMeshTicks()
+{
+	// 숨겨도 기본(AlwaysTickPose)은 포즈를 계속 계산한다. 병사마다 무기 액터가 여러 개(칼 · 권총 · 주무기 · 장치 · 폭탄)라
+	// 넣어 둔 무기 · 봇의 1인칭 메시가 게임 스레드의 스켈레탈 메시 틱 대부분이었다.
+	// 3인칭은 화면 밖에서도 노리쇠 · 재장전 소리(애니메이션 노티파이)가 나야 해서 "그려질 때만"으로 바꾸지 않는다
+	ThirdPersonMesh->SetComponentTickEnabled(bMeshesEquipped);
+	FirstPersonMesh->SetComponentTickEnabled(bMeshesEquipped && (bAlwaysTickFirstPerson || IsHeldByLocalPlayer()));
+}
+
+void AWDWeapon::OnRep_Owner()
+{
+	Super::OnRep_Owner();
+	RefreshMeshTicks();
 }
 
 bool AWDWeapon::IsHeldByLocalPlayer() const
