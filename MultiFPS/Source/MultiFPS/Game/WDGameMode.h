@@ -248,6 +248,15 @@ protected:
 	 * 나머지는 새로 스폰한다. 진영을 바꿀 때는 모두 처음부터 시작한다.
 	 */
 	void StartRound();
+	/**
+	 * StartRound의 스폰을 프레임마다 RespawnsPerTick명씩 나눈다. 병사 하나가 무기 액터 여럿과 함께 생겨 약 8ms라
+	 * 10명을 한 프레임에 만들면 라운드 시작마다 77ms 끊겼다. 다 만들면 FinishRoundSetup.
+	 */
+	void ContinueRoundRespawns();
+	/** 모두 스폰된 뒤: 능력 충전 · 봇 구매 · 폭탄. */
+	void FinishRoundSetup();
+	/** 이번 라운드에 뛰는 컨트롤러(팀이 있고 관전 전용이 아님). */
+	void GatherFighters(TArray<AController*>& OutFighters) const;
 	/** 첫 라운드 전: 봇은 바로 정하고, 사람이 모두 고르거나 AgentSelectTime이 지나면 첫 라운드를 시작한다. */
 	void StartAgentSelect();
 	void EndAgentSelect();
@@ -434,6 +443,13 @@ private:
 	FWDRoundRules Rules;
 
 	FTimerHandle RoundTimer;
+
+	/** 이번 라운드에 아직 스폰하지 않은 컨트롤러. 사람이 앞(폰 없이 화면이 비는 시간을 줄임). */
+	TArray<TWeakObjectPtr<AController>> PendingRespawns;
+	/** 스폰을 나누는 중인 라운드. 그사이 매치가 끝나거나 다음 라운드로 넘어가면 이어서 하지 않는다. */
+	int32 PendingRespawnRound = 0;
+	bool bPendingFreshStart = false;
+	static constexpr int32 RespawnsPerTick = 1;
 
 	/** 팀의 열린 항복 투표: 투표한 사람과 투표를 끝내는 타이머. */
 	struct FSurrenderVote

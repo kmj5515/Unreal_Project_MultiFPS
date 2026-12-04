@@ -594,15 +594,7 @@ void AWDGameMode::StartRound()
 	}
 
 	TArray<AController*> Fighters;
-	for (FConstControllerIterator It = GetWorld()->GetControllerIterator(); It; ++It)
-	{
-		AController* Controller = It->Get();
-		const AWDPlayerState* WDPlayerState = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
-		if (WDPlayerState && !WDPlayerState->IsOnlyASpectator() && WDPlayerState->GetTeamIndex() != INDEX_NONE)
-		{
-			Fighters.Add(Controller);
-		}
-	}
+	GatherFighters(Fighters);
 
 	if (AWDBomb* OldBomb = WDGameState->GetBomb())
 	{
@@ -645,6 +637,9 @@ void AWDGameMode::StartRound()
 		}
 	}
 
+	PendingRespawns.Reset();
+	PendingRespawnRound = Next.Number;
+	bPendingFreshStart = bFreshStart;
 	for (AController* Controller : Fighters)
 	{
 		if (AWDPlayerState* WDPlayerState = Controller->GetPlayerState<AWDPlayerState>())
@@ -660,7 +655,14 @@ void AWDGameMode::StartRound()
 		APawn* Survivor = Controller->GetPawn();
 		if (!Survivor)
 		{
-			RestartPlayer(Controller);
+			if (Controller->IsPlayerController())
+			{
+				PendingRespawns.Insert(Controller, 0);
+			}
+			else
+			{
+				PendingRespawns.Add(Controller);
+			}
 			continue;
 		}
 		// 진영 스폰으로 되돌리고 스폰이 바라보는 방향을 보게 한다
@@ -675,6 +677,63 @@ void AWDGameMode::StartRound()
 			}
 		}
 	}
+
+	// 구매 시간은 지금부터 잰다(스폰을 나눠도 SetRound에 준 끝 시각과 맞음)
+	TimerManager.SetTimer(RoundTimer, this, &ThisClass::BeginCombat, FMath::Max(Rules.BuyTime, KINDA_SMALL_NUMBER), false);
+	UE_LOGF(LogMultiFPS, Log, "Round %d%ls: %ls attacks", Next.Number, Next.bOvertime ? TEXT(" (overtime)") : TEXT(""),
+		*AWDGameState::GetTeamName(Next.AttackingTeam).ToString());
+	ContinueRoundRespawns();
+}
+
+void AWDGameMode::GatherFighters(TArray<AController*>& OutFighters) const
+{
+	for (FConstControllerIterator It = GetWorld()->GetControllerIterator(); It; ++It)
+	{
+		AController* Controller = It->Get();
+		const AWDPlayerState* WDPlayerState = Controller ? Controller->GetPlayerState<AWDPlayerState>() : nullptr;
+		if (WDPlayerState && !WDPlayerState->IsOnlyASpectator() && WDPlayerState->GetTeamIndex() != INDEX_NONE)
+		{
+			OutFighters.Add(Controller);
+		}
+	}
+}
+
+void AWDGameMode::ContinueRoundRespawns()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	if (!WDGameState || !IsMatchInProgress() || WDGameState->GetRound().Number != PendingRespawnRound)
+	{
+		PendingRespawns.Reset();
+		return;
+	}
+
+	int32 Spawned = 0;
+	while (!PendingRespawns.IsEmpty() && Spawned < RespawnsPerTick)
+	{
+		AController* Controller = PendingRespawns[0].Get();
+		PendingRespawns.RemoveAt(0);
+		// 그사이 나갔거나 팀 이동 등으로 이미 폰이 생겼으면 건너뛴다
+		if (Controller && !Controller->GetPawn())
+		{
+			RestartPlayer(Controller);
+			++Spawned;
+		}
+	}
+
+	if (PendingRespawns.IsEmpty())
+	{
+		FinishRoundSetup();
+	}
+	else
+	{
+		GetWorldTimerManager().SetTimerForNextTick(this, &ThisClass::ContinueRoundRespawns);
+	}
+}
+
+void AWDGameMode::FinishRoundSetup()
+{
+	TArray<AController*> Fighters;
+	GatherFighters(Fighters);
 
 	bool bTeamHasBots[NumTeams] = {};
 	for (AController* Controller : Fighters)
@@ -695,14 +754,10 @@ void AWDGameMode::StartRound()
 		UWDBotSquad* Squad = bTeamHasBots[Team] ? GetBotSquad(Team) : nullptr;
 		if (Squad)
 		{
-			Squad->BuyForRound(bFreshStart);
+			Squad->BuyForRound(bPendingFreshStart);
 		}
 	}
 	SpawnBomb();
-
-	UE_LOGF(LogMultiFPS, Log, "Round %d%ls: %ls attacks", Next.Number, Next.bOvertime ? TEXT(" (overtime)") : TEXT(""),
-		*AWDGameState::GetTeamName(Next.AttackingTeam).ToString());
-	TimerManager.SetTimer(RoundTimer, this, &ThisClass::BeginCombat, FMath::Max(Rules.BuyTime, KINDA_SMALL_NUMBER), false);
 }
 
 void AWDGameMode::BeginCombat()
