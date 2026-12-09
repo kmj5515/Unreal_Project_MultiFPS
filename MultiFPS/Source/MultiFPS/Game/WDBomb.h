@@ -70,6 +70,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "0", Units = "cm"))
 	float DefuseRange = 200.f;
 
+	/** 설치되는 자리가 설치자 몸 중심에서 앞으로 떨어진 거리. 무릎 꿇은 손이 폭탄을 놓는 곳(3인칭 동작과 맞춤). */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb", meta = (ClampMin = "0", Units = "cm"))
+	float PlantForward = 45.f;
+
 	/** 킬피드에 표시하는 이름. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb")
 	FText DisplayName;
@@ -167,6 +171,8 @@ private:
 	double DropTime = 0.0;
 	/** 든 사람을 따라가지 않게 하고 손에서 폭탄을 치운다. */
 	void ReleaseCarrier();
+	/** 설치될 자리(지면 찾기 전): 설치자 앞 PlantForward, 벽이 가까우면 벽 앞. */
+	FVector FindPlantSpot(const AWDCharacter& InPlanter) const;
 	/** Location 아래 지면. 아래에 아무것도 없으면 Location 그대로. */
 	FVector FindGround(const FVector& Location, const AActor* Ignored) const;
 	double GetServerTime() const;
@@ -192,6 +198,10 @@ private:
 	void EndBlink();
 	/** 전용 서버를 제외한 모든 머신. 설치 · 해체가 진행 중인 동안 그 소리를 반복한다. */
 	void UpdateActionSound();
+	/** 모든 머신. ActionCharacter가 바뀌면 이전 사람은 동작을 풀고 새 사람에게 설치 · 해체를 알린다(몸 · 1인칭 동작, 무기 숨김). */
+	void UpdateActionCharacter();
+	/** UpdateActionCharacter가 마지막으로 알린 사람. */
+	TWeakObjectPtr<AWDCharacter> ShownActionCharacter;
 
 	UPROPERTY(VisibleAnywhere, Category = "Bomb")
 	TObjectPtr<UAudioComponent> BeepAudio;

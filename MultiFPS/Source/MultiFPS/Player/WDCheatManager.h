@@ -124,9 +124,12 @@ public:
 	UFUNCTION(Exec)
 	void WDGoToBombSite(const FString& Name = TEXT(""));
 
-	/** 지금 가능한 설치 또는 해체를 시작해 끝날 때까지 이어간다. 서버 전용. */
+	/**
+	 * 지금 가능한 설치 또는 해체를 시작해 끝날 때까지 이어간다. Name이 있으면 그 병사가 한다(봇의 3인칭 동작 확인용):
+	 * 폭탄이 설치 전이면 공격 팀인 그 병사에게 주고, 지점 밖이면 첫 지점 가운데로 옮긴다. 해체는 폭탄 옆으로 옮긴다. 서버 전용.
+	 */
 	UFUNCTION(Exec)
-	void WDBombAction();
+	void WDBombAction(const FString& Name = TEXT(""));
 
 	/**
 	 * 라운드마다 전투가 시작되고 Seconds 뒤 폭탄을 든 병사를 죽여 폭탄을 떨어뜨린다(봇이 줍는지 확인용). 0이면 끈다.

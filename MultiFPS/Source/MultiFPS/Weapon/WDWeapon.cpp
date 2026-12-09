@@ -119,10 +119,9 @@ FTransform AWDWeapon::GetLeftHandGrip(const USkeletalMeshComponent& Mesh) const
 
 void AWDWeapon::SetEquipped(bool bEquipped)
 {
-	const bool bWasEquipped = FirstPersonMesh->IsVisible();
-	FirstPersonMesh->SetVisibility(bEquipped, true);
-	ThirdPersonMesh->SetVisibility(bEquipped, true);
+	const bool bWasEquipped = bMeshesEquipped && FirstPersonMesh->IsVisible();
 	bMeshesEquipped = bEquipped;
+	ApplyMeshVisibility();
 	RefreshMeshTicks();
 	if (bEquipped && !bWasEquipped)
 	{
@@ -133,6 +132,19 @@ void AWDWeapon::SetEquipped(bool bEquipped)
 	{
 		UGameplayStatics::SpawnSoundAttached(EquipSound, GetVisibleMesh());
 	}
+}
+
+void AWDWeapon::SetHiddenForAction(bool bHide)
+{
+	bHiddenForAction = bHide;
+	ApplyMeshVisibility();
+}
+
+void AWDWeapon::ApplyMeshVisibility()
+{
+	const bool bVisible = bMeshesEquipped && !bHiddenForAction;
+	FirstPersonMesh->SetVisibility(bVisible, true);
+	ThirdPersonMesh->SetVisibility(bVisible, true);
 }
 
 bool AWDWeapon::HandleAltInput(AWDCharacter& User)

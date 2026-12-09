@@ -66,6 +66,25 @@ namespace WDCharacterAnim
 	constexpr float HitReactHeadBody = 4.f;
 	constexpr float HitReactSpineHead = 3.f;
 	constexpr float HitReactHeadHead = 16.f;
+	// 폭탄 설치 · 해체: 앉기 위로 엉덩이를 더 내리고(cm) 상체를 숙여(도) 두 손을 폭탄 양옆(간격 · 바닥에서 높이 cm)에 댄다
+	constexpr float BombBlendSpeed = 8.f;
+	constexpr float BombKneelDrop = 12.f;
+	constexpr float BombLean = 45.f;
+	constexpr float BombHeadLift = 20.f;
+	constexpr float BombHandSpacing = 11.f;
+	constexpr float BombHandHeight = 16.f;
+	// 폭탄까지의 수평 거리를 이 범위(cm)로 잘라 손을 뻗는다. 멀면 앞까지만, 너무 가까우면 무릎 앞
+	const FVector2D BombReachRange(32.f, 58.f);
+	// 폭탄 쪽으로 상체를 트는 최대 각도와, 그중 척추가 받는 비율(나머지는 팔이 옆으로 뻗음)
+	constexpr float BombMaxTwist = 75.f;
+	constexpr float BombTwistShare = 0.7f;
+	// 손이 번갈아 누르는 높이 · 앞뒤로 만지는 폭(cm), 초당 횟수
+	constexpr float BombHandPress = 4.f;
+	constexpr float BombHandWiggle = 2.5f;
+	constexpr float BombPlantWorkRate = 1.6f;
+	constexpr float BombDefuseWorkRate = 2.2f;
+	// 손끝을 바닥 쪽으로 꺾는 각도
+	constexpr float BombWristBend = 30.f;
 
 	/** 액터 프레임(전방, 오른쪽, 위)을 메시 컴포넌트 공간으로: +Y를 향하고 +X가 왼쪽이다. */
 	// 콘솔 명령을 실행할 때마다 늘고, 각 몸은 다음 평가에서 한 번 기록한다
@@ -226,6 +245,7 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 	{
 		LocalVelocity = FVector::ZeroVector;
 		bFalling = bCrouched = bAiming = bDead = false;
+		BombAction = EWDBombAction::None;
 		TargetAimPitch = 0.f;
 		return;
 	}
@@ -236,6 +256,15 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 	bCrouched = Character->bIsCrouched;
 	bAiming = Character->IsAiming();
 	bDead = Character->IsDead();
+	BombAction = Character->GetBombAction();
+	BombActionElapsed = Character->GetBombActionElapsed();
+	if (BombAction != EWDBombAction::None)
+	{
+		if (const USkeletalMeshComponent* BodyMesh = Instance->GetSkelMeshComponent())
+		{
+			BombTarget = BodyMesh->GetComponentTransform().InverseTransformPositionNoScale(Character->GetBombActionTarget());
+		}
+	}
 	TargetAimPitch = FRotator::NormalizeAxis(Character->GetBaseAimRotation().Pitch);
 
 	const USkeletalMeshComponent* Mesh = Instance->GetSkelMeshComponent();
@@ -326,6 +355,13 @@ void FWDCharacterAnimInstanceProxy::Update(float DeltaSeconds)
 	FallAlpha = FMath::FInterpTo(FallAlpha, bFalling ? 1.f : 0.f, DeltaSeconds, 6.f);
 	AimAlpha = FMath::FInterpTo(AimAlpha, bAiming ? 1.f : 0.f, DeltaSeconds, 12.f);
 	AimPitch = FMath::FInterpTo(AimPitch, TargetAimPitch, DeltaSeconds, 15.f);
+	BombAlpha = FMath::FInterpTo(BombAlpha, BombAction != EWDBombAction::None ? 1.f : 0.f, DeltaSeconds, BombBlendSpeed);
+	if (BombAction != EWDBombAction::None)
+	{
+		LastBombAction = BombAction;
+	}
+	// 숙인 상체는 시점을 따라 더 숙이지 않는다(폭탄을 내려다보면 머리만 숙임)
+	SpineAimPitch = AimPitch * (1.f - BombAlpha);
 	TorsoYaw = FMath::FInterpTo(TorsoYaw, Hold.AnimSet ? 0.f : Hold.TorsoYaw, DeltaSeconds, 10.f);
 	HoldLocation = HoldLocation.IsZero() ? Hold.Location : FMath::VInterpTo(HoldLocation, Hold.Location, DeltaSeconds, 12.f);
 }
@@ -351,9 +387,87 @@ bool FWDCharacterAnimInstanceProxy::Evaluate(FPoseContext& Output)
 	}
 	if (!bDead)
 	{
+		ApplyBombActionPose(Output);
 		ApplyHitReact(Output);
 	}
 	return true;
+}
+
+void FWDCharacterAnimInstanceProxy::ApplyBombActionPose(FPoseContext& Output) const
+{
+	using namespace WDCharacterAnim;
+
+	const float Alpha = FMath::SmoothStep(0.f, 1.f, BombAlpha);
+	if (Alpha <= KINDA_SMALL_NUMBER)
+	{
+		return;
+	}
+	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+	FCSPose<FCompactPose> Pose;
+	Pose.InitPose(Output.Pose);
+
+	// 손이 갈 곳: 폭탄(해체) 또는 놓일 자리(설치). 몸은 시점을 따라 돌아 있어 폭탄이 옆에 있을 수 있으므로,
+	// 그 방향으로 상체를 틀고(다리는 그대로) 손이 닿는 거리로 당기거나 민다. 액터 프레임: 전방, 오른쪽
+	const FVector2D ToTarget(BombTarget.Y, -BombTarget.X);
+	const float ReachYaw = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(ToTarget.Y, ToTarget.X)), -BombMaxTwist, BombMaxTwist);
+	const float Reach = FMath::Clamp(ToTarget.Size(), BombReachRange.X, BombReachRange.Y);
+	const float Twist = ReachYaw * Alpha;
+
+	// 앉기(캡슐이 낮아짐) 위로 더 낮춰 무릎을 꿇고, 틀어진 쪽으로 상체를 숙인다. 머리는 숙인 만큼 일부 되들어 손을 본다
+	DropPelvis(Pose, BombKneelDrop * Alpha);
+	const FVector LeanAxis = AxisRotation(FVector::UpVector, Twist).RotateVector(FVector::ForwardVector);
+	const FQuat Step = AxisRotation(LeanAxis, -BombLean * Alpha / 3.f) * AxisRotation(FVector::UpVector, Twist * BombTwistShare / 3.f);
+	RotateBone(Pose, FindBone(Bones, TEXT("spine_01")), Step);
+	RotateBone(Pose, FindBone(Bones, TEXT("spine_02")), Step);
+	RotateBone(Pose, FindBone(Bones, TEXT("spine_03")), Step);
+	RotateBone(Pose, FindBone(Bones, TEXT("neck_01")), AxisRotation(LeanAxis, BombHeadLift * Alpha));
+
+	// 두 손은 그 자리 양옆에서 번갈아 누르고 만진다. 해체는 그보다 조금 빠르게
+	const FVector2D WorkForward(FMath::Cos(FMath::DegreesToRadians(ReachYaw)), FMath::Sin(FMath::DegreesToRadians(ReachYaw)));
+	const FVector2D WorkRight(-WorkForward.Y, WorkForward.X);
+	const float WorkRate = LastBombAction == EWDBombAction::Defuse ? BombDefuseWorkRate : BombPlantWorkRate;
+	const float Phase = UE_TWO_PI * WorkRate * BombActionElapsed;
+	const TCHAR* const UpperArms[] = { TEXT("upperarm_l"), TEXT("upperarm_r") };
+	const TCHAR* const LowerArms[] = { TEXT("lowerarm_l"), TEXT("lowerarm_r") };
+	const TCHAR* const Hands[] = { TEXT("hand_l"), TEXT("hand_r") };
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		const FCompactPoseBoneIndex UpperArm = FindBone(Bones, UpperArms[Side]);
+		const FCompactPoseBoneIndex LowerArm = FindBone(Bones, LowerArms[Side]);
+		const FCompactPoseBoneIndex Hand = FindBone(Bones, Hands[Side]);
+		if (!UpperArm.IsValid() || !LowerArm.IsValid() || !Hand.IsValid())
+		{
+			continue;
+		}
+		// 액터 프레임: 왼손(Side 0)은 왼쪽(-오른쪽)
+		const float Outward = Side == 0 ? -1.f : 1.f;
+		const float Press = FMath::Max(0.f, FMath::Sin(Phase + Side * UE_PI));
+		const FVector2D Planar = WorkForward * (Reach + FMath::Cos(Phase + Side * UE_PI) * BombHandWiggle) + WorkRight * (BombHandSpacing * Outward);
+		const FVector Target = ToComponent(FVector(Planar.X, Planar.Y, BombHandHeight + Press * BombHandPress));
+
+		const FTransform OldLower = Pose.GetComponentSpaceTransform(LowerArm);
+		const FTransform OldHand = Pose.GetComponentSpaceTransform(Hand);
+		const FVector Location = FMath::Lerp(OldHand.GetLocation(), Target, Alpha);
+		// 팔꿈치는 옆 바깥 · 위로 벌어진다
+		const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArm).GetLocation();
+		const FVector Elbow = (Shoulder + Location) * 0.5f + ToComponent(FVector(0.f, ElbowOut * Outward, ElbowDown * 0.5f));
+		FTransform UpperTransform = Pose.GetComponentSpaceTransform(UpperArm);
+		FTransform LowerTransform = OldLower;
+		FTransform HandTransform = OldHand;
+		AnimationCore::SolveTwoBoneIK(UpperTransform, LowerTransform, HandTransform, Elbow, Location, false, 1.0, 1.0);
+		// 손목은 아래팔에 대해 들어오던 포즈 그대로 두고, 손끝을 아래로 꺾어 바닥을 짚게 한다
+		const FQuat HandInLower = OldLower.GetRotation().Inverse() * OldHand.GetRotation();
+		const FQuat Kept = LowerTransform.GetRotation() * HandInLower;
+		const FVector ForearmAxis = (HandTransform.GetLocation() - LowerTransform.GetLocation()).GetSafeNormal();
+		const FVector Sideways = FVector::CrossProduct(ForearmAxis, FVector::UpVector).GetSafeNormal();
+		const FQuat Bend = Sideways.IsZero() ? FQuat::Identity : FQuat(Sideways, FMath::DegreesToRadians(BombWristBend));
+		HandTransform.SetRotation((FQuat::Slerp(OldHand.GetRotation(), Bend * Kept, Alpha)).GetNormalized());
+
+		const FBoneTransform Transforms[] = { { UpperArm, UpperTransform }, { LowerArm, LowerTransform }, { Hand, HandTransform } };
+		Pose.SafeSetCSBoneTransforms(MakeArrayView(Transforms));
+	}
+
+	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);
 }
 
 void FWDCharacterAnimInstanceProxy::EvaluateLocomotion(FPoseContext& Output) const
@@ -427,11 +541,19 @@ float FWDCharacterAnimInstanceProxy::CrouchLegs(FCSPose<FCompactPose>& Pose) con
 {
 	using namespace WDCharacterAnim;
 
-	// 웅크리면 엉덩이를 낮추고 다리를 굽혀 발이 클립이 둔 자리에 있게 한다
-	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
 	const float CrouchDrop = CrouchDepth * CrouchAlpha;
+	DropPelvis(Pose, CrouchDrop);
+	return CrouchDrop;
+}
+
+void FWDCharacterAnimInstanceProxy::DropPelvis(FCSPose<FCompactPose>& Pose, float Drop) const
+{
+	using namespace WDCharacterAnim;
+
+	// 엉덩이를 낮추고 다리를 굽혀 발이 클립이 둔 자리에 있게 한다
+	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
 	const FCompactPoseBoneIndex Pelvis = FindBone(Bones, TEXT("pelvis"));
-	if (CrouchDrop > KINDA_SMALL_NUMBER && Pelvis.IsValid())
+	if (Drop > KINDA_SMALL_NUMBER && Pelvis.IsValid())
 	{
 		const FCompactPoseBoneIndex Thighs[] = { FindBone(Bones, TEXT("thigh_l")), FindBone(Bones, TEXT("thigh_r")) };
 		const FCompactPoseBoneIndex Calves[] = { FindBone(Bones, TEXT("calf_l")), FindBone(Bones, TEXT("calf_r")) };
@@ -446,7 +568,7 @@ float FWDCharacterAnimInstanceProxy::CrouchLegs(FCSPose<FCompactPose>& Pose) con
 		}
 
 		FTransform PelvisTransform = Pose.GetComponentSpaceTransform(Pelvis);
-		PelvisTransform.AddToTranslation(FVector(0.f, 0.f, -CrouchDrop));
+		PelvisTransform.AddToTranslation(FVector(0.f, 0.f, -Drop));
 		const FBoneTransform PelvisBone(Pelvis, PelvisTransform);
 		Pose.SafeSetCSBoneTransforms(MakeArrayView(&PelvisBone, 1));
 
@@ -460,7 +582,6 @@ float FWDCharacterAnimInstanceProxy::CrouchLegs(FCSPose<FCompactPose>& Pose) con
 			}
 		}
 	}
-	return CrouchDrop;
 }
 
 void FWDCharacterAnimInstanceProxy::TurnSpine(FCSPose<FCompactPose>& Pose) const
@@ -470,7 +591,7 @@ void FWDCharacterAnimInstanceProxy::TurnSpine(FCSPose<FCompactPose>& Pose) const
 	// 가슴은 다리에서 시점 쪽으로 돌아가며 조준에 맞춰 기울고, 머리는 그 방향을 똑바로 본다
 	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
 	const FQuat SpineYaw = AxisRotation(FVector::UpVector, (TorsoYaw - LegYaw) / 3.f);
-	const FQuat SpinePitch = AxisRotation(FVector::ForwardVector, AimPitch * SpinePitchShare / 3.f);
+	const FQuat SpinePitch = AxisRotation(FVector::ForwardVector, SpineAimPitch * SpinePitchShare / 3.f);
 	const FQuat NeckPitch = AxisRotation(FVector::ForwardVector, AimPitch * (1.f - SpinePitchShare) / 2.f);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_01")), SpineYaw);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_02")), SpineYaw);
@@ -666,7 +787,7 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 	Pose.InitPose(Output.Pose);
 
 	// 클립은 무기를 수평으로 들고 있으므로, 팔과 머리가 시점을 따르도록 가슴이 조준 피치 전부를 받는다
-	const FQuat SpinePitch = AxisRotation(FVector::ForwardVector, AimPitch / 3.f);
+	const FQuat SpinePitch = AxisRotation(FVector::ForwardVector, SpineAimPitch / 3.f);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_03")), SpinePitch);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_04")), SpinePitch);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_05")), SpinePitch);

@@ -105,6 +105,8 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	Location += LoweredOffset * Lowered;
 	Rotation += LoweredRotation * Lowered;
 
+	AddBombAction(*OwnerCharacter, DeltaTime, Location, Rotation);
+
 	if (bInspecting && (bReloading || AimAlpha > 0.f))
 	{
 		PlayMotion(FWDFirstPersonMotion());
@@ -224,6 +226,22 @@ void UWDFirstPersonAnimComponent::AddJump(const AWDCharacter& OwnerCharacter, fl
 	LandingKick.Update(DeltaTime, LandingStiffness, LandingDamping);
 	Location.Z += (AirborneOffset + LandingKick.Value.Z) * Scale;
 	Rotation.Pitch += LandingKick.Value.Z * Scale;
+}
+
+void UWDFirstPersonAnimComponent::AddBombAction(const AWDCharacter& OwnerCharacter, float DeltaTime, FVector& Location, FRotator& Rotation)
+{
+	// 앉기로 시점이 내려간 데 더해 리그를 앞 아래로 내리고 숙인다: 설치는 든 폭탄을 바닥 쪽으로, 해체는 편 두 손을(무기는 숨음).
+	// 손 자체의 번갈아 누르는 움직임은 팔 애님(UWDFirstPersonArmsAnimInstance)이 하고, 여기선 리그가 그 박자에 맞춰 조금 눌린다
+	const EWDBombAction Action = OwnerCharacter.GetBombAction();
+	BombActionWeight = FMath::FInterpTo(BombActionWeight, Action != EWDBombAction::None ? 1.f : 0.f, DeltaTime, 8.f);
+	if (BombActionWeight <= KINDA_SMALL_NUMBER)
+	{
+		return;
+	}
+	const float Weight = FMath::SmoothStep(0.f, 1.f, BombActionWeight);
+	const float Tap = FMath::Max(0.f, FMath::Sin(UE_TWO_PI * BombActionTapRate * OwnerCharacter.GetBombActionElapsed()));
+	Location += (BombActionOffset + FVector(0.f, 0.f, -BombActionTapDepth * Tap)) * Weight;
+	Rotation += BombActionRotation * Weight;
 }
 
 void UWDFirstPersonAnimComponent::PlayInspect()

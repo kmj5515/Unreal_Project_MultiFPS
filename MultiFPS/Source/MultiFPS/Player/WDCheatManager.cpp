@@ -444,12 +444,58 @@ void UWDCheatManager::WDGoToBombSite(const FString& Name)
 	UE_LOGF(LogMultiFPS, Log, "Cheat: no bomb site named %ls", *Name);
 }
 
-void UWDCheatManager::WDBombAction()
+void UWDCheatManager::WDBombAction(const FString& Name)
 {
-	AWDCharacter* Character = GetLocalCharacter();
+	AWDCharacter* Character = FindLivingCharacter(Name);
 	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
-	if (HasServerAuthority() && Character && Bomb)
+	bool bTeleported = false;
+	if (HasServerAuthority() && Character && Bomb && !Name.IsEmpty())
+	{
+		const AWDPlayerState* WDPlayerState = Character->GetWDPlayerState();
+		const bool bAttacker = WDPlayerState && WDGameState->IsAttacking(WDPlayerState->GetTeamIndex());
+		if (Bomb->GetState() == EWDBombState::Carried && bAttacker)
+		{
+			if (Bomb->GetCarrier() != Character)
+			{
+				Bomb->GiveTo(*Character);
+			}
+			TActorIterator<AWDBombSite> Site(GetWorld());
+			if (Site && !AWDBombSite::FindAt(GetWorld(), Character->GetActorLocation()))
+			{
+				bTeleported = Character->TeleportTo(Site->GetActorLocation(), Character->GetActorRotation());
+			}
+		}
+		else if (Bomb->GetState() == EWDBombState::Planted && !bAttacker)
+		{
+			// 폭탄 둘레 70cm에서 폭탄을 보고 선다. 벽에 막히면 다음 방향
+			for (int32 Step = 0; Step < 8 && !bTeleported; ++Step)
+			{
+				const FRotator Facing(0.f, Bomb->GetActorRotation().Yaw + Step * 45.f, 0.f);
+				const FVector Spot = Bomb->GetActorLocation() - Facing.Vector() * 70.f + FVector(0.f, 0.f, 100.f);
+				bTeleported = Character->TeleportTo(Spot, Facing);
+			}
+		}
+	}
+	if (bTeleported)
+	{
+		// 옮긴 직후엔 공중이라 시작이 거절된다. 착지할 때까지 0.2초마다 최대 3초 다시 시도
+		constexpr float RetryInterval = 0.2f;
+		constexpr int32 MaxRetries = 15;
+		TSharedRef<FTimerHandle> Handle = MakeShared<FTimerHandle>();
+		TSharedRef<int32> Tries = MakeShared<int32>(0);
+		GetWorld()->GetTimerManager().SetTimer(*Handle, FTimerDelegate::CreateWeakLambda(Bomb, [Bomb, Handle, Tries, WeakCharacter = TWeakObjectPtr<AWDCharacter>(Character)]
+		{
+			AWDCharacter* Landed = WeakCharacter.Get();
+			const bool bStarted = Landed && Bomb->StartAction(*Landed);
+			if (bStarted || !Landed || ++*Tries >= MaxRetries)
+			{
+				Bomb->GetWorldTimerManager().ClearTimer(*Handle);
+				UE_LOGF(LogMultiFPS, Log, "Cheat: bomb action %ls", bStarted ? TEXT("started") : TEXT("not possible now"));
+			}
+		}), RetryInterval, true);
+	}
+	else if (HasServerAuthority() && Character && Bomb)
 	{
 		UE_LOGF(LogMultiFPS, Log, "Cheat: bomb action %ls", Bomb->StartAction(*Character) ? TEXT("started") : TEXT("not possible now"));
 	}

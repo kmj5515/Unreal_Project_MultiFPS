@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "Character/WDBombAction.h"
 #include "WDCharacterAnimInstance.generated.h"
 
 class UAnimSequence;
@@ -75,6 +76,10 @@ private:
 	void ApplyArmedPose(FPoseContext& Output, float ActionAlpha) const;
 	/** 맞은 직후 상체와 머리를 탄이 날아간 쪽으로 잠깐 젖힌다(AWDCharacter::PlayHitReact). */
 	void ApplyHitReact(FPoseContext& Output) const;
+	/** 폭탄 설치 · 해체: 무릎을 꿇고 상체를 숙여 두 손으로 몸 앞 바닥을 번갈아 누른다. BombAlpha만큼. */
+	void ApplyBombActionPose(FPoseContext& Output) const;
+	/** 엉덩이를 Drop만큼 내리고 발이 제자리에 있도록 다리를 굽힌다. */
+	void DropPelvis(FCSPose<FCompactPose>& Pose, float Drop) const;
 
 	// 캐릭터에서 복사한 클립
 	const UAnimSequence* IdleClip = nullptr;
@@ -103,6 +108,10 @@ private:
 	/** 메시 컴포넌트 공간에서 탄이 날아간 방향. */
 	FVector HitDirection = FVector::ZeroVector;
 	bool bHitHead = false;
+	EWDBombAction BombAction = EWDBombAction::None;
+	float BombActionElapsed = 0.f;
+	/** 손이 가는 곳(AWDCharacter::GetBombActionTarget), 메시 컴포넌트 공간. 동작이 끝나도 자세가 빠지는 동안 유지. */
+	FVector BombTarget = FVector(0.f, 45.f, 0.f);
 
 	// Update에서 진행하는 보간 상태
 	float IdleTime = 0.f;
@@ -115,6 +124,12 @@ private:
 	float CrouchAlpha = 0.f;
 	float AimAlpha = 0.f;
 	float AimPitch = 0.f;
+	/** 척추가 받는 조준 피치. 폭탄 동작 중엔 숙인 자세를 유지하려 줄어든다. */
+	float SpineAimPitch = 0.f;
+	/** 폭탄 동작 자세의 비율 0~1. */
+	float BombAlpha = 0.f;
+	/** 끝난 뒤 자세가 빠지는 동안에도 같은 손 움직임을 쓰려고 남겨 둔다. */
+	EWDBombAction LastBombAction = EWDBombAction::Plant;
 	float TorsoYaw = 0.f;
 	/** 1은 앞으로, -1은 뒤로 걷는 중. */
 	float StrideDirection = 1.f;

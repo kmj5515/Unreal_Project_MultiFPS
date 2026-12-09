@@ -142,6 +142,21 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Equip")
 	FRotator LoweredRotation = FRotator(-40.f, 0.f, 0.f);
 
+	/** 폭탄 설치 · 해체 중 리그를 옮기는 양(리그 공간: 앞, 오른쪽, 위). 앉기로 시점은 이미 내려가 있다.
+	 *  든 폭탄이 이미 화면 아래 끝이라 조금만 내린다: 더 내리면 손과 폭탄이 시야 밖으로 나간다. */
+	UPROPERTY(EditDefaultsOnly, Category = "First Person|Bomb", meta = (Units = "cm"))
+	FVector BombActionOffset = FVector(10.f, 0.f, -3.f);
+
+	UPROPERTY(EditDefaultsOnly, Category = "First Person|Bomb")
+	FRotator BombActionRotation = FRotator(-8.f, 0.f, 0.f);
+
+	/** 손이 누를 때마다 리그가 내려가는 깊이와 초당 횟수. */
+	UPROPERTY(EditDefaultsOnly, Category = "First Person|Bomb", meta = (Units = "cm"))
+	float BombActionTapDepth = 0.8f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "First Person|Bomb", meta = (Units = "Hz"))
+	float BombActionTapRate = 1.6f;
+
 	UPROPERTY(EditDefaultsOnly, Category = "First Person|Springs")
 	float RecoilStiffness = 250.f;
 
@@ -192,6 +207,8 @@ private:
 	void AddLookSway(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FRotator& Rotation);
 	/** 공중 수직 속도에 따른 무기 처짐과 착지 시 내려앉음, Scale 비율. */
 	void AddJump(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FVector& Location, FRotator& Rotation);
+	/** 폭탄 설치 · 해체 중 리그를 앞 아래로 내리고 숙인다. */
+	void AddBombAction(const AWDCharacter& OwnerCharacter, float DeltaTime, FVector& Location, FRotator& Rotation);
 	/** 지금 자세에서 Motion으로 넘어간다. Motion이 비면 멈추기만 한다. */
 	void PlayMotion(const FWDFirstPersonMotion& Motion, bool bInspect = false);
 	/** 재생 중인 동작과, 끊긴 동작에서 넘어오는 자세. 손 회전은 Weapon에 바로 준다. */
@@ -212,6 +229,7 @@ private:
 	bool bScoped = false;
 	float ReloadWeight = 0.f;
 	float EquipAlpha = 1.f;
+	float BombActionWeight = 0.f;
 
 	FRotator LastControlRotation = FRotator::ZeroRotator;
 	FRotator LookSway = FRotator::ZeroRotator;

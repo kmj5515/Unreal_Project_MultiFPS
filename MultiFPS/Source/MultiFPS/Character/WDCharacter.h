@@ -9,6 +9,7 @@
 #include "GenericTeamAgentInterface.h"
 #include "Perception/AISightTargetInterface.h"
 #include "WDPingTarget.h"
+#include "Character/WDBombAction.h"
 #include "WDCharacter.generated.h"
 
 class UAbilitySystemComponent;
@@ -158,6 +159,14 @@ public:
 
 	/** 폭탄 설치 · 해체 중에는 무기를 내리고 가만히 있는다. */
 	bool IsHeldInPlace() const;
+
+	/** 폭탄이 ActionCharacter가 바뀔 때 모든 머신에서 부른다. 해체 중엔 무기를 숨기고(손이 폭탄에), 몸 · 1인칭 동작이 이걸 본다. */
+	void SetBombAction(EWDBombAction Action);
+	EWDBombAction GetBombAction() const { return BombAction; }
+	/** 지금 설치 · 해체를 시작한 뒤의 로컬 월드 시간(초). 하고 있지 않으면 0. */
+	float GetBombActionElapsed() const;
+	/** 손이 가는 곳(월드): 해체는 놓인 폭탄, 설치는 폭탄이 놓일 몸 앞(AWDBomb::PlantForward) 바닥. */
+	FVector GetBombActionTarget() const;
 
 	/** 로컬 플레이어가 든 장치(조준 치유 · 부활)의 대상으로 표시한다: 몸에 AbilityTargetColor 윤곽. 로컬 전용. */
 	void SetAbilityTargeted(bool bTargeted);
@@ -503,6 +512,8 @@ private:
 	bool bWantsToFire = false;
 	/** 폭탄을 든 채 방아쇠를 눌러 설치를 시작했고 아직 떼지 않았다. */
 	bool bPlantingFromTrigger = false;
+	EWDBombAction BombAction = EWDBombAction::None;
+	double BombActionStartTime = 0.0;
 	FVector CameraBaseLocation = FVector::ZeroVector;
 	/** 웅크림으로 캡슐이 움직인 뒤 카메라가 제자리에서 벗어난 높이. 0으로 서서히 줄어든다. */
 	float CrouchCameraOffset = 0.f;

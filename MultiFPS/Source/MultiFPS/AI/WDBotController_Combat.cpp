@@ -229,6 +229,11 @@ void AWDBotController::UpdateTarget()
 		AlertTime = -UE_BIG_NUMBER;
 		HoldAngleEndTime = -1.0;
 	}
+	else if (const AWDCharacter* Self = GetBotCharacter(); Self && Self->GetBombAction() != EWDBombAction::None)
+	{
+		// 설치 · 해체 중엔 손이 가는 폭탄을 내려다본다. 몸(손)이 폭탄 쪽을 향해야 동작이 맞는다
+		SetFocalPoint(Self->GetBombActionTarget(), EAIFocusPriority::Gameplay);
+	}
 	else if (HasAlert())
 	{
 		// 사람이 서 있을 만한 높이를 겨눈다

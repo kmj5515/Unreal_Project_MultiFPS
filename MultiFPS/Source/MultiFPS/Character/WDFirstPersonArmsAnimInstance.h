@@ -30,6 +30,9 @@ private:
 	/** 볼트 액션: 오른손이 손잡이(Weapon) 대신 노리쇠(BoltGrip, 팔 컴포넌트 공간)에 가 있는 정도. */
 	float BoltHandAlpha = 0.f;
 	FTransform BoltGrip = FTransform::Identity;
+	/** 편 손(HandPose.bOpenHands)에 더하는 움직임. 팔 컴포넌트 공간(cm). 폭탄 해체에서 번갈아 누를 때. */
+	FVector RightHandWork = FVector::ZeroVector;
+	FVector LeftHandWork = FVector::ZeroVector;
 };
 
 /**

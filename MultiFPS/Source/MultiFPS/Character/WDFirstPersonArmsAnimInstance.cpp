@@ -24,6 +24,21 @@ namespace WDFirstPersonArms
 	constexpr float MinElbowBend = 20.f;
 	constexpr float MaxShoulderReach = 40.f;
 	const FName WeaponSocketName(TEXT("Weapon"));
+	// 해체 손: 두 손을 앞 아래로 펴서(손바닥 아래) 번갈아 누르는 깊이 · 앞뒤로 만지는 폭(cm), 초당 횟수
+	constexpr float DefusePress = 2.5f;
+	constexpr float DefuseWiggle = 1.5f;
+	constexpr float DefuseWorkRate = 2.2f;
+
+	FWDFirstPersonHandPose DefuseHands()
+	{
+		FWDFirstPersonHandPose Hands;
+		Hands.bOpenHands = true;
+		Hands.bMirrorLeftHand = true;
+		Hands.RightHandLocation = FVector(-11.f, 46.f, 145.f);
+		Hands.RightHandRotation = FRotator(-30.f, 0.f, -80.f);
+		Hands.FingerCurl = 25.f;
+		return Hands;
+	}
 
 	FCompactPoseBoneIndex FindBone(const FBoneContainer& Bones, const TCHAR* Name)
 	{
@@ -154,12 +169,35 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 	FAnimInstanceProxy::PreUpdate(InAnimInstance, DeltaSeconds);
 
 	bHasWeapon = false;
+	RightHandWork = LeftHandWork = FVector::ZeroVector;
 	const USkeletalMeshComponent* Mesh = InAnimInstance->GetSkelMeshComponent();
 	const AWDCharacter* Character = Cast<AWDCharacter>(InAnimInstance->GetOwningActor());
 	const AWDWeapon* CurrentWeapon = Character && Character->GetEquipment() ? Character->GetEquipment()->GetCurrentWeapon() : nullptr;
 	const USkeletalMesh* MeshAsset = Mesh ? Mesh->GetSkeletalMeshAsset() : nullptr;
 	const USkeletalMeshSocket* Socket = MeshAsset ? MeshAsset->FindSocket(WDFirstPersonArms::WeaponSocketName) : nullptr;
-	if (!CurrentWeapon || !Socket)
+	if (!Socket)
+	{
+		return;
+	}
+
+	// 해체: 무기는 숨어 있고(AWDCharacter::SetBombAction) 두 손을 펴서 앞 아래에서 번갈아 누르고 만진다
+	if (Character && Character->GetBombAction() == EWDBombAction::Defuse)
+	{
+		bHasWeapon = true;
+		bTwoHanded = false;
+		BoltHandAlpha = 0.f;
+		WeaponSocket = Socket->GetSocketLocalTransform();
+		HandPose = WDFirstPersonArms::DefuseHands();
+		const float Phase = UE_TWO_PI * WDFirstPersonArms::DefuseWorkRate * Character->GetBombActionElapsed();
+		const auto Work = [](float HandPhase)
+		{
+			return FVector(0.f, FMath::Cos(HandPhase) * WDFirstPersonArms::DefuseWiggle, -FMath::Max(0.f, FMath::Sin(HandPhase)) * WDFirstPersonArms::DefusePress);
+		};
+		RightHandWork = Work(Phase);
+		LeftHandWork = Work(Phase + UE_PI);
+		return;
+	}
+	if (!CurrentWeapon)
 	{
 		return;
 	}
@@ -213,12 +251,13 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		Pose.InitPose(Output.Pose);
 
 		const FTransform HandR = SocketInverse * FTransform(HandPose.RightHandRotation, HandPose.RightHandLocation);
-		SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), HandR, FVector(-ElbowOut, 0.f, -ElbowDown));
+		SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), FTransform(HandR.GetRotation(), HandR.GetLocation() + RightHandWork),
+			FVector(-ElbowOut, 0.f, -ElbowDown));
 		if (HandPose.bMirrorLeftHand)
 		{
 			// 몸 가운데(X = 0) 평면에 대해 반전. 반전된 왼쪽 본의 축은 오른쪽 본 축을 X 둘레로 반 바퀴 돌린 것이다
 			const FVector Location = HandR.GetLocation();
-			const FTransform HandL(FQuat(FVector::XAxisVector, PI) * HandR.GetRotation(), FVector(-Location.X, Location.Y, Location.Z));
+			const FTransform HandL(FQuat(FVector::XAxisVector, PI) * HandR.GetRotation(), FVector(-Location.X, Location.Y, Location.Z) + LeftHandWork);
 			SolveArm(Pose, Bones, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), HandL, FVector(ElbowOut, 0.f, -ElbowDown));
 		}
 		FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);

@@ -199,8 +199,12 @@ bool AWDBotController::UpdateBombObjective()
 		{
 			return false;
 		}
-	}
-		if (FVector::Dist(Location, Bomb->GetActorLocation()) <= Bomb->DefuseRange && Bomb->StartAction(*BotCharacter))
+		// 해체 범위(DefuseRange)는 넉넉하지만 무릎 꿇은 손이 폭탄에 닿으려면 바로 앞이어야 한다.
+		// 더 다가갈 수 없을 때(이동이 끝남)만 범위 안 어디서든 시작
+		constexpr float DefuseReach = 70.f;
+		const bool bWithinReach = FVector::Dist2D(Location, Bomb->GetActorLocation()) <= DefuseReach;
+		const bool bInRange = FVector::Dist(Location, Bomb->GetActorLocation()) <= Bomb->DefuseRange;
+		if ((bWithinReach || (bInRange && !bMoving)) && Bomb->StartAction(*BotCharacter))
 		{
 			HaltMovement();
 			return true;
@@ -208,6 +212,7 @@ bool AWDBotController::UpdateBombObjective()
 		Goal = Bomb->GetActorLocation();
 		Radius = 50.f;
 		break;
+	}
 	default:
 		return false;
 	}

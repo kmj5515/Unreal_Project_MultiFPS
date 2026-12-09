@@ -51,6 +51,8 @@ public:
 
 protected:
 	virtual void OnMovementUpdated(float DeltaSeconds, const FVector& OldLocation, const FVector& OldVelocity) override;
+	/** 설치 · 해체 중엔 무릎을 꿇는다(앉기). 플레이어의 앉기 입력은 건드리지 않아 끝나면 그 입력대로 돌아간다. */
+	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
 
 	/** 캐릭터가 제자리에 묶여 있다(AWDCharacter::IsHeldInPlace). */
 	bool IsHeldInPlace() const;

@@ -135,6 +135,8 @@ public:
 	/** Character의 1인칭 리그와 몸에 메시를 배치한다. 모든 머신에서 실행. */
 	void AttachToCharacter(AWDCharacter* Character);
 	virtual void SetEquipped(bool bEquipped);
+	/** 장착과 별개로 메시를 숨긴다(폭탄 해체 중 두 손이 폭탄에 있을 때). 장착이 바뀌어도 유지된다. 모든 머신. */
+	void SetHiddenForAction(bool bHide);
 
 	/**
 	 * 메시 틱을 지금 상태에 맞춘다: 넣어 둔 무기는 둘 다 끄고, 1인칭은 이 머신의 플레이어가 들 때만.
@@ -679,4 +681,7 @@ private:
 	bool bAlwaysTickFirstPerson = false;
 	/** 마지막 SetEquipped 값. 메시가 보이는지로 판단하면 부모(1인칭 리그)를 숨긴 경우에 틀린다. 처음엔 장착 전이라도 켜 둔다. */
 	bool bMeshesEquipped = true;
+	bool bHiddenForAction = false;
+	/** 두 메시(와 붙은 것들)는 장착됐고 동작으로 숨기지 않았을 때 보인다. */
+	void ApplyMeshVisibility();
 };

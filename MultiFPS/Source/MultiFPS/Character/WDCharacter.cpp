@@ -693,6 +693,43 @@ bool AWDCharacter::IsHeldInPlace() const
 	return Bomb && Bomb->GetActionCharacter() == this;
 }
 
+void AWDCharacter::SetBombAction(EWDBombAction Action)
+{
+	if (BombAction == Action)
+	{
+		return;
+	}
+	BombAction = Action;
+	BombActionStartTime = GetWorld()->GetTimeSeconds();
+	// 해체는 두 손을 폭탄에 대므로 든 무기를 숨긴다. 설치는 든 폭탄째 내려놓는 동작이라 그대로.
+	// 해체 중 무기를 바꿔도 숨어 있게 모든 무기에 건다
+	for (AWDWeapon* Weapon : Equipment->GetWeapons())
+	{
+		if (Weapon)
+		{
+			Weapon->SetHiddenForAction(Action == EWDBombAction::Defuse);
+		}
+	}
+}
+
+FVector AWDCharacter::GetBombActionTarget() const
+{
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	if (Bomb && BombAction == EWDBombAction::Defuse)
+	{
+		return Bomb->GetActorLocation();
+	}
+	const float Forward = Bomb ? Bomb->PlantForward : 45.f;
+	return GetActorLocation() + FRotator(0.f, GetActorRotation().Yaw, 0.f).Vector() * Forward
+		- FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+}
+
+float AWDCharacter::GetBombActionElapsed() const
+{
+	return BombAction == EWDBombAction::None ? 0.f : static_cast<float>(GetWorld()->GetTimeSeconds() - BombActionStartTime);
+}
+
 bool AWDCharacter::IsAiming() const
 {
 	const AWDWeapon* Weapon = Equipment->GetCurrentWeapon();

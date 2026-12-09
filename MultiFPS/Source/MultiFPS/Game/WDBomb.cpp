@@ -130,6 +130,10 @@ void AWDBomb::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		ReleaseCarrier();
 	}
+	if (AWDCharacter* Shown = ShownActionCharacter.Get())
+	{
+		Shown->SetBombAction(EWDBombAction::None);
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -311,7 +315,7 @@ void AWDBomb::Plant(AWDCharacter& InPlanter, AWDBombSite& PlantSite)
 	State = EWDBombState::Planted;
 	Site = &PlantSite;
 	Planter = &InPlanter;
-	SetActorLocationAndRotation(FindGround(InPlanter.GetActorLocation(), &InPlanter), FRotator(0.f, InPlanter.GetActorRotation().Yaw, 0.f));
+	SetActorLocationAndRotation(FindGround(FindPlantSpot(InPlanter), &InPlanter), FRotator(0.f, InPlanter.GetActorRotation().Yaw, 0.f));
 	SetActorHiddenInGame(false);
 
 	DetonateTime = GetServerTime() + FuseTime;
@@ -401,6 +405,20 @@ void AWDBomb::ReleaseCarrier()
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 }
 
+FVector AWDBomb::FindPlantSpot(const AWDCharacter& InPlanter) const
+{
+	// 무릎 꿇은 손이 놓는 자리(몸 앞 PlantForward)에 둔다. 벽 앞이면 벽에서 조금 띄워, 발밑이 아니라 손 앞에 생기게
+	const FVector Start = InPlanter.GetActorLocation();
+	const FVector Forward = FRotator(0.f, InPlanter.GetActorRotation().Yaw, 0.f).Vector();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDBombPlantSpot), false, this);
+	Params.AddIgnoredActor(&InPlanter);
+	constexpr float WallGap = 15.f;
+	FHitResult Hit;
+	const float Distance = GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Forward * (PlantForward + WallGap), ECC_Visibility, Params)
+		? FMath::Max(Hit.Distance - WallGap, 0.f) : PlantForward;
+	return Start + Forward * Distance;
+}
+
 FVector AWDBomb::FindGround(const FVector& Location, const AActor* Ignored) const
 {
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WDBombGround), false, this);
@@ -425,6 +443,23 @@ double AWDBomb::GetServerTime() const
 void AWDBomb::NotifyChanged()
 {
 	OnRep_Changed();
+}
+
+void AWDBomb::UpdateActionCharacter()
+{
+	// 설치는 든 폭탄으로, 해체는 놓인 폭탄에 한다. 설치가 끝나 Planted가 되는 순간엔 ActionCharacter가 이미 비어 있다
+	const EWDBombAction Action = !ActionCharacter ? EWDBombAction::None
+		: State == EWDBombState::Planted ? EWDBombAction::Defuse : EWDBombAction::Plant;
+	AWDCharacter* Previous = ShownActionCharacter.Get();
+	if (Previous && Previous != ActionCharacter)
+	{
+		Previous->SetBombAction(EWDBombAction::None);
+	}
+	ShownActionCharacter = ActionCharacter;
+	if (ActionCharacter)
+	{
+		ActionCharacter->SetBombAction(Action);
+	}
 }
 
 void AWDBomb::UpdateWarning()
@@ -488,6 +523,7 @@ void AWDBomb::OnRep_Changed()
 {
 	UpdateWarning();
 	UpdateActionSound();
+	UpdateActionCharacter();
 
 	AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	if (WDGameState && WDGameState->GetBomb() == this)

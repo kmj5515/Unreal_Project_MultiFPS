@@ -177,6 +177,16 @@ FNetworkPredictionData_Client* UWDCharacterMovementComponent::GetPredictionData_
 	return ClientPredictionData;
 }
 
+void UWDCharacterMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSeconds)
+{
+	// 저장된 이동(서버로 보내는 앉기 플래그)은 이 함수 전에 기록되므로, 잠깐 바꿨다 되돌리면 플레이어 입력만 오간다.
+	// 서버도 같은 판정(폭탄의 ActionCharacter)으로 앉혀 둘이 맞는다
+	const bool bPlayerWantsToCrouch = bWantsToCrouch;
+	bWantsToCrouch = bWantsToCrouch || IsHeldInPlace();
+	Super::UpdateCharacterStateBeforeMovement(DeltaSeconds);
+	bWantsToCrouch = bPlayerWantsToCrouch;
+}
+
 bool UWDCharacterMovementComponent::IsHeldInPlace() const
 {
 	const AWDCharacter* Character = Cast<AWDCharacter>(CharacterOwner);
