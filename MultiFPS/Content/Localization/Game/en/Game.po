@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-11-11 07:35\n"
-"PO-Revision-Date: 2026-11-11 07:35\n"
+"POT-Creation-Date: 2026-12-09 09:04\n"
+"PO-Revision-Date: 2026-12-09 09:04\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -826,8 +826,8 @@ msgid "You are sending messages too fast."
 msgstr "You are sending messages too fast."
 
 #. Key:	Bomb
-#. SourceLocation:	Source/MultiFPS/Game/WDBomb.cpp(101)
-#: Source/MultiFPS/Game/WDBomb.cpp(101)
+#. SourceLocation:	Source/MultiFPS/Game/WDBomb.cpp(102)
+#: Source/MultiFPS/Game/WDBomb.cpp(102)
 msgctxt "WDBomb,Bomb"
 msgid "Bomb"
 msgstr "Bomb"
@@ -910,148 +910,190 @@ msgid "Bot"
 msgstr "Bot"
 
 #. Key:	BuyClosed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(385)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(385)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(391)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(391)
 msgctxt "WDPlayerController,BuyClosed"
 msgid "Buying is only open in the buy phase"
 msgstr "Buying is only open in the buy phase"
 
 #. Key:	BuyDead
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(386)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(386)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(392)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(392)
 msgctxt "WDPlayerController,BuyDead"
 msgid "You can only buy while alive"
 msgstr "You can only buy while alive"
 
 #. Key:	BuyNotForSale
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(387)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(387)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(393)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(393)
 msgctxt "WDPlayerController,BuyNotForSale"
 msgid "Not for sale"
 msgstr "Not for sale"
 
 #. Key:	BuyOwned
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(388)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(388)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(394)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(394)
 msgctxt "WDPlayerController,BuyOwned"
 msgid "You already have it"
 msgstr "You already have it"
 
 #. Key:	BuyNoMoney
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(389)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(389)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(395)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(395)
 msgctxt "WDPlayerController,BuyNoMoney"
 msgid "Not enough money"
 msgstr "Not enough money"
 
 #. Key:	BuyNothingToSell
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(390)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(390)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(396)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(396)
 msgctxt "WDPlayerController,BuyNothingToSell"
 msgid "Only what you bought this buy phase can be sold back"
 msgstr "Only what you bought this buy phase can be sold back"
 
 #. Key:	LevelUp
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(415)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(415)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(421)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(421)
 msgctxt "WDPlayerController,LevelUp"
 msgid "LEVEL {0}"
 msgstr "LEVEL {0}"
 
 #. Key:	Failed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(617)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(617)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(623)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(623)
 msgctxt "WDSurrender,Failed"
 msgid "The surrender vote ran out."
 msgstr "The surrender vote ran out."
 
 #. Key:	Votes
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(618)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(618)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(624)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(624)
 msgctxt "WDSurrender,Votes"
 msgid "Surrender vote: {0} of {1}. Vote from the menu to agree."
 msgstr "Surrender vote: {0} of {1}. Vote from the menu to agree."
 
 #. Key:	Changed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(633)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(633)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(639)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(639)
 msgctxt "WDTeamChange,Changed"
 msgid "You joined {0}."
 msgstr "You joined {0}."
 
 #. Key:	Balanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(635)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(635)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(641)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(641)
 msgctxt "WDTeamChange,Balanced"
 msgid "You were moved to {0} to even the teams."
 msgstr "You were moved to {0} to even the teams."
 
 #. Key:	SameTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(637)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(637)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(643)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(643)
 msgctxt "WDTeamChange,SameTeam"
 msgid "You are already on {0}."
 msgstr "You are already on {0}."
 
 #. Key:	Unbalanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(639)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(639)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(645)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(645)
 msgctxt "WDTeamChange,Unbalanced"
 msgid "{0} has too many players already."
 msgstr "{0} has too many players already."
 
 #. Key:	TeamFull
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(641)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(641)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(647)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(647)
 msgctxt "WDTeamChange,TeamFull"
 msgid "{0} is full."
 msgstr "{0} is full."
 
 #. Key:	TooSoon
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(643)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(643)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(649)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(649)
 msgctxt "WDTeamChange,TooSoon"
 msgid "You changed team too recently. Try again shortly."
 msgstr "You changed team too recently. Try again shortly."
 
 #. Key:	MatchOver
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(645)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(645)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(651)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(651)
 msgctxt "WDTeamChange,MatchOver"
 msgid "Teams cannot be changed after the match."
 msgstr "Teams cannot be changed after the match."
 
 #. Key:	Locked
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(647)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(647)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(653)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(653)
 msgctxt "WDTeamChange,Locked"
 msgid "Teams were picked in the lobby and stay for the whole match."
 msgstr "Teams were picked in the lobby and stay for the whole match."
 
 #. Key:	NoSuchTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(651)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(651)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(657)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(657)
 msgctxt "WDTeamChange,NoSuchTeam"
 msgid "There is no such team."
 msgstr "There is no such team."
 
+#. Key:	CrosshairWhite
+#. SourceLocation:	Source/MultiFPS/Settings/WDCrosshairStyle.cpp(30)
+#: Source/MultiFPS/Settings/WDCrosshairStyle.cpp(30)
+msgctxt "WDSettings,CrosshairWhite"
+msgid "White"
+msgstr "White"
+
+#. Key:	CrosshairGreen
+#. SourceLocation:	Source/MultiFPS/Settings/WDCrosshairStyle.cpp(31)
+#: Source/MultiFPS/Settings/WDCrosshairStyle.cpp(31)
+msgctxt "WDSettings,CrosshairGreen"
+msgid "Green"
+msgstr "Green"
+
+#. Key:	CrosshairYellow
+#. SourceLocation:	Source/MultiFPS/Settings/WDCrosshairStyle.cpp(32)
+#: Source/MultiFPS/Settings/WDCrosshairStyle.cpp(32)
+msgctxt "WDSettings,CrosshairYellow"
+msgid "Yellow"
+msgstr "Yellow"
+
+#. Key:	CrosshairCyan
+#. SourceLocation:	Source/MultiFPS/Settings/WDCrosshairStyle.cpp(33)
+#: Source/MultiFPS/Settings/WDCrosshairStyle.cpp(33)
+msgctxt "WDSettings,CrosshairCyan"
+msgid "Cyan"
+msgstr "Cyan"
+
+#. Key:	CrosshairPink
+#. SourceLocation:	Source/MultiFPS/Settings/WDCrosshairStyle.cpp(34)
+#: Source/MultiFPS/Settings/WDCrosshairStyle.cpp(34)
+msgctxt "WDSettings,CrosshairPink"
+msgid "Pink"
+msgstr "Pink"
+
+#. Key:	CrosshairRed
+#. SourceLocation:	Source/MultiFPS/Settings/WDCrosshairStyle.cpp(35)
+#: Source/MultiFPS/Settings/WDCrosshairStyle.cpp(35)
+msgctxt "WDSettings,CrosshairRed"
+msgid "Red"
+msgstr "Red"
+
 #. Key:	EnemyPurple
-#. SourceLocation:	Source/MultiFPS/Settings/WDGameUserSettings.cpp(79)
-#: Source/MultiFPS/Settings/WDGameUserSettings.cpp(79)
+#. SourceLocation:	Source/MultiFPS/Settings/WDGameUserSettings.cpp(95)
+#: Source/MultiFPS/Settings/WDGameUserSettings.cpp(95)
 msgctxt "WDSettings,EnemyPurple"
 msgid "Purple"
 msgstr "Purple"
 
 #. Key:	EnemyRed
-#. SourceLocation:	Source/MultiFPS/Settings/WDGameUserSettings.cpp(79)
-#: Source/MultiFPS/Settings/WDGameUserSettings.cpp(79)
+#. SourceLocation:	Source/MultiFPS/Settings/WDGameUserSettings.cpp(95)
+#: Source/MultiFPS/Settings/WDGameUserSettings.cpp(95)
 msgctxt "WDSettings,EnemyRed"
 msgid "Red"
 msgstr "Red"
 
 #. Key:	EnemyYellow
-#. SourceLocation:	Source/MultiFPS/Settings/WDGameUserSettings.cpp(79)
-#: Source/MultiFPS/Settings/WDGameUserSettings.cpp(79)
+#. SourceLocation:	Source/MultiFPS/Settings/WDGameUserSettings.cpp(95)
+#: Source/MultiFPS/Settings/WDGameUserSettings.cpp(95)
 msgctxt "WDSettings,EnemyYellow"
 msgid "Yellow"
 msgstr "Yellow"
@@ -1841,85 +1883,85 @@ msgid "WATCHING"
 msgstr "WATCHING"
 
 #. Key:	Money
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(267)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(267)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(268)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(268)
 msgctxt "WDHUD,Money"
 msgid "${0}"
 msgstr "${0}"
 
 #. Key:	RewardKill
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(351)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(351)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(352)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(352)
 msgctxt "WDHUD,RewardKill"
 msgid "KILL"
 msgstr "KILL"
 
 #. Key:	RewardRoundWon
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(352)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(352)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(353)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(353)
 msgctxt "WDHUD,RewardRoundWon"
 msgid "ROUND WON"
 msgstr "ROUND WON"
 
 #. Key:	RewardRoundLost
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(353)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(353)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(354)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(354)
 msgctxt "WDHUD,RewardRoundLost"
 msgid "ROUND LOST"
 msgstr "ROUND LOST"
 
 #. Key:	RewardBombPlanted
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(354)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(354)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(355)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(355)
 msgctxt "WDHUD,RewardBombPlanted"
 msgid "BOMB PLANTED"
 msgstr "BOMB PLANTED"
 
 #. Key:	Reward
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(359)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(359)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(360)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(360)
 msgctxt "WDHUD,Reward"
 msgid "+{0}  {1}"
 msgstr "+{0}  {1}"
 
 #. Key:	RewardExperienceOnly
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(363)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(363)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(364)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(364)
 msgctxt "WDHUD,RewardExperienceOnly"
 msgid "{0}  +{1} XP"
 msgstr "{0}  +{1} XP"
 
 #. Key:	RewardWithExperience
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(365)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(365)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(366)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(366)
 msgctxt "WDHUD,RewardWithExperience"
 msgid "+{0}  {1}  +{2} XP"
 msgstr "+{0}  {1}  +{2} XP"
 
 #. Key:	Reserve
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(505)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(505)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(506)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(506)
 msgctxt "WDHUD,Reserve"
 msgid " / {0}"
 msgstr " / {0}"
 
 #. Key:	Reloading
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(506)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(506)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(507)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(507)
 msgctxt "WDHUD,Reloading"
 msgid "{0}  RELOADING"
 msgstr "{0}  RELOADING"
 
 #. Key:	AimTarget
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(655)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(655)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(656)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(656)
 msgctxt "WDHUD,AimTarget"
 msgid "{0} → {1}"
 msgstr "{0} → {1}"
 
 #. Key:	AimTargetDetail
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(656)
-#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(656)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDPlayerElements.cpp(657)
+#: Source/MultiFPS/UI/WDHUDPlayerElements.cpp(657)
 msgctxt "WDHUD,AimTargetDetail"
 msgid "{0} → {1}  ·  {2}"
 msgstr "{0} → {1}  ·  {2}"
@@ -2345,64 +2387,64 @@ msgid "Could not join that game. Look for games again."
 msgstr "Could not join that game. Look for games again."
 
 #. Key:	YourSpawn
-#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(260)
-#: Source/MultiFPS/UI/WDMapWidget.cpp(260)
+#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(262)
+#: Source/MultiFPS/UI/WDMapWidget.cpp(262)
 msgctxt "WDMap,YourSpawn"
 msgid "YOUR SPAWN"
 msgstr "YOUR SPAWN"
 
 #. Key:	EnemySpawn
-#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(267)
-#: Source/MultiFPS/UI/WDMapWidget.cpp(267)
+#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(269)
+#: Source/MultiFPS/UI/WDMapWidget.cpp(269)
 msgctxt "WDMap,EnemySpawn"
 msgid "ENEMY SPAWN"
 msgstr "ENEMY SPAWN"
 
 #. Key:	MapTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(398)
-#: Source/MultiFPS/UI/WDMapWidget.cpp(398)
+#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(400)
+#: Source/MultiFPS/UI/WDMapWidget.cpp(400)
 msgctxt "WDMap,MapTitle"
 msgid "MAP"
 msgstr "MAP"
 
 #. Key:	TargetTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(398)
-#: Source/MultiFPS/UI/WDMapWidget.cpp(398)
+#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(400)
+#: Source/MultiFPS/UI/WDMapWidget.cpp(400)
 msgctxt "WDMap,TargetTitle"
 msgid "CHOOSE A SPOT"
 msgstr "CHOOSE A SPOT"
 
 #. Key:	TargetHint
-#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(402)
-#: Source/MultiFPS/UI/WDMapWidget.cpp(402)
+#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(404)
+#: Source/MultiFPS/UI/WDMapWidget.cpp(404)
 msgctxt "WDMap,TargetHint"
 msgid "Click inside the circle to place. Red is out of range."
 msgstr "Click inside the circle to place. Red is out of range."
 
 #. Key:	LegendYou
-#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(464)
-#: Source/MultiFPS/UI/WDMapWidget.cpp(464)
+#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(466)
+#: Source/MultiFPS/UI/WDMapWidget.cpp(466)
 msgctxt "WDMap,LegendYou"
 msgid "▲  You"
 msgstr "▲  You"
 
 #. Key:	LegendTeam
-#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(465)
-#: Source/MultiFPS/UI/WDMapWidget.cpp(465)
+#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(467)
+#: Source/MultiFPS/UI/WDMapWidget.cpp(467)
 msgctxt "WDMap,LegendTeam"
 msgid "■  Team"
 msgstr "■  Team"
 
 #. Key:	LegendSpawn
-#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(466)
-#: Source/MultiFPS/UI/WDMapWidget.cpp(466)
+#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(468)
+#: Source/MultiFPS/UI/WDMapWidget.cpp(468)
 msgctxt "WDMap,LegendSpawn"
 msgid "○  Your spawn"
 msgstr "○  Your spawn"
 
 #. Key:	LegendEnemySpawn
-#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(467)
-#: Source/MultiFPS/UI/WDMapWidget.cpp(467)
+#. SourceLocation:	Source/MultiFPS/UI/WDMapWidget.cpp(469)
+#: Source/MultiFPS/UI/WDMapWidget.cpp(469)
 msgctxt "WDMap,LegendEnemySpawn"
 msgid "■  Enemy spawn"
 msgstr "■  Enemy spawn"
@@ -2512,404 +2554,495 @@ msgctxt "WDProfile,NameHint"
 msgid "Your name in games"
 msgstr "Your name in games"
 
-#. Key:	ResetDone
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1056)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1056)
-msgctxt "WDSettings,ResetDone"
-msgid "Defaults restored."
-msgstr "Defaults restored."
-
-#. Key:	WaitingForKey
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1069)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1069)
-msgctxt "WDSettings,WaitingForKey"
-msgid "Press a key or mouse button. Esc cancels, Backspace clears."
-msgstr "Press a key or mouse button. Esc cancels, Backspace clears."
-
-#. Key:	KeyFailed
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1104)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1104)
-msgctxt "WDSettings,KeyFailed"
-msgid "That key cannot be used here."
-msgstr "That key cannot be used here."
-
-#. Key:	KeyShared
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1124)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1124)
-msgctxt "WDSettings,KeyShared"
-msgid "{0} is also used for: {1}"
-msgstr "{0} is also used for: {1}"
-
-#. Key:	ListSeparator
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1124)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1124)
-msgctxt "WDSettings,ListSeparator"
-msgid ", "
-msgstr ", "
-
-#. Key:	AutoDetected
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1205)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1205)
-msgctxt "WDSettings,AutoDetected"
-msgid "Detected for this PC: {0}"
-msgstr "Detected for this PC: {0}"
-
-#. Key:	Degrees
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(277)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(277)
-msgctxt "WDSettings,Degrees"
-msgid "{0}°"
-msgstr "{0}°"
-
-#. Key:	Multiplier
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(283)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(283)
-msgctxt "WDSettings,Multiplier"
-msgid "x{0}"
-msgstr "x{0}"
-
-#. Key:	PressKey
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(341)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(341)
-msgctxt "WDSettings,PressKey"
-msgid "..."
-msgstr "..."
-
-#. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(400)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(400)
-msgctxt "WDSettings,Title"
-msgid "SETTINGS"
-msgstr "SETTINGS"
-
-#. Key:	PageGeneral
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(414)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(414)
-msgctxt "WDSettings,PageGeneral"
-msgid "GENERAL"
-msgstr "GENERAL"
-
-#. Key:	PageControls
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(415)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(415)
-msgctxt "WDSettings,PageControls"
-msgid "CONTROLS"
-msgstr "CONTROLS"
-
-#. Key:	PageVideo
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(416)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(416)
-msgctxt "WDSettings,PageVideo"
-msgid "VIDEO"
-msgstr "VIDEO"
-
-#. Key:	PageAudio
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(417)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(417)
-msgctxt "WDSettings,PageAudio"
-msgid "AUDIO"
-msgstr "AUDIO"
-
-#. Key:	Reset
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(455)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(455)
-msgctxt "WDSettings,Reset"
-msgid "RESET TO DEFAULTS"
-msgstr "RESET TO DEFAULTS"
-
-#. Key:	Back
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(456)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(456)
-msgctxt "WDSettings,Back"
-msgid "BACK"
-msgstr "BACK"
-
-#. Key:	Off
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(556)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(556)
-msgctxt "WDSettings,Off"
-msgid "Off"
-msgstr "Off"
-
-#. Key:	On
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(557)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(557)
-msgctxt "WDSettings,On"
-msgid "On"
-msgstr "On"
-
-#. Key:	Language
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(566)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(566)
-msgctxt "WDSettings,Language"
-msgid "Language"
-msgstr "Language"
-
-#. Key:	EnemyColor
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(571)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(571)
-msgctxt "WDSettings,EnemyColor"
-msgid "Enemy colour"
-msgstr "Enemy colour"
-
-#. Key:	LookHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(584)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(584)
-msgctxt "WDSettings,LookHeader"
-msgid "Look"
-msgstr "Look"
-
-#. Key:	LookSensitivity
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(585)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(585)
-msgctxt "WDSettings,LookSensitivity"
-msgid "Mouse sensitivity"
-msgstr "Mouse sensitivity"
-
-#. Key:	AimSensitivity
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(596)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(596)
-msgctxt "WDSettings,AimSensitivity"
-msgid "Aiming sensitivity"
-msgstr "Aiming sensitivity"
-
-#. Key:	InvertLook
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(607)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(607)
-msgctxt "WDSettings,InvertLook"
-msgid "Invert vertical look"
-msgstr "Invert vertical look"
-
-#. Key:	FieldOfView
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(621)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(621)
-msgctxt "WDSettings,FieldOfView"
-msgid "Field of view"
-msgstr "Field of view"
-
-#. Key:	QualityCustom
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(635)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(635)
-msgctxt "WDSettings,QualityCustom"
-msgid "Custom"
-msgstr "Custom"
-
-#. Key:	Quality
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(636)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(636)
-msgctxt "WDSettings,Quality"
-msgid "Graphics quality"
-msgstr "Graphics quality"
-
-#. Key:	AutoDetect
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(641)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(641)
-msgctxt "WDSettings,AutoDetect"
-msgid "AUTO-DETECT FOR THIS PC"
-msgstr "AUTO-DETECT FOR THIS PC"
-
-#. Key:	RenderScaleAuto
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(648)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(648)
-msgctxt "WDSettings,RenderScaleAuto"
-msgid "Auto (by quality)"
-msgstr "Auto (by quality)"
-
-#. Key:	RenderScale
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(650)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(650)
-msgctxt "WDSettings,RenderScale"
-msgid "Render resolution"
-msgstr "Render resolution"
-
-#. Key:	AntiAliasing
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(656)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(656)
-msgctxt "WDSettings,AntiAliasing"
-msgid "Anti-aliasing"
-msgstr "Anti-aliasing"
-
-#. Key:	AntiAliasingTSR
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(657)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(657)
-msgctxt "WDSettings,AntiAliasingTSR"
-msgid "TSR (best upscaling)"
-msgstr "TSR (best upscaling)"
-
-#. Key:	MotionBlur
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(662)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(662)
-msgctxt "WDSettings,MotionBlur"
-msgid "Motion blur"
-msgstr "Motion blur"
-
-#. Key:	WindowMode
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(667)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(667)
-msgctxt "WDSettings,WindowMode"
-msgid "Display mode"
-msgstr "Display mode"
-
-#. Key:	Borderless
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(668)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(668)
-msgctxt "WDSettings,Borderless"
-msgid "Borderless window"
-msgstr "Borderless window"
-
-#. Key:	Fullscreen
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(668)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(668)
-msgctxt "WDSettings,Fullscreen"
-msgid "Fullscreen"
-msgstr "Fullscreen"
-
-#. Key:	Windowed
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(668)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(668)
-msgctxt "WDSettings,Windowed"
-msgid "Windowed"
-msgstr "Windowed"
-
-#. Key:	ResolutionFormat
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(682)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(682)
-msgctxt "WDSettings,ResolutionFormat"
-msgid "{0} x {1}"
-msgstr "{0} x {1}"
-
-#. Key:	Resolution
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(685)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(685)
-msgctxt "WDSettings,Resolution"
-msgid "Resolution"
-msgstr "Resolution"
-
-#. Key:	VSync
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(690)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(690)
-msgctxt "WDSettings,VSync"
-msgid "Vertical sync"
-msgstr "Vertical sync"
-
-#. Key:	Unlimited
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(698)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(698)
-msgctxt "WDSettings,Unlimited"
-msgid "Unlimited"
-msgstr "Unlimited"
-
-#. Key:	FrameRate
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(700)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(700)
-msgctxt "WDSettings,FrameRate"
-msgid "Frame rate limit"
-msgstr "Frame rate limit"
-
-#. Key:	DetailHeader
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(705)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(705)
-msgctxt "WDSettings,DetailHeader"
-msgid "Graphics details"
-msgstr "Graphics details"
-
-#. Key:	MasterVolume
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(718)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(718)
-msgctxt "WDSettings,MasterVolume"
-msgid "Master volume"
-msgstr "Master volume"
-
-#. Key:	ViewDistanceQuality
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(75)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(75)
-msgctxt "WDSettings,ViewDistanceQuality"
-msgid "View distance"
-msgstr "View distance"
-
-#. Key:	TextureQuality
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(76)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(76)
-msgctxt "WDSettings,TextureQuality"
-msgid "Textures"
-msgstr "Textures"
-
-#. Key:	ShadowQuality
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(77)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(77)
-msgctxt "WDSettings,ShadowQuality"
-msgid "Shadows"
-msgstr "Shadows"
-
-#. Key:	EffectsQuality
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(78)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(78)
-msgctxt "WDSettings,EffectsQuality"
-msgid "Effects"
-msgstr "Effects"
-
-#. Key:	PostProcessQuality
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(79)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(79)
-msgctxt "WDSettings,PostProcessQuality"
-msgid "Post-processing"
-msgstr "Post-processing"
-
-#. Key:	AntiAliasingQuality
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(80)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(80)
-msgctxt "WDSettings,AntiAliasingQuality"
-msgid "Anti-aliasing quality"
-msgstr "Anti-aliasing quality"
-
-#. Key:	ReflectionQuality
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(81)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(81)
-msgctxt "WDSettings,ReflectionQuality"
-msgid "Reflections"
-msgstr "Reflections"
-
-#. Key:	ShadingQuality
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(82)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(82)
-msgctxt "WDSettings,ShadingQuality"
-msgid "Shading"
-msgstr "Shading"
-
 #. Key:	QualityEpic
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(88)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(88)
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(102)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(102)
 msgctxt "WDSettings,QualityEpic"
 msgid "Epic"
 msgstr "Epic"
 
 #. Key:	QualityHigh
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(88)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(88)
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(102)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(102)
 msgctxt "WDSettings,QualityHigh"
 msgid "High"
 msgstr "High"
 
 #. Key:	QualityLow
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(88)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(88)
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(102)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(102)
 msgctxt "WDSettings,QualityLow"
 msgid "Low"
 msgstr "Low"
 
 #. Key:	QualityMedium
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(88)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(88)
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(102)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(102)
 msgctxt "WDSettings,QualityMedium"
 msgid "Medium"
 msgstr "Medium"
 
 #. Key:	Unbound
-#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(94)
-#: Source/MultiFPS/UI/WDSettingsWidget.cpp(94)
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(108)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(108)
 msgctxt "WDSettings,Unbound"
 msgid "-"
 msgstr "-"
+
+#. Key:	ResetDone
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1172)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1172)
+msgctxt "WDSettings,ResetDone"
+msgid "Defaults restored."
+msgstr "Defaults restored."
+
+#. Key:	WaitingForKey
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1185)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1185)
+msgctxt "WDSettings,WaitingForKey"
+msgid "Press a key or mouse button. Esc cancels, Backspace clears."
+msgstr "Press a key or mouse button. Esc cancels, Backspace clears."
+
+#. Key:	KeyFailed
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1220)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1220)
+msgctxt "WDSettings,KeyFailed"
+msgid "That key cannot be used here."
+msgstr "That key cannot be used here."
+
+#. Key:	KeyShared
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1240)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1240)
+msgctxt "WDSettings,KeyShared"
+msgid "{0} is also used for: {1}"
+msgstr "{0} is also used for: {1}"
+
+#. Key:	ListSeparator
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1240)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1240)
+msgctxt "WDSettings,ListSeparator"
+msgid ", "
+msgstr ", "
+
+#. Key:	AutoDetected
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(1321)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(1321)
+msgctxt "WDSettings,AutoDetected"
+msgid "Detected for this PC: {0}"
+msgstr "Detected for this PC: {0}"
+
+#. Key:	Degrees
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(291)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(291)
+msgctxt "WDSettings,Degrees"
+msgid "{0}°"
+msgstr "{0}°"
+
+#. Key:	Multiplier
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(300)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(300)
+msgctxt "WDSettings,Multiplier"
+msgid "x{0}"
+msgstr "x{0}"
+
+#. Key:	PressKey
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(358)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(358)
+msgctxt "WDSettings,PressKey"
+msgid "..."
+msgstr "..."
+
+#. Key:	Title
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(417)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(417)
+msgctxt "WDSettings,Title"
+msgid "SETTINGS"
+msgstr "SETTINGS"
+
+#. Key:	PageGeneral
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(431)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(431)
+msgctxt "WDSettings,PageGeneral"
+msgid "GENERAL"
+msgstr "GENERAL"
+
+#. Key:	PageControls
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(432)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(432)
+msgctxt "WDSettings,PageControls"
+msgid "CONTROLS"
+msgstr "CONTROLS"
+
+#. Key:	PageCrosshair
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(433)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(433)
+msgctxt "WDSettings,PageCrosshair"
+msgid "CROSSHAIR"
+msgstr "CROSSHAIR"
+
+#. Key:	PageVideo
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(434)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(434)
+msgctxt "WDSettings,PageVideo"
+msgid "VIDEO"
+msgstr "VIDEO"
+
+#. Key:	PageAudio
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(435)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(435)
+msgctxt "WDSettings,PageAudio"
+msgid "AUDIO"
+msgstr "AUDIO"
+
+#. Key:	Reset
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(474)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(474)
+msgctxt "WDSettings,Reset"
+msgid "RESET TO DEFAULTS"
+msgstr "RESET TO DEFAULTS"
+
+#. Key:	Back
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(475)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(475)
+msgctxt "WDSettings,Back"
+msgid "BACK"
+msgstr "BACK"
+
+#. Key:	Off
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(575)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(575)
+msgctxt "WDSettings,Off"
+msgid "Off"
+msgstr "Off"
+
+#. Key:	On
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(576)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(576)
+msgctxt "WDSettings,On"
+msgid "On"
+msgstr "On"
+
+#. Key:	Language
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(585)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(585)
+msgctxt "WDSettings,Language"
+msgid "Language"
+msgstr "Language"
+
+#. Key:	EnemyColor
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(590)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(590)
+msgctxt "WDSettings,EnemyColor"
+msgid "Enemy colour"
+msgstr "Enemy colour"
+
+#. Key:	LookHeader
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(603)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(603)
+msgctxt "WDSettings,LookHeader"
+msgid "Look"
+msgstr "Look"
+
+#. Key:	LookSensitivity
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(604)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(604)
+msgctxt "WDSettings,LookSensitivity"
+msgid "Mouse sensitivity"
+msgstr "Mouse sensitivity"
+
+#. Key:	AimSensitivity
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(615)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(615)
+msgctxt "WDSettings,AimSensitivity"
+msgid "Aiming sensitivity"
+msgstr "Aiming sensitivity"
+
+#. Key:	InvertLook
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(626)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(626)
+msgctxt "WDSettings,InvertLook"
+msgid "Invert vertical look"
+msgstr "Invert vertical look"
+
+#. Key:	FieldOfView
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(641)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(641)
+msgctxt "WDSettings,FieldOfView"
+msgid "Field of view"
+msgstr "Field of view"
+
+#. Key:	QualityCustom
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(655)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(655)
+msgctxt "WDSettings,QualityCustom"
+msgid "Custom"
+msgstr "Custom"
+
+#. Key:	Quality
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(656)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(656)
+msgctxt "WDSettings,Quality"
+msgid "Graphics quality"
+msgstr "Graphics quality"
+
+#. Key:	AutoDetect
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(661)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(661)
+msgctxt "WDSettings,AutoDetect"
+msgid "AUTO-DETECT FOR THIS PC"
+msgstr "AUTO-DETECT FOR THIS PC"
+
+#. Key:	RenderScaleAuto
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(668)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(668)
+msgctxt "WDSettings,RenderScaleAuto"
+msgid "Auto (by quality)"
+msgstr "Auto (by quality)"
+
+#. Key:	RenderScale
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(670)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(670)
+msgctxt "WDSettings,RenderScale"
+msgid "Render resolution"
+msgstr "Render resolution"
+
+#. Key:	AntiAliasing
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(676)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(676)
+msgctxt "WDSettings,AntiAliasing"
+msgid "Anti-aliasing"
+msgstr "Anti-aliasing"
+
+#. Key:	AntiAliasingTSR
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(677)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(677)
+msgctxt "WDSettings,AntiAliasingTSR"
+msgid "TSR (best upscaling)"
+msgstr "TSR (best upscaling)"
+
+#. Key:	MotionBlur
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(682)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(682)
+msgctxt "WDSettings,MotionBlur"
+msgid "Motion blur"
+msgstr "Motion blur"
+
+#. Key:	WindowMode
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(687)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(687)
+msgctxt "WDSettings,WindowMode"
+msgid "Display mode"
+msgstr "Display mode"
+
+#. Key:	Borderless
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(688)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(688)
+msgctxt "WDSettings,Borderless"
+msgid "Borderless window"
+msgstr "Borderless window"
+
+#. Key:	Fullscreen
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(688)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(688)
+msgctxt "WDSettings,Fullscreen"
+msgid "Fullscreen"
+msgstr "Fullscreen"
+
+#. Key:	Windowed
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(688)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(688)
+msgctxt "WDSettings,Windowed"
+msgid "Windowed"
+msgstr "Windowed"
+
+#. Key:	ResolutionFormat
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(702)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(702)
+msgctxt "WDSettings,ResolutionFormat"
+msgid "{0} x {1}"
+msgstr "{0} x {1}"
+
+#. Key:	Resolution
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(705)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(705)
+msgctxt "WDSettings,Resolution"
+msgid "Resolution"
+msgstr "Resolution"
+
+#. Key:	VSync
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(710)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(710)
+msgctxt "WDSettings,VSync"
+msgid "Vertical sync"
+msgstr "Vertical sync"
+
+#. Key:	Unlimited
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(718)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(718)
+msgctxt "WDSettings,Unlimited"
+msgid "Unlimited"
+msgstr "Unlimited"
+
+#. Key:	FrameRate
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(720)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(720)
+msgctxt "WDSettings,FrameRate"
+msgid "Frame rate limit"
+msgstr "Frame rate limit"
+
+#. Key:	DetailHeader
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(725)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(725)
+msgctxt "WDSettings,DetailHeader"
+msgid "Graphics details"
+msgstr "Graphics details"
+
+#. Key:	MasterVolume
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(738)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(738)
+msgctxt "WDSettings,MasterVolume"
+msgid "Master volume"
+msgstr "Master volume"
+
+#. Key:	ViewDistanceQuality
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(76)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(76)
+msgctxt "WDSettings,ViewDistanceQuality"
+msgid "View distance"
+msgstr "View distance"
+
+#. Key:	TextureQuality
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(77)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(77)
+msgctxt "WDSettings,TextureQuality"
+msgid "Textures"
+msgstr "Textures"
+
+#. Key:	ShadowQuality
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(78)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(78)
+msgctxt "WDSettings,ShadowQuality"
+msgid "Shadows"
+msgstr "Shadows"
+
+#. Key:	EffectsQuality
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(79)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(79)
+msgctxt "WDSettings,EffectsQuality"
+msgid "Effects"
+msgstr "Effects"
+
+#. Key:	PostProcessQuality
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(80)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(80)
+msgctxt "WDSettings,PostProcessQuality"
+msgid "Post-processing"
+msgstr "Post-processing"
+
+#. Key:	AntiAliasingQuality
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(81)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(81)
+msgctxt "WDSettings,AntiAliasingQuality"
+msgid "Anti-aliasing quality"
+msgstr "Anti-aliasing quality"
+
+#. Key:	ReflectionQuality
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(82)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(82)
+msgctxt "WDSettings,ReflectionQuality"
+msgid "Reflections"
+msgstr "Reflections"
+
+#. Key:	ShadingQuality
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(83)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(83)
+msgctxt "WDSettings,ShadingQuality"
+msgid "Shading"
+msgstr "Shading"
+
+#. Key:	CrosshairColor
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(860)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(860)
+msgctxt "WDSettings,CrosshairColor"
+msgid "Colour"
+msgstr "Colour"
+
+#. Key:	CrosshairOpacity
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(862)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(862)
+msgctxt "WDSettings,CrosshairOpacity"
+msgid "Opacity"
+msgstr "Opacity"
+
+#. Key:	CrosshairOutline
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(864)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(864)
+msgctxt "WDSettings,CrosshairOutline"
+msgid "Outline"
+msgstr "Outline"
+
+#. Key:	CrosshairDotHeader
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(867)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(867)
+msgctxt "WDSettings,CrosshairDotHeader"
+msgid "Centre dot"
+msgstr "Centre dot"
+
+#. Key:	CrosshairDotShow
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(868)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(868)
+msgctxt "WDSettings,CrosshairDotShow"
+msgid "Show"
+msgstr "Show"
+
+#. Key:	CrosshairDotSize
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(870)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(870)
+msgctxt "WDSettings,CrosshairDotSize"
+msgid "Dot size"
+msgstr "Dot size"
+
+#. Key:	CrosshairLinesHeader
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(873)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(873)
+msgctxt "WDSettings,CrosshairLinesHeader"
+msgid "Lines"
+msgstr "Lines"
+
+#. Key:	CrosshairLinesShow
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(874)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(874)
+msgctxt "WDSettings,CrosshairLinesShow"
+msgid "Show"
+msgstr "Show"
+
+#. Key:	CrosshairLength
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(876)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(876)
+msgctxt "WDSettings,CrosshairLength"
+msgid "Line length"
+msgstr "Line length"
+
+#. Key:	CrosshairThickness
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(878)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(878)
+msgctxt "WDSettings,CrosshairThickness"
+msgid "Line thickness"
+msgstr "Line thickness"
+
+#. Key:	CrosshairGap
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(880)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(880)
+msgctxt "WDSettings,CrosshairGap"
+msgid "Line gap"
+msgstr "Line gap"
+
+#. Key:	CrosshairSpread
+#. SourceLocation:	Source/MultiFPS/UI/WDSettingsWidget.cpp(882)
+#: Source/MultiFPS/UI/WDSettingsWidget.cpp(882)
+msgctxt "WDSettings,CrosshairSpread"
+msgid "Widen with weapon spread"
+msgstr "Widen with weapon spread"
 
 #. Key:	Enemy
 #. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(165)

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameUserSettings.h"
+#include "Settings/WDCrosshairStyle.h"
 #include "WDGameUserSettings.generated.h"
 
 class FAudioDevice;
@@ -43,6 +44,7 @@ public:
 	static UWDGameUserSettings* Get();
 
 	virtual void SetToDefaults() override;
+	virtual void LoadSettings(bool bForceReload = false) override;
 	virtual void ApplyNonResolutionSettings() override;
 	/** 플레이어가 고른 렌더 스케일을 유지한다. 아니면 레벨이 자기 값을 가져온다. */
 	virtual void SetOverallScalabilityLevel(int32 Value) override;
@@ -118,6 +120,12 @@ public:
 
 	FSimpleMulticastDelegate OnEnemyColorChanged;
 
+	const FWDCrosshairStyle& GetCrosshair() const { return Crosshair; }
+	/** 범위를 맞춰 저장하고 바뀌었으면 알린다(설정 화면 미리보기). HUD 조준선은 매 프레임 그려서 바로 읽는다. */
+	void SetCrosshair(const FWDCrosshairStyle& Style);
+
+	FSimpleMulticastDelegate OnCrosshairChanged;
+
 	/** 메인 메뉴 접속 입력란의 초기값. */
 	const FString& GetLastJoinAddress() const { return LastJoinAddress; }
 	void SetLastJoinAddress(const FString& Address) { LastJoinAddress = Address; }
@@ -177,6 +185,9 @@ private:
 
 	UPROPERTY(Config)
 	int32 EnemyColorIndex = 0;
+
+	UPROPERTY(Config)
+	FWDCrosshairStyle Crosshair;
 
 	UPROPERTY(Config)
 	float RenderScale = 0.f;

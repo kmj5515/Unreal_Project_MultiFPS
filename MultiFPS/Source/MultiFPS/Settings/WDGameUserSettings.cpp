@@ -49,8 +49,24 @@ void UWDGameUserSettings::SetToDefaults()
 	CategoryVolumes.Reset();
 	RenderScale = 0.f;
 	EnemyColorIndex = 0;
+	Crosshair = FWDCrosshairStyle();
 	AntiAliasing = static_cast<uint8>(DefaultAntiAliasing);
 	bMotionBlur = false;
+}
+
+void UWDGameUserSettings::LoadSettings(bool bForceReload)
+{
+	Super::LoadSettings(bForceReload);
+	// ini를 손으로 고쳤어도 그릴 수 있는 값으로
+	Crosshair.Sanitize();
+}
+
+void UWDGameUserSettings::SetCrosshair(const FWDCrosshairStyle& Style)
+{
+	FWDCrosshairStyle Sanitized = Style;
+	Sanitized.Sanitize();
+	Crosshair = Sanitized;
+	OnCrosshairChanged.Broadcast();
 }
 
 namespace WDEnemyColors

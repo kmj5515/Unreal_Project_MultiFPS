@@ -53,6 +53,7 @@
 #include "DynamicRHI.h"
 #include "Settings/WDGameUserSettings.h"
 #include "Styling/CoreStyle.h"
+#include "UI/WDCrosshairPainter.h"
 #include "UI/WDUIStyle.h"
 #include "Weapon/WDDeviceWeapon.h"
 #include "Weapon/WDEquipmentComponent.h"
@@ -1079,24 +1080,12 @@ int32 UWDCrosshairWidget::NativePaint(const FPaintArgs& Args, const FGeometry& A
 	const FVector2f Center = Size * 0.5f;
 	constexpr float Thickness = 2.f;
 
-	if (bShowCrosshair && Opacity > KINDA_SMALL_NUMBER)
+	const UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
+	if (bShowCrosshair && Opacity > KINDA_SMALL_NUMBER && Settings)
 	{
-		const FLinearColor Color(1.f, 1.f, 1.f, 0.85f * Opacity);
-		if (bDot)
-		{
-			WDUIStyle::DrawBox(OutDrawElements, LayerId, AllottedGeometry, Center - FVector2f(Thickness), FVector2f(Thickness * 2.f), Color);
-		}
-		else
-		{
-			// 퍼짐 원뿔이 화면에서 덮는 반지름만큼 틈을 둔다
-			const float SpreadPixels = FMath::Tan(FMath::DegreesToRadians(SpreadAngle)) / FMath::Tan(HalfFOV) * Size.X * 0.5f;
-			const float Gap = FMath::Max(SpreadPixels, 4.f);
-			constexpr float Length = 10.f;
-			for (const FVector2f Direction : { FVector2f(1.f, 0.f), FVector2f(-1.f, 0.f), FVector2f(0.f, 1.f), FVector2f(0.f, -1.f) })
-			{
-				WDUIStyle::DrawLine(OutDrawElements, LayerId, AllottedGeometry, Center + Direction * Gap, Center + Direction * (Gap + Length), Color, Thickness);
-			}
-		}
+		// 퍼짐 원뿔이 화면에서 덮는 반지름. 모양은 플레이어 설정(매 프레임 그리므로 바뀌면 바로 보임)
+		const float SpreadPixels = bDot ? 0.f : FMath::Tan(FMath::DegreesToRadians(SpreadAngle)) / FMath::Tan(HalfFOV) * Size.X * 0.5f;
+		LayerId = WDCrosshairPainter::Paint(OutDrawElements, LayerId, AllottedGeometry, Center, Settings->GetCrosshair(), SpreadPixels, bDot, Opacity);
 	}
 
 	const double HitAge = GetWorldTime() - LastHitTime;

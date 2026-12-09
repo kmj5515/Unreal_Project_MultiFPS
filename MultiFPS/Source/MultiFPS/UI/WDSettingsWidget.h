@@ -81,6 +81,8 @@ enum class EWDSettingValueFormat : uint8
 	Percent,
 	/** 정수 도 */
 	Degrees,
+	/** 정수 그대로(조준선 크기 등) */
+	Integer,
 };
 
 UCLASS(meta = (DisableNativeTick))
@@ -166,7 +168,7 @@ private:
 
 /**
  * 설정 화면. 매치 중에는 게임 메뉴에서, 메인 메뉴에서는 직접 메뉴 레이어에 열린다. 페이지: 일반(언어), 조작(시점 감도와
- * 키 재설정), 비디오, 오디오.
+ * 키 재설정), 조준선(미리보기와 모양), 비디오, 오디오.
  *
  * 변경은 즉시 적용되고 화면이 닫힐 때 저장된다: 비디오·시점·볼륨은 UWDGameUserSettings, 키는 Enhanced
  * Input 사용자 설정, 언어는 WDLanguage. 나열되는 키는 모든 프로젝트 입력 설정(UWDInputSettings)의
@@ -224,6 +226,9 @@ protected:
 	TObjectPtr<UPanelWidget> ControlsList;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Settings", meta = (BindWidgetOptional))
+	TObjectPtr<UPanelWidget> CrosshairList;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Settings", meta = (BindWidgetOptional))
 	TObjectPtr<UPanelWidget> VideoList;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Settings", meta = (BindWidgetOptional))
@@ -241,12 +246,14 @@ protected:
 	TObjectPtr<UTextBlock> MessageText;
 
 private:
-	enum class EPage : uint8 { General, Controls, Video, Audio };
+	enum class EPage : uint8 { General, Controls, Crosshair, Video, Audio };
 
 	void BuildDefaultLayout();
 	/** 처음 화면이 열릴 때 한 번 행을 만든다. */
 	void BuildRows();
 	void BuildKeyRows();
+	void BuildCrosshairRows();
+	void RefreshCrosshairRows();
 	/** 모든 행에 저장된 값을 표시한다. */
 	void RefreshRows();
 	void RefreshKeyRows();
@@ -263,6 +270,8 @@ private:
 	void HandleGeneralPageClicked() { ShowPage(EPage::General); }
 	UFUNCTION()
 	void HandleControlsPageClicked() { ShowPage(EPage::Controls); }
+	UFUNCTION()
+	void HandleCrosshairPageClicked() { ShowPage(EPage::Crosshair); }
 	UFUNCTION()
 	void HandleVideoPageClicked() { ShowPage(EPage::Video); }
 	UFUNCTION()
@@ -334,6 +343,28 @@ private:
 	/** UWDAudioSettings의 볼륨 카테고리마다 하나, Name 기준. */
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UWDSettingSliderWidget>> CategoryVolumeSliders;
+
+	/** 조준선 행. 끔/켬은 선택(0 = 끔), 크기는 슬라이더. */
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> CrosshairColorChoice;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingSliderWidget> CrosshairOpacitySlider;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> CrosshairOutlineChoice;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> CrosshairDotChoice;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingSliderWidget> CrosshairDotSizeSlider;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> CrosshairLinesChoice;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingSliderWidget> CrosshairLengthSlider;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingSliderWidget> CrosshairThicknessSlider;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingSliderWidget> CrosshairGapSlider;
+	UPROPERTY(Transient)
+	TObjectPtr<UWDSettingChoiceWidget> CrosshairSpreadChoice;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UWDSettingSliderWidget> FieldOfViewSlider;

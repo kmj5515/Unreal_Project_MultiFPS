@@ -22,6 +22,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "PlayerMappableKeySettings.h"
 #include "Settings/WDGameUserSettings.h"
+#include "UI/WDCrosshairPainter.h"
 #include "UI/WDLanguage.h"
 #include "UI/WDUIStyle.h"
 
@@ -81,6 +82,19 @@ namespace WDSettingsStyle
 			{ LOCTEXT("ReflectionQuality", "Reflections"), &UGameUserSettings::GetReflectionQuality, &UGameUserSettings::SetReflectionQuality },
 			{ LOCTEXT("ShadingQuality", "Shading"), &UGameUserSettings::GetShadingQuality, &UGameUserSettings::SetShadingQuality },
 		};
+	}
+
+	constexpr float CrosshairPreviewHeight = 110.f;
+
+	/** 조준선 스타일의 한 값만 바꿔 저장한다. */
+	void EditCrosshair(TFunctionRef<void(FWDCrosshairStyle&)> Edit)
+	{
+		if (UWDGameUserSettings* Settings = UWDGameUserSettings::Get())
+		{
+			FWDCrosshairStyle Style = Settings->GetCrosshair();
+			Edit(Style);
+			Settings->SetCrosshair(Style);
+		}
 	}
 
 	TArray<FText> QualityNames()
@@ -276,6 +290,9 @@ void UWDSettingSliderWidget::ShowValue(float Value)
 	case EWDSettingValueFormat::Degrees:
 		ValueText->SetText(FText::Format(LOCTEXT("Degrees", "{0}°"), FText::AsNumber(FMath::RoundToInt(Value))));
 		break;
+	case EWDSettingValueFormat::Integer:
+		ValueText->SetText(FText::AsNumber(FMath::RoundToInt(Value)));
+		break;
 	default:
 	{
 		FNumberFormattingOptions Options;
@@ -413,6 +430,7 @@ void UWDSettingsWidget::BuildDefaultLayout()
 	{
 		LOCTEXT("PageGeneral", "GENERAL"),
 		LOCTEXT("PageControls", "CONTROLS"),
+		LOCTEXT("PageCrosshair", "CROSSHAIR"),
 		LOCTEXT("PageVideo", "VIDEO"),
 		LOCTEXT("PageAudio", "AUDIO"),
 	};
@@ -428,8 +446,9 @@ void UWDSettingsWidget::BuildDefaultLayout()
 	}
 	PageButtons[0]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleGeneralPageClicked);
 	PageButtons[1]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleControlsPageClicked);
-	PageButtons[2]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleVideoPageClicked);
-	PageButtons[3]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAudioPageClicked);
+	PageButtons[2]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleCrosshairPageClicked);
+	PageButtons[3]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleVideoPageClicked);
+	PageButtons[4]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAudioPageClicked);
 
 	// 페이지는 각자 스크롤한다
 	USizeBox* Height = WidgetTree->ConstructWidget<USizeBox>();
@@ -441,7 +460,7 @@ void UWDSettingsWidget::BuildDefaultLayout()
 	UWidgetSwitcher* Switcher = WidgetTree->ConstructWidget<UWidgetSwitcher>(UWidgetSwitcher::StaticClass(), TEXT("PageSwitcher"));
 	Height->SetContent(Switcher);
 	PageSwitcher = Switcher;
-	TObjectPtr<UPanelWidget>* const Lists[] = { &GeneralList, &ControlsList, &VideoList, &AudioList };
+	TObjectPtr<UPanelWidget>* const Lists[] = { &GeneralList, &ControlsList, &CrosshairList, &VideoList, &AudioList };
 	for (TObjectPtr<UPanelWidget>* List : Lists)
 	{
 		UScrollBox* Scroll = WidgetTree->ConstructWidget<UScrollBox>();
@@ -616,6 +635,7 @@ void UWDSettingsWidget::BuildRows()
 		});
 	}
 	BuildKeyRows();
+	BuildCrosshairRows();
 
 	// 비디오
 	FieldOfViewSlider = AddSlider(VideoList, LOCTEXT("FieldOfView", "Field of view"),
@@ -797,8 +817,98 @@ void UWDSettingsWidget::BuildKeyRows()
 	}
 }
 
+void UWDSettingsWidget::BuildCrosshairRows()
+{
+	if (!CrosshairList)
+	{
+		return;
+	}
+
+	// 맨 위 미리보기: 행을 바꾸면 바로 다시 그린다
+	USizeBox* PreviewBox = WidgetTree->ConstructWidget<USizeBox>();
+	PreviewBox->SetHeightOverride(WDSettingsStyle::CrosshairPreviewHeight);
+	PreviewBox->SetContent(CreateWidget<UWDCrosshairPreviewWidget>(this, UWDCrosshairPreviewWidget::StaticClass()));
+	if (UVerticalBoxSlot* PreviewSlot = Cast<UVerticalBoxSlot>(CrosshairList->AddChild(PreviewBox)))
+	{
+		PreviewSlot->SetPadding(FMargin(0.f, 0.f, 0.f, WDUIStyle::RowSpacing));
+	}
+
+	// 행 하나를 바꾸면 스타일 전체를 고쳐 저장하고, 범위 보정(선 · 점 둘 다 끄면 점이 켜짐)이 보이게 다시 표시한다
+	const auto BindChoice = [this](UWDSettingChoiceWidget* Choice, TFunction<void(FWDCrosshairStyle&, int32)> Apply)
+	{
+		if (Choice)
+		{
+			Choice->OnChanged.BindWeakLambda(this, [this, Apply](int32 Index)
+			{
+				WDSettingsStyle::EditCrosshair([&Apply, Index](FWDCrosshairStyle& Style) { Apply(Style, Index); });
+				RefreshCrosshairRows();
+			});
+		}
+	};
+	const auto BindSlider = [this](UWDSettingSliderWidget* Slider, TFunction<void(FWDCrosshairStyle&, float)> Apply)
+	{
+		if (Slider)
+		{
+			Slider->OnChanged.BindWeakLambda(this, [Apply](float Value)
+			{
+				WDSettingsStyle::EditCrosshair([&Apply, Value](FWDCrosshairStyle& Style) { Apply(Style, Value); });
+			});
+		}
+	};
+	const TArray<FText> OffOn = { LOCTEXT("Off", "Off"), LOCTEXT("On", "On") };
+
+	CrosshairColorChoice = AddChoice(CrosshairList, LOCTEXT("CrosshairColor", "Colour"), FWDCrosshairStyle::GetColorNames());
+	BindChoice(CrosshairColorChoice, [](FWDCrosshairStyle& Style, int32 Index) { Style.ColorIndex = Index; });
+	CrosshairOpacitySlider = AddSlider(CrosshairList, LOCTEXT("CrosshairOpacity", "Opacity"), FWDCrosshairStyle::MinOpacity, 1.f, 0.05f, EWDSettingValueFormat::Percent);
+	BindSlider(CrosshairOpacitySlider, [](FWDCrosshairStyle& Style, float Value) { Style.Opacity = Value; });
+	CrosshairOutlineChoice = AddChoice(CrosshairList, LOCTEXT("CrosshairOutline", "Outline"), OffOn);
+	BindChoice(CrosshairOutlineChoice, [](FWDCrosshairStyle& Style, int32 Index) { Style.bOutline = Index == 1; });
+
+	AddHeader(CrosshairList, LOCTEXT("CrosshairDotHeader", "Centre dot"));
+	CrosshairDotChoice = AddChoice(CrosshairList, LOCTEXT("CrosshairDotShow", "Show"), OffOn);
+	BindChoice(CrosshairDotChoice, [](FWDCrosshairStyle& Style, int32 Index) { Style.bCenterDot = Index == 1; });
+	CrosshairDotSizeSlider = AddSlider(CrosshairList, LOCTEXT("CrosshairDotSize", "Dot size"), FWDCrosshairStyle::MinThickness, FWDCrosshairStyle::MaxThickness, 1.f, EWDSettingValueFormat::Integer);
+	BindSlider(CrosshairDotSizeSlider, [](FWDCrosshairStyle& Style, float Value) { Style.DotSize = FMath::RoundToFloat(Value); });
+
+	AddHeader(CrosshairList, LOCTEXT("CrosshairLinesHeader", "Lines"));
+	CrosshairLinesChoice = AddChoice(CrosshairList, LOCTEXT("CrosshairLinesShow", "Show"), OffOn);
+	BindChoice(CrosshairLinesChoice, [](FWDCrosshairStyle& Style, int32 Index) { Style.bLines = Index == 1; });
+	CrosshairLengthSlider = AddSlider(CrosshairList, LOCTEXT("CrosshairLength", "Line length"), FWDCrosshairStyle::MinLength, FWDCrosshairStyle::MaxLength, 1.f, EWDSettingValueFormat::Integer);
+	BindSlider(CrosshairLengthSlider, [](FWDCrosshairStyle& Style, float Value) { Style.LineLength = FMath::RoundToFloat(Value); });
+	CrosshairThicknessSlider = AddSlider(CrosshairList, LOCTEXT("CrosshairThickness", "Line thickness"), FWDCrosshairStyle::MinThickness, FWDCrosshairStyle::MaxThickness, 1.f, EWDSettingValueFormat::Integer);
+	BindSlider(CrosshairThicknessSlider, [](FWDCrosshairStyle& Style, float Value) { Style.LineThickness = FMath::RoundToFloat(Value); });
+	CrosshairGapSlider = AddSlider(CrosshairList, LOCTEXT("CrosshairGap", "Line gap"), 0.f, FWDCrosshairStyle::MaxGap, 1.f, EWDSettingValueFormat::Integer);
+	BindSlider(CrosshairGapSlider, [](FWDCrosshairStyle& Style, float Value) { Style.LineGap = FMath::RoundToFloat(Value); });
+	CrosshairSpreadChoice = AddChoice(CrosshairList, LOCTEXT("CrosshairSpread", "Widen with weapon spread"), OffOn);
+	BindChoice(CrosshairSpreadChoice, [](FWDCrosshairStyle& Style, int32 Index) { Style.bFollowSpread = Index == 1; });
+}
+
+void UWDSettingsWidget::RefreshCrosshairRows()
+{
+	const UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
+	if (!Settings)
+	{
+		return;
+	}
+	const FWDCrosshairStyle& Style = Settings->GetCrosshair();
+	const auto SetChoice = [](UWDSettingChoiceWidget* Choice, int32 Index) { if (Choice) { Choice->SetSelected(Index); } };
+	const auto SetSlider = [](UWDSettingSliderWidget* Slider, float Value) { if (Slider) { Slider->SetValue(Value); } };
+	SetChoice(CrosshairColorChoice, Style.ColorIndex);
+	SetSlider(CrosshairOpacitySlider, Style.Opacity);
+	SetChoice(CrosshairOutlineChoice, Style.bOutline ? 1 : 0);
+	SetChoice(CrosshairDotChoice, Style.bCenterDot ? 1 : 0);
+	SetSlider(CrosshairDotSizeSlider, Style.DotSize);
+	SetChoice(CrosshairLinesChoice, Style.bLines ? 1 : 0);
+	SetSlider(CrosshairLengthSlider, Style.LineLength);
+	SetSlider(CrosshairThicknessSlider, Style.LineThickness);
+	SetSlider(CrosshairGapSlider, Style.LineGap);
+	SetChoice(CrosshairSpreadChoice, Style.bFollowSpread ? 1 : 0);
+}
+
 void UWDSettingsWidget::RefreshRows()
 {
+	RefreshCrosshairRows();
+
 	if (LanguageChoice)
 	{
 		LanguageChoice->SetSelected(WDSettingsStyle::FindLanguageIndex(Languages, WDLanguage::GetCurrentLanguage()));
@@ -1023,6 +1133,12 @@ void UWDSettingsWidget::HandleResetClicked()
 			FGameplayTagContainer Failure;
 			InputSettings->ResetKeyProfileIdToDefault(InputSettings->GetActiveKeyProfileId(), Failure);
 			InputSettings->ApplySettings();
+		}
+		break;
+	case EPage::Crosshair:
+		if (Settings)
+		{
+			Settings->SetCrosshair(FWDCrosshairStyle());
 		}
 		break;
 	case EPage::Video:
