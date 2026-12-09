@@ -93,7 +93,8 @@ uint8 AWDGameMode::ChooseTeamFor(const AWDPlayerState* PlayerState) const
 
 void AWDGameMode::UpdateBots(const AController* Leaving)
 {
-	if (HasMatchEnded() || !GameState)
+	// 연습장은 플레이어가 게임 메뉴로 봇을 넣고 뺀다
+	if (bPractice || HasMatchEnded() || !GameState)
 	{
 		return;
 	}
@@ -175,7 +176,7 @@ void AWDGameMode::SetBotSkill(EWDBotSkill Skill)
 	UE_LOGF(LogMultiFPS, Log, "Bot skill: %ls", WDBotSkill::ToOptionValue(Skill));
 }
 
-void AWDGameMode::AddBot(uint8 Team)
+AWDBotController* AWDGameMode::AddBot(uint8 Team)
 {
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -190,7 +191,7 @@ void AWDGameMode::AddBot(uint8 Team)
 		{
 			Bot->Destroy();
 		}
-		return;
+		return nullptr;
 	}
 	Bots.Add(Bot);
 	Bot->ApplySkill(GetBotSkillLevel());
@@ -205,6 +206,7 @@ void AWDGameMode::AddBot(uint8 Team)
 	{
 		RestartPlayer(Bot);
 	}
+	return Bot;
 }
 
 void AWDGameMode::RemoveBot(AWDBotController* Bot)

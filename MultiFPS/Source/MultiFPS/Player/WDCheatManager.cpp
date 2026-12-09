@@ -413,6 +413,15 @@ void UWDCheatManager::WDNearsight(float Seconds)
 	}
 }
 
+void UWDCheatManager::WDPractice(int32 Command)
+{
+	AWDPlayerController* Controller = Cast<AWDPlayerController>(GetOuterAPlayerController());
+	if (Controller && Command >= 0 && Command < static_cast<int32>(EWDPracticeCommand::MAX))
+	{
+		Controller->ServerPracticeCommand(static_cast<EWDPracticeCommand>(Command));
+	}
+}
+
 void UWDCheatManager::WDGiveBomb()
 {
 	AWDCharacter* Character = GetLocalCharacter();

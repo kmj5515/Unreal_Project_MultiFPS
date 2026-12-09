@@ -89,6 +89,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Menu")
 	TSubclassOf<UWDSettingChoiceWidget> ChoiceClass;
 
+	/** 혼자 연습장(UWDMapSettings::PracticeMap)으로 간다. */
+	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
+	TObjectPtr<UButton> PracticeButton;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> SettingsButton;
 
@@ -155,6 +159,8 @@ private:
 	void HandleFindClicked();
 	UFUNCTION()
 	void HandleJoinGameClicked();
+	UFUNCTION()
+	void HandlePracticeClicked();
 	UFUNCTION()
 	void HandleSettingsClicked();
 	UFUNCTION()

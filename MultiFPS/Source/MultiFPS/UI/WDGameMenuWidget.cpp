@@ -11,6 +11,7 @@
 #include "Input/WDInputConfig.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Game/WDGameState.h"
 #include "Player/WDPlayerController.h"
 #include "UI/WDLayoutHUD.h"
 #include "UI/WDSettingsWidget.h"
@@ -60,6 +61,42 @@ void UWDGameMenuWidget::NativeOnInitialized()
 	{
 		QuitButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleQuitClicked);
 	}
+	if (StandingTargetButton)
+	{
+		StandingTargetButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleStandingTargetClicked);
+	}
+	if (MovingTargetButton)
+	{
+		MovingTargetButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleMovingTargetClicked);
+	}
+	if (FightingBotButton)
+	{
+		FightingBotButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFightingBotClicked);
+	}
+	if (RemoveBotsButton)
+	{
+		RemoveBotsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRemoveBotsClicked);
+	}
+	if (GiveBombButton)
+	{
+		GiveBombButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleGiveBombClicked);
+	}
+}
+
+void UWDGameMenuWidget::NativeOnActivated()
+{
+	Super::NativeOnActivated();
+
+	const AWDGameState* WDGameState = GetWorld() ? GetWorld()->GetGameState<AWDGameState>() : nullptr;
+	const bool bPractice = WDGameState && WDGameState->IsPractice();
+	if (PracticePanel)
+	{
+		PracticePanel->SetVisibility(bPractice ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+	if (SurrenderButton)
+	{
+		SurrenderButton->SetVisibility(bPractice ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	}
 }
 
 void UWDGameMenuWidget::BuildDefaultLayout()
@@ -82,7 +119,35 @@ void UWDGameMenuWidget::BuildDefaultLayout()
 	SurrenderButton = MakeButton(*WidgetTree, LOCTEXT("Surrender", "VOTE TO SURRENDER"), 14);
 	LeaveButton = MakeButton(*WidgetTree, LOCTEXT("Leave", "LEAVE MATCH"), 14);
 	QuitButton = MakeButton(*WidgetTree, LOCTEXT("Quit", "QUIT GAME"), 14);
-	for (UButton* MenuButton : { ResumeButton.Get(), SettingsButton.Get(), SurrenderButton.Get(), LeaveButton.Get(), QuitButton.Get() })
+	for (UButton* MenuButton : { ResumeButton.Get(), SettingsButton.Get(), SurrenderButton.Get() })
+	{
+		AddButtonRow(*WidgetTree, *Rows, MenuButton, ButtonHeight);
+	}
+
+	// 연습장 버튼: 설정과 나가기 사이. 보일지는 NativeOnActivated가 정한다
+	UVerticalBox* PracticeRows = WidgetTree->ConstructWidget<UVerticalBox>();
+	PracticePanel = PracticeRows;
+	UTextBlock* PracticeTitle = MakeText(*WidgetTree, 12, DimText);
+	PracticeTitle->SetText(LOCTEXT("PracticeTitle", "PRACTICE RANGE"));
+	if (UVerticalBoxSlot* PracticeTitleSlot = PracticeRows->AddChildToVerticalBox(PracticeTitle))
+	{
+		PracticeTitleSlot->SetPadding(FMargin(0.f, PanelPadding * 0.5f, 0.f, PanelPadding * 0.25f));
+	}
+	StandingTargetButton = MakeButton(*WidgetTree, LOCTEXT("StandingTarget", "ADD STANDING TARGET"), 13);
+	MovingTargetButton = MakeButton(*WidgetTree, LOCTEXT("MovingTarget", "ADD MOVING TARGET"), 13);
+	FightingBotButton = MakeButton(*WidgetTree, LOCTEXT("FightingBot", "ADD ENEMY BOT"), 13);
+	RemoveBotsButton = MakeButton(*WidgetTree, LOCTEXT("RemoveBots", "REMOVE ALL BOTS"), 13);
+	GiveBombButton = MakeButton(*WidgetTree, LOCTEXT("GiveBomb", "GET THE BOMB"), 13);
+	for (UButton* PracticeButton : { StandingTargetButton.Get(), MovingTargetButton.Get(), FightingBotButton.Get(), RemoveBotsButton.Get(), GiveBombButton.Get() })
+	{
+		AddButtonRow(*WidgetTree, *PracticeRows, PracticeButton, ButtonHeight);
+	}
+	if (UVerticalBoxSlot* PracticeSlot = Rows->AddChildToVerticalBox(PracticeRows))
+	{
+		PracticeSlot->SetPadding(FMargin(0.f, 0.f, 0.f, PanelPadding * 0.5f));
+	}
+
+	for (UButton* MenuButton : { LeaveButton.Get(), QuitButton.Get() })
 	{
 		AddButtonRow(*WidgetTree, *Rows, MenuButton, ButtonHeight);
 	}
@@ -128,6 +193,14 @@ void UWDGameMenuWidget::HandleLeaveClicked()
 	if (!MainMenu.IsEmpty())
 	{
 		UGameplayStatics::OpenLevel(this, FName(*MainMenu));
+	}
+}
+
+void UWDGameMenuWidget::SendPracticeCommand(EWDPracticeCommand Command)
+{
+	if (AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>())
+	{
+		Controller->ServerPracticeCommand(Command);
 	}
 }
 

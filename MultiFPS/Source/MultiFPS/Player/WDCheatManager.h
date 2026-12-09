@@ -120,6 +120,10 @@ public:
 	UFUNCTION(Exec)
 	void WDGiveBomb();
 
+	/** 연습장 게임 메뉴 버튼과 같은 요청(EWDPracticeCommand 번호): 0 선 표적, 1 움직이는 표적, 2 적 봇, 3 봇 모두 제거, 4 폭탄. */
+	UFUNCTION(Exec)
+	void WDPractice(int32 Command);
+
 	/** 로컬 플레이어를 Name이라는 폭탄 지점의 중앙으로 옮긴다. 이름이 없으면 첫 지점. 서버 전용. */
 	UFUNCTION(Exec)
 	void WDGoToBombSite(const FString& Name = TEXT(""));

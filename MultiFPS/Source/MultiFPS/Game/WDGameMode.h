@@ -9,6 +9,7 @@
 #include "Progression/WDProgressionTypes.h"
 #include "Game/WDMatchMode.h"
 #include "AI/WDBotSkill.h"
+#include "Game/WDPractice.h"
 #include "WDGameMode.generated.h"
 
 enum class EWDDeathCause : uint8;
@@ -18,6 +19,7 @@ enum class EWDWeaponSlot : uint8;
 
 class AWDBomb;
 class AWDBotController;
+class AWDPlayerController;
 class ANavigationData;
 class UWDBotSquad;
 class AWDCharacter;
@@ -232,6 +234,11 @@ public:
 	/** 모든 봇에 바로 적용한다(치트 WDBotSkill). */
 	void SetBotSkill(EWDBotSkill Skill);
 
+	/** 연습장(WDPractice::Option): 라운드 · 시간 제한 없이 언제든 무료로 사고, 능력은 곧 다시 차며, 죽으면 곧 되살아난다. */
+	bool IsPractice() const { return bPractice; }
+	/** 서버. 연습장에서 Requester가 게임 메뉴로 보낸 요청. 연습장이 아니면 무시한다. */
+	void HandlePracticeCommand(AWDPlayerController& Requester, EWDPracticeCommand Command);
+
 protected:
 	virtual bool ReadyToStartMatch_Implementation() override;
 	virtual void HandleMatchIsWaitingToStart() override;
@@ -288,6 +295,8 @@ protected:
 
 	/** 라운드용 새 폭탄을 무작위 살아 있는 공격 팀에게 들려준다. */
 	void SpawnBomb();
+	/** 새 폭탄을 Carrier에게 들려 라운드 폭탄으로 정한다. */
+	AWDBomb* SpawnBombFor(AWDCharacter& Carrier);
 
 	/** 서버. 플레이어 요원의 능력을 Character의 능력 슬롯에 넣고 전에 쓰던 충전량은 유지한다. */
 	void GiveAbilities(AWDCharacter& Character);
@@ -315,7 +324,7 @@ protected:
 
 	/** 각 팀이 BotFillTeamSize가 되도록 봇을 넣고 빼며, 플레이어가 없으면 모두 뺀다. Leaving은 세지 않는다. */
 	void UpdateBots(const AController* Leaving = nullptr);
-	void AddBot(uint8 Team);
+	AWDBotController* AddBot(uint8 Team);
 	void RemoveBot(AWDBotController* Bot);
 
 	/** DamageCauser로 죽인 원인. 무기면 무기 이름도. */
@@ -326,6 +335,44 @@ protected:
 
 	void LoadWeaponCatalog();
 	void LoadAgents();
+
+	/** 경제가 정한 Player의 새 돈. 연습장은 돈이 줄지 않도록 늘 MaxMoney로 둔다. */
+	void SettleMoney(AWDPlayerState& Player, int32 NewMoney);
+
+	/** 요원 선택 뒤 라운드 대신: 끝나지 않는 전투 단계로 플레이어를 공격 팀에 세우고 폭탄을 준다. */
+	void StartPractice();
+	/** 연습장의 죽음: PracticeRespawnDelay 뒤 시체를 치우고 다시 세운다. 표적 봇은 놓였던 자리에. */
+	void SchedulePracticeRespawn(AController& Controller);
+	void RespawnPracticeFighter(AController& Controller);
+	/** 있던 폭탄을 치우고 Carrier에게 새 폭탄을 준다. */
+	void GivePracticeBomb(AWDCharacter& Carrier);
+	/** 해체 · 폭발 뒤: 라운드는 그대로 두고 잠시 뒤 공격 팀 플레이어에게 새 폭탄을 준다. */
+	void FinishPracticeBomb();
+	void ResetPracticeBomb();
+	/** 연습장 적 봇을 넣는다. Drill이 None이 아니면 Anchor에 세운 표적. */
+	AWDBotController* AddPracticeBot(EWDPracticeDrill Drill, const FTransform& Anchor);
+	/** Requester가 바라보는 바닥에서 표적을 세울 자리. 그 자리에서 Requester를 바라본다. */
+	bool FindPracticeSpot(const AController& Requester, FTransform& OutSpot) const;
+
+	/** 연습장에서 죽은 뒤 다시 서기까지. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Practice", meta = (ClampMin = "0", Units = "s"))
+	float PracticeRespawnDelay = 2.f;
+
+	/** 연습장에서 쓴 능력이 한 번 다시 차기까지. 궁극기도 같다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Practice", meta = (ClampMin = "0.1", Units = "s"))
+	float PracticeAbilityRecharge = 3.f;
+
+	/** 해체 · 폭발 결과를 보여 준 뒤 새 폭탄을 주기까지. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Practice", meta = (ClampMin = "0", Units = "s"))
+	float PracticeBombResetDelay = 3.f;
+
+	/** 바라보는 곳에 표적을 세울 수 있는 가장 먼 거리. 더 멀거나 허공이면 이만큼 앞 바닥. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Practice", meta = (ClampMin = "100", Units = "cm"))
+	float PracticeSpotRange = 4000.f;
+
+	/** 연습장에 함께 둘 수 있는 봇 수(표적 포함). 봇마다 병사 · 무기 액터가 생겨 끝없이 늘지 않게. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Practice", meta = (ClampMin = "1"))
+	int32 MaxPracticeBots = 12;
 
 	/** 공격과 수비 두 진영. */
 	static constexpr int32 NumTeams = 2;
@@ -462,6 +509,8 @@ private:
 	FTimerHandle RestartTimer;
 	/** 로비에서 시작했다 (FromLobby URL 옵션). 끝나면 플레이어를 로비로 돌려보낸다. */
 	bool bFromLobby = false;
+	bool bPractice = false;
+	FTimerHandle PracticeBombTimer;
 	/** 로비가 넘긴 게임 모드 (WDMatchMode URL 옵션). 로비에서 오지 않았으면 Bots. */
 	EWDMatchMode MatchMode = EWDMatchMode::Bots;
 

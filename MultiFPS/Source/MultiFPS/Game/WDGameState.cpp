@@ -29,6 +29,7 @@ void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDGameState, Bomb);
 	DOREPLIFETIME(AWDGameState, MaxTeamImbalance);
 	DOREPLIFETIME(AWDGameState, MaxTeamSize);
+	DOREPLIFETIME(AWDGameState, bPractice);
 }
 
 void AWDGameState::HandleMatchHasEnded()

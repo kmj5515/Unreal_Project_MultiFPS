@@ -165,6 +165,7 @@ public:
 	/** 발사 간격(우클릭 공격은 AltAttack.Recovery)을 시작하고 탄 하나를 소모한다. */
 	void RecordShot(double Now, EWDAttack Attack = EWDAttack::Primary);
 	bool CanReload() const { return bUsesAmmo && Ammo < MagazineSize && ReserveAmmo > 0; }
+	int32 GetMagazineSize() const { return MagazineSize; }
 	/** 탄을 쓰는 무기에 어디에도 탄이 없으면 false. 그런 무기는 선택할 수 없다. */
 	bool HasAnyAmmo() const { return !bUsesAmmo || Ammo > 0 || ReserveAmmo > 0; }
 	/** 예비 탄을 탄창으로 옮긴다. */

@@ -19,6 +19,7 @@
 #include "Game/WDGameInstance.h"
 #include "Game/WDLobbyGameMode.h"
 #include "Game/WDMapSettings.h"
+#include "Game/WDPractice.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
@@ -152,6 +153,10 @@ void UWDMainMenuWidget::NativeOnInitialized()
 		Sessions->OnGamesFound.AddUObject(this, &ThisClass::HandleGamesFound);
 		Sessions->OnJoinGameFailed.AddUObject(this, &ThisClass::HandleJoinGameFailed);
 	}
+	if (PracticeButton)
+	{
+		PracticeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePracticeClicked);
+	}
 	if (SettingsButton)
 	{
 		SettingsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSettingsClicked);
@@ -194,6 +199,8 @@ void UWDMainMenuWidget::BuildDefaultLayout()
 		LogoSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		LogoSlot->SetVerticalAlignment(VAlign_Center);
 	}
+	PracticeButton = MakeButton(*WidgetTree, LOCTEXT("Practice", "PRACTICE"), 13);
+	AddFixed(*WidgetTree, *TopRow, PracticeButton, TopButtonWidth, TopButtonHeight, FMargin(ButtonGap, 0.f));
 	SettingsButton = MakeButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 13);
 	AddFixed(*WidgetTree, *TopRow, SettingsButton, TopButtonWidth, TopButtonHeight, FMargin(ButtonGap, 0.f));
 	QuitButton = MakeButton(*WidgetTree, LOCTEXT("Quit", "QUIT"), 13);
@@ -662,6 +669,20 @@ void UWDMainMenuWidget::HandleJoinGameFailed()
 		return;
 	}
 	ShowMessage(LOCTEXT("JoinGameFailed", "Could not join that game. Look for games again."), WDUIStyle::Bad);
+}
+
+void UWDMainMenuWidget::HandlePracticeClicked()
+{
+	const FString Practice = UWDMapSettings::GetMapName(GetDefault<UWDMapSettings>()->PracticeMap);
+	if (Practice.IsEmpty())
+	{
+		ShowMessage(LOCTEXT("NoPracticeMap", "No practice range map is set up."), WDUIStyle::Bad);
+		return;
+	}
+	CancelQueue();
+	QueueState = EQueueState::Leaving;
+	RefreshQueue();
+	UGameplayStatics::OpenLevel(this, FName(*Practice), true, WDPractice::Option);
 }
 
 void UWDMainMenuWidget::HandleSettingsClicked()

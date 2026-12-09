@@ -267,7 +267,7 @@ bool AWDBomb::CanAct(const AWDCharacter& Character, bool bAttacker) const
 	}
 	const UCharacterMovementComponent* Movement = Character.GetCharacterMovement();
 	return !Character.IsDead() && Movement && Movement->IsMovingOnGround()
-		&& WDGameState->IsAttacking(WDPlayerState->GetTeamIndex()) == bAttacker;
+		&& (WDGameState->IsPractice() || WDGameState->IsAttacking(WDPlayerState->GetTeamIndex()) == bAttacker);
 }
 
 void AWDBomb::CompleteAction()

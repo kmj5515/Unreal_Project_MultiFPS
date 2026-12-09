@@ -141,6 +141,10 @@ public:
 	/** 구매 단계에는 모두 스폰 구역에 머물고 발사할 수 없다. */
 	bool IsBuyPhase() const { return IsMatchInProgress() && Round.Phase == EWDRoundPhase::Buy; }
 	bool IsAgentSelectPhase() const { return IsMatchInProgress() && Round.Phase == EWDRoundPhase::AgentSelect; }
+	/** 연습장(AWDGameMode::IsPractice): 끝나지 않는 전투 단계에서 언제든 산다. */
+	bool IsPractice() const { return bPractice; }
+	/** 지금 무기 · 방어구 · 능력을 사고팔 수 있는 단계. */
+	bool CanTrade() const { return IsBuyPhase() || (bPractice && IsMatchInProgress() && Round.Phase == EWDRoundPhase::Combat); }
 
 	/** 고를 수 있는 요원. 도착하기 전에는 비어 있다. */
 	TConstArrayView<TObjectPtr<const UWDAgentDefinition>> GetAgents() const { return Agents; }
@@ -194,6 +198,7 @@ public:
 	void SetBomb(AWDBomb* NewBomb);
 	void SetMaxTeamImbalance(int32 Imbalance) { MaxTeamImbalance = Imbalance; }
 	void SetMaxTeamSize(int32 Size) { MaxTeamSize = Size; }
+	void SetPractice(bool bInPractice) { bPractice = bInPractice; }
 
 	/** 로컬 플레이어의 팀. 로컬 플레이어가 없거나 팀이 아직 안 왔으면 INDEX_NONE. */
 	int32 GetLocalTeam() const;
@@ -268,6 +273,9 @@ private:
 	/** 게임 모드의 값. 클라이언트가 팀이 찼는지 알 수 있게 한다. */
 	UPROPERTY(Replicated)
 	int32 MaxTeamSize = 5;
+
+	UPROPERTY(Replicated)
+	bool bPractice = false;
 
 	/** 진영의 스폰 구역이 가장 바깥 스폰에서 얼마나 더 뻗는지. */
 	UPROPERTY(EditDefaultsOnly, Category = "Round", meta = (ClampMin = "0", Units = "cm"))

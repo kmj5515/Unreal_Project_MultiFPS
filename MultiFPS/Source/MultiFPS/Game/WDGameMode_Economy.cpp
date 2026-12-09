@@ -31,7 +31,7 @@ TOptional<EWDBuyResult> AWDGameMode::CheckTrader(const AWDCharacter& Character, 
 {
 	const AWDGameState* WDGameState = GetWDGameState();
 	OutTrader = Character.GetPlayerState<AWDPlayerState>();
-	if (!WDGameState || !WDGameState->IsBuyPhase())
+	if (!WDGameState || !WDGameState->CanTrade())
 	{
 		return EWDBuyResult::NotBuyPhase;
 	}
@@ -70,7 +70,7 @@ EWDBuyResult AWDGameMode::BuyWeapon(AWDCharacter& Character, TSubclassOf<AWDWeap
 		return EWDBuyResult::NotEnoughMoney;
 	}
 
-	Buyer->SetMoney(Buyer->GetMoney() + Refund - Item->Price);
+	SettleMoney(*Buyer, Buyer->GetMoney() + Refund - Item->Price);
 	if (AWDWeapon* Weapon = Equipment->GiveWeapon(WeaponClass))
 	{
 		Weapon->SetPurchase(Item->Price, Replaced);
@@ -103,13 +103,13 @@ EWDBuyResult AWDGameMode::SellWeapon(AWDCharacter& Character, EWDWeaponSlot Slot
 		{
 			return EWDBuyResult::NothingToSell;
 		}
-		Seller->SetMoney(Seller->GetMoney() + Price);
+		SettleMoney(*Seller, Seller->GetMoney() + Price);
 		Weapon->SetAmmo(Weapon->GetAmmo() - 1);
 		Weapon->SetPurchase(Refund - Price, nullptr);
 		return EWDBuyResult::Sold;
 	}
 	const TSubclassOf<AWDWeapon> Replaced = Weapon->GetReplacedClass();
-	Seller->SetMoney(Seller->GetMoney() + Refund);
+	SettleMoney(*Seller, Seller->GetMoney() + Refund);
 	if (Replaced)
 	{
 		Equipment->GiveWeapon(Replaced);
@@ -144,7 +144,7 @@ EWDBuyResult AWDGameMode::BuyAbilityCharge(AWDCharacter& Character, EWDWeaponSlo
 		return EWDBuyResult::NotEnoughMoney;
 	}
 
-	Buyer->SetMoney(Buyer->GetMoney() - Ability->Price);
+	SettleMoney(*Buyer, Buyer->GetMoney() - Ability->Price);
 	Weapon->SetAmmo(Weapon->GetAmmo() + 1);
 	// 되팔 값은 이번 구매 단계에 이 능력에 낸 돈 전부
 	Weapon->SetPurchase(Weapon->GetRefundPrice() + Ability->Price, nullptr);
@@ -179,7 +179,7 @@ EWDBuyResult AWDGameMode::BuyArmor(AWDCharacter& Character, int32 Index)
 		{
 			return EWDBuyResult::NotEnoughMoney;
 		}
-		Buyer->SetMoney(Buyer->GetMoney() + Refund);
+		SettleMoney(*Buyer, Buyer->GetMoney() + Refund);
 		Buyer->UndoArmorPurchase();
 	}
 	if (Buyer->GetArmor() >= Item.Armor)
@@ -191,7 +191,7 @@ EWDBuyResult AWDGameMode::BuyArmor(AWDCharacter& Character, int32 Index)
 		return EWDBuyResult::NotEnoughMoney;
 	}
 
-	Buyer->SetMoney(Buyer->GetMoney() - Item.Price);
+	SettleMoney(*Buyer, Buyer->GetMoney() - Item.Price);
 	Buyer->SetArmorPurchase(Index, Buyer->GetArmor(), Buyer->GetMaxArmor());
 	Buyer->SetArmor(Item.Armor, Item.Armor);
 	return EWDBuyResult::Bought;
@@ -210,7 +210,7 @@ EWDBuyResult AWDGameMode::SellArmor(AWDCharacter& Character)
 	{
 		return EWDBuyResult::NothingToSell;
 	}
-	Seller->SetMoney(Seller->GetMoney() + Catalog->Armors[Purchased].Price);
+	SettleMoney(*Seller, Seller->GetMoney() + Catalog->Armors[Purchased].Price);
 	Seller->UndoArmorPurchase();
 	return EWDBuyResult::Sold;
 }
@@ -242,7 +242,7 @@ EWDBuyResult AWDGameMode::BuyWeaponFor(AWDCharacter& Buyer, AWDCharacter& Recipi
 	{
 		return EWDBuyResult::NotEnoughMoney;
 	}
-	Payer->SetMoney(Payer->GetMoney() - Item->Price);
+	SettleMoney(*Payer, Payer->GetMoney() - Item->Price);
 	Equipment->GiveWeapon(WeaponClass);
 	UE_LOGF(LogMultiFPS, Log, "%ls bought %ls for %ls", *Payer->GetPlayerName(), *GetNameSafe(WeaponClass), *Receiver->GetPlayerName());
 	return EWDBuyResult::Bought;

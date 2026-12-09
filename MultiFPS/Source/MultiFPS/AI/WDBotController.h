@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "AIController.h"
 #include "Perception/AIPerceptionTypes.h"
+#include "Game/WDPractice.h"
 #include "WDBotController.generated.h"
 
 class AWDBomb;
@@ -105,6 +106,11 @@ public:
 
 	AWDBombSite* GetObjectiveSite() const;
 	void SetObjectiveSite(AWDBombSite* Site);
+
+	/** 연습장 표적으로 만든다: Drill대로만 움직이고 쏘거나 능력을 쓰지 않는다. Anchor는 서는 자리와 바라볼 방향(다시 설 때도). */
+	void SetPracticeDrill(EWDPracticeDrill Drill, const FTransform& Anchor);
+	EWDPracticeDrill GetPracticeDrill() const { return PracticeDrill; }
+	const FTransform& GetPracticeAnchor() const { return PracticeAnchor; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -305,7 +311,18 @@ private:
 	/** 진행 중인 매치에 살아 있는 캐릭터가 있으면 판단한다. */
 	void UpdateThinking();
 	void Think();
+	/** 연습장 표적의 Think. */
+	void ThinkDrill();
 	void StopActing();
+
+	EWDPracticeDrill PracticeDrill = EWDPracticeDrill::None;
+	FTransform PracticeAnchor;
+	/** 다음 Strafe 이동이 오른쪽인지. 도착할 때마다 바꾼다. */
+	bool bDrillRight = false;
+
+	/** 움직이는 표적이 놓인 자리에서 좌우로 가는 거리. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Practice", meta = (ClampMin = "0", Units = "cm"))
+	float DrillStrafeDistance = 250.f;
 	/** 판단 타이머 주기를 바꾼다. 같으면 그대로 둔다. */
 	void SetThinkInterval(float Interval);
 

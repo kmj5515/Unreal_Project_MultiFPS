@@ -94,6 +94,15 @@ void AWDGameMode::SetPlayerDefaults(APawn* PlayerPawn)
 	if (AWDPlayerState* WDPlayerState = Character->GetPlayerState<AWDPlayerState>())
 	{
 		WDPlayerState->SetAlive(true);
+		if (bPractice)
+		{
+			SettleMoney(*WDPlayerState, MaxMoney);
+			// 연습 봇은 사람처럼 무한 능력을 갖지 않고 라운드만큼만
+			if (WDPlayerState->IsABot())
+			{
+				GrantRoundAbilityCharges(*Character);
+			}
+		}
 	}
 }
 
@@ -102,6 +111,7 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 	Super::InitGame(MapName, Options, ErrorMessage);
 
 	bFromLobby = UGameplayStatics::HasOption(Options, AWDLobbyGameMode::FromLobbyOption);
+	bPractice = UGameplayStatics::HasOption(Options, WDPractice::Option);
 	MatchMode = bFromLobby ? WDMatchMode::Parse(UGameplayStatics::ParseOption(Options, WDMatchMode::Option)) : EWDMatchMode::Bots;
 	BotSkill = WDBotSkill::Parse(UGameplayStatics::ParseOption(Options, WDBotSkill::Option), GetDefault<UWDBotSkillSettings>()->DefaultSkill);
 	FixedTeamBots.Reset();
@@ -128,8 +138,8 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 		UE_LOGF(LogMultiFPS, Warning, "No rules preset %ls; playing the full rules", *PresetName.ToString());
 		Rules = FWDRoundRules();
 	}
-	UE_LOGF(LogMultiFPS, Log, "Rules %ls: first to %d rounds, sides swap after %d, overtime %ls, at most %d rounds", *PresetName.ToString(), Rules.RoundsToWin,
-		Rules.RoundsPerHalf, Rules.bOvertime ? TEXT("on") : TEXT("off"), Rules.MaxRounds);
+	UE_LOGF(LogMultiFPS, Log, "Rules %ls: first to %d rounds, sides swap after %d, overtime %ls, at most %d rounds%ls", *PresetName.ToString(), Rules.RoundsToWin,
+		Rules.RoundsPerHalf, Rules.bOvertime ? TEXT("on") : TEXT("off"), Rules.MaxRounds, bPractice ? TEXT(" (practice range)") : TEXT(""));
 }
 
 void AWDGameMode::InitGameState()
@@ -143,6 +153,7 @@ void AWDGameMode::InitGameState()
 	{
 		WDGameState->SetMaxTeamImbalance(MaxTeamImbalance);
 		WDGameState->SetMaxTeamSize(MaxTeamSize);
+		WDGameState->SetPractice(bPractice);
 	}
 }
 
@@ -799,8 +810,9 @@ void AWDGameMode::HandleRoundTimeUp()
 
 void AWDGameMode::CheckElimination()
 {
+	// 연습장은 전멸해도 끝나지 않는다
 	const AWDGameState* WDGameState = GetWDGameState();
-	if (!IsMatchInProgress() || !WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat)
+	if (bPractice || !IsMatchInProgress() || !WDGameState || WDGameState->GetRound().Phase != EWDRoundPhase::Combat)
 	{
 		return;
 	}
@@ -897,17 +909,7 @@ void AWDGameMode::SpawnBomb()
 	{
 		return;
 	}
-	AWDCharacter* Carrier = Candidates[FMath::RandRange(0, Candidates.Num() - 1)];
-
-	FActorSpawnParameters SpawnParams;
-	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	AWDBomb* Bomb = GetWorld()->SpawnActor<AWDBomb>(BombClass, Carrier->GetActorTransform(), SpawnParams);
-	if (!Bomb)
-	{
-		return;
-	}
-	WDGameState->SetBomb(Bomb);
-	Bomb->GiveTo(*Carrier);
+	SpawnBombFor(*Candidates[FMath::RandRange(0, Candidates.Num() - 1)]);
 }
 
 void AWDGameMode::HandleBombPlanted(AWDBomb& Bomb, AWDCharacter& Planter)
@@ -940,7 +942,11 @@ void AWDGameMode::HandleBombPlanted(AWDBomb& Bomb, AWDCharacter& Planter)
 void AWDGameMode::HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser)
 {
 	AddUltimatePoints(Defuser.GetPlayerState<AWDPlayerState>(), UltimatePointsPerBombObjective);
-	if (GetWDGameState())
+	if (bPractice)
+	{
+		FinishPracticeBomb();
+	}
+	else if (GetWDGameState())
 	{
 		EndRound(GetDefendingTeam(), EWDRoundEndReason::Defused);
 	}
@@ -948,7 +954,11 @@ void AWDGameMode::HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser)
 
 void AWDGameMode::HandleBombDetonated(AWDBomb& Bomb)
 {
-	if (const AWDGameState* WDGameState = GetWDGameState())
+	if (bPractice)
+	{
+		FinishPracticeBomb();
+	}
+	else if (const AWDGameState* WDGameState = GetWDGameState())
 	{
 		EndRound(WDGameState->GetRound().AttackingTeam, EWDRoundEndReason::Detonated);
 	}
@@ -1035,8 +1045,8 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 		VictimState->SetArmorPurchase(INDEX_NONE);
 		VictimState->SetArmor(0.f, 0.f);
 	}
-	// 시체의 무기 중 가장 좋은 것을 누구나 주울 수 있게 남긴다
-	if (!AWDWeaponPickup::Drop(*Victim, EWDWeaponSlot::Primary, false))
+	// 시체의 무기 중 가장 좋은 것을 누구나 주울 수 있게 남긴다. 연습장은 언제든 사므로 쌓이기만 한다
+	if (!bPractice && !AWDWeaponPickup::Drop(*Victim, EWDWeaponSlot::Primary, false))
 	{
 		AWDWeaponPickup::Drop(*Victim, EWDWeaponSlot::Secondary, false);
 	}
@@ -1100,9 +1110,20 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	{
 		PlayerController->BeginSpectating();
 		// 인원이 고르지 않으면 가장 큰 팀 플레이어가 죽기를 기다린다
-		BalanceTeams(Controller);
+		if (!bPractice)
+		{
+			BalanceTeams(Controller);
+		}
 	}
 
+	if (bPractice)
+	{
+		if (Controller)
+		{
+			SchedulePracticeRespawn(*Controller);
+		}
+		return;
+	}
 	CheckElimination();
 }
 

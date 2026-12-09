@@ -47,6 +47,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Maps", meta = (AllowedTypes = "World"))
 	TSoftObjectPtr<UWorld> LobbyMap;
 
+	/** 메인 메뉴의 연습장 버튼이 혼자 여는 맵(WDPractice::Option). 폭탄 지점이 있어야 설치 · 해체를 연습할 수 있다. */
+	UPROPERTY(Config, EditAnywhere, Category = "Maps", meta = (AllowedTypes = "World"))
+	TSoftObjectPtr<UWorld> PracticeMap;
+
 	/** 방장이 로비에서 고를 수 있는 맵. 처음엔 첫 번째가 선택돼 있다. */
 	UPROPERTY(Config, EditAnywhere, Category = "Maps")
 	TArray<FWDMatchMap> MatchMaps;

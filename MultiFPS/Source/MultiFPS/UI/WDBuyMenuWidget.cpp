@@ -426,8 +426,8 @@ void UWDBuyMenuWidget::HandleCatalogChanged(AWDGameState* InGameState)
 
 void UWDBuyMenuWidget::HandlePhaseChanged(AWDGameState* InGameState)
 {
-	// 라운드가 진행 중이다: 비켜난다
-	if (InGameState && InGameState->IsMatchInProgress() && InGameState->GetRound().Phase == EWDRoundPhase::Combat)
+	// 라운드가 진행 중이다: 비켜난다. 연습장은 전투 중에도 산다
+	if (InGameState && InGameState->IsMatchInProgress() && InGameState->GetRound().Phase == EWDRoundPhase::Combat && !InGameState->CanTrade())
 	{
 		DeactivateWidget();
 		return;
@@ -616,7 +616,7 @@ bool UWDBuyMenuWidget::IsBuyOpen() const
 {
 	const AWDGameState* WDGameState = GameState.Get();
 	const AWDCharacter* Soldier = Cast<AWDCharacter>(GetOwningPlayerPawn());
-	return WDGameState && WDGameState->IsBuyPhase() && Soldier && !Soldier->IsDead();
+	return WDGameState && WDGameState->CanTrade() && Soldier && !Soldier->IsDead();
 }
 
 void UWDBuyMenuWidget::Refresh()

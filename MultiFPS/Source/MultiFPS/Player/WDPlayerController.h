@@ -7,6 +7,7 @@
 #include "Game/WDEconomyTypes.h"
 #include "Game/WDGameState.h"
 #include "Game/WDKillfeedEntry.h"
+#include "Game/WDPractice.h"
 #include "WDPlayerController.generated.h"
 
 class AWDCharacter;
@@ -157,6 +158,10 @@ public:
 	/** 이 플레이어의 병사가 손에 든 무기나 폭탄을 버린다. */
 	UFUNCTION(Server, Reliable)
 	void ServerDropHeld();
+
+	/** 연습장의 게임 메뉴 요청(AWDGameMode::HandlePracticeCommand). */
+	UFUNCTION(Server, Reliable)
+	void ServerPracticeCommand(EWDPracticeCommand Command);
 
 	/**
 	 * 이 플레이어 프로필(UWDProfileSubsystem)의 이름과 경험치. 플레이어 컴퓨터에 저장된다. 접속할 때 한 번 보내며

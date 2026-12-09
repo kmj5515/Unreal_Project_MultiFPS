@@ -229,6 +229,11 @@ void AWDBotController::Think()
 		StopActing();
 		return;
 	}
+	if (PracticeDrill != EWDPracticeDrill::None)
+	{
+		ThinkDrill();
+		return;
+	}
 
 	UpdateTarget();
 	SetThinkInterval(Target.IsValid() ? CombatThinkInterval : ThinkInterval);
@@ -238,6 +243,29 @@ void AWDBotController::Think()
 	}
 	UpdateMovement();
 	CheckStuck();
+}
+
+void AWDBotController::SetPracticeDrill(EWDPracticeDrill Drill, const FTransform& Anchor)
+{
+	PracticeDrill = Drill;
+	PracticeAnchor = Anchor;
+}
+
+void AWDBotController::ThinkDrill()
+{
+	SetTriggerHeld(false);
+	// 세운 사람 쪽을 계속 본다. 맞아서 돌아봐도 다음 판단에 돌아온다
+	const FVector Anchor = PracticeAnchor.GetLocation();
+	const FQuat Facing = PracticeAnchor.GetRotation();
+	SetFocalPoint(Anchor + Facing.GetForwardVector() * 10000.f, EAIFocusPriority::Gameplay);
+	if (PracticeDrill != EWDPracticeDrill::Strafe || bMoving)
+	{
+		return;
+	}
+	// 도착했거나(OnMoveCompleted) 갈 수 없었으면 반대쪽으로
+	bDrillRight = !bDrillRight;
+	const FVector Goal = Anchor + Facing.GetRightVector() * (bDrillRight ? DrillStrafeDistance : -DrillStrafeDistance);
+	bMoving = MoveToLocation(Goal, 20.f, false, true, true, true) == EPathFollowingRequestResult::RequestSuccessful;
 }
 
 void AWDBotController::StopActing()

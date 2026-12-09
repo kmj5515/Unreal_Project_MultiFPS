@@ -290,6 +290,14 @@ void AWDPlayerController::ServerStartBombAction_Implementation(bool bPlant)
 	}
 }
 
+void AWDPlayerController::ServerPracticeCommand_Implementation(EWDPracticeCommand Command)
+{
+	if (AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>())
+	{
+		GameMode->HandlePracticeCommand(*this, Command);
+	}
+}
+
 void AWDPlayerController::ServerDropHeld_Implementation()
 {
 	AWDCharacter* Soldier = Cast<AWDCharacter>(GetPawn());

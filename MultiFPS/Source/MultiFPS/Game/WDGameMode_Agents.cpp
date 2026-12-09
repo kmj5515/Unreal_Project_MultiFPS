@@ -55,6 +55,18 @@ void AWDGameMode::GiveAbilities(AWDCharacter& Character)
 			Weapon->SetAmmo(WDPlayerState->GetSavedAbilityCharges(Weapon->Slot));
 		}
 	}
+	// 연습장의 사람: 모두 가득 채우고 쓰면 PracticeAbilityRecharge마다 하나씩 다시 찬다(무기의 재충전 타이머)
+	if (bPractice && !WDPlayerState->IsABot())
+	{
+		for (uint8 Slot = static_cast<uint8>(EWDWeaponSlot::Ability1); Slot < static_cast<uint8>(EWDWeaponSlot::MAX); ++Slot)
+		{
+			if (AWDWeapon* Weapon = Character.GetEquipment()->GetWeapon(static_cast<EWDWeaponSlot>(Slot)))
+			{
+				Weapon->SetRecharge(PracticeAbilityRecharge, Weapon->GetMagazineSize());
+				Weapon->SetAmmo(Weapon->GetMagazineSize());
+			}
+		}
+	}
 	ChargeUltimate(*WDPlayerState);
 }
 
@@ -163,7 +175,14 @@ void AWDGameMode::CheckAgentSelectDone()
 void AWDGameMode::EndAgentSelect()
 {
 	AssignAgents();
-	StartRound();
+	if (bPractice)
+	{
+		StartPractice();
+	}
+	else
+	{
+		StartRound();
+	}
 }
 
 bool AWDGameMode::ChooseAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent)
