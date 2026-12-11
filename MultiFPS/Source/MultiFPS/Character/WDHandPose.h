@@ -128,7 +128,12 @@ namespace WDHandPose
 			const FVector ArmAxis = (Hand.GetLocation() - Shoulder).GetSafeNormal();
 			const FVector Middle = (Shoulder + Hand.GetLocation()) * 0.5f;
 			const float MaxSwivel = FMath::DegreesToRadians(Ease.MaxSwivelDegrees);
-			const float Swivel = FMath::Clamp(AngleAround(DefaultElbow - Middle, Straight - Middle, ArmAxis), -MaxSwivel, MaxSwivel);
+			const float Wanted = AngleAround(DefaultElbow - Middle, Straight - Middle, ArmAxis);
+			// 펴지는 자리가 정반대(±180°)를 넘나들면 제한값이 +Max ↔ -Max로 뒤집혀 팔꿈치가 한 프레임에 튄다
+			// (노리쇠 당기는 손). 마지막 20° 동안 0으로 줄여 양쪽이 0에서 만나게 한다(넓히면 권총 왼손처럼 135°를 넘게 돌려야 하는 자세가 덜 펴짐)
+			const float Fade = FMath::DegreesToRadians(20.f);
+			const float Limit = FMath::Min(MaxSwivel, MaxSwivel * (UE_PI - FMath::Abs(Wanted)) / Fade);
+			const float Swivel = FMath::Clamp(Wanted, -Limit, Limit);
 			return Middle + FQuat(ArmAxis, Swivel).RotateVector(DefaultElbow - Middle);
 		};
 		FVector Elbow = SwivelElbow();
