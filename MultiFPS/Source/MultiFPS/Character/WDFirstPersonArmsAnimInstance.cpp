@@ -26,6 +26,10 @@ namespace WDFirstPersonArms
 	// 받치는 왼손의 손목 꺾임 줄이기(WDHandPose::FWristEase): 팔꿈치가 기본 방향(ElbowOut · ElbowDown)에서
 	// 어깨-손 축 둘레로 도는 최대 각도(도). 손을 굴리는 각도는 무기마다(AWDWeapon::LeftHandRollLimit)
 	constexpr float LeftElbowSwivel = 45.f;
+	// 손잡이를 쥔 오른손도 같음: 팔꿈치가 아래로 처지면 팔뚝이 밑에서 올라와 손목이 위로 꺾인다.
+	// 오른손은 손잡이를 감싸 쥐어 굴리지 않고 팔꿈치만 돌린다(도). 팔이 많이 굽어(100~125°) 효과가 크고,
+	// 90°를 넘기면 거의 안 펴지면서 팔꿈치만 어깨-손 선 위로 들린다
+	constexpr float RightElbowSwivel = 90.f;
 	const FName WeaponSocketName(TEXT("Weapon"));
 	// 해체 손: 두 손을 앞 아래로 펴서(손바닥 아래) 번갈아 누르는 깊이 · 앞뒤로 만지는 폭(cm), 초당 횟수
 	constexpr float DefusePress = 2.5f;
@@ -255,7 +259,10 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 	{
 		RightGrip.Blend(Weapon, BoltGrip, BoltHandAlpha);
 	}
-	SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), SocketInverse * RightGrip, FVector(-ElbowOut, 0.f, -ElbowDown));
+	WDHandPose::FWristEase RightEase;
+	RightEase.MaxSwivelDegrees = RightElbowSwivel;
+	SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), SocketInverse * RightGrip, FVector(-ElbowOut, 0.f, -ElbowDown),
+		&RightEase);
 
 	if (bTwoHanded)
 	{
