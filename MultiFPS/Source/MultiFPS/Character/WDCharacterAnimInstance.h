@@ -22,6 +22,8 @@ struct FWDThirdPersonHold
 	FVector Location = FVector::ZeroVector;
 	/** 왼손이 쥐는 곳 · 방향. 그립 공간(AWDWeapon::GetLeftHandGrip). */
 	FTransform LeftHandGrip = FTransform::Identity;
+	/** AWDWeapon::LeftHandRollLimit(도) */
+	float LeftHandRoll = 0.f;
 	/** 왼손이 긴 무기에 닿도록 상체가 오른쪽으로 이만큼 돈다. */
 	float TorsoYaw = 0.f;
 	/** 무기가 마지막으로 발사 · 재장전한 뒤의 초. 없으면 큰 값. */

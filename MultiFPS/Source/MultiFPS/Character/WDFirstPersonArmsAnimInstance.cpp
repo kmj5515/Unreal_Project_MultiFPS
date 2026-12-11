@@ -23,6 +23,9 @@ namespace WDFirstPersonArms
 	// 쇄골은 MaxShoulderReach도까지만 돈다
 	constexpr float MinElbowBend = 20.f;
 	constexpr float MaxShoulderReach = 40.f;
+	// 받치는 왼손의 손목 꺾임 줄이기(WDHandPose::FWristEase): 팔꿈치가 기본 방향(ElbowOut · ElbowDown)에서
+	// 어깨-손 축 둘레로 도는 최대 각도(도). 손을 굴리는 각도는 무기마다(AWDWeapon::LeftHandRollLimit)
+	constexpr float LeftElbowSwivel = 45.f;
 	const FName WeaponSocketName(TEXT("Weapon"));
 	// 해체 손: 두 손을 앞 아래로 펴서(손바닥 아래) 번갈아 누르는 깊이 · 앞뒤로 만지는 폭(cm), 초당 횟수
 	constexpr float DefusePress = 2.5f;
@@ -92,10 +95,14 @@ namespace WDFirstPersonArms
 		Pose.SafeSetCSBoneTransforms(MakeArrayView(Transforms));
 	}
 
-	/** 윗팔과 아래팔을 굽혀 손이 HandTransform에 닿게 하며, 팔꿈치는 팔 중간에서 ElbowOffset 쪽으로 향한다. */
+	/**
+	 * 윗팔과 아래팔을 굽혀 손이 HandTarget에 닿게 하며, 팔꿈치는 팔 중간에서 ElbowOffset 쪽으로 향한다.
+	 * Ease가 있으면 손목이 덜 꺾이게 손을 굴리고 팔꿈치를 돌린다(WDHandPose::EaseWrist).
+	 */
 	void SolveArm(FCSPose<FCompactPose>& Pose, const FBoneContainer& Bones, const TCHAR* UpperArmName, const TCHAR* LowerArmName,
-		const TCHAR* HandName, const FTransform& HandTransform, const FVector& ElbowOffset)
+		const TCHAR* HandName, const FTransform& HandTarget, const FVector& ElbowOffset, const WDHandPose::FWristEase* Ease = nullptr)
 	{
+		FTransform HandTransform = HandTarget;
 		const FCompactPoseBoneIndex UpperArm = FindBone(Bones, UpperArmName);
 		const FCompactPoseBoneIndex LowerArm = FindBone(Bones, LowerArmName);
 		const FCompactPoseBoneIndex Hand = FindBone(Bones, HandName);
@@ -109,7 +116,13 @@ namespace WDFirstPersonArms
 		FTransform LowerArmTransform = Pose.GetComponentSpaceTransform(LowerArm);
 		FTransform HandBoneTransform = Pose.GetComponentSpaceTransform(Hand);
 		const FQuat RestHandInLowerArm = LowerArmTransform.GetRotation().Inverse() * HandBoneTransform.GetRotation();
-		const FVector Elbow = (UpperArmTransform.GetLocation() + HandTransform.GetLocation()) * 0.5f + ElbowOffset;
+		FVector Elbow = (UpperArmTransform.GetLocation() + HandTransform.GetLocation()) * 0.5f + ElbowOffset;
+		if (Ease)
+		{
+			Elbow = WDHandPose::EaseWrist(Bones, Hand, UpperArmTransform.GetLocation(),
+				FVector::Dist(UpperArmTransform.GetLocation(), LowerArmTransform.GetLocation()),
+				FVector::Dist(LowerArmTransform.GetLocation(), HandBoneTransform.GetLocation()), Elbow, *Ease, HandTransform);
+		}
 		AnimationCore::SolveTwoBoneIK(UpperArmTransform, LowerArmTransform, HandBoneTransform, Elbow, HandTransform.GetLocation(), false, 1.0, 1.0);
 
 		// 손을 팔뚝 축 둘레로 돌리는 만큼은 팔뚝이 함께 비틀려야 한다. 손만 돌리면 손목 살이 꽈배기처럼 꼬인다(칼 · 살펴보기).
@@ -212,6 +225,7 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 	WeaponSocket = Socket->GetSocketLocalTransform();
 	bTwoHanded = CurrentWeapon->bTwoHandedHold;
 	LeftHandGrip = CurrentWeapon->GetLeftHandGrip(*CurrentWeapon->GetFirstPersonMesh());
+	LeftHandRoll = CurrentWeapon->LeftHandRollLimit;
 	HandPose = CurrentWeapon->FirstPersonHands;
 
 	// 노리쇠 뼈는 무기 애니메이션이 움직이므로 손이 그 뼈를 따라가면 손잡이를 들고 당기는 모양이 된다
@@ -284,7 +298,8 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 	if (bTwoHanded)
 	{
 		const FTransform HandL = WDHandPose::LeftHandOnWeapon(Weapon, SocketInverse, LeftHandGrip);
-		SolveArm(Pose, Bones, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), HandL, FVector(ElbowOut, 0.f, -ElbowDown));
+		const WDHandPose::FWristEase Ease = WDHandPose::LeftHandEase(Weapon, LeftHandGrip, LeftHandRoll, LeftElbowSwivel);
+		SolveArm(Pose, Bones, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), HandL, FVector(ElbowOut, 0.f, -ElbowDown), &Ease);
 	}
 
 	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);

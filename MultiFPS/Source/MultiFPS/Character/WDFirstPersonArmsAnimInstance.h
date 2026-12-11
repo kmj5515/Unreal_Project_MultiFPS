@@ -25,6 +25,8 @@ private:
 	FTransform Weapon = FTransform::Identity;
 	/** 왼손이 쥐는 곳 · 방향. 그립 공간(AWDWeapon::GetLeftHandGrip). */
 	FTransform LeftHandGrip = FTransform::Identity;
+	/** AWDWeapon::LeftHandRollLimit(도) */
+	float LeftHandRoll = 0.f;
 	FTransform WeaponSocket = FTransform::Identity;
 	FWDFirstPersonHandPose HandPose;
 	/** 볼트 액션: 오른손이 손잡이(Weapon) 대신 노리쇠(BoltGrip, 팔 컴포넌트 공간)에 가 있는 정도. */

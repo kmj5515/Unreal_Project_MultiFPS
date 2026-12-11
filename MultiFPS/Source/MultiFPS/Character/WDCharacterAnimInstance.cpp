@@ -41,6 +41,9 @@ namespace WDCharacterAnim
 	// 팔꿈치는 옆과 아래, 무릎은 앞을 향한다
 	constexpr float ElbowOut = 25.f;
 	constexpr float ElbowDown = 45.f;
+	// 받치는 왼손의 손목 꺾임 줄이기(WDHandPose::FWristEase, 1인칭과 같은 이유): 팔꿈치가 주어진 방향에서
+	// 어깨-손 축 둘레로 도는 최대 각도(도). 손을 굴리는 각도는 무기마다(AWDWeapon::LeftHandRollLimit)
+	constexpr float LeftElbowSwivel = 45.f;
 	constexpr float KneeForward = 50.f;
 	// 척추가 받는 조준 피치 비율. 나머지는 목과 머리가 받는다
 	constexpr float SpinePitchShare = 0.5f;
@@ -153,6 +156,20 @@ namespace WDCharacterAnim
 
 		const FBoneTransform Transforms[] = { { Root, RootTransform }, { Joint, JointTransform }, { End, EndTransform } };
 		Pose.SafeSetCSBoneTransforms(MakeArrayView(Transforms));
+	}
+
+	/**
+	 * 무기를 받치는 왼손이 손목을 덜 꺾게 HandTarget(왼손 자리, 바뀜)을 총열 덮개 둘레로 굴리고 팔꿈치 목표 Elbow를 돌려 돌려준다.
+	 * Weapon · LeftGrip은 WDHandPose::LeftHandOnWeapon에 준 것, RollDegrees는 손을 굴리는 최대 각도
+	 */
+	FVector EaseLeftWrist(FCSPose<FCompactPose>& Pose, FCompactPoseBoneIndex UpperArm, FCompactPoseBoneIndex LowerArm, FCompactPoseBoneIndex Hand,
+		const FTransform& Weapon, const FTransform& LeftGrip, float RollDegrees, const FVector& Elbow, FTransform& HandTarget)
+	{
+		const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArm).GetLocation();
+		const FVector ElbowJoint = Pose.GetComponentSpaceTransform(LowerArm).GetLocation();
+		return WDHandPose::EaseWrist(Pose.GetPose().GetBoneContainer(), Hand, Shoulder, FVector::Dist(Shoulder, ElbowJoint),
+			FVector::Dist(ElbowJoint, Pose.GetComponentSpaceTransform(Hand).GetLocation()), Elbow,
+			WDHandPose::LeftHandEase(Weapon, LeftGrip, RollDegrees, LeftElbowSwivel), HandTarget);
 	}
 
 	void Sample(const UAnimSequence* Clip, float Time, FPoseContext& Pose)
@@ -278,6 +295,7 @@ void FWDCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 		Hold.bTwoHanded = Weapon->bTwoHandedHold;
 		Hold.Location = Weapon->ThirdPersonHoldLocation;
 		Hold.LeftHandGrip = Weapon->GetLeftHandGrip(*Weapon->GetThirdPersonMesh());
+		Hold.LeftHandRoll = Weapon->LeftHandRollLimit;
 		Hold.TorsoYaw = Weapon->ThirdPersonTorsoYaw;
 		Hold.ReloadTime = Weapon->GetLastReloadDuration();
 		const double Now = Character->GetWorld()->GetTimeSeconds();
@@ -637,10 +655,16 @@ void FWDCharacterAnimInstanceProxy::PlaceHandsOnWeapon(FCSPose<FCompactPose>& Po
 	{
 		FTransform LeftGrip = Hold.LeftHandGrip;
 		LeftGrip.BlendWith(FTransform(ReloadLeftHandGrip), ReloadAlpha);
-		const FTransform HandL = WDHandPose::LeftHandOnWeapon(Weapon, SocketInverse, LeftGrip);
+		FTransform HandL = WDHandPose::LeftHandOnWeapon(Weapon, SocketInverse, LeftGrip);
 		const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArmL).GetLocation();
-		const FVector Elbow = (Shoulder + HandL.GetLocation()) * 0.5f + ToComponent(FVector(0.f, -ElbowOut, -ElbowDown));
-		SolveLimb(Pose, UpperArmL, FindBone(Bones, TEXT("lowerarm_l")), FindBone(Bones, TEXT("hand_l")), HandL.GetLocation(), HandL.GetRotation(), Elbow);
+		const FCompactPoseBoneIndex LowerArmL = FindBone(Bones, TEXT("lowerarm_l"));
+		const FCompactPoseBoneIndex HandBoneL = FindBone(Bones, TEXT("hand_l"));
+		if (LowerArmL.IsValid() && HandBoneL.IsValid())
+		{
+			const FVector Elbow = EaseLeftWrist(Pose, UpperArmL, LowerArmL, HandBoneL, Weapon, LeftGrip, Hold.LeftHandRoll * (1.f - ReloadAlpha),
+				(Shoulder + HandL.GetLocation()) * 0.5f + ToComponent(FVector(0.f, -ElbowOut, -ElbowDown)), HandL);
+			SolveLimb(Pose, UpperArmL, LowerArmL, HandBoneL, HandL.GetLocation(), HandL.GetRotation(), Elbow);
+		}
 	}
 }
 
@@ -833,12 +857,14 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 		const FCompactPoseBoneIndex HandL = FindBone(Bones, TEXT("hand_l"));
 		if (Hold.bTwoHanded && UpperArmL.IsValid() && LowerArmL.IsValid() && HandL.IsValid())
 		{
-			const FTransform Grip = WDHandPose::LeftHandOnWeapon(WeaponSocket * HandRTransform, WeaponSocket.Inverse(), Hold.LeftHandGrip);
+			const FTransform Weapon = WeaponSocket * HandRTransform;
+			FTransform Grip = WDHandPose::LeftHandOnWeapon(Weapon, WeaponSocket.Inverse(), Hold.LeftHandGrip);
+			// 클립의 팔꿈치가 팔이 굽는 방향을 보여 주지만, 이 무기를 쥔 손 방향과는 어긋나 손목이 꺾이므로 손과 함께 고친다
+			const FVector ClipElbow = Pose.GetComponentSpaceTransform(LowerArmL).GetLocation();
+			const FVector EasedElbow = EaseLeftWrist(Pose, UpperArmL, LowerArmL, HandL, Weapon, Hold.LeftHandGrip, Hold.LeftHandRoll, ClipElbow, Grip);
 			const FTransform Current = Pose.GetComponentSpaceTransform(HandL);
-			// 클립의 팔꿈치가 팔이 굽는 방향을 보여 준다
-			const FVector Elbow = Pose.GetComponentSpaceTransform(LowerArmL).GetLocation();
 			SolveLimb(Pose, UpperArmL, LowerArmL, HandL, FMath::Lerp(Current.GetLocation(), Grip.GetLocation(), HoldAlpha),
-				FQuat::Slerp(Current.GetRotation(), Grip.GetRotation(), HoldAlpha), Elbow);
+				FQuat::Slerp(Current.GetRotation(), Grip.GetRotation(), HoldAlpha), FMath::Lerp(ClipElbow, EasedElbow, HoldAlpha));
 		}
 	}
 

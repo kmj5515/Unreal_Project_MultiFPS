@@ -427,6 +427,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (EditCondition = "bTwoHandedHold", Units = "cm"))
 	FVector LeftHandGripLocation = FVector::ZeroVector;
 
+	/**
+	 * 손목이 덜 꺾이게 왼손을 왼손 자리를 지나는 무기 앞 축 둘레로 굴리는 최대 각도(1인칭 · 3인칭).
+	 * 총열 덮개처럼 원통을 감싸 쥐는 무기용. 오른손을 감싸는 권총처럼 원통을 쥐지 않으면 0.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Third Person", meta = (EditCondition = "bTwoHandedHold", ClampMin = "0", ClampMax = "90", Units = "Degrees"))
+	float LeftHandRollLimit = 60.f;
+
 	/** 1인칭 손 자세. 기본은 그립을 쥔다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
 	FWDFirstPersonHandPose FirstPersonHands;

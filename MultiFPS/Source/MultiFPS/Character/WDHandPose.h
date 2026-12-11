@@ -29,6 +29,75 @@ namespace WDHandPose
 		}
 	}
 
+	/** Axis에 수직인 평면에서 From을 To 쪽으로 돌리는 부호 있는 각(라디안). 둘 중 하나가 축과 나란하면 0 */
+	inline float AngleAround(const FVector& From, const FVector& To, const FVector& Axis)
+	{
+		const FVector A = FVector::VectorPlaneProject(From, Axis);
+		const FVector B = FVector::VectorPlaneProject(To, Axis);
+		if (A.IsNearlyZero() || B.IsNearlyZero())
+		{
+			return 0.f;
+		}
+		return FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(A, B), Axis), FVector::DotProduct(A, B));
+	}
+
+	/**
+	 * 무기를 받치는 손의 손목 꺾임 줄이기. 손 방향은 무기 소켓이 정하고 팔꿈치는 정해진 쪽으로 굽으므로
+	 * 둘이 어긋난 만큼이 모두 손목에서 꺾인다. 두 가지로 푼다:
+	 * 총열 덮개처럼 원통을 쥔 손은 그 축(RollAxis, RollPivot을 지남) 둘레로 굴려도 손가락이 감긴 채라 팔뚝 쪽으로 굴리고,
+	 * 팔꿈치 목표를 어깨-손 축 둘레로 손목이 펴지는 쪽으로 돌린다(너무 돌리면 팔꿈치가 들려 MaxSwivel까지).
+	 */
+	struct FWristEase
+	{
+		FVector RollPivot = FVector::ZeroVector;
+		FVector RollAxis = FVector::ZeroVector;
+		float MaxRollDegrees = 0.f;
+		float MaxSwivelDegrees = 0.f;
+	};
+
+	/**
+	 * Ease대로 Hand(컴포넌트 공간, 굴린 결과로 바뀜)와 팔꿈치 목표(반환)를 정한다. Shoulder는 윗팔 뿌리, DefaultElbow는 원래 팔꿈치 목표.
+	 * 기준 자세에서 손은 아래팔의 자식이고 손목이 펴져 있다고 본다.
+	 */
+	inline FVector EaseWrist(const FBoneContainer& Bones, FCompactPoseBoneIndex HandBone, const FVector& Shoulder, float UpperLength,
+		float ForearmLength, const FVector& DefaultElbow, const FWristEase& Ease, FTransform& Hand)
+	{
+		const FTransform& Rest = Bones.GetRefPoseTransform(HandBone);
+		const FVector ForearmInHand = Rest.GetRotation().UnrotateVector(Rest.GetLocation().GetSafeNormal());
+
+		// 손목이 펴지는 팔꿈치 자리 쪽으로 기본 목표를 돌린다
+		const auto SwivelElbow = [&]()
+		{
+			const FVector Straight = Hand.GetLocation() - Hand.GetRotation().RotateVector(ForearmInHand) * ForearmLength;
+			const FVector ArmAxis = (Hand.GetLocation() - Shoulder).GetSafeNormal();
+			const FVector Middle = (Shoulder + Hand.GetLocation()) * 0.5f;
+			const float MaxSwivel = FMath::DegreesToRadians(Ease.MaxSwivelDegrees);
+			const float Swivel = FMath::Clamp(AngleAround(DefaultElbow - Middle, Straight - Middle, ArmAxis), -MaxSwivel, MaxSwivel);
+			return Middle + FQuat(ArmAxis, Swivel).RotateVector(DefaultElbow - Middle);
+		};
+		FVector Elbow = SwivelElbow();
+		if (Ease.MaxRollDegrees <= 0.f || Ease.RollAxis.IsNearlyZero())
+		{
+			return Elbow;
+		}
+
+		// 이 목표로 두 본 IK가 놓을 팔꿈치(두 뼈 길이 · 코사인 법칙)에서 팔뚝 방향을 구하고 손을 그쪽으로 굴린다
+		const FVector ToHand = Hand.GetLocation() - Shoulder;
+		const float Distance = FMath::Clamp(static_cast<float>(ToHand.Size()), UE_KINDA_SMALL_NUMBER, UpperLength + ForearmLength);
+		const FVector ArmAxis = ToHand.GetSafeNormal();
+		const FVector Bend = FVector::VectorPlaneProject(Elbow - Shoulder, ArmAxis).GetSafeNormal();
+		const float CosShoulder = FMath::Clamp((FMath::Square(UpperLength) + FMath::Square(Distance) - FMath::Square(ForearmLength))
+			/ (2.f * UpperLength * Distance), -1.f, 1.f);
+		const FVector ElbowJoint = Shoulder + (ArmAxis * CosShoulder + Bend * FMath::Sqrt(1.f - FMath::Square(CosShoulder))) * UpperLength;
+		const FVector Forearm = Hand.GetLocation() - ElbowJoint;
+		const FVector Neutral = Hand.GetRotation().RotateVector(ForearmInHand);
+		const FVector RollAxis = Ease.RollAxis.GetSafeNormal();
+		const float MaxRoll = FMath::DegreesToRadians(Ease.MaxRollDegrees);
+		const FQuat Roll(RollAxis, FMath::Clamp(AngleAround(Neutral, Forearm, RollAxis), -MaxRoll, MaxRoll));
+		Hand = FTransform(Roll * Hand.GetRotation(), Ease.RollPivot + Roll.RotateVector(Hand.GetLocation() - Ease.RollPivot));
+		return SwivelElbow();
+	}
+
 	/**
 	 * 왼손 hand_l의 컴포넌트 공간 변환. Weapon은 무기 그립(컴포넌트 공간), LeftGrip은 그립 공간의 왼손 자리
 	 * (AWDWeapon::GetLeftHandGrip). 오른손이 그 자리를 쥔 모양을 그 자리의 X축(무기 좌우) 방향으로 반전한다.
@@ -43,5 +112,16 @@ namespace WDHandPose
 		const FVector Offset = RightLikeHand.GetLocation() - Frame.GetLocation();
 		return FTransform(FQuat(Across, UE_PI) * RightLikeHand.GetRotation(),
 			Frame.GetLocation() + Offset - 2.f * FVector::DotProduct(Offset, Across) * Across);
+	}
+
+	/** LeftHandOnWeapon의 손을 왼손 자리를 지나는 무기 앞(+Y) 축, 곧 총열 덮개 둘레로 굴리는 설정 */
+	inline FWristEase LeftHandEase(const FTransform& Weapon, const FTransform& LeftGrip, float MaxRollDegrees, float MaxSwivelDegrees)
+	{
+		FWristEase Ease;
+		Ease.RollPivot = (LeftGrip * Weapon).GetLocation();
+		Ease.RollAxis = Weapon.GetRotation().GetAxisY();
+		Ease.MaxRollDegrees = MaxRollDegrees;
+		Ease.MaxSwivelDegrees = MaxSwivelDegrees;
+		return Ease;
 	}
 }
