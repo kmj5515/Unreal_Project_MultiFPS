@@ -30,6 +30,38 @@ namespace WDHandPose
 	}
 
 	/**
+	 * 손가락(엄지 포함)을 기준 자세에서 CurlFingers(Degrees)한 모양 쪽으로 Alpha만큼 섞는다. 1인칭 팔이 쥐는 모양과 같다.
+	 * 3인칭 클립은 다른 무기용이라 받치는 손가락이 펴져 있어, 그 위에 굽히면 총열 덮개를 감싸지 못한다.
+	 */
+	inline void GripFingersFromRefPose(FCompactPose& Pose, const TCHAR* Side, float Degrees, float Alpha)
+	{
+		if (Alpha <= 0.f)
+		{
+			return;
+		}
+		static const TCHAR* const Fingers[] = { TEXT("thumb"), TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky") };
+		const FBoneContainer& Bones = Pose.GetBoneContainer();
+		const FQuat Bend(FVector::UpVector, -FMath::DegreesToRadians(Degrees));
+		for (const TCHAR* Finger : Fingers)
+		{
+			// 엄지는 1인칭처럼 기준 자세 그대로(소켓 회전을 그 모양에 맞춰 둠)
+			const bool bThumb = FCString::Strcmp(Finger, TEXT("thumb")) == 0;
+			for (int32 Joint = 1; Joint <= 3; ++Joint)
+			{
+				const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(FName(FString::Printf(TEXT("%s_0%d_%s"), Finger, Joint, Side)));
+				if (MeshIndex == INDEX_NONE)
+				{
+					continue;
+				}
+				const FCompactPoseBoneIndex Index = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
+				const FQuat Target = bThumb ? Bones.GetRefPoseTransform(Index).GetRotation() : Bones.GetRefPoseTransform(Index).GetRotation() * Bend;
+				FTransform& Local = Pose[Index];
+				Local.SetRotation(FQuat::Slerp(Local.GetRotation(), Target, Alpha).GetNormalized());
+			}
+		}
+	}
+
+	/**
 	 * 손을 팔뚝 축 둘레로 돌린 만큼은 팔뚝이 함께 비틀려야 한다. 손만 돌리면 손목 살이 꽈배기처럼 꼬인다.
 	 * RestHandInLowerArm(비틀림 없다고 보는 손-아래팔 회전 관계, 보통 IK 전 자세)에서 벗어난 비틀림을
 	 * 팔뚝 트위스트 뼈(lowerarm_twist_01/02_l|r)에 팔꿈치에서 먼 만큼 나눈다. 아래팔 뼈째 돌리면 팔꿈치 쪽 소매까지 돌아

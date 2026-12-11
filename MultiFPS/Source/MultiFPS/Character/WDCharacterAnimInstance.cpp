@@ -814,6 +814,15 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 {
 	using namespace WDCharacterAnim;
 
+	// 클립은 다른 무기용이므로 오른손을 돌려 이 무기를 시점 방향으로 향하게 하고 왼손이 쥔다.
+	// 동작이 손을 차지하는 동안은 제외
+	const float HoldAlpha = 1.f - ActionAlpha;
+	if (Hold.bTwoHanded)
+	{
+		// 클립의 받치는 손가락은 펴져 있어 1인칭처럼 총열 덮개를 감싸 쥐게 한다(동작 중엔 클립 손가락)
+		WDHandPose::GripFingersFromRefPose(Output.Pose, TEXT("l"), FingerCurl, HoldAlpha);
+	}
+
 	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
 	FCSPose<FCompactPose> Pose;
 	Pose.InitPose(Output.Pose);
@@ -824,9 +833,6 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_04")), SpinePitch);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_05")), SpinePitch);
 
-	// 클립은 다른 무기용이므로 오른손을 돌려 이 무기를 시점 방향으로 향하게 하고 왼손이 쥔다.
-	// 동작이 손을 차지하는 동안은 제외
-	const float HoldAlpha = 1.f - ActionAlpha;
 	const FCompactPoseBoneIndex HandR = FindBone(Bones, TEXT("hand_r"));
 	if (HoldAlpha > KINDA_SMALL_NUMBER && HandR.IsValid())
 	{
