@@ -1,7 +1,7 @@
 # 에디터 안에서 실행: L_Outpost를 연 채로 에디터 Cmd에 py "<이 파일>". build_outpost.py도 끝에 부른다.
 # 그레이박스는 크기 · 위치를 그대로 두고(게임에 영향) 겉만 꾸민다: 표면 재질(make_outpost_materials.py), 건물 장식
 # (처마 · 굽도리 · 윗층 · 창문, 충돌 없음. 윗층은 손이 닿지 않는 높이라 충돌을 둔다), 벽을 따라 MilitaryTrench 소품,
-# 바닥 잔해, 바깥 벽 철조망, 조명 · 후처리. 소품 앞에는 OPEN_WIDTH 이상 비워 통로를 막지 않는다.
+# 바닥 잔해, 바깥 벽 철조망, 지붕 위 소품(dress_rooftops.py), 조명 · 후처리(outpost_atmosphere.py). 소품 앞에는 OPEN_WIDTH 이상 비워 통로를 막지 않는다.
 # 같은 SEED면 같은 결과다. 다시 실행하면 이전 Dressing 폴더를 지우고 새로 놓는다.
 import importlib
 import math
@@ -15,10 +15,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outpost_layout import BLOCKS, BUILDING, COVER, HALF_X, HALF_Y, SITES, platform_boxes
 import baked_lighting
 import dress_details
+import dress_rooftops
+import outpost_atmosphere
 
 # 에디터에서 다시 돌리면 예전 모듈이 남아 있으므로 새로 읽는다
 importlib.reload(baked_lighting)
 importlib.reload(dress_details)
+importlib.reload(dress_rooftops)
+importlib.reload(outpost_atmosphere)
 
 MATERIALS = "/Game/Materials/Environment/MI_Outpost_"
 FOLDER = "Dressing"
@@ -335,44 +339,13 @@ def dress():
         spawn(prop, x, y, rng.uniform(0.0, 360.0), FOLDER + "/Ground", False, rng.uniform(0.8, 1.3))
         count += 1
 
-    dress_lighting()
     dress_details.dress_details(obstacles)
+    dress_rooftops.dress_rooftops()
+    # 먼 배경 재질이 생긴 뒤에 불러야 해 방향이 들어감
+    outpost_atmosphere.apply()
     # 조명 이동성 · 중요 영역 · 라이트맵 해상도. 굽기는 따로(baked_lighting.py 설명)
     baked_lighting.apply()
     unreal.log("Dressed L_Outpost: %d wall props, %d ground props" % (len(placed), count))
-
-
-def dress_lighting():
-    level_actors = actors.get_all_level_actors()
-    for actor in level_actors:
-        if isinstance(actor, unreal.DirectionalLight):
-            # 늦은 오후 해: 낮게 비스듬히 들어와 벽 그림자가 길게 진다
-            actor.set_actor_rotation(unreal.Rotator(0.0, -38.0, -35.0), False)
-            actor.light_component.set_light_color(unreal.LinearColor(1.0, 0.9, 0.78, 1.0))
-        elif isinstance(actor, unreal.ExponentialHeightFog):
-            fog = actor.component
-            # 0.015는 40m 너머가 뿌옇게 바래 멀리 선 사람이 묻혔음
-            fog.set_editor_property("fog_density", 0.008)
-            fog.set_editor_property("fog_height_falloff", 0.15)
-            fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(0.55, 0.5, 0.42, 1.0))
-
-    if not any(isinstance(actor, unreal.VolumetricCloud) for actor in level_actors):
-        cloud = actors.spawn_actor_from_class(unreal.VolumetricCloud, unreal.Vector(0, 0, 0))
-        cloud.set_actor_label("Clouds")
-        cloud.set_folder_path(FOLDER + "/Lighting")
-
-    volume = actors.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
-    volume.set_actor_label("PostProcess")
-    volume.set_folder_path(FOLDER + "/Lighting")
-    volume.set_editor_property("unbound", True)
-    settings = volume.get_editor_property("settings")
-    for name, value in (("bloom_intensity", 0.4), ("vignette_intensity", 0.35),
-                        ("color_saturation", unreal.Vector4(1.05, 1.05, 1.0, 1.0)),
-                        ("color_contrast", unreal.Vector4(1.08, 1.08, 1.08, 1.0)),
-                        ("white_temp", 6000.0), ("ambient_occlusion_intensity", 0.6)):
-        settings.set_editor_property("override_" + name, True)
-        settings.set_editor_property(name, value)
-    volume.set_editor_property("settings", settings)
 
 
 if __name__ == "__main__":

@@ -1,13 +1,15 @@
 # L_Outpost 꾸미기 3차: 사이트 표지 · 길 안내(벽 데칼), 바닥 얼룩, 바람 소리, 맵 밖 산, 흙먼지(place_dust.py).
 # dress_outpost.dress()가 끝에 부른다(Dressing/Details 폴더라 다시 꾸미면 지우고 새로 놓는다). 게임 판정에 영향 없음: 모두 충돌 없음.
-# 그림 · 메시 · 소리 원본: make_map_decals.py(Decals/*.png), make_backdrop_mesh.py(OBJ), SourceArt/Sounds/make_sounds.py(S_Amb_Wind_Loop).
+# 그림 · 메시 · 소리 원본: make_map_decals.py(Decals/*.png), make_backdrop_mesh.py(OBJ, 재질 M_Backdrop은 여기서 만듦), SourceArt/Sounds/make_sounds.py(S_Amb_Wind_Loop).
 import math
 import os
 import random
+import sys
 
 import unreal
 
-import place_dust
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import place_dust  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WAV = os.path.join(os.path.dirname(HERE), "..", "MultiFPS", "SourceArt", "Sounds", "Wav")
@@ -15,6 +17,7 @@ FOLDER = "Dressing/Details"
 ASSETS = "/Game/Maps/Outpost"
 ENV = "/Game/Materials/Environment"
 SEED = 13
+BACKDROP_LABEL = "Backdrop_Hills"
 
 # 벽 데칼: (그림, 벽면 위 점 x, y, 바깥 법선, 가운데 높이, 반너비 cm). 반높이는 그림 비율대로
 SITE_SIGNS = [
@@ -159,31 +162,103 @@ def wind():
     actor.set_folder_path(FOLDER + "/Audio")
 
 
+# 먼 배경 음영(언릿). 구운 조명 중요 영역 밖이라 해 그림자 판정이 늘 가려짐으로 나와 하늘빛만 받아 검푸르게 보였음.
+# 해 방향 · 색은 outpost_atmosphere가 맞춘다. 밝기 · 색은 PIE에서 맵 바닥과 이어져 보이게 맞춘 값(10/π로 두면 하얗게 떴음)
+BACKDROP_LIGHT = """
+float3 c = Albedo;
+c = lerp(c, dot(c, float3(0.3, 0.59, 0.11)).xxx, Desat);
+return c * (SunColor * SunStrength * saturate(dot(normalize(N), normalize(L))) + Ambient);
+"""
+
+
+def connect(a, a_out, b, b_in):
+    # 연결 실패는 조용히 넘어가므로 확인한다(AIWorkNotes)
+    if not MEL.connect_material_expressions(a, a_out, b, b_in):
+        unreal.log_error("Backdrop: material connect failed %s.%s -> %s.%s" % (a.get_name(), a_out, b.get_name(), b_in))
+
+
+def backdrop_material():
+    path = ENV + "/M_Backdrop"
+    if assets.does_asset_exist(path):
+        material = unreal.load_asset(path)
+        MEL.delete_all_material_expressions(material)
+    else:
+        material = tools.create_asset("M_Backdrop", ENV, unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+
+    def node(cls, x, y, **props):
+        expression = MEL.create_material_expression(material, cls, x, y)
+        for key, value in props.items():
+            expression.set_editor_property(key, value)
+        return expression
+
+    def scalar(name, value, y):
+        return node(unreal.MaterialExpressionScalarParameter, -700, y, parameter_name=name, default_value=value)
+
+    def vector(name, value, y):
+        return node(unreal.MaterialExpressionVectorParameter, -700, y, parameter_name=name, default_value=value)
+
+    # 땅 텍스처를 월드 XY로 크게 깐다(Tiling cm마다 한 번, 80m는 갈라진 판 무늬가 너무 크게 보였음)
+    mask = node(unreal.MaterialExpressionComponentMask, -1100, 0, r=True, g=True, b=False, a=False)
+    connect(node(unreal.MaterialExpressionWorldPosition, -1300, 0), "", mask, "")
+    uv = node(unreal.MaterialExpressionDivide, -950, 0)
+    connect(mask, "", uv, "A")
+    connect(scalar("Tiling", 3000.0, 100), "", uv, "B")
+    ground = unreal.load_asset(ENV + "/MI_Outpost_Ground")
+    texture = MEL.get_material_instance_texture_parameter_value(ground, "BaseColor")
+    sample = node(unreal.MaterialExpressionTextureSampleParameter2D, -700, -200, parameter_name="BaseColor", texture=texture)
+    connect(uv, "", sample, "UVs")
+    albedo = node(unreal.MaterialExpressionMultiply, -450, -200)
+    connect(sample, "RGB", albedo, "A")
+    connect(vector("Tint", unreal.LinearColor(0.82, 0.62, 0.42, 1.0), -50), "", albedo, "B")
+
+    custom = node(unreal.MaterialExpressionCustom, -200, 100, code=BACKDROP_LIGHT,
+                  output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, description="BackdropLight")
+    names = ("Albedo", "Desat", "N", "L", "SunColor", "SunStrength", "Ambient")
+    inputs = []
+    for name in names:
+        entry = unreal.CustomInput()
+        entry.set_editor_property("input_name", name)
+        inputs.append(entry)
+    custom.set_editor_property("inputs", inputs)
+    connect(albedo, "", custom, "Albedo")
+    connect(scalar("Desaturation", 0.2, 200), "", custom, "Desat")
+    connect(node(unreal.MaterialExpressionVertexNormalWS, -700, 300), "", custom, "N")
+    connect(vector("SunDirection", unreal.LinearColor(-0.37, 0.26, 0.45, 0.0), 400), "", custom, "L")
+    connect(vector("SunColor", unreal.LinearColor(1.0, 0.84, 0.66, 1.0), 500), "", custom, "SunColor")
+    connect(scalar("SunStrength", 1.8, 600), "", custom, "SunStrength")
+    connect(vector("Ambient", unreal.LinearColor(0.2, 0.22, 0.28, 1.0), 700), "", custom, "Ambient")
+    MEL.connect_material_property(custom, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    MEL.recompile_material(material)
+    assets.save_asset(path, only_if_is_dirty=False)
+
+    instance_path = ENV + "/MI_Outpost_Backdrop"
+    if assets.does_asset_exist(instance_path):
+        instance = unreal.load_asset(instance_path)
+    else:
+        instance = tools.create_asset("MI_Outpost_Backdrop", ENV, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(instance, material)
+    assets.save_asset(instance_path, only_if_is_dirty=False)
+    return instance
+
+
 def backdrop():
-    path = ENV + "/MI_Outpost_FarGround"
-    if not assets.does_asset_exist(path):
-        # 먼 땅: 땅 재질을 크게 깔아 멀리서 무늬가 자글거리지 않게
-        instance = tools.create_asset("MI_Outpost_FarGround", ENV, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-        source = unreal.load_asset(ENV + "/MI_Outpost_Ground")
-        MEL.set_material_instance_parent(instance, source.get_editor_property("parent"))
-        for param in ("BaseColor", "Normal", "ORM"):
-            MEL.set_material_instance_texture_parameter_value(instance, param, MEL.get_material_instance_texture_parameter_value(source, param))
-        MEL.set_material_instance_scalar_parameter_value(instance, "Tiling", 8000.0)
-        MEL.set_material_instance_scalar_parameter_value(instance, "NormalStrength", 0.4)
-        MEL.set_material_instance_scalar_parameter_value(instance, "Desaturation", 0.35)
-        MEL.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(0.8, 0.7, 0.56, 1.0))
-        MEL.update_material_instance(instance)
-        assets.save_loaded_asset(instance)
+    material = backdrop_material()
     mesh = import_file(os.path.join(HERE, "SM_OutpostBackdrop.obj"), "SM_OutpostBackdrop", ASSETS)
-    mesh.set_material(0, unreal.load_asset(path))
+    mesh.set_material(0, material)
     assets.save_loaded_asset(mesh)
+    for old in actors.get_all_level_actors():
+        if old.get_actor_label() == BACKDROP_LABEL:
+            actors.destroy_actor(old)
     actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
     component = actor.static_mesh_component
     component.set_static_mesh(mesh)
+    # 언릿이라 구울 것이 없다: Movable로 두면 굽기에서 빠짐
+    component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
     component.set_collision_profile_name("NoCollision")
     component.set_editor_property("can_ever_affect_navigation", False)
     component.set_editor_property("cast_shadow", False)
-    actor.set_actor_label("Backdrop_Hills")
+    actor.set_actor_label(BACKDROP_LABEL)
     actor.set_folder_path(FOLDER + "/Backdrop")
 
 
@@ -198,3 +273,8 @@ def dress_details(obstacles):
     backdrop()
     place_dust.place(FOLDER + "/Atmosphere")
     unreal.log("Outpost details: %d wall decals" % (len(SITE_SIGNS) + len(GUIDES)))
+
+
+if __name__ == "__main__":
+    # 에디터 Cmd에 py "<이 파일>": 먼 배경만 다시 만든다(재질 · 메시 · 액터). 해 방향은 outpost_atmosphere.py
+    backdrop()

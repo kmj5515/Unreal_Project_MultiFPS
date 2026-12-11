@@ -340,6 +340,12 @@
   - 메뉴 뒤 HUD: `AWDHUD`가 메뉴 레이어 스택의 `OnDisplayedWidgetChanged`를 받아 `UWDPlayerHUDWidget::SetMenuCovering`(채팅 화면은 빼고) → `RefreshScoreboard`가 `UWDHUDElementWidget::HidesUnderMenu()`인 요소(배너 · 조준선 · 폭탄)의 감싼 상자를 접음. 메뉴 패널(`WDUIStyle::Panel` 0.75)이 반투명이라 가운데 배너가 비쳤음
   - 보조 버튼 `WDUIStyle::MakeQuietButton`(흰 0.1 · 호버 0.22): 메인 메뉴 위 줄. 주 행동은 그대로 `MakeButton`(초록)
   - 바닥 소품: `dress_outpost.py` `GROUND_PROPS`를 납작한 잔해 두 가지로 줄이고, 이미 놓인 것은 맵을 다시 꾸미지 않고 `Tools/Map/strip_ground_props.py`(에디터 py)로 83개 지움 → L_Outpost만 다시 구움(`-map=L_Outpost`)
+- [x] 맵 분위기(2026-12-11) — `L_Outpost`
+  - `Tools/Map/outpost_atmosphere.py`(dress_outpost가 부름, 에디터 py로 따로 돌리면 열린 맵만): 해 pitch −27 · yaw −35 · 색 (1, 0.84, 0.66) · 10lux, 하늘빛 0.8 · 푸른 기, SkyAtmosphere Rayleigh 0.045 · Mie 0.006 · 다중 산란 0.6(천정이 희뿌옜음), 안개 밀도 0.008 그대로(올리면 40m 너머 사람이 묻힘) + 시작 15m · 해 쪽 방향 산란(주황, 지수 6, 30m부터), 후처리 대비 1.1 · 밝은 곳 따뜻 / 그늘 차게(gain) · AO 0.75. 해를 바꾸면 다시 구울 것
+  - 먼 배경(`Backdrop_Hills`)이 검푸르게 보였음: 구운 조명 중요 영역 밖이라 Static이든 Movable이든 해를 전혀 못 받고 하늘빛만 받음(동적 그림자를 꺼도 같음, 언릿 뷰에선 텍스처 정상). → `M_Backdrop`(언릿, `dress_details.backdrop_material`): 월드 XY 땅 텍스처 × Tint, Custom 노드로 `색 × (SunColor × SunStrength × saturate(N·L) + Ambient)`. `SunDirection` · `SunColor`는 outpost_atmosphere가 MI에 넣음. 값(SunStrength 1.8 · Ambient (0.2, 0.22, 0.28) · Tiling 30m)은 PIE에서 맵 바닥과 이어지게 맞춤. 메시는 Movable(구울 것 없음)
+  - `make_backdrop_mesh.py` 안쪽에 평지 고리 둘(반지름 55 · 120m, 높이 −10cm): 맵 벽과 첫 언덕(110m) 사이가 비어 높은 곳에서 행성 아래쪽 색이 보였음
+  - `Tools/Map/dress_rooftops.py`(`Dressing/Rooftops`, 따로 돌리면 그 폴더만): 8m 건물 지붕마다 면적 비례 1~4개 — 물탱크(다리 · 판 · 원통) · 실외기 1~2대 · 안테나(기둥 + 가로대) · 기울어진 접시, 윗층(`*_Upper`)과 겹치지 않게. 타워 윗층 위엔 11m 통신 기둥. 엔진 Cube · Cylinder + `MI_Outpost_*`, 충돌 없음(못 올라감)
+  - 확인 방법: PIE에서 결과 무대(`AWDMenuStage`)의 카메라 컴포넌트를 파이썬으로 옮기고 `SetViewTargetWithBlend`. PIE 월드엔 파이썬으로 액터를 못 만듦(`World.spawn_actor` · `BeginDeferredActorSpawn` 없음). PIE 중 에디터에서 MI 파라미터를 바꾸면 바로 반영돼 값 맞추기 좋음
 
 ## 7. 네트워크 · 마무리
 - [x] 소리(2026-11-04) — 소리 파일은 직접 합성: `SourceArt/Sounds/make_sounds.py`(표준 라이브러리만, 사인 · 톱니 · 잡음 + 봉투 · 필터 · 금속 부분음, 이름이 `Loop`로 끝나면 끝을 처음에 겹쳐 이음매 없음) → `Wav/`(git 제외) → `build_sounds.py`(에디터): `/Game/Audio/Abilities`(SC_Effects, MilitaryWeapSilver 감쇠) · `/Game/Audio/Announcer`(SC_Interface, 2D)로 가져와 BP에 연결
