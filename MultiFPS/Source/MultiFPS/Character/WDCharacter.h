@@ -423,6 +423,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	float DeathImpulse = 300.f;
 
+	/** 사망 카메라가 킬러 쪽을 내려다보는 각도. */
+	UPROPERTY(EditDefaultsOnly, Category = "Health", meta = (ClampMin = "0", ClampMax = "80", Units = "deg"))
+	float DeathViewPitch = 20.f;
+
+	/** 죽으면 사망 카메라 팔이 따라갈 래그돌 뼈. 없으면 캡슐에 남는다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Health")
+	FName DeathCameraBone = TEXT("pelvis");
+
 	/** 이보다 빠르게 착지하면 피해: 초과한 cm/s당 FallDamagePerSpeed. 기본값은 약 6 m 낙하부터. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health|Fall", meta = (ClampMin = "0", Units = "cm/s"))
 	float FallDamageMinSpeed = 1100.f;

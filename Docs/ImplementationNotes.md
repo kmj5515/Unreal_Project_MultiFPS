@@ -335,6 +335,8 @@
   - 폭탄 안내 `UWDBombWidget::RefreshHint`: 설치 · 해체 중이 아닐 때만, 상황이 시간 · 거리로 바뀌는 동안만 0.25초 타이머(`HintTimer`, 매 프레임 아님). 들고 있으면 `AWDBombSite::FindAt`으로 지점 안일 때만, 설치되면 처음 `PlantedHintDuration` 5초는 모두에게, 뒤로는 `DefuseHintRange` 800cm 안 수비만
   - 관전 화면 `UWDSpectateWidget`: 위 제목 · 이름(`WatchedPanel`)과 아래 상태 · 안내를 `MakePanel` 어두운 바탕에 넣음, 대상 없으면 위 패널째 숨김
   - 체력 `UWDVitalsWidget`: `OnSpectateChanged` · 캐릭터 바뀜마다 `RebindVitals`로 속성 델리게이트를 보여 줄 사람(`GetVitalsPlayer`, 관전 중이면 보는 팀원) ASC로 옮김. 돈은 계속 내 것
+- 스킬 바 대비: 칸 아이콘은 문제없고 아래 키 글자 · 충전 점이 밝은 바닥에 묻혔음. `UWDHUDElementWidget::MakeText`(HUD 글이 모두 거침)에 그림자(1,1 · 검정 0.8), 충전 점은 검정 0.7 1px 테두리 `UBorder`로 감쌈(빈 점 흰 0.3), 키 글자는 든 것 · 쓸 수 있는 것은 `Text`
+  - 사망 시점: 서버 `AWDPlayerController::BeginSpectating`이 `DeathViewDuration`(2.5초) 타이머 뒤 `FinishDeathView`로 관전 시작, 관전 넘기기 입력 · 다시 빙의하면 타이머 취소. 로컬 `AWDCharacter::ApplyDeath`가 컨트롤 회전을 킬러 쪽(`-FallDirection`) · 아래 `DeathViewPitch` 20°로(사망 카메라 팔이 컨트롤 회전을 따름). `AWDPlayerCameraManager::BlendDeathView`가 마지막 살아 있던 시점에서 사망 카메라로 `DeathBlendTime` 0.8초 섞음(위치 Lerp · 회전 Slerp · 시야각, ease in-out). 몸이 킬러 반대쪽 = 카메라 쪽으로 쓰러져 캡슐에 붙은 팔로는 몸이 화면 밖이었음 → 래그돌 켠 뒤 팔을 `DeathCameraBone`(pelvis)에 붙이고 카메라 지연 켬
 
 ## 7. 네트워크 · 마무리
 - [x] 소리(2026-11-04) — 소리 파일은 직접 합성: `SourceArt/Sounds/make_sounds.py`(표준 라이브러리만, 사인 · 톱니 · 잡음 + 봉투 · 필터 · 금속 부분음, 이름이 `Loop`로 끝나면 끝을 처음에 겹쳐 이음매 없음) → `Wav/`(git 제외) → `build_sounds.py`(에디터): `/Game/Audio/Abilities`(SC_Effects, MilitaryWeapSilver 감쇠) · `/Game/Audio/Announcer`(SC_Interface, 2D)로 가져와 BP에 연결

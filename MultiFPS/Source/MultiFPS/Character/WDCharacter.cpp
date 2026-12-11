@@ -1018,6 +1018,12 @@ void AWDCharacter::ApplyDeath()
 	{
 		FirstPersonCamera->Deactivate();
 		DeathCamera->Activate();
+		// 사망 카메라 팔은 컨트롤 회전을 따른다: 킬러 쪽을 내려다보게 돌려 쓰러진 몸과 킬러가 함께 보이게.
+		// 넘어가는 동안의 부드러움은 AWDPlayerCameraManager가 맡는다
+		if (AController* OwnController = GetController(); OwnController && !DeathState.FallDirection.IsNearlyZero())
+		{
+			OwnController->SetControlRotation(FRotator(-DeathViewPitch, (-DeathState.FallDirection).Rotation().Yaw, 0.f));
+		}
 	}
 
 	// 메시에 피직스 에셋이 있으면 래그돌로 만든다
@@ -1038,6 +1044,14 @@ void AWDCharacter::ApplyDeath()
 	Body->SetCollisionResponseToChannel(WD_TRACE_CHANNEL_WEAPON, ECR_Ignore);
 	Body->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	Body->SetSimulatePhysics(true);
+
+	// 몸은 킬러 반대쪽, 곧 사망 카메라 쪽으로 쓰러진다: 팔을 서 있던 캡슐 대신 래그돌 골반에 붙여야 몸이 화면 가운데에 남는다.
+	// 래그돌 떨림은 팔의 카메라 지연이 거른다
+	if (DeathCamera->IsActive() && Body->DoesSocketExist(DeathCameraBone))
+	{
+		DeathCameraArm->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, DeathCameraBone);
+		DeathCameraArm->bEnableCameraLag = true;
+	}
 
 	Body->AddImpulseToAllBodiesBelow(DeathState.FallDirection * DeathImpulse, NAME_None, true);
 }

@@ -41,10 +41,22 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0", ClampMax = "89", Units = "deg"))
 	float SpectateMaxPitch = 30.f;
 
+	/** 죽는 순간 1인칭 눈에서 사망 카메라(AWDCharacter::DeathCamera)로 빠져나오는 시간. 0이면 바로 끊어 바꾼다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Death", meta = (ClampMin = "0", Units = "s"))
+	float DeathBlendTime = 0.8f;
+
 private:
 	/** 팀원 어깨 뒤 시점. 기본 시야각 기준. */
 	void UpdateSpectateView(const APawn* Watched, FTViewTarget& OutVT, float DeltaTime);
 
 	FRotator SpectateRotation = FRotator::ZeroRotator;
 	TWeakObjectPtr<const APawn> LastWatched;
+
+	/** 살아 있는 동안 마지막 시점에서 사망 카메라 시점으로 섞는다. */
+	void BlendDeathView(FTViewTarget& OutVT, float DeltaTime);
+
+	/** 마지막으로 본 살아 있는 내 캐릭터의 시점(시야 설정 배율 전). */
+	FMinimalViewInfo LastAliveView;
+	bool bHasAliveView = false;
+	float DeathBlendElapsed = 0.f;
 };

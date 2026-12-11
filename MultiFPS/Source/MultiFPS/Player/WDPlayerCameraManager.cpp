@@ -2,6 +2,7 @@
 
 #include "Player/WDPlayerCameraManager.h"
 #include "Engine/World.h"
+#include "Character/WDCharacter.h"
 #include "Game/WDMenuStage.h"
 #include "GameFramework/Character.h"
 #include "Player/WDPlayerController.h"
@@ -20,6 +21,7 @@ void AWDPlayerCameraManager::UpdateViewTarget(FTViewTarget& OutVT, float DeltaTi
 	else
 	{
 		Super::UpdateViewTarget(OutVT, DeltaTime);
+		BlendDeathView(OutVT, DeltaTime);
 	}
 
 	const UWDGameUserSettings* Settings = UWDGameUserSettings::Get();
@@ -27,6 +29,28 @@ void AWDPlayerCameraManager::UpdateViewTarget(FTViewTarget& OutVT, float DeltaTi
 	{
 		OutVT.POV.FOV = Settings->ScaleFieldOfView(OutVT.POV.FOV);
 	}
+}
+
+void AWDPlayerCameraManager::BlendDeathView(FTViewTarget& OutVT, float DeltaTime)
+{
+	const AWDCharacter* ViewCharacter = Cast<AWDCharacter>(OutVT.Target);
+	if (!ViewCharacter || !ViewCharacter->IsDead())
+	{
+		LastAliveView = OutVT.POV;
+		bHasAliveView = ViewCharacter != nullptr;
+		DeathBlendElapsed = 0.f;
+		return;
+	}
+	if (!bHasAliveView || DeathBlendElapsed >= DeathBlendTime)
+	{
+		return;
+	}
+
+	DeathBlendElapsed += DeltaTime;
+	const float Alpha = FMath::InterpEaseInOut(0.f, 1.f, FMath::Min(DeathBlendElapsed / DeathBlendTime, 1.f), 2.f);
+	OutVT.POV.Location = FMath::Lerp(LastAliveView.Location, OutVT.POV.Location, Alpha);
+	OutVT.POV.Rotation = FQuat::Slerp(LastAliveView.Rotation.Quaternion(), OutVT.POV.Rotation.Quaternion(), Alpha).Rotator();
+	OutVT.POV.FOV = FMath::Lerp(LastAliveView.FOV, OutVT.POV.FOV, Alpha);
 }
 
 void AWDPlayerCameraManager::UpdateSpectateView(const APawn* Watched, FTViewTarget& OutVT, float DeltaTime)

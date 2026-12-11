@@ -68,7 +68,7 @@ public:
 	/** 관전 중인 팀원의 폰. 이 머신에 도착한 뒤에만 있다. */
 	APawn* GetSpectatedPawn() const;
 
-	/** 서버: 이 플레이어가 죽었다. 살아 있는 팀원이 있으면 관전을 시작한다. */
+	/** 서버: 이 플레이어가 죽었다. DeathViewDuration 동안 자기 사망 시점을 본 뒤, 살아 있는 팀원이 있으면 관전을 시작한다. */
 	void BeginSpectating();
 
 	/** 서버: 관전 중인 팀원이 죽거나 나갔다. 다음 팀원으로, 없으면 자기 몸으로 돌아간다. */
@@ -305,9 +305,17 @@ private:
 	/** 서버: Direction 방향으로 From 다음에 볼 살아 있는 팀원. 없으면 null. Excluded는 제외한다. */
 	AWDPlayerState* FindSpectateTarget(const AWDPlayerState* From, int32 Direction, const AWDPlayerState* Excluded = nullptr) const;
 	void SetSpectatedPlayer(AWDPlayerState* NewSpectatedPlayer);
+	/** 서버: 사망 시점이 끝났다. 첫 팀원을 관전한다. */
+	void FinishDeathView();
 
 	UFUNCTION()
 	void OnRep_SpectatedPlayer();
+
+	/** 죽은 뒤 팀원 관전으로 넘어가기 전 자기 몸 · 킬러 쪽을 보는 시간. 관전 넘기기 입력은 바로 받는다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0", Units = "s"))
+	float DeathViewDuration = 2.5f;
+
+	FTimerHandle DeathViewTimer;
 
 	/** 서버: 이 플레이어가 조종하는 캐릭터. */
 	TWeakObjectPtr<AWDCharacter> OwnedCharacter;

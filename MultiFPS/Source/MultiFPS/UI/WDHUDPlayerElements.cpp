@@ -563,9 +563,6 @@ void UWDAbilitiesWidget::BuildDefaultLayout(UCanvasPanel& Root)
 
 	AimTargetText = MakeText(18, Text);
 	AimTargetText->SetJustification(ETextJustify::Center);
-	// 밝은 바닥 위에서도 읽히게
-	AimTargetText->SetShadowOffset(FVector2D(1.f, 1.f));
-	AimTargetText->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.85f));
 	AddToCanvas(Root, AimTargetText, FVector2D(0.5f, 0.5f), FVector2D(0.5f, 0.f), FVector2D(0.f, WDHUD::AimTargetOffset));
 	SetVisible(AimTargetText, false);
 }
@@ -857,8 +854,11 @@ void UWDAbilitiesWidget::SetPips(FCard& Card, int32 Count, int32 Filled)
 		const float PipSize = Count > 4 ? 5.f : 7.f;
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
+			// 어두운 1px 테두리: 밝은 바닥 위에서 흰 점 · 빈 점이 묻히지 않게
+			UBorder* Outline = MakePanel(*WidgetTree, FLinearColor(0.f, 0.f, 0.f, 0.7f), 1.f);
 			UBorder* Pip = MakePanel(*WidgetTree, Text, 0.f);
-			if (UHorizontalBoxSlot* PipSlot = PipRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Pip, PipSize, PipSize)))
+			Outline->SetContent(Pip);
+			if (UHorizontalBoxSlot* PipSlot = PipRow->AddChildToHorizontalBox(WDHUD::MakeSizeBox(*WidgetTree, Outline, PipSize + 2.f, PipSize + 2.f)))
 			{
 				PipSlot->SetPadding(FMargin(2.f, 0.f));
 			}
@@ -869,7 +869,7 @@ void UWDAbilitiesWidget::SetPips(FCard& Card, int32 Count, int32 Filled)
 	{
 		if (UBorder* Pip = Card.Pips[Index].Get())
 		{
-			Pip->SetBrushColor(Index < Filled ? Text : FLinearColor(1.f, 1.f, 1.f, 0.2f));
+			Pip->SetBrushColor(Index < Filled ? Text : FLinearColor(1.f, 1.f, 1.f, 0.3f));
 		}
 	}
 }
@@ -931,7 +931,8 @@ void UWDAbilitiesWidget::Refresh()
 		SetVisible(Card.Active.Get(), bHeld || (UltimateCost > 0 && Charges > 0));
 		if (UTextBlock* KeyText = Card.KeyText.Get())
 		{
-			KeyText->SetColorAndOpacity(FSlateColor(bHeld ? Text : DimText));
+			// 쓸 수 있는 능력의 키는 밝게: 흐린 글은 모래 바닥 위에서 안 보인다
+			KeyText->SetColorAndOpacity(FSlateColor(bHeld || bUsable ? Text : DimText));
 		}
 		if (UTextBlock* RechargeText = Card.RechargeText.Get())
 		{

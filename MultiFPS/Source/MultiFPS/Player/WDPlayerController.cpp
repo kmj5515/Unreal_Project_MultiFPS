@@ -91,13 +91,31 @@ void AWDPlayerController::ServerCycleSpectate_Implementation(int32 Direction)
 {
 	if (IsOutOfPlay())
 	{
+		// 사망 시점 중에 누르면 바로 관전으로
+		GetWorldTimerManager().ClearTimer(DeathViewTimer);
 		SetSpectatedPlayer(FindSpectateTarget(SpectatedPlayer, Direction >= 0 ? 1 : -1));
 	}
 }
 
 void AWDPlayerController::BeginSpectating()
 {
-	if (IsOutOfPlay())
+	if (!IsOutOfPlay())
+	{
+		return;
+	}
+	if (DeathViewDuration > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(DeathViewTimer, this, &ThisClass::FinishDeathView, DeathViewDuration);
+	}
+	else
+	{
+		FinishDeathView();
+	}
+}
+
+void AWDPlayerController::FinishDeathView()
+{
+	if (IsOutOfPlay() && !SpectatedPlayer)
 	{
 		SetSpectatedPlayer(FindSpectateTarget(nullptr, 1));
 	}
@@ -220,6 +238,7 @@ void AWDPlayerController::OnPossess(APawn* InPawn)
 	// 전투 복귀
 	if (!IsOutOfPlay())
 	{
+		GetWorldTimerManager().ClearTimer(DeathViewTimer);
 		SetSpectatedPlayer(nullptr);
 	}
 }

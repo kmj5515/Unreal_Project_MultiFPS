@@ -125,7 +125,11 @@ void UWDHUDElementWidget::StopTimer(FTimerHandle& Handle)
 
 UTextBlock* UWDHUDElementWidget::MakeText(int32 FontSize, const FLinearColor& Color)
 {
-	return WDUIStyle::MakeText(*WidgetTree, FontSize, Color);
+	UTextBlock* TextBlock = WDUIStyle::MakeText(*WidgetTree, FontSize, Color);
+	// HUD 글은 바탕 없이 3D 장면 위에 놓이는 것이 많다: 밝은 모래 · 하늘 위에서도 읽히게 그림자
+	TextBlock->SetShadowOffset(FVector2D(1.f, 1.f));
+	TextBlock->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.8f));
+	return TextBlock;
 }
 
 UProgressBar* UWDHUDElementWidget::MakeBar(const FLinearColor& Color)
