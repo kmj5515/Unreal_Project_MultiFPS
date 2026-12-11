@@ -125,50 +125,12 @@ namespace WDFirstPersonArms
 		}
 		AnimationCore::SolveTwoBoneIK(UpperArmTransform, LowerArmTransform, HandBoneTransform, Elbow, HandTransform.GetLocation(), false, 1.0, 1.0);
 
-		// 손을 팔뚝 축 둘레로 돌리는 만큼은 팔뚝이 함께 비틀려야 한다. 손만 돌리면 손목 살이 꽈배기처럼 꼬인다(칼 · 살펴보기).
-		// 기준 자세의 손-아래팔 관계를 중립으로 보고 그 비틀림을 팔뚝 트위스트 뼈에 손목에서 가까운 만큼 나눈다.
-		// 아래팔 뼈째 돌리면 팔꿈치 쪽 소매까지 돌아 찢어져 보인다. 남는 꺾임(스윙)만 손목에 둔다
-		const FVector ForearmAxis = (HandBoneTransform.GetLocation() - LowerArmTransform.GetLocation()).GetSafeNormal();
-		FQuat Twist = FQuat::Identity;
-		if (!ForearmAxis.IsZero())
-		{
-			const FQuat NeutralHand = LowerArmTransform.GetRotation() * RestHandInLowerArm;
-			FQuat Swing;
-			(HandTransform.GetRotation() * NeutralHand.Inverse()).ToSwingTwist(ForearmAxis, Swing, Twist);
-		}
 		HandBoneTransform.SetRotation(HandTransform.GetRotation());
 
 		const FBoneTransform Transforms[] = { { UpperArm, UpperArmTransform }, { LowerArm, LowerArmTransform }, { Hand, HandBoneTransform } };
 		Pose.SafeSetCSBoneTransforms(MakeArrayView(Transforms));
-
-		if (Twist.IsIdentity())
-		{
-			return;
-		}
-		FVector TwistAxis;
-		float TwistAngle;
-		Twist.ToAxisAndAngle(TwistAxis, TwistAngle);
-		// 나눠 줄 때 짧은 쪽으로 돌게(0~2π를 -π~π로)
-		TwistAngle = FMath::UnwindRadians(TwistAngle);
-		const FVector ElbowJoint = LowerArmTransform.GetLocation();
-		const float ForearmLength = FVector::Dist(ElbowJoint, HandBoneTransform.GetLocation());
-		// lowerarm_r → lowerarm_twist_01_r, lowerarm_twist_02_r
-		const FString LowerArmString(LowerArmName);
-		const FString Side = LowerArmString.Right(2);
-		const FString TwistPrefix = LowerArmString.LeftChop(2) + TEXT("_twist_0");
-		for (int32 Number = 1; Number <= 2; ++Number)
-		{
-			const FCompactPoseBoneIndex TwistBone = FindBone(Bones, *FString::Printf(TEXT("%s%d%s"), *TwistPrefix, Number, *Side));
-			if (!TwistBone.IsValid() || ForearmLength <= UE_KINDA_SMALL_NUMBER)
-			{
-				continue;
-			}
-			FTransform TwistTransform = Pose.GetComponentSpaceTransform(TwistBone);
-			const float Share = FMath::Clamp(FVector::Dist(ElbowJoint, TwistTransform.GetLocation()) / ForearmLength, 0.f, 1.f);
-			TwistTransform.SetRotation(FQuat(TwistAxis, TwistAngle * Share) * TwistTransform.GetRotation());
-			const FBoneTransform TwistBoneTransform[] = { { TwistBone, TwistTransform } };
-			Pose.SafeSetCSBoneTransforms(MakeArrayView(TwistBoneTransform));
-		}
+		// 칼 · 살펴보기처럼 손을 크게 돌려도 손목이 꼬이지 않게. 기준 자세의 손-아래팔 관계가 중립
+		WDHandPose::SpreadForearmTwist(Pose, LowerArm, Hand, RestHandInLowerArm, LowerArmName);
 	}
 }
 

@@ -140,9 +140,13 @@ namespace WDCharacterAnim
 		Pose.SafeSetCSBoneTransforms(MakeArrayView(&BoneTransform, 1));
 	}
 
-	/** 세 본의 팔다리를 굽혀 끝이 EndLocation에 닿게 하며, 가운데 관절은 JointTarget을 향한다. */
+	/**
+	 * 세 본의 팔다리를 굽혀 끝이 EndLocation에 닿게 하며, 가운데 관절은 JointTarget을 향한다.
+	 * 팔이면 LowerArmName(lowerarm_l|r)을 주어 손을 돌린 만큼 팔뚝 트위스트 뼈가 나눠 받게 한다.
+	 * 중립은 기준 자세의 손-아래팔 관계: 클립은 트위스트 뼈를 안 움직인 채 손만 돌려 놓아 클립 자세를 중립으로 보면 꼬임이 남는다.
+	 */
 	void SolveLimb(FCSPose<FCompactPose>& Pose, FCompactPoseBoneIndex Root, FCompactPoseBoneIndex Joint, FCompactPoseBoneIndex End,
-		const FVector& EndLocation, const FQuat& EndRotation, const FVector& JointTarget)
+		const FVector& EndLocation, const FQuat& EndRotation, const FVector& JointTarget, const TCHAR* LowerArmName = nullptr)
 	{
 		if (!Root.IsValid() || !Joint.IsValid() || !End.IsValid())
 		{
@@ -156,6 +160,10 @@ namespace WDCharacterAnim
 
 		const FBoneTransform Transforms[] = { { Root, RootTransform }, { Joint, JointTransform }, { End, EndTransform } };
 		Pose.SafeSetCSBoneTransforms(MakeArrayView(Transforms));
+		if (LowerArmName)
+		{
+			WDHandPose::SpreadForearmTwist(Pose, Joint, End, Pose.GetPose().GetBoneContainer().GetRefPoseTransform(End).GetRotation(), LowerArmName);
+		}
 	}
 
 	/**
@@ -647,7 +655,7 @@ void FWDCharacterAnimInstanceProxy::PlaceHandsOnWeapon(FCSPose<FCompactPose>& Po
 		const FTransform HandR = SocketInverse * Weapon;
 		const FVector Shoulder = Pose.GetComponentSpaceTransform(UpperArmR).GetLocation();
 		const FVector Elbow = (Shoulder + HandR.GetLocation()) * 0.5f + ToComponent(FVector(0.f, ElbowOut, -ElbowDown));
-		SolveLimb(Pose, UpperArmR, FindBone(Bones, TEXT("lowerarm_r")), FindBone(Bones, TEXT("hand_r")), HandR.GetLocation(), HandR.GetRotation(), Elbow);
+		SolveLimb(Pose, UpperArmR, FindBone(Bones, TEXT("lowerarm_r")), FindBone(Bones, TEXT("hand_r")), HandR.GetLocation(), HandR.GetRotation(), Elbow, TEXT("lowerarm_r"));
 	}
 
 	const FCompactPoseBoneIndex UpperArmL = FindBone(Bones, TEXT("upperarm_l"));
@@ -663,7 +671,7 @@ void FWDCharacterAnimInstanceProxy::PlaceHandsOnWeapon(FCSPose<FCompactPose>& Po
 		{
 			const FVector Elbow = EaseLeftWrist(Pose, UpperArmL, LowerArmL, HandBoneL, Weapon, LeftGrip, Hold.LeftHandRoll * (1.f - ReloadAlpha),
 				(Shoulder + HandL.GetLocation()) * 0.5f + ToComponent(FVector(0.f, -ElbowOut, -ElbowDown)), HandL);
-			SolveLimb(Pose, UpperArmL, LowerArmL, HandBoneL, HandL.GetLocation(), HandL.GetRotation(), Elbow);
+			SolveLimb(Pose, UpperArmL, LowerArmL, HandBoneL, HandL.GetLocation(), HandL.GetRotation(), Elbow, TEXT("lowerarm_l"));
 		}
 	}
 }
@@ -849,7 +857,7 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 		if (UpperArmR.IsValid() && LowerArmR.IsValid())
 		{
 			SolveLimb(Pose, UpperArmR, LowerArmR, HandR, HandRTransform.GetLocation(), HandRTransform.GetRotation(),
-				Pose.GetComponentSpaceTransform(LowerArmR).GetLocation());
+				Pose.GetComponentSpaceTransform(LowerArmR).GetLocation(), TEXT("lowerarm_r"));
 		}
 
 		const FCompactPoseBoneIndex UpperArmL = FindBone(Bones, TEXT("upperarm_l"));
@@ -864,7 +872,7 @@ void FWDCharacterAnimInstanceProxy::ApplyArmedPose(FPoseContext& Output, float A
 			const FVector EasedElbow = EaseLeftWrist(Pose, UpperArmL, LowerArmL, HandL, Weapon, Hold.LeftHandGrip, Hold.LeftHandRoll, ClipElbow, Grip);
 			const FTransform Current = Pose.GetComponentSpaceTransform(HandL);
 			SolveLimb(Pose, UpperArmL, LowerArmL, HandL, FMath::Lerp(Current.GetLocation(), Grip.GetLocation(), HoldAlpha),
-				FQuat::Slerp(Current.GetRotation(), Grip.GetRotation(), HoldAlpha), FMath::Lerp(ClipElbow, EasedElbow, HoldAlpha));
+				FQuat::Slerp(Current.GetRotation(), Grip.GetRotation(), HoldAlpha), FMath::Lerp(ClipElbow, EasedElbow, HoldAlpha), TEXT("lowerarm_l"));
 		}
 	}
 

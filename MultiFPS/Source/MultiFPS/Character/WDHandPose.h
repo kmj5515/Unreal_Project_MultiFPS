@@ -29,6 +29,62 @@ namespace WDHandPose
 		}
 	}
 
+	/**
+	 * 손을 팔뚝 축 둘레로 돌린 만큼은 팔뚝이 함께 비틀려야 한다. 손만 돌리면 손목 살이 꽈배기처럼 꼬인다.
+	 * RestHandInLowerArm(비틀림 없다고 보는 손-아래팔 회전 관계, 보통 IK 전 자세)에서 벗어난 비틀림을
+	 * 팔뚝 트위스트 뼈(lowerarm_twist_01/02_l|r)에 팔꿈치에서 먼 만큼 나눈다. 아래팔 뼈째 돌리면 팔꿈치 쪽 소매까지 돌아
+	 * 찢어져 보인다. 남는 꺾임(스윙)만 손목에 둔다. 아래팔 · 손 뼈는 이미 새 자리 · 회전에 있어야 한다.
+	 * LowerArmName은 lowerarm_l 또는 lowerarm_r.
+	 */
+	inline void SpreadForearmTwist(FCSPose<FCompactPose>& Pose, FCompactPoseBoneIndex LowerArm, FCompactPoseBoneIndex Hand,
+		const FQuat& RestHandInLowerArm, const TCHAR* LowerArmName)
+	{
+		const FTransform& LowerArmTransform = Pose.GetComponentSpaceTransform(LowerArm);
+		const FTransform& HandTransform = Pose.GetComponentSpaceTransform(Hand);
+		const FVector ElbowJoint = LowerArmTransform.GetLocation();
+		const FVector ForearmAxis = (HandTransform.GetLocation() - ElbowJoint).GetSafeNormal();
+		const float ForearmLength = FVector::Dist(ElbowJoint, HandTransform.GetLocation());
+		if (ForearmAxis.IsZero())
+		{
+			return;
+		}
+		FQuat Swing;
+		FQuat Twist;
+		(HandTransform.GetRotation() * (LowerArmTransform.GetRotation() * RestHandInLowerArm).Inverse()).ToSwingTwist(ForearmAxis, Swing, Twist);
+		FVector TwistAxis;
+		float TwistAngle;
+		Twist.ToAxisAndAngle(TwistAxis, TwistAngle);
+		// 나눠 줄 때 짧은 쪽으로 돌게(0~2π를 -π~π로)
+		TwistAngle = FMath::UnwindRadians(TwistAngle);
+		if (FMath::IsNearlyZero(TwistAngle))
+		{
+			return;
+		}
+
+		const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
+		const FString LowerArmString(LowerArmName);
+		const FString Side = LowerArmString.Right(2);
+		const FString TwistPrefix = LowerArmString.LeftChop(2) + TEXT("_twist_0");
+		for (int32 Number = 1; Number <= 2; ++Number)
+		{
+			const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(FName(*FString::Printf(TEXT("%s%d%s"), *TwistPrefix, Number, *Side)));
+			if (MeshIndex == INDEX_NONE)
+			{
+				continue;
+			}
+			const FCompactPoseBoneIndex TwistBone = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
+			if (!TwistBone.IsValid())
+			{
+				continue;
+			}
+			FTransform TwistTransform = Pose.GetComponentSpaceTransform(TwistBone);
+			const float Share = FMath::Clamp(FVector::Dist(ElbowJoint, TwistTransform.GetLocation()) / ForearmLength, 0.f, 1.f);
+			TwistTransform.SetRotation(FQuat(TwistAxis, TwistAngle * Share) * TwistTransform.GetRotation());
+			const FBoneTransform TwistBoneTransform[] = { { TwistBone, TwistTransform } };
+			Pose.SafeSetCSBoneTransforms(MakeArrayView(TwistBoneTransform));
+		}
+	}
+
 	/** Axis에 수직인 평면에서 From을 To 쪽으로 돌리는 부호 있는 각(라디안). 둘 중 하나가 축과 나란하면 0 */
 	inline float AngleAround(const FVector& From, const FVector& To, const FVector& Axis)
 	{
