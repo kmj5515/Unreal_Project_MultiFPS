@@ -41,6 +41,9 @@ public:
 	/** PlayerState는 그대로인 채 로컬 플레이어의 팀이 바뀌었다. */
 	void NotifyLocalTeamChanged() { OnLocalTeamChanged(); }
 
+	/** 화면 가운데를 덮는 메뉴(상점 · 지도 · 게임 메뉴)가 열린 동안 HUD가 이 요소를 접는다. 반투명 메뉴 뒤로 비쳐 겹치는 가운데 요소용. */
+	virtual bool HidesUnderMenu() const { return false; }
+
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;

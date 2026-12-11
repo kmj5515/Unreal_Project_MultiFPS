@@ -234,6 +234,9 @@ class MULTIFPS_API UWDCrosshairWidget : public UWDHUDElementWidget
 {
 	GENERATED_BODY()
 
+public:
+	virtual bool HidesUnderMenu() const override { return true; }
+
 protected:
 	virtual void BindController(AWDPlayerController& Controller) override;
 	virtual void UnbindController(AWDPlayerController& Controller) override;

@@ -44,13 +44,11 @@ WALL_PROPS = [
     ("Mil_Trench_Equipment_Obstacle_Wood_01", 1),
     ("Mil_Trench_Tree_Burnt_01", 1),
 ]
-# 바닥에 흩는 것. 밟고 지나가도 되게 충돌 없음
+# 바닥에 흩는 것. 밟고 지나가도 되게 충돌 없음. 그래서 납작한 것만: 서 있는 것(말뚝 · 상자 · 불탄 나무)은
+# 엄폐물처럼 보이는데 총알 · 사람이 통과해 헷갈림(2026-12-11 뺌, 지울 때는 strip_ground_props.py)
 GROUND_PROPS = [
     "Mil_Trench_Debris_Pile_Rock_S",
     "Mil_Trench_Ground_Patch_Rock_S_01",
-    "Mil_Trench_Equipment_Stake_Metal_Rusted_01",
-    "Mil_Trench_Storage_Box_Metal_Rusted",
-    "Mil_Trench_Tree_Burnt_03",
 ]
 GROUND_COUNT = 140
 # 바깥 벽 아래 철조망. 충돌 없음

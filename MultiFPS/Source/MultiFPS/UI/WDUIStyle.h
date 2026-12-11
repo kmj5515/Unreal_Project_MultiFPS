@@ -35,6 +35,10 @@ namespace WDUIStyle
 	inline const FLinearColor ButtonHovered(0.3f, 0.6f, 0.35f, 1.f);
 	inline const FLinearColor ButtonPressed(0.15f, 0.35f, 0.2f, 1.f);
 	inline const FLinearColor ButtonDisabled(1.f, 1.f, 1.f, 0.08f);
+	// 보조 버튼: 주 행동(초록)과 구분되는 반투명 흰 바탕
+	inline const FLinearColor QuietButton(1.f, 1.f, 1.f, 0.1f);
+	inline const FLinearColor QuietButtonHovered(1.f, 1.f, 1.f, 0.22f);
+	inline const FLinearColor QuietButtonPressed(1.f, 1.f, 1.f, 0.05f);
 
 	// HUD 색
 	inline const FLinearColor Health(0.85f, 0.85f, 0.85f);
@@ -74,6 +78,9 @@ namespace WDUIStyle
 
 	/** Label이 가운데 있는 플랫 버튼. */
 	UButton* MakeButton(UWidgetTree& Tree, const FText& Label, int32 FontSize = 12);
+
+	/** MakeButton과 같은 모양의 보조 버튼(설정 · 종료처럼 주 행동이 아닌 것). */
+	UButton* MakeQuietButton(UWidgetTree& Tree, const FText& Label, int32 FontSize = 12);
 
 	/** 밝은 글자의 어두운 입력 필드. */
 	UEditableTextBox* MakeTextBox(UWidgetTree& Tree, int32 FontSize = 12);

@@ -64,6 +64,8 @@ private:
 	/** 게임 상태의 단계를 따라간다. 게임 상태가 도착한 시점부터. */
 	void HandleGameStateSet(AGameStateBase* GameState);
 	void HandlePhaseChanged(AWDGameState* GameState);
+	/** 메뉴 레이어 맨 위 화면이 바뀌었다. 채팅 말고 무엇이 열려 있으면 HUD 가운데 요소를 접는다. */
+	void HandleMenuLayerChanged(UCommonActivatableWidget* Displayed);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UWDPlayerHUDWidget> PlayerHUD;

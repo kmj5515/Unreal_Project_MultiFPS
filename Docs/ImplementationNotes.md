@@ -337,6 +337,9 @@
   - 체력 `UWDVitalsWidget`: `OnSpectateChanged` · 캐릭터 바뀜마다 `RebindVitals`로 속성 델리게이트를 보여 줄 사람(`GetVitalsPlayer`, 관전 중이면 보는 팀원) ASC로 옮김. 돈은 계속 내 것
 - 스킬 바 대비: 칸 아이콘은 문제없고 아래 키 글자 · 충전 점이 밝은 바닥에 묻혔음. `UWDHUDElementWidget::MakeText`(HUD 글이 모두 거침)에 그림자(1,1 · 검정 0.8), 충전 점은 검정 0.7 1px 테두리 `UBorder`로 감쌈(빈 점 흰 0.3), 키 글자는 든 것 · 쓸 수 있는 것은 `Text`
   - 사망 시점: 서버 `AWDPlayerController::BeginSpectating`이 `DeathViewDuration`(2.5초) 타이머 뒤 `FinishDeathView`로 관전 시작, 관전 넘기기 입력 · 다시 빙의하면 타이머 취소. 로컬 `AWDCharacter::ApplyDeath`가 컨트롤 회전을 킬러 쪽(`-FallDirection`) · 아래 `DeathViewPitch` 20°로(사망 카메라 팔이 컨트롤 회전을 따름). `AWDPlayerCameraManager::BlendDeathView`가 마지막 살아 있던 시점에서 사망 카메라로 `DeathBlendTime` 0.8초 섞음(위치 Lerp · 회전 Slerp · 시야각, ease in-out). 몸이 킬러 반대쪽 = 카메라 쪽으로 쓰러져 캡슐에 붙은 팔로는 몸이 화면 밖이었음 → 래그돌 켠 뒤 팔을 `DeathCameraBone`(pelvis)에 붙이고 카메라 지연 켬
+  - 메뉴 뒤 HUD: `AWDHUD`가 메뉴 레이어 스택의 `OnDisplayedWidgetChanged`를 받아 `UWDPlayerHUDWidget::SetMenuCovering`(채팅 화면은 빼고) → `RefreshScoreboard`가 `UWDHUDElementWidget::HidesUnderMenu()`인 요소(배너 · 조준선 · 폭탄)의 감싼 상자를 접음. 메뉴 패널(`WDUIStyle::Panel` 0.75)이 반투명이라 가운데 배너가 비쳤음
+  - 보조 버튼 `WDUIStyle::MakeQuietButton`(흰 0.1 · 호버 0.22): 메인 메뉴 위 줄. 주 행동은 그대로 `MakeButton`(초록)
+  - 바닥 소품: `dress_outpost.py` `GROUND_PROPS`를 납작한 잔해 두 가지로 줄이고, 이미 놓인 것은 맵을 다시 꾸미지 않고 `Tools/Map/strip_ground_props.py`(에디터 py)로 83개 지움 → L_Outpost만 다시 구움(`-map=L_Outpost`)
 
 ## 7. 네트워크 · 마무리
 - [x] 소리(2026-11-04) — 소리 파일은 직접 합성: `SourceArt/Sounds/make_sounds.py`(표준 라이브러리만, 사인 · 톱니 · 잡음 + 봉투 · 필터 · 금속 부분음, 이름이 `Loop`로 끝나면 끝을 처음에 겹쳐 이음매 없음) → `Wav/`(git 제외) → `build_sounds.py`(에디터): `/Game/Audio/Abilities`(SC_Effects, MilitaryWeapSilver 감쇠) · `/Game/Audio/Announcer`(SC_Interface, 2D)로 가져와 BP에 연결

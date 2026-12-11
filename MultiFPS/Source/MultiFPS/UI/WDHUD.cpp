@@ -13,6 +13,7 @@
 #include "UI/WDMapWidget.h"
 #include "UI/WDPlayerHUDWidget.h"
 #include "UI/WDRoundAnnouncer.h"
+#include "Widgets/CommonActivatableWidgetContainer.h"
 
 namespace WDHUDStyle
 {
@@ -52,6 +53,12 @@ void AWDHUD::BeginPlay()
 			PlayerHUD->AddToViewport(WDHUDStyle::PlayerHUDZOrder);
 		}
 	}
+	const UWDGameLayout* Layout = GetGameLayout();
+	if (UCommonActivatableWidgetStack* MenuLayer = Layout ? Layout->GetLayer(EWDUILayer::Menu) : nullptr)
+	{
+		MenuLayer->OnDisplayedWidgetChanged().AddUObject(this, &AWDHUD::HandleMenuLayerChanged);
+		HandleMenuLayerChanged(MenuLayer->GetActiveWidget());
+	}
 
 	if (AWDPlayerController* WDController = Cast<AWDPlayerController>(PlayerOwner))
 	{
@@ -80,6 +87,15 @@ void AWDHUD::OpenMapTarget(uint8 Slot)
 	if (UWDMapWidget* MapWidget = Cast<UWDMapWidget>(Map))
 	{
 		MapWidget->BeginTargeting(Slot);
+	}
+}
+
+void AWDHUD::HandleMenuLayerChanged(UCommonActivatableWidget* Displayed)
+{
+	if (PlayerHUD)
+	{
+		// 채팅은 아래쪽 한 줄이라 가운데를 덮지 않는다
+		PlayerHUD->SetMenuCovering(Displayed && !(ChatClass && Displayed->IsA(ChatClass)));
 	}
 }
 
@@ -126,6 +142,11 @@ void AWDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (AWDGameState* OldGameState = BoundGameState.Get())
 	{
 		OldGameState->OnPhaseChanged.RemoveAll(this);
+	}
+	const UWDGameLayout* Layout = GetGameLayout();
+	if (UCommonActivatableWidgetStack* MenuLayer = Layout ? Layout->GetLayer(EWDUILayer::Menu) : nullptr)
+	{
+		MenuLayer->OnDisplayedWidgetChanged().RemoveAll(this);
 	}
 	if (PlayerHUD)
 	{

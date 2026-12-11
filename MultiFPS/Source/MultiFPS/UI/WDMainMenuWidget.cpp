@@ -199,11 +199,11 @@ void UWDMainMenuWidget::BuildDefaultLayout()
 		LogoSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		LogoSlot->SetVerticalAlignment(VAlign_Center);
 	}
-	PracticeButton = MakeButton(*WidgetTree, LOCTEXT("Practice", "PRACTICE"), 13);
+	PracticeButton = MakeQuietButton(*WidgetTree, LOCTEXT("Practice", "PRACTICE"), 13);
 	AddFixed(*WidgetTree, *TopRow, PracticeButton, TopButtonWidth, TopButtonHeight, FMargin(ButtonGap, 0.f));
-	SettingsButton = MakeButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 13);
+	SettingsButton = MakeQuietButton(*WidgetTree, LOCTEXT("Settings", "SETTINGS"), 13);
 	AddFixed(*WidgetTree, *TopRow, SettingsButton, TopButtonWidth, TopButtonHeight, FMargin(ButtonGap, 0.f));
-	QuitButton = MakeButton(*WidgetTree, LOCTEXT("Quit", "QUIT"), 13);
+	QuitButton = MakeQuietButton(*WidgetTree, LOCTEXT("Quit", "QUIT"), 13);
 	AddFixed(*WidgetTree, *TopRow, QuitButton, TopButtonWidth, TopButtonHeight, FMargin(ButtonGap, 0.f));
 
 	// 본문: 왼쪽 모드 · 시작, 오른쪽 프로필 · 직접 참가

@@ -23,6 +23,8 @@
 
 namespace WDUIStyle
 {
+	static UButton* MakeColoredButton(UWidgetTree& Tree, const FText& Label, int32 FontSize, const FLinearColor& Normal, const FLinearColor& Hovered, const FLinearColor& Pressed);
+
 	UTextBlock* MakeText(UWidgetTree& Tree, int32 FontSize, const FLinearColor& Color)
 	{
 		UTextBlock* TextBlock = Tree.ConstructWidget<UTextBlock>();
@@ -41,11 +43,21 @@ namespace WDUIStyle
 
 	UButton* MakeButton(UWidgetTree& Tree, const FText& Label, int32 FontSize)
 	{
+		return MakeColoredButton(Tree, Label, FontSize, Button, ButtonHovered, ButtonPressed);
+	}
+
+	UButton* MakeQuietButton(UWidgetTree& Tree, const FText& Label, int32 FontSize)
+	{
+		return MakeColoredButton(Tree, Label, FontSize, QuietButton, QuietButtonHovered, QuietButtonPressed);
+	}
+
+	static UButton* MakeColoredButton(UWidgetTree& Tree, const FText& Label, int32 FontSize, const FLinearColor& Normal, const FLinearColor& Hovered, const FLinearColor& Pressed)
+	{
 		UButton* NewButton = Tree.ConstructWidget<UButton>();
 		FButtonStyle Style = NewButton->GetStyle();
-		Style.SetNormal(FSlateColorBrush(Button));
-		Style.SetHovered(FSlateColorBrush(ButtonHovered));
-		Style.SetPressed(FSlateColorBrush(ButtonPressed));
+		Style.SetNormal(FSlateColorBrush(Normal));
+		Style.SetHovered(FSlateColorBrush(Hovered));
+		Style.SetPressed(FSlateColorBrush(Pressed));
 		Style.SetDisabled(FSlateColorBrush(ButtonDisabled));
 		NewButton->SetStyle(Style);
 

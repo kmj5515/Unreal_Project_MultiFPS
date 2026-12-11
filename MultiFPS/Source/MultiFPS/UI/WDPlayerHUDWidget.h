@@ -25,6 +25,9 @@ class MULTIFPS_API UWDPlayerHUDWidget : public UUserWidget
 public:
 	UWDPlayerHUDWidget(const FObjectInitializer& ObjectInitializer);
 
+	/** 화면 가운데를 덮는 메뉴가 열렸다 · 닫혔다(AWDHUD가 메뉴 레이어를 보고 알림). */
+	void SetMenuCovering(bool bCovering);
+
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
@@ -58,4 +61,5 @@ private:
 	TWeakObjectPtr<AWDGameState> BoundGameState;
 	FDelegateHandle GameStateSetHandle;
 	bool bScoreboardRequested = false;
+	bool bMenuCovering = false;
 };

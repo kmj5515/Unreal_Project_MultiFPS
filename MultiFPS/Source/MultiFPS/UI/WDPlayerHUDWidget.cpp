@@ -189,10 +189,20 @@ void UWDPlayerHUDWidget::RefreshScoreboard()
 		UWDHUDElementWidget* Element = Elements[Index];
 		Element->SetScoreboardShown(bShown);
 		const bool bKeep = bSelectStage ? Element->IsA<UWDChatLogWidget>()
-			: !bVictoryStage || Element->IsA<UWDMatchBannerWidget>() || Element->IsA<UWDScoreboardWidget>()
-			|| Element->IsA<UWDChatLogWidget>() || Element->IsA<UWDDebugStatsWidget>();
+			: (!bVictoryStage || Element->IsA<UWDMatchBannerWidget>() || Element->IsA<UWDScoreboardWidget>()
+				|| Element->IsA<UWDChatLogWidget>() || Element->IsA<UWDDebugStatsWidget>())
+			&& !(bMenuCovering && Element->HidesUnderMenu());
 		// 투명도로 가리면 직접 그리는 요소(미니맵 등)는 투명도를 안 곱해 그대로 보이므로 감싼 상자를 접는다
 		ElementHolders[Index]->SetVisibility(bKeep ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	}
+}
+
+void UWDPlayerHUDWidget::SetMenuCovering(bool bCovering)
+{
+	if (bMenuCovering != bCovering)
+	{
+		bMenuCovering = bCovering;
+		RefreshScoreboard();
 	}
 }
 

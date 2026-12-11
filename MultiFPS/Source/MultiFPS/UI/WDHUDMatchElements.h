@@ -105,6 +105,9 @@ class MULTIFPS_API UWDMatchBannerWidget : public UWDHUDElementWidget
 {
 	GENERATED_BODY()
 
+public:
+	virtual bool HidesUnderMenu() const override { return true; }
+
 protected:
 	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
 	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
@@ -246,6 +249,9 @@ UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDBombWidget : public UWDHUDElementWidget
 {
 	GENERATED_BODY()
+
+public:
+	virtual bool HidesUnderMenu() const override { return true; }
 
 protected:
 	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
