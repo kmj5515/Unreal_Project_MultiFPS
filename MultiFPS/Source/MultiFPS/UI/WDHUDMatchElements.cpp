@@ -907,8 +907,13 @@ void UWDSpectateWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {
 	using namespace WDUIStyle;
 
+	// 하늘 · 밝은 벽 위에서도 이름이 읽히게 어두운 판 위에 둔다
+	UBorder* TopFrame = MakePanel(*WidgetTree, HUDPanel, 0.f);
+	TopFrame->SetPadding(FMargin(18.f, 6.f));
+	WatchedPanel = TopFrame;
+	AddToCanvas(Root, TopFrame, FVector2D(0.5f, 0.1f), FVector2D(0.5f, 0.f), FVector2D::ZeroVector);
 	UVerticalBox* Top = WidgetTree->ConstructWidget<UVerticalBox>();
-	AddToCanvas(Root, Top, FVector2D(0.5f, 0.1f), FVector2D(0.5f, 0.f), FVector2D::ZeroVector);
+	TopFrame->SetContent(Top);
 	TitleText = MakeText(12, DimText);
 	TitleText->SetText(LOCTEXT("Spectating", "WATCHING"));
 	if (UVerticalBoxSlot* TitleSlot = Top->AddChildToVerticalBox(TitleText))
@@ -921,8 +926,11 @@ void UWDSpectateWidget::BuildDefaultLayout(UCanvasPanel& Root)
 		NameSlot->SetHorizontalAlignment(HAlign_Center);
 	}
 
+	UBorder* BottomFrame = MakePanel(*WidgetTree, HUDPanel, 0.f);
+	BottomFrame->SetPadding(FMargin(18.f, 6.f));
+	AddToCanvas(Root, BottomFrame, FVector2D(0.5f, 0.86f), FVector2D(0.5f, 0.f), FVector2D::ZeroVector);
 	UVerticalBox* Bottom = WidgetTree->ConstructWidget<UVerticalBox>();
-	AddToCanvas(Root, Bottom, FVector2D(0.5f, 0.86f), FVector2D(0.5f, 0.f), FVector2D::ZeroVector);
+	BottomFrame->SetContent(Bottom);
 	StatusText = MakeText(18, Warning);
 	if (UVerticalBoxSlot* StatusSlot = Bottom->AddChildToVerticalBox(StatusText))
 	{
@@ -1012,6 +1020,7 @@ void UWDSpectateWidget::Refresh()
 
 	const AWDPlayerController* Controller = GetWDController();
 	const AWDPlayerState* Watched = Controller ? Controller->GetSpectatedPlayer() : nullptr;
+	SetVisible(WatchedPanel, Watched != nullptr);
 	SetVisible(TitleText, Watched != nullptr);
 	SetVisible(NameText, Watched != nullptr);
 	if (Watched)
@@ -1054,6 +1063,8 @@ namespace WDHUD
 {
 	// 설치/해체 바는 몇 초에 걸쳐 차오르며, 타이머로 부드럽게 유지한다
 	constexpr float BombProgressInterval = 0.05f;
+	// 설치 지역에 들어섰는지 · 폭탄에 다가갔는지 보는 간격
+	constexpr float BombHintInterval = 0.25f;
 }
 
 void UWDBombWidget::BuildDefaultLayout(UCanvasPanel& Root)
@@ -1098,6 +1109,7 @@ void UWDBombWidget::BuildDefaultLayout(UCanvasPanel& Root)
 void UWDBombWidget::NativeDestruct()
 {
 	StopTimer(ProgressTimer);
+	StopTimer(HintTimer);
 	Super::NativeDestruct();
 }
 
@@ -1163,9 +1175,40 @@ void UWDBombWidget::Refresh()
 		StopTimer(ProgressTimer);
 	}
 
-	const FText Hint = bActing ? FText::GetEmpty() : MakeHint();
+	if (bActing)
+	{
+		StopTimer(HintTimer);
+		SetVisible(HintText, false);
+	}
+	else
+	{
+		RefreshHint();
+	}
+}
+
+void UWDBombWidget::RefreshHint()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	const AWDBomb* NowPlanted = Bomb && Bomb->GetState() == EWDBombState::Planted ? Bomb : nullptr;
+	if (NowPlanted != PlantedBomb.Get())
+	{
+		PlantedBomb = NowPlanted;
+		PlantedHintEndTime = GetWorld()->GetTimeSeconds() + PlantedHintDuration;
+	}
+
+	bool bWatchPosition = false;
+	const FText Hint = MakeHint(bWatchPosition);
 	SetTextIfChanged(HintText, Hint);
 	SetVisible(HintText, !Hint.IsEmpty());
+	if (bWatchPosition)
+	{
+		StartTimer(HintTimer, this, &ThisClass::RefreshHint, WDHUD::BombHintInterval);
+	}
+	else
+	{
+		StopTimer(HintTimer);
+	}
 }
 
 void UWDBombWidget::RefreshProgress()
@@ -1178,8 +1221,9 @@ void UWDBombWidget::RefreshProgress()
 	}
 }
 
-FText UWDBombWidget::MakeHint() const
+FText UWDBombWidget::MakeHint(bool& bOutWatchPosition) const
 {
+	bOutWatchPosition = false;
 	const AWDGameState* WDGameState = GetWDGameState();
 	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
 	const AWDCharacter* Character = GetCharacter();
@@ -1198,7 +1242,13 @@ FText UWDBombWidget::MakeHint() const
 	{
 	case EWDBombState::Carried:
 	{
+		// 들고 다니는 내내 화면 가운데를 가리지 않게, 설치할 수 있는 곳에서만
 		if (Bomb->GetCarrier() != Character)
+		{
+			return FText::GetEmpty();
+		}
+		bOutWatchPosition = true;
+		if (!AWDBombSite::FindAt(GetWorld(), Character->GetActorLocation()))
 		{
 			return FText::GetEmpty();
 		}
@@ -1212,8 +1262,18 @@ FText UWDBombWidget::MakeHint() const
 	case EWDBombState::Dropped:
 		return bAttacker ? LOCTEXT("BombDroppedHint", "The bomb was dropped: walk over it to pick it up") : FText::GetEmpty();
 	case EWDBombState::Planted:
+	{
+		// 설치 직후 잠깐 양 팀에, 그 뒤엔 해체할 수비가 폭탄 가까이 왔을 때만
+		const bool bJustPlanted = GetWorld()->GetTimeSeconds() < PlantedHintEndTime;
+		const bool bNear = !bAttacker && FVector::DistSquared(Character->GetActorLocation(), Bomb->GetActorLocation()) <= FMath::Square(DefuseHintRange);
+		bOutWatchPosition = bJustPlanted || !bAttacker;
+		if (!bJustPlanted && !bNear)
+		{
+			return FText::GetEmpty();
+		}
 		return bAttacker ? FText::Format(LOCTEXT("BombPlantedAttackHint", "Bomb planted at {0}: hold the site until it goes off"), SiteName)
 			: FText::Format(LOCTEXT("BombPlantedDefendHint", "Bomb planted at {0}: hold [{1}] next to it to defuse"), SiteName, UseKey);
+	}
 	default:
 		return FText::GetEmpty();
 	}

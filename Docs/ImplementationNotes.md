@@ -330,6 +330,11 @@
   - [x] PIE `L_Outpost`: 선택 화면 뒤에 우리 팀 5명, HUD 안 보임, 끝나면 1인칭 · HUD 복귀
 - [x] 매치 결과 화면 — 라운드 기록, 개인 성적. 점수판 아래 라운드 칸(이긴 팀 색, K 섬멸 · T 시간 · B 폭발 · D 해체, `AWDGameState::GetRoundHistory`), 경기 뒤엔 내 성적 줄(처치 · 사망 · 도움 · 헤드샷 처치). 따로 화면을 만들진 않고 경기 뒤 배너 + 점수판을 씀
 - [x] 항복 투표(선택) — 메뉴 VOTE TO SURRENDER 또는 콘솔 `Surrender`. 팀의 사람 전원이 30초 안에 찬성하면(봇은 따름) 상대 팀 승리, 투표마다 팀에 "n of m" 알림, 시간이 지나면 실패 알림. 혼자일 때 PIE 확인, 여러 사람 투표는 미확인
+- [x] 어색한 부분 다듬기(2026-12-11)
+  - 관전 카메라: `AWDPlayerCameraManager::UpdateSpectateView`가 보는 폰의 `GetBaseAimRotation`(피치 ±`SpectateMaxPitch` 30°)을 `RInterpTo`(`SpectateTurnSpeed` 8)로 따라감, 대상이 바뀌면 바로 맞춤. 전엔 내 ControlRotation을 썼는데 죽은 순간 값이 남아 있어 엉뚱한 곳을 봄
+  - 폭탄 안내 `UWDBombWidget::RefreshHint`: 설치 · 해체 중이 아닐 때만, 상황이 시간 · 거리로 바뀌는 동안만 0.25초 타이머(`HintTimer`, 매 프레임 아님). 들고 있으면 `AWDBombSite::FindAt`으로 지점 안일 때만, 설치되면 처음 `PlantedHintDuration` 5초는 모두에게, 뒤로는 `DefuseHintRange` 800cm 안 수비만
+  - 관전 화면 `UWDSpectateWidget`: 위 제목 · 이름(`WatchedPanel`)과 아래 상태 · 안내를 `MakePanel` 어두운 바탕에 넣음, 대상 없으면 위 패널째 숨김
+  - 체력 `UWDVitalsWidget`: `OnSpectateChanged` · 캐릭터 바뀜마다 `RebindVitals`로 속성 델리게이트를 보여 줄 사람(`GetVitalsPlayer`, 관전 중이면 보는 팀원) ASC로 옮김. 돈은 계속 내 것
 
 ## 7. 네트워크 · 마무리
 - [x] 소리(2026-11-04) — 소리 파일은 직접 합성: `SourceArt/Sounds/make_sounds.py`(표준 라이브러리만, 사인 · 톱니 · 잡음 + 봉투 · 필터 · 금속 부분음, 이름이 `Loop`로 끝나면 끝을 처음에 겹쳐 이음매 없음) → `Wav/`(git 제외) → `build_sounds.py`(에디터): `/Game/Audio/Abilities`(SC_Effects, MilitaryWeapSilver 감쇠) · `/Game/Audio/Announcer`(SC_Interface, 2D)로 가져와 BP에 연결

@@ -15,7 +15,7 @@ void AWDPlayerCameraManager::UpdateViewTarget(FTViewTarget& OutVT, float DeltaTi
 	const APawn* Watched = Controller && !bStage ? Controller->GetSpectatedPawn() : nullptr;
 	if (Watched)
 	{
-		UpdateSpectateView(Watched, OutVT);
+		UpdateSpectateView(Watched, OutVT, DeltaTime);
 	}
 	else
 	{
@@ -29,11 +29,19 @@ void AWDPlayerCameraManager::UpdateViewTarget(FTViewTarget& OutVT, float DeltaTi
 	}
 }
 
-void AWDPlayerCameraManager::UpdateSpectateView(const APawn* Watched, FTViewTarget& OutVT) const
+void AWDPlayerCameraManager::UpdateSpectateView(const APawn* Watched, FTViewTarget& OutVT, float DeltaTime)
 {
 	const AWDPlayerController* Controller = CastChecked<AWDPlayerController>(GetOwningPlayerController());
 
-	const FRotator Rotation = Controller->GetControlRotation();
+	// 내 시점 회전이 아니라 팀원의 조준을 따른다. 내 것은 죽을 때 틀어진 채 남아 팀원 발밑에서 하늘을 올려다봤다
+	FRotator Aim = Watched->GetBaseAimRotation();
+	Aim.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Aim.Pitch), -SpectateMaxPitch, SpectateMaxPitch);
+	Aim.Roll = 0.f;
+	const bool bNewTarget = LastWatched.Get() != Watched;
+	LastWatched = Watched;
+	SpectateRotation = bNewTarget ? Aim : FMath::RInterpTo(SpectateRotation, Aim, DeltaTime, SpectateTurnSpeed);
+
+	const FRotator Rotation = SpectateRotation;
 	const FVector Pivot = Watched->GetActorLocation() + FVector(0.f, 0.f, Watched->BaseEyeHeight)
 		+ FRotationMatrix(Rotation).GetUnitAxis(EAxis::Y) * SpectateShoulderOffset;
 

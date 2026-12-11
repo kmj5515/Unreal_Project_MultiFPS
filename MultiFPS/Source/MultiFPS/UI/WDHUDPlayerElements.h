@@ -33,6 +33,7 @@ protected:
 	virtual void BindController(AWDPlayerController& Controller) override;
 	virtual void UnbindController(AWDPlayerController& Controller) override;
 	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;
+	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override { RefreshVitals(); }
 
 	/** 보상이 잔액 위에 머무는 초. 그동안 같은 종류가 또 들어오면 합쳐진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
@@ -72,6 +73,11 @@ private:
 
 	void RefreshVitals();
 	void RefreshMoney();
+	/** 체력 · 방어구를 보일 플레이어: 평소엔 나, 죽어서 팀원을 관전하는 동안은 그 팀원. */
+	AWDPlayerState* GetVitalsPlayer() const;
+	/** GetVitalsPlayer가 바뀌었으면 체력 · 방어구 변경 이벤트를 그 플레이어에 다시 건다. */
+	void RebindVitals();
+	TWeakObjectPtr<AWDPlayerState> VitalsPlayer;
 	static FText DescribeReward(const FReward& Reward);
 
 	TArray<FReward> Rewards;

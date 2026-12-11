@@ -7,6 +7,7 @@
 #include "UI/WDHUDElementWidget.h"
 #include "WDHUDMatchElements.generated.h"
 
+class AWDBomb;
 class AWDPlayerController;
 class UBorder;
 class UCanvasPanelSlot;
@@ -212,6 +213,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0.05", Units = "s"))
 	float CountdownInterval = 0.25f;
 
+	/** 관전 대상 제목 · 이름을 담은 판. 대상이 없으면 숨긴다. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> WatchedPanel;
+
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TitleText;
 
@@ -259,9 +264,17 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UProgressBar> ActionBar;
 
-	/** 로컬 플레이어가 폭탄으로 할 수 있는 것: 설치, 줍기, 해체. */
+	/** 로컬 플레이어가 폭탄으로 지금 할 수 있는 것: 설치 지역 안에서 설치, 줍기, 폭탄 가까이서 해체. */
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> HintText;
+
+	/** 설치된 직후 양 팀에 안내를 보이는 시간. 그 뒤 수비는 폭탄 가까이 가야 다시 보인다. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "s"))
+	float PlantedHintDuration = 5.f;
+
+	/** 수비에게 해체 안내가 보이는 폭탄과의 거리. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (ClampMin = "0", Units = "cm"))
+	float DefuseHintRange = 800.f;
 
 private:
 	void HandleGameStateEvent(AWDGameState* ChangedGameState);
@@ -269,7 +282,14 @@ private:
 	void Refresh();
 	/** 설치/해체가 진행되는 동안 ProgressTimer로 도는 바. */
 	void RefreshProgress();
-	FText MakeHint() const;
+	/** 위치에 따라 바뀌는 안내라면 HintTimer로 다시 부른다(폭탄을 들었거나 설치된 폭탄을 해체할 쪽일 때만). */
+	void RefreshHint();
+	/** bOutWatchPosition: 내 위치나 시간에 따라 안내가 바뀔 수 있다. */
+	FText MakeHint(bool& bOutWatchPosition) const;
 
 	FTimerHandle ProgressTimer;
+	FTimerHandle HintTimer;
+	/** 지금 폭탄이 설치된 상태로 본 것이 언제부터인지(로컬 월드 시간). 설치 안내를 잠시만 보이려고. */
+	TWeakObjectPtr<const AWDBomb> PlantedBomb;
+	double PlantedHintEndTime = 0.0;
 };

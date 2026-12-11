@@ -7,9 +7,8 @@
 #include "WDPlayerCameraManager.generated.h"
 
 /**
- * 죽은 플레이어가 팀원을 관전하는 동안(AWDPlayerController::GetSpectatedPawn) 시점이 그 팀원의 어깨 뒤를
- * 돌며, 플레이어의 마우스로 회전하고 벽 앞에서 당겨진다. 그 외에는
- * 평소처럼 빙의한 폰의 카메라를 쓴다.
+ * 죽은 플레이어가 팀원을 관전하는 동안(AWDPlayerController::GetSpectatedPawn) 시점이 그 팀원의 어깨 뒤에서
+ * 팀원이 겨누는 방향을 부드럽게 따라가고 벽 앞에서 당겨진다. 그 외에는 평소처럼 빙의한 폰의 카메라를 쓴다.
  *
  * 모든 시점은 기본 시야각 기준으로 만들어진다. 플레이어의 시야각(UWDGameUserSettings::GetFieldOfView)이 여기서
  * 이를 넓히거나 좁히므로 이동, 조준, 관전 카메라가 모두 설정을 따른다.
@@ -34,7 +33,18 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0", Units = "cm"))
 	float SpectateProbeRadius = 12.f;
 
+	/** 팀원의 조준을 따라가는 빠르기(RInterpTo 속도). 봇의 빠른 시선 전환이 화면을 흔들지 않게. */
+	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0"))
+	float SpectateTurnSpeed = 8.f;
+
+	/** 팀원이 위아래로 크게 겨눠도 시점은 이 각도까지만 기운다(발밑 · 하늘만 보이지 않게). */
+	UPROPERTY(EditDefaultsOnly, Category = "Spectate", meta = (ClampMin = "0", ClampMax = "89", Units = "deg"))
+	float SpectateMaxPitch = 30.f;
+
 private:
-	/** 팀원을 도는 시점. 기본 시야각 기준. */
-	void UpdateSpectateView(const APawn* Watched, FTViewTarget& OutVT) const;
+	/** 팀원 어깨 뒤 시점. 기본 시야각 기준. */
+	void UpdateSpectateView(const APawn* Watched, FTViewTarget& OutVT, float DeltaTime);
+
+	FRotator SpectateRotation = FRotator::ZeroRotator;
+	TWeakObjectPtr<const APawn> LastWatched;
 };

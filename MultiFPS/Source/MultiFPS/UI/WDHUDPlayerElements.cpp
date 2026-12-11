@@ -164,15 +164,41 @@ void UWDVitalsWidget::BuildDefaultLayout(UCanvasPanel& Root)
 void UWDVitalsWidget::BindController(AWDPlayerController& Controller)
 {
 	Controller.OnRewardReceived.AddUObject(this, &ThisClass::HandleRewardReceived);
+	Controller.OnSpectateChanged.AddUObject(this, &ThisClass::RebindVitals);
+	RebindVitals();
 }
 
 void UWDVitalsWidget::UnbindController(AWDPlayerController& Controller)
 {
 	Controller.OnRewardReceived.RemoveAll(this);
+	Controller.OnSpectateChanged.RemoveAll(this);
 	StopTimer(RewardTimer);
 }
 
 void UWDVitalsWidget::OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState)
+{
+	if (OldPlayerState)
+	{
+		OldPlayerState->OnMoneyChanged.RemoveAll(this);
+	}
+	if (NewPlayerState)
+	{
+		NewPlayerState->OnMoneyChanged.AddUObject(this, &ThisClass::HandleMoneyChanged);
+	}
+
+	SetVisibility(NewPlayerState ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	RebindVitals();
+	RefreshMoney();
+}
+
+AWDPlayerState* UWDVitalsWidget::GetVitalsPlayer() const
+{
+	const AWDPlayerController* Controller = GetWDController();
+	AWDPlayerState* Watched = Controller ? Controller->GetSpectatedPlayer() : nullptr;
+	return Watched ? Watched : GetWDPlayerState();
+}
+
+void UWDVitalsWidget::RebindVitals()
 {
 	const FGameplayAttribute Attributes[] =
 	{
@@ -180,36 +206,29 @@ void UWDVitalsWidget::OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPl
 		UWDAttributeSet::GetArmorAttribute(), UWDAttributeSet::GetMaxArmorAttribute(),
 	};
 
-	if (OldPlayerState)
+	AWDPlayerState* Shown = GetVitalsPlayer();
+	UAbilitySystemComponent* NewAbilitySystem = Shown ? Shown->GetAbilitySystemComponent() : nullptr;
+	VitalsPlayer = Shown;
+	if (NewAbilitySystem != BoundAbilitySystem.Get())
 	{
-		OldPlayerState->OnMoneyChanged.RemoveAll(this);
-	}
-	if (UAbilitySystemComponent* AbilitySystem = BoundAbilitySystem.Get())
-	{
-		for (int32 Index = 0; Index < AttributeHandles.Num(); ++Index)
+		if (UAbilitySystemComponent* AbilitySystem = BoundAbilitySystem.Get())
 		{
-			AbilitySystem->GetGameplayAttributeValueChangeDelegate(Attributes[Index]).Remove(AttributeHandles[Index]);
+			for (int32 Index = 0; Index < AttributeHandles.Num(); ++Index)
+			{
+				AbilitySystem->GetGameplayAttributeValueChangeDelegate(Attributes[Index]).Remove(AttributeHandles[Index]);
+			}
 		}
-	}
-	AttributeHandles.Reset();
-	BoundAbilitySystem.Reset();
-
-	if (NewPlayerState)
-	{
-		NewPlayerState->OnMoneyChanged.AddUObject(this, &ThisClass::HandleMoneyChanged);
-		if (UAbilitySystemComponent* AbilitySystem = NewPlayerState->GetAbilitySystemComponent())
+		AttributeHandles.Reset();
+		BoundAbilitySystem = NewAbilitySystem;
+		if (NewAbilitySystem)
 		{
-			BoundAbilitySystem = AbilitySystem;
 			for (const FGameplayAttribute& Attribute : Attributes)
 			{
-				AttributeHandles.Add(AbilitySystem->GetGameplayAttributeValueChangeDelegate(Attribute).AddUObject(this, &ThisClass::HandleAttributeChanged));
+				AttributeHandles.Add(NewAbilitySystem->GetGameplayAttributeValueChangeDelegate(Attribute).AddUObject(this, &ThisClass::HandleAttributeChanged));
 			}
 		}
 	}
-
-	SetVisibility(NewPlayerState ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	RefreshVitals();
-	RefreshMoney();
 }
 
 void UWDVitalsWidget::HandleAttributeChanged(const FOnAttributeChangeData& Data)
@@ -224,10 +243,22 @@ void UWDVitalsWidget::HandleMoneyChanged(AWDPlayerState* ChangedPlayerState)
 
 void UWDVitalsWidget::RefreshVitals()
 {
-	const AWDPlayerState* WDPlayerState = GetWDPlayerState();
-	const UWDAttributeSet* AttributeSet = WDPlayerState ? WDPlayerState->GetAttributeSet() : nullptr;
+	const AWDPlayerState* Shown = VitalsPlayer.Get();
+	const UWDAttributeSet* AttributeSet = Shown ? Shown->GetAttributeSet() : nullptr;
 	if (!AttributeSet)
 	{
+		return;
+	}
+	// 죽었는데 볼 팀원이 없으면 내 0을 띄워 두지 않는다
+	const AWDCharacter* Character = GetCharacter();
+	const bool bShowVitals = !(Shown == GetWDPlayerState() && Character && Character->IsDead());
+	SetVisible(HealthText, bShowVitals);
+	if (!bShowVitals)
+	{
+		if (ArmorText)
+		{
+			ArmorText->SetVisibility(ESlateVisibility::Hidden);
+		}
 		return;
 	}
 
