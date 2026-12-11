@@ -2,7 +2,13 @@
 # 늘린 상자에 입힐 월드 정렬 재질. 텍스처를 월드 좌표로 세 방향에서 투영해 상자 크기와 상관없이 같은 밀도로 깔린다.
 # M_WorldAligned 하나와 표면별 인스턴스(MI_Outpost_*)를 /Game/Materials/Environment에 만든다. 다시 실행하면 새로 만든다.
 # MilitaryTrench 텍스처는 가상 텍스처라 샘플러도 가상 텍스처 종류로 둔다.
+import os
+import sys
+
 import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dress_facades import VARIANTS  # noqa: E402
 
 FOLDER = "/Game/Materials/Environment"
 MASTER = FOLDER + "/M_WorldAligned"
@@ -138,10 +144,11 @@ def build_master():
 
 
 def build_instances(master):
-    # 목록에서 빠진 표면의 옛 인스턴스는 지운다
+    # 목록에서 빠진 표면의 옛 인스턴스는 지운다. 다른 스크립트가 만드는 것(벽면 변형 · 먼 배경)은 남긴다
+    others = set(VARIANTS) | {"Backdrop"}
     for path in assets.list_assets(FOLDER, recursive=False):
         name = path.rsplit("/", 1)[1].split(".")[0]
-        if name.startswith("MI_Outpost_") and name[len("MI_Outpost_"):] not in SURFACES:
+        if name.startswith("MI_Outpost_") and name[len("MI_Outpost_"):] not in SURFACES and name[len("MI_Outpost_"):] not in others:
             assets.delete_asset(path)
     made = []
     for name, (texture, tiling, desaturation, tint, normal_strength) in SURFACES.items():

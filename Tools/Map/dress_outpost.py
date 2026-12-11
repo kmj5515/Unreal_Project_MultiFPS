@@ -1,7 +1,7 @@
 # 에디터 안에서 실행: L_Outpost를 연 채로 에디터 Cmd에 py "<이 파일>". build_outpost.py도 끝에 부른다.
 # 그레이박스는 크기 · 위치를 그대로 두고(게임에 영향) 겉만 꾸민다: 표면 재질(make_outpost_materials.py), 건물 장식
 # (처마 · 굽도리 · 윗층 · 창문, 충돌 없음. 윗층은 손이 닿지 않는 높이라 충돌을 둔다), 벽을 따라 MilitaryTrench 소품,
-# 바닥 잔해, 바깥 벽 철조망, 지붕 위 소품(dress_rooftops.py), 조명 · 후처리(outpost_atmosphere.py). 소품 앞에는 OPEN_WIDTH 이상 비워 통로를 막지 않는다.
+# 바닥 잔해, 바깥 벽 철조망, 벽면(dress_facades.py), 지붕 위 소품(dress_rooftops.py), 조명 · 후처리(outpost_atmosphere.py). 소품 앞에는 OPEN_WIDTH 이상 비워 통로를 막지 않는다.
 # 같은 SEED면 같은 결과다. 다시 실행하면 이전 Dressing 폴더를 지우고 새로 놓는다.
 import importlib
 import math
@@ -15,12 +15,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outpost_layout import BLOCKS, BUILDING, COVER, HALF_X, HALF_Y, SITES, platform_boxes
 import baked_lighting
 import dress_details
+import dress_facades
 import dress_rooftops
 import outpost_atmosphere
 
 # 에디터에서 다시 돌리면 예전 모듈이 남아 있으므로 새로 읽는다
 importlib.reload(baked_lighting)
 importlib.reload(dress_details)
+importlib.reload(dress_facades)
 importlib.reload(dress_rooftops)
 importlib.reload(outpost_atmosphere)
 
@@ -258,6 +260,8 @@ def dress():
     obstacles += [(x - s / 2, x + s / 2, y - s / 2, y + s / 2) for (x, y, s, _) in COVER.values()]
     obstacles += [(x0, x1, y0, y1) for (_, x0, x1, y0, y1, _) in platform_boxes()]
     dress_architecture(rng, obstacles)
+    # 창 위치(*_WindowGlass)를 읽으므로 건물 장식 뒤에
+    dress_facades.dress_facades()
     starts = [actor.get_actor_location() for actor in actors.get_all_level_actors() if isinstance(actor, unreal.PlayerStart)]
     sites = [center for center, _ in SITES.values()]
     placed = []

@@ -346,6 +346,11 @@
   - `make_backdrop_mesh.py` 안쪽에 평지 고리 둘(반지름 55 · 120m, 높이 −10cm): 맵 벽과 첫 언덕(110m) 사이가 비어 높은 곳에서 행성 아래쪽 색이 보였음
   - `Tools/Map/dress_rooftops.py`(`Dressing/Rooftops`, 따로 돌리면 그 폴더만): 8m 건물 지붕마다 면적 비례 1~4개 — 물탱크(다리 · 판 · 원통) · 실외기 1~2대 · 안테나(기둥 + 가로대) · 기울어진 접시, 윗층(`*_Upper`)과 겹치지 않게. 타워 윗층 위엔 11m 통신 기둥. 엔진 Cube · Cylinder + `MI_Outpost_*`, 충돌 없음(못 올라감)
   - 확인 방법: PIE에서 결과 무대(`AWDMenuStage`)의 카메라 컴포넌트를 파이썬으로 옮기고 `SetViewTargetWithBlend`. PIE 월드엔 파이썬으로 액터를 못 만듦(`World.spawn_actor` · `BeginDeferredActorSpawn` 없음). PIE 중 에디터에서 MI 파라미터를 바꾸면 바로 반영돼 값 맞추기 좋음
+- [x] 건물 벽면(2026-12-11) — `Tools/Map/dress_facades.py`(`Dressing/Facades`, dress_outpost가 건물 장식 바로 뒤에 부름, 따로 돌리면 그 폴더만)
+  - 창 위치는 `*_WindowGlass` 액터 경계에서 읽음(dress_outpost가 창을 25% 무작위로 건너뛰어 다시 계산 불가). 꾸미는 면은 dress_outpost와 같은 기준(맵 바깥 · 다른 건물에 붙은 면 제외)
+  - 재질 변형 `MI_Outpost_Plaster{Ochre,Pale,Rose,Base}` · `Paint{Teal,Blue}` · `Fabric{Red,Olive,Sand}`: 원본 MI(Plaster · Concrete)의 텍스처 · 값을 복사하고 Tint만 바꿈. 건물(8m 블록 + `_Upper`)에 이름 순으로 회벽 넷을 돌려 입힘. `make_outpost_materials.py`는 목록에 없는 `MI_Outpost_*`를 지우므로 이 변형과 `Backdrop`은 빼도록 고침
+  - 면마다: 칠한 띠(0~110cm, 3cm 나옴) + 위 선, 벽기둥(45cm, 6cm 나옴: 양 끝 + 창 사이 빈 곳에 13.5m 간격 이하), 배수관 60%(원통 12cm + 빗물받이). 창마다: 인방(창 폭 +70, 14cm 나옴), 35% 덧문 두 짝(칠, 가로대 둘), 25% 천 차양(85cm, 22° 아래로), 20% 창 아래 벽걸이 실외기(바닥에서 2.7m 위)
+  - 결과: 면 48 · 창 102 · 부품 681개. PIE(백그라운드, 프레임 제한)에서 부품을 숨겼다 켜며 F3 통계를 봤지만 반복마다 흔들림이 차이보다 커서 판단 못 함 → 패키지 측정으로 확인할 것. UE5 GPU Scene 자동 인스턴싱으로 같은 메시 · 재질은 드로 콜이 묶임
 
 ## 7. 네트워크 · 마무리
 - [x] 소리(2026-11-04) — 소리 파일은 직접 합성: `SourceArt/Sounds/make_sounds.py`(표준 라이브러리만, 사인 · 톱니 · 잡음 + 봉투 · 필터 · 금속 부분음, 이름이 `Loop`로 끝나면 끝을 처음에 겹쳐 이음매 없음) → `Wav/`(git 제외) → `build_sounds.py`(에디터): `/Game/Audio/Abilities`(SC_Effects, MilitaryWeapSilver 감쇠) · `/Game/Audio/Announcer`(SC_Interface, 2D)로 가져와 BP에 연결
