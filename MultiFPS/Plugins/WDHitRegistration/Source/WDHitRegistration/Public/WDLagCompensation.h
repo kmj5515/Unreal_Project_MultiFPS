@@ -17,11 +17,27 @@ struct FWDCapsuleSample
 	float HalfHeight = 0.f;
 };
 
+/**
+ * 서버가 검사한 명중 주장(등록된 대상만) 집계. 지연 환경에서 인정 비율을 재고 허용 오차를 정할 때 쓴다.
+ * 콘솔 wd.LagComp.Stats(출력) · wd.LagComp.Stats reset. 한 건씩은 LogWDHitReg Verbose.
+ */
+struct FWDLagCompStats
+{
+	int32 Checked = 0;
+	int32 Accepted = 0;
+	/** 되감지 않고 지금 서버 캡슐로만 봤다면 인정됐을 수. 지연 보상이 살린 몫과 비교용. */
+	int32 AcceptedWithoutRewind = 0;
+	double PingMsSum = 0.0;
+};
+
 /** 되감기 계산. 월드 없이 검증할 수 있게 서브시스템 밖에 둔다(Tests/WDLagCompensationTests.cpp). */
 namespace WDLagCompensationMath
 {
 	/** Point에서 캡슐 바깥면까지의 거리. 안이면 0. 캡슐은 서 있다고 본다(캐릭터 캡슐은 기울지 않음). */
 	WDHITREGISTRATION_API float DistanceToCapsule(const FWDCapsuleSample& Sample, const FVector& Point);
+
+	/** DistanceToCapsule과 같되 안이면 음수(바깥면까지 거리). 명중이 캡슐에서 얼마나 벗어났는지 잴 때. */
+	WDHITREGISTRATION_API float SignedDistanceToCapsule(const FWDCapsuleSample& Sample, const FVector& Point);
 
 	/** Time의 캡슐. Samples는 오래된 순이고 비어 있지 않아야 한다. 범위 밖이면 가장 가까운 끝 샘플. */
 	WDHITREGISTRATION_API FWDCapsuleSample Interpolate(TConstArrayView<FWDCapsuleSample> Samples, double Time);
@@ -67,7 +83,19 @@ public:
 	/** PingSeconds 사수의 되감기 시간(상한 적용 후). */
 	static float GetRewindTime(float PingSeconds);
 
+	const FWDLagCompStats& GetStats() const { return Stats; }
+	void ResetStats() { Stats = FWDLagCompStats(); }
+
 private:
+	/**
+	 * 등록된 Target이면 Point에서 캡슐 바깥면까지 부호 있는 거리(cm, 안이면 음수)를 되감은 창 안 최솟값(OutRewound)과 지금 위치(OutNow)로.
+	 * 등록되지 않았으면 false.
+	 */
+	bool GetDistances(const AActor* Target, const FVector& Point, float PingSeconds, float& OutRewound, float& OutNow) const;
+
+	/** 판정 함수가 const · static이라 집계만 따로 바꾼다. */
+	mutable FWDLagCompStats Stats;
+
 	struct FHistory
 	{
 		TWeakObjectPtr<AActor> Actor;
