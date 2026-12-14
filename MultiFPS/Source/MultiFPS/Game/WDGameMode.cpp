@@ -5,6 +5,7 @@
 #include "AI/WDBotSquad.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
+#include "Game/WDAssetPreloadSubsystem.h"
 #include "Game/WDBomb.h"
 #include "Game/WDBombSite.h"
 #include "EngineUtils.h"
@@ -149,6 +150,13 @@ void AWDGameMode::InitGameState()
 	LoadWeaponCatalog();
 	LoadAgents();
 	LoadedDefaultLoadout = DefaultLoadout.LoadSynchronous();
+	// 첫 폭탄은 생기는 프레임에 바로 주어져 AWDBomb::BeginPlay의 미리 읽기가 늦다
+	if (const AWDBomb* Bomb = BombClass.GetDefaultObject())
+	{
+		TArray<FSoftObjectPath> Paths;
+		UWDAssetPreloadSubsystem::AddWeaponAssets(Bomb->CarriedWeaponClass, Paths);
+		UWDAssetPreloadSubsystem::Preload(this, MoveTemp(Paths));
+	}
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
 		WDGameState->SetMaxTeamImbalance(MaxTeamImbalance);
