@@ -32,6 +32,7 @@
 #include "Weapon/WDWeapon.h"
 
 const TCHAR* AWDGameMode::RulesOption = TEXT("Rules");
+const TCHAR* AWDGameMode::FromMenuOption = TEXT("FromMenu");
 
 AWDGameMode::AWDGameMode()
 {
@@ -112,6 +113,7 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 	Super::InitGame(MapName, Options, ErrorMessage);
 
 	bFromLobby = UGameplayStatics::HasOption(Options, AWDLobbyGameMode::FromLobbyOption);
+	bFromMenu = UGameplayStatics::HasOption(Options, FromMenuOption);
 	bPractice = UGameplayStatics::HasOption(Options, WDPractice::Option);
 	MatchMode = bFromLobby ? WDMatchMode::Parse(UGameplayStatics::ParseOption(Options, WDMatchMode::Option)) : EWDMatchMode::Bots;
 	BotSkill = WDBotSkill::Parse(UGameplayStatics::ParseOption(Options, WDBotSkill::Option), GetDefault<UWDBotSkillSettings>()->DefaultSkill);
@@ -549,6 +551,13 @@ void AWDGameMode::FinishMatch()
 		}
 		UE_LOGF(LogMultiFPS, Log, "Match over; back to the lobby");
 		GetWorld()->ServerTravel(URL);
+		return;
+	}
+	const FString MainMenu = UWDMapSettings::GetMapName(GetDefault<UWDMapSettings>()->MainMenuMap);
+	if (bFromMenu && !MainMenu.IsEmpty())
+	{
+		UE_LOGF(LogMultiFPS, Log, "Match over; back to the main menu");
+		GetWorld()->ServerTravel(MainMenu);
 		return;
 	}
 	RestartGame();
