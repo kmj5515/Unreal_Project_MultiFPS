@@ -101,7 +101,16 @@ bool UWDGameplayAbility_FireWeapon::CanActivateAbility(const FGameplayAbilitySpe
 	}
 
 	const bool bServerCheck = ActorInfo->IsNetAuthority() && !ActorInfo->IsLocallyControlled();
-	return GetWeapon(ActorInfo)->CanFire(ActorInfo->AvatarActor->GetWorld()->GetTimeSeconds(), bServerCheck);
+	const AWDWeapon* Weapon = GetWeapon(ActorInfo);
+	const double Now = ActorInfo->AvatarActor->GetWorld()->GetTimeSeconds();
+	const bool bCanFire = Weapon->CanFire(Now, bServerCheck);
+	if (!bCanFire && bServerCheck)
+	{
+		// 클라이언트는 쐈는데 서버가 거부 — 탄 · 발사 간격이 어긋났는지 볼 때
+		UE_LOGF(LogMultiFPS, Verbose, "Server rejected fire: %ls ammo %d/%d, %.3f s since last shot",
+			*Weapon->GetName(), Weapon->GetAmmo(), Weapon->GetReserveAmmo(), Weapon->GetLastFireTime() < 0.0 ? -1.0 : Now - Weapon->GetLastFireTime());
+	}
+	return bCanFire;
 }
 
 void UWDGameplayAbility_FireWeapon::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -568,5 +577,7 @@ void UWDGameplayAbility_Reload::OnReloadFinished()
 	{
 		Weapon->Reload();
 	}
-	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+	// 소유 클라이언트가 지연만큼 먼저 끝나므로, 그 끝을 보내면 서버의 재장전이 채우기 전에 끝나 서버 탄창이 빈 채로 남는다
+	// (원격 클라이언트는 재장전 뒤 모든 발사를 거부당함). 서버는 자기 시간에 끝낸다
+	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, CurrentActorInfo->IsNetAuthority(), false);
 }
