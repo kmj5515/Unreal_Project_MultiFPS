@@ -190,6 +190,13 @@
     - 경계 중 다친 봇이 기다리는 것은 맞은 뒤 `UnderFireTime` 안에만(전엔 체력 낮으면 경계가 이어지는 내내 제자리).
   - 찾은 맵 문제: Tower 남벽(x 2000)에 붙은 모래주머니 `Dress_Mil_Trench_Barrier_Sandbag_Canvas_Square_01`(1924, 782, 높이 44)과 벽 사이 4cm 틈으로 내비메시가 길을 냄(x 1957) → 수비가 B로 가다 (1960, 648)에서 매 라운드 끼였음. 지금은 첫 끼임 때 막혀 돌아감.
   - 확인 방법: 에디터를 닫고 에디터 타깃 빌드 → `UnrealEditor-Cmd <uproject> /Game/Maps/L_Outpost -game -nullrhi -nosound -unattended -log=X.log -LogCmds="LogMultiFPS Verbose" -ExecCmds="EnableCheats, WDKillCarrier 25"`(`WDKillCarrier N`: 라운드마다 전투 N초 뒤 폭탄 든 병사를 죽임) 5~7분 → grep `Squad|stuck at|Navigation says|picked up`. 결과: 줍기 0.3 · 0.5 · 2.2 · 4.9초(멀면 교전하느라 11~16초), 설치 뒤 3~4명이 서로 다른 각도 · 입구 2곳 나눔, 해체 성공 라운드 나옴, 봇끼리 엉킴 없어짐.
+- [x] 봇 길 막는 소품 정리 · 내비메시 검사(2026-12-15)
+  - 원인: 무릎 높이 모래주머니(`Barrier_Sandbag_Canvas_01` 42cm · `Round_01` 45cm · `Square_01` 43cm)를 내비메시가 넘을 수 있는 턱으로 보고 위 · 옆으로 길을 냄. 캐릭터는 둥근 모래주머니를 못 넘어 봇이 그 앞에서 막힘(11월에 찾은 Tower 남벽 (1924, 782)도 이 중 하나). 검사에서 걸린 자리가 전부 이 3종이었고 상자 · 드럼통 · 허리 높이 모래주머니(79 · 99cm)는 없었음.
+  - 처리: 3종을 `dress_outpost.WALL_PROPS`에서 빼고 `Tools/Map/strip_wall_props.py`(목록에 없는 벽 소품만 지움, `strip_ground_props.py`와 같은 방식)로 51개 삭제(승리 무대 장식 1개는 경기 공간 밖이라 남김) → 조명 다시 굽기(`-map=L_Outpost`).
+  - 검사 `Tools/Map/check_nav_gaps.py`(에디터 py, `report`면 목록만): `UWDNavGapCheck::FindBlockedNavPoints`(C++)가 기본 내비메시에서 플레이어 시작 지점과 길이 이어진 폴리곤만(막힌 건물 속 고립 조각 제외, 폴리곤마다 `TestPathSync` 한 번) 안을 20cm 격자로 줄인 캡슐(반지름 = 에이전트 × 0.5, 바닥 30cm 위, Pawn 채널)을 놓아 막히는 점을 냄 → 120cm 안 점끼리 묶어 `AWDNavBlockArea`(놓는 액터: `UNavModifierComponent` Null 영역 + `FailsafeExtent`, 에디터 전용 주황 상자, 충돌 · 그림 없어 조명 영향 없음) 배치. 처음엔 폴리곤 가운데 · 꼭짓점 쪽만 봐서 큰 폴리곤 한쪽 끝의 좁은 띠를 놓쳤음(Tower 틈 못 찾음).
+  - 높이: 격자 점은 폴리곤 꼭짓점 평면이라 계단 · 단상 가장자리에서 실제 표면과 수십 cm 어긋남(B 단상 계단이 통째로 걸렸음) → 점마다 `GetClosestPointOnPoly`로 세부 메시 높이, 그 30cm 위에서 아래로 선을 쏴 진짜 바닥. 캡슐은 그 30cm 위부터라 계단 한 단(26cm)은 안 걸리고 무릎 높이 소품(42cm~)은 걸림(소품 안에서 시작한 선은 안 맞아 내비 높이 그대로).
+  - 결과: 모래주머니를 뺀 뒤 막힘 0곳(895 폴리곤 · 표본 56만 개, 1초). 같은 자리(1924, 782)에 `Square_01` 하나를 잠깐 놓으면 그 자리 하나만 잡힘 → 상자 배치는 안 했음(도구만 남김). 헤드리스 봇전 7분(2라운드): 끼임 0(전엔 Tower 남벽에서 매 라운드). 이동 실패 19회는 한 봇이 A 짧은 문 수비 자리로 21초간 길을 못 찾은 것으로, 직전에 다른 봇이 바리게이트를 세움 — 소품과 무관, 따로 볼 것.
+  - 에디터에서 맵을 막 열면 내비메시가 비어 있음(타일만 있고 폴리곤 0) → 콘솔 `RebuildNavigation` 뒤 실행.
 - [~] 봇 자리 지점(2026-11-11)
   - `AWDTacticalSpot`(`AI/WDTacticalSpot.*`): 레벨에 놓는 표시. `Kind`(Defend · PostPlant), `Site`(비우면 가장 가까운 지점), `Priority` 0~3, 액터 앞 방향 = 겨눌 쪽(`GetWatchPoint`: 10m 앞 바닥). 서버 봇만 써서 `bNetLoadOnClient = false`, 게임에서 숨김. 에디터에선 눈높이 화살표(수비 파랑 · 설치 뒤 빨강)와 표적 아이콘.
   - 분대 계획 키 `EWDSquadPlan`(None · Fetch · Hold · PostPlant · Retake): 폭탄 상태 대신 계획이 바뀔 때만 다시 나눔 — 수비는 폭탄을 들든 떨어뜨리든 같은 자리 유지.
