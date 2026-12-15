@@ -117,6 +117,23 @@ FTransform AWDWeapon::GetLeftHandGrip(const USkeletalMeshComponent& Mesh) const
 	return Socket->GetSocketLocalTransform() * Bone * MeshGrip.Inverse();
 }
 
+FVector AWDWeapon::GetSightLocation() const
+{
+	static const FName SightSocketName(TEXT("Sight"));
+	const USkeletalMesh* Asset = FirstPersonMesh ? FirstPersonMesh->GetSkeletalMeshAsset() : nullptr;
+	const USkeletalMeshSocket* Socket = Asset ? Asset->FindSocket(SightSocketName) : nullptr;
+	if (!Socket)
+	{
+		return SightLocation;
+	}
+
+	// 무기 루트가 리그 원점에 붙으므로 메시의 상대 변환까지 곱하면 리그 기준이 된다
+	const FReferenceSkeleton& RefSkeleton = Asset->GetRefSkeleton();
+	const int32 BoneIndex = RefSkeleton.FindBoneIndex(Socket->BoneName);
+	const FTransform Bone = BoneIndex == INDEX_NONE ? FTransform::Identity : FAnimationRuntime::GetComponentSpaceTransformRefPose(RefSkeleton, BoneIndex);
+	return (Socket->GetSocketLocalTransform() * Bone * FirstPersonMesh->GetRelativeTransform()).GetLocation();
+}
+
 void AWDWeapon::SetEquipped(bool bEquipped)
 {
 	const bool bWasEquipped = bMeshesEquipped && FirstPersonMesh->IsVisible();

@@ -387,9 +387,12 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim")
 	bool bCanAim = true;
 
-	/** 시선이 무기를 가로지르는 위치(1인칭 리그 기준). 조준하면 이것이 시점 축에 놓인다. */
+	/** 1인칭 메시에 Sight 소켓(가늠자 구멍 · 가늠쇠 위 시선이 지나는 점)이 없을 때만 쓰는 조준 위치(1인칭 리그 기준). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (Units = "cm"))
 	FVector SightLocation = FVector(20.f, 12.f, -10.f);
+
+	/** 조준하면 시점 축에 놓이는 점(1인칭 리그 기준, cm). 메시의 Sight 소켓을 따라가 모델 · 메시 위치를 바꿔도 맞는다. */
+	FVector GetSightLocation() const;
 
 	/** 조준기를 눈까지 올리는 시간. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "0.01", Units = "s"))
