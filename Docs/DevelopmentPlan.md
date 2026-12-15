@@ -159,6 +159,7 @@
   - [x] Standalone(`-game`) 통째 로딩 — 시작 메인 메뉴 · `open L_Outpost` 둘 다 MoviePlayer로 뜸(로그 `Movie:`)
   - [x] 접속 — Standalone 서버(`L_Lobby?listen`) + 클라이언트(`open 127.0.0.1`), 클라이언트 로그 `Movie: /Game/Maps/L_Lobby`
   - [x] 패키징 빌드(Win64 Development → `Build/Windows`, 처음 약 12분 · 이후 약 2분) — 화면 없이 `L_Outpost` 실행해 빠진 에셋 없음 · 교전 · 폭탄 설치까지 로그로 확인
+  - [x] Shipping 패키지(→ `Build/Windows-Shipping`, 2026-12-15 `c854d6b`) — zip(.pdb 뺌) 만듦. **확인:** 압축 풀어 직접 실행 · 메뉴 · 매치 시작
 - [x] 로비에서 요원 고르기 — 로비 패널에 요원 카드, 자리 · 무대 캐릭터에 고른 요원, 매치에 그대로 가져가 요원 선택 화면을 건너뜀(안 고른 사람이 있으면 선택 화면). 끝나면 다시 로비로 가져옴
   - [x] 두 창: 같은 팀 겹침 막힘(카드 "팀원이 선택"), 로비 → 매치 양쪽 선택 화면 건너뜀, 매치 → 로비 복귀 뒤 요원 유지
   - [x] 매치 → 로비(심리스) 크래시 고침 — 봇 PlayerState가 전환 맵까지 따라간 게임 상태의 PlayerArray에 남아 있었음
