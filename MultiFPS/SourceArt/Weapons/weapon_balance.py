@@ -1,10 +1,10 @@
 """무기 수치표. 이 파일이 기준이고, 에디터 콘솔 `py "<이 파일>"`로 무기 BP · 카탈로그 값에 그대로 넣는다. 다시 돌려도 된다.
 에디터 밖에서 `py -3 weapon_balance.py`로 돌리면 넣지 않고 몇 발에 죽는지 · TTK 표만 찍는다.
 
-맞춘 기준(2026-11-12)
+맞춘 기준(2026-11-12, 가격은 2026-12-15에 약 15% 내림 — 라운드 소득은 그대로라 풀바이 · 포스바이가 쉬워짐)
   - 체력 100, 방어구 경 25($400) · 중 50($1000). 방어구는 피해를 먼저 다 받는다(실질 체력 100 / 125 / 150).
-  - 소총($2900)이 기준: 머리 한 발(거리 상관없음), 중장갑 몸통 4발 300ms.
-  - 기관총은 소총보다 약하고 느린 대신 싸다($2200): 60발 · 깊은 관통으로 버티기.
+  - 소총($2500)이 기준: 머리 한 발(거리 상관없음), 중장갑 몸통 4발 300ms.
+  - 기관총은 소총보다 약하고 느린 대신 싸다($1900): 60발 · 깊은 관통으로 버티기.
   - 산탄총은 8m 안에서 다 맞히면 160으로 중장갑도 한 방, 20m에선 64로 떨어진다.
   - 반동(킥 · 패턴)은 손맛이라 여기 두지 않고 BP에서 맞춘다.
 
@@ -19,17 +19,17 @@ CATALOG = "/Game/Data/DA_WeaponCatalog"
 TABLE = {
     "Pistol": dict(price=0, rpm=400, damage=26, head=3.0, pellets=1, falloff=(3000, 5000, 0.8),
                    mag=12, reserve=48, reload=1.7, move=1.0, spread=(0.4, 0.6, 3.0), moving=1.5, pen=20),
-    "HeavyPistol": dict(price=800, rpm=220, damage=55, head=3.0, pellets=1, falloff=(2500, 4500, 0.8),
+    "HeavyPistol": dict(price=700, rpm=220, damage=55, head=3.0, pellets=1, falloff=(2500, 4500, 0.8),
                         mag=7, reserve=21, reload=2.0, move=1.0, spread=(0.3, 1.2, 4.0), moving=1.5, pen=35),
-    "SMG": dict(price=1500, rpm=800, damage=26, head=3.0, pellets=1, falloff=(1500, 3000, 0.75),
+    "SMG": dict(price=1300, rpm=800, damage=26, head=3.0, pellets=1, falloff=(1500, 3000, 0.75),
                 mag=30, reserve=90, reload=2.25, move=1.0, spread=(0.4, 0.22, 2.5), moving=1.2, pen=25),
-    "Shotgun": dict(price=1600, rpm=70, damage=20, head=2.0, pellets=8, falloff=(800, 2000, 0.4),
+    "Shotgun": dict(price=1400, rpm=70, damage=20, head=2.0, pellets=8, falloff=(800, 2000, 0.4),
                     mag=6, reserve=24, reload=3.0, move=0.96, spread=(5.0, 0.0, 0.0), moving=0.5, pen=10),
-    "Rifle": dict(price=2900, rpm=600, damage=40, head=4.0, pellets=1, falloff=(5000, 5000, 1.0),
+    "Rifle": dict(price=2500, rpm=600, damage=40, head=4.0, pellets=1, falloff=(5000, 5000, 1.0),
                   mag=30, reserve=90, reload=2.2, move=0.94, spread=(0.2, 0.3, 3.0), moving=3.0, pen=50),
-    "MachineGun": dict(price=2200, rpm=700, damage=36, head=3.5, pellets=1, falloff=(3000, 6000, 0.85),
+    "MachineGun": dict(price=1900, rpm=700, damage=36, head=3.5, pellets=1, falloff=(3000, 6000, 0.85),
                        mag=60, reserve=120, reload=4.5, move=0.85, spread=(0.45, 0.18, 4.0), moving=4.0, pen=80),
-    "SniperRifle": dict(price=4500, rpm=45, damage=150, head=2.0, pellets=1, falloff=(5000, 5000, 1.0),
+    "SniperRifle": dict(price=3900, rpm=45, damage=150, head=2.0, pellets=1, falloff=(5000, 5000, 1.0),
                         mag=5, reserve=20, reload=3.0, move=0.88, spread=(4.0, 0.0, 0.0), moving=5.0, pen=120, bolt=0.9),
 }
 

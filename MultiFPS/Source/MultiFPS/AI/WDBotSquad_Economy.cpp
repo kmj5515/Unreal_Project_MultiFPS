@@ -80,7 +80,7 @@ void UWDBotSquad::BuyForRound(bool bFreshStart)
 		return;
 	}
 
-	// 기본 소총은 설정값. 카탈로그에 없으면 PremiumPrice 아래 가장 비싼 주무기
+	// 기본 소총은 설정값. 카탈로그에 없으면 가장 비싼 주무기 바로 아래 값의 주무기
 	const TSubclassOf<AWDWeapon> RifleClass = FullBuyWeapon.LoadSynchronous();
 	const FWDWeaponShopItem* Rifle = RifleClass ? Catalog->FindItem(RifleClass) : nullptr;
 	const bool bConfiguredRifle = Rifle != nullptr;
@@ -93,12 +93,18 @@ void UWDBotSquad::BuyForRound(bool bFreshStart)
 			continue;
 		}
 		TopPrimaryPrice = FMath::Max(TopPrimaryPrice, Item.Price);
-		if (!bConfiguredRifle && Item.Price <= PremiumPrice && (!Rifle || Item.Price > Rifle->Price))
+	}
+	for (const FWDWeaponShopItem& Item : Catalog->Items)
+	{
+		const AWDWeapon* Weapon = !bConfiguredRifle && Item.WeaponClass ? GetDefault<AWDWeapon>(Item.WeaponClass) : nullptr;
+		if (Weapon && Weapon->Slot == EWDWeaponSlot::Primary && Item.Price < TopPrimaryPrice && (!Rifle || Item.Price > Rifle->Price))
 		{
 			Rifle = &Item;
 		}
 	}
-	const int32 RiflePrice = Rifle ? Rifle->Price : 0;
+	const int32 RiflePrice = Rifle ? Rifle->Price : TopPrimaryPrice;
+	const int32 HalfBuyMaxPrimary = FMath::RoundToInt32(RiflePrice * HalfBuyPrimaryRatio);
+	const int32 HalfBuyMinMoney = FMath::RoundToInt32(RiflePrice * HalfBuyMoneyRatio);
 	const float BestArmor = Catalog->Armors.IsEmpty() ? 0.f : Catalog->Armors.Last().Armor;
 	const int32 ArmorPrice = Catalog->Armors.IsEmpty() ? 0 : Catalog->Armors.Last().Price;
 	// 풀바이까지 모자란 돈. 살아남아 가진 주무기 · 방어구는 사지 않아도 된다
@@ -109,7 +115,7 @@ void UWDBotSquad::BuyForRound(bool bFreshStart)
 	auto IsPremium = [&](const AWDWeapon* Weapon)
 	{
 		const FWDWeaponShopItem* Item = Weapon ? Catalog->FindItem(Weapon->GetClass()) : nullptr;
-		return Item && Item->Price > PremiumPrice;
+		return Item && Item->Price > RiflePrice;
 	};
 
 	// 사람도 팀 판단에 센다(사람이 따르지는 않지만 풀바이 가능한 인원 · 평균 돈에 들어감)
@@ -139,7 +145,7 @@ void UWDBotSquad::BuyForRound(bool bFreshStart)
 		if (Money >= Need)
 		{
 			++CanFull;
-			Gifts += bBot && RiflePrice > 0 ? (Money - Need) / RiflePrice : 0;
+			Gifts += bBot && Rifle && RiflePrice > 0 ? (Money - Need) / RiflePrice : 0;
 		}
 		else if (bBot && !Primary)
 		{
@@ -243,7 +249,7 @@ void UWDBotSquad::BuyForRound(bool bFreshStart)
 			break;
 		case EWDBuyStyle::Full:
 		case EWDBuyStyle::Force:
-			Budget.MaxPrimaryPrice = RiflePrice > 0 ? RiflePrice : PremiumPrice;
+			Budget.MaxPrimaryPrice = RiflePrice;
 			Budget.PreferredPrimary = Rifle ? Rifle->WeaponClass : nullptr;
 			if (BuyStyle == EWDBuyStyle::Full && Premiums < PremiumLimit && !WDBotEconomy::GetPrimary(*BotState)
 				&& BotState->GetMoney() >= TopPrimaryPrice + ArmorPrice + AbilityReserve && FMath::FRand() < PremiumChance)

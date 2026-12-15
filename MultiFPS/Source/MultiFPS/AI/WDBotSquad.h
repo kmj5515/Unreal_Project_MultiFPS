@@ -174,13 +174,14 @@ protected:
 	UPROPERTY(Config)
 	int32 AbilityReserve = 400;
 
-	/** 풀바이 · 사 주기의 기본 주무기. 풀바이 · 포스바이 봇은 이 값보다 비싼 주무기를 사지 않는다(저격총 한 명 빼고). */
+	/**
+	 * 풀바이 · 사 주기의 기본 주무기. 풀바이 · 포스바이 봇은 이보다 비싼 주무기(저격총)를 사지 않는다(PremiumLimit명 빼고).
+	 * 아래 하프바이 기준도 이 무기 값에 비례해, 카탈로그 가격을 바꿔도 봇 설정은 그대로 둔다.
+	 */
 	UPROPERTY(Config)
 	TSoftClassPtr<AWDWeapon> FullBuyWeapon = TSoftClassPtr<AWDWeapon>(FSoftObjectPath(TEXT("/Game/Blueprints/Weapons/BP_Weapon_Rifle.BP_Weapon_Rifle_C")));
 
-	/** 이보다 비싼 주무기(저격총)는 팀에 PremiumLimit명까지, 풀바이 때 PremiumChance로. */
-	UPROPERTY(Config)
-	int32 PremiumPrice = 4000;
+	/** 기본 소총보다 비싼 주무기(저격총)는 팀에 PremiumLimit명까지, 풀바이 때 PremiumChance로. */
 
 	UPROPERTY(Config)
 	int32 PremiumLimit = 1;
@@ -188,13 +189,13 @@ protected:
 	UPROPERTY(Config)
 	float PremiumChance = 0.4f;
 
-	/** 하프바이 주무기 상한(기관단총 · 산탄총). */
+	/** 하프바이 주무기 상한, 기본 소총 값의 비율(0.6: 기관단총 · 산탄총까지, 기관총은 넘음). */
 	UPROPERTY(Config)
-	int32 HalfBuyMaxPrimary = 1600;
+	float HalfBuyPrimaryRatio = 0.6f;
 
-	/** 풀바이도 못 하고 아껴도 다음 라운드 풀바이가 안 될 때, 평균 돈이 이만큼 있으면 하프바이. */
+	/** 풀바이도 못 하고 아껴도 다음 라운드 풀바이가 안 될 때, 평균 돈이 기본 소총 값의 이 비율만큼 있으면 하프바이. */
 	UPROPERTY(Config)
-	int32 HalfBuyMinMoney = 2400;
+	float HalfBuyMoneyRatio = 0.83f;
 
 	/** 설치 뒤 지킬 자리를 찾는 반경과, 폭탄에 너무 붙지 않는 최소 거리. */
 	UPROPERTY(Config)
