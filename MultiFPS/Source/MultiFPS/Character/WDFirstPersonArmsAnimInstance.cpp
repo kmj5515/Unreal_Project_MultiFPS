@@ -3,6 +3,7 @@
 #include "Character/WDFirstPersonArmsAnimInstance.h"
 #include "Animation/AnimNodeBase.h"
 #include "BonePose.h"
+#include "Character/WDBombHandWork.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDHandPose.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -31,17 +32,19 @@ namespace WDFirstPersonArms
 	// 90°를 넘기면 거의 안 펴지면서 팔꿈치만 어깨-손 선 위로 들린다
 	constexpr float RightElbowSwivel = 90.f;
 	const FName WeaponSocketName(TEXT("Weapon"));
-	// 해체 손: 두 손을 앞 아래로 펴서(손바닥 아래) 번갈아 누르는 깊이 · 앞뒤로 만지는 폭(cm), 초당 횟수
-	constexpr float DefusePress = 2.5f;
-	constexpr float DefuseWiggle = 1.5f;
-	constexpr float DefuseWorkRate = 2.2f;
+	// 해체 손이 처음 이만큼 아래 뒤(팔 컴포넌트 공간 cm)에서 DefuseRaiseTime초에 걸쳐 올라온다. 움직임 자체는 WDBombHandWork
+	const FVector DefuseRaiseOffset(0.f, -10.f, -35.f);
+	constexpr float DefuseRaiseTime = 0.35f;
+	// 재장전 왼손이 탄창을 따라가는 보간 속도. 탄창이 숨고 나타날 때 손 자리가 바뀐다
+	constexpr float ReloadHandInterpSpeed = 14.f;
 
 	FWDFirstPersonHandPose DefuseHands()
 	{
 		FWDFirstPersonHandPose Hands;
 		Hands.bOpenHands = true;
 		Hands.bMirrorLeftHand = true;
-		Hands.RightHandLocation = FVector(-11.f, 46.f, 145.f);
+		// 화면 아래 HUD(체력 · 능력 줄) 위로 손이 보이는 높이. 더 낮으면 손이 HUD 뒤에 가려 해체하는 모습이 안 보인다
+		Hands.RightHandLocation = FVector(-11.f, 52.f, 154.f);
 		Hands.RightHandRotation = FRotator(-30.f, 0.f, -80.f);
 		Hands.FingerCurl = 25.f;
 		return Hands;
@@ -159,21 +162,23 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 		return;
 	}
 
-	// 해체: 무기는 숨어 있고(AWDCharacter::SetBombAction) 두 손을 펴서 앞 아래에서 번갈아 누르고 만진다
+	// 해체: 무기는 숨어 있고(AWDCharacter::SetBombAction) 두 손이 아래에서 올라와, 왼손은 장치를 받치고 오른손은 여러 자리를 짚는다
 	if (Character && Character->GetBombAction() == EWDBombAction::Defuse)
 	{
 		bHasWeapon = true;
 		bTwoHanded = false;
 		BoltHandAlpha = 0.f;
+		ReloadHandAlpha = 0.f;
 		WeaponSocket = Socket->GetSocketLocalTransform();
 		HandPose = WDFirstPersonArms::DefuseHands();
-		const float Phase = UE_TWO_PI * WDFirstPersonArms::DefuseWorkRate * Character->GetBombActionElapsed();
-		const auto Work = [](float HandPhase)
-		{
-			return FVector(0.f, FMath::Cos(HandPhase) * WDFirstPersonArms::DefuseWiggle, -FMath::Max(0.f, FMath::Sin(HandPhase)) * WDFirstPersonArms::DefusePress);
-		};
-		RightHandWork = Work(Phase);
-		LeftHandWork = Work(Phase + UE_PI);
+		const float Elapsed = Character->GetBombActionElapsed();
+		// 작업 평면(앞, 오른쪽, 위) → 팔 컴포넌트 공간(+X 왼쪽, +Y 앞, +Z 위)
+		const auto ToArms = [](const FVector& Work) { return FVector(-Work.Y, Work.X, Work.Z); };
+		const FVector Raise = WDFirstPersonArms::DefuseRaiseOffset * (1.f - FMath::SmoothStep(0.f, WDFirstPersonArms::DefuseRaiseTime, Elapsed));
+		RightHandWork = ToArms(WDBombHandWork::DefuseRightHand(Elapsed)) + Raise;
+		// 받치는 손은 오른손보다 조금 늦게 올라온다
+		LeftHandWork = ToArms(WDBombHandWork::DefuseLeftHand(Elapsed))
+			+ WDFirstPersonArms::DefuseRaiseOffset * (1.f - FMath::SmoothStep(0.05f, WDFirstPersonArms::DefuseRaiseTime + 0.05f, Elapsed));
 		return;
 	}
 	if (!CurrentWeapon)
@@ -205,6 +210,15 @@ void FWDFirstPersonArmsAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstanc
 	{
 		BoltHandAlpha = 0.f;
 	}
+
+	// 재장전 애니메이션이 탄창을 빼고 넣으면 왼손이 그 탄창을 받친다
+	FVector ReloadTarget;
+	const float NewReloadAlpha = CurrentWeapon->GetReloadHandTarget(*WeaponMeshComponent, InAnimInstance->GetWorld()->GetTimeSeconds(), ReloadTarget);
+	if (NewReloadAlpha > 0.f)
+	{
+		ReloadHand = ReloadHandAlpha > 0.f ? FMath::VInterpTo(ReloadHand, ReloadTarget, DeltaSeconds, WDFirstPersonArms::ReloadHandInterpSpeed) : ReloadTarget;
+	}
+	ReloadHandAlpha = NewReloadAlpha;
 }
 
 bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
@@ -245,7 +259,8 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 	}
 
 	WDHandPose::CurlFingers(Output.Pose, TEXT("r"), FingerCurl);
-	if (bTwoHanded)
+	const bool bLeftHandOnWeapon = bTwoHanded || ReloadHandAlpha > 0.f;
+	if (bLeftHandOnWeapon)
 	{
 		WDHandPose::CurlFingers(Output.Pose, TEXT("l"), FingerCurl);
 	}
@@ -264,10 +279,24 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 	SolveArm(Pose, Bones, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), SocketInverse * RightGrip, FVector(-ElbowOut, 0.f, -ElbowDown),
 		&RightEase);
 
-	if (bTwoHanded)
+	if (bLeftHandOnWeapon)
 	{
-		const FTransform HandL = WDHandPose::LeftHandOnWeapon(Weapon, SocketInverse, LeftHandGrip);
-		const WDHandPose::FWristEase Ease = WDHandPose::LeftHandEase(Weapon, LeftHandGrip, LeftHandRoll, LeftElbowSwivel);
+		// 탄창을 받칠 때도 손 방향은 덮개를 쥘 때 그대로(밑에서 감싸 쥠), 굴림은 탄창 쪽에선 뺀다
+		FTransform LeftGrip = LeftHandGrip;
+		LeftGrip.SetTranslation(FMath::Lerp(LeftHandGrip.GetTranslation(), ReloadHand, ReloadHandAlpha));
+		FTransform HandL = WDHandPose::LeftHandOnWeapon(Weapon, SocketInverse, LeftGrip);
+		if (!bTwoHanded)
+		{
+			// 한 손 무기는 왼손이 늘어진 기준 자세에서 탄창으로 왔다 간다
+			const FCompactPoseBoneIndex HandBone = FindBone(Bones, TEXT("hand_l"));
+			if (HandBone.IsValid())
+			{
+				const FTransform Rest = Pose.GetComponentSpaceTransform(HandBone);
+				HandL.SetLocation(FMath::Lerp(Rest.GetLocation(), HandL.GetLocation(), ReloadHandAlpha));
+				HandL.SetRotation(FQuat::Slerp(Rest.GetRotation(), HandL.GetRotation(), ReloadHandAlpha));
+			}
+		}
+		const WDHandPose::FWristEase Ease = WDHandPose::LeftHandEase(Weapon, LeftGrip, LeftHandRoll * (1.f - ReloadHandAlpha), LeftElbowSwivel);
 		SolveArm(Pose, Bones, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), HandL, FVector(ElbowOut, 0.f, -ElbowDown), &Ease);
 	}
 

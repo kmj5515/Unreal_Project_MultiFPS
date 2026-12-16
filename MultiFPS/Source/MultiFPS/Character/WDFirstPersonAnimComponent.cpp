@@ -233,13 +233,20 @@ void UWDFirstPersonAnimComponent::AddBombAction(const AWDCharacter& OwnerCharact
 	// 앉기로 시점이 내려간 데 더해 리그를 앞 아래로 내리고 숙인다: 설치는 든 폭탄을 바닥 쪽으로, 해체는 편 두 손을(무기는 숨음).
 	// 손 자체의 번갈아 누르는 움직임은 팔 애님(UWDFirstPersonArmsAnimInstance)이 하고, 여기선 리그가 그 박자에 맞춰 조금 눌린다
 	const EWDBombAction Action = OwnerCharacter.GetBombAction();
+	// 해체가 끝나면 숨었던 무기가 그 자리에 갑자기 나타나지 않게 다시 꺼낸다(다음 틱 UpdateWeaponEvents가 꺼내는 동작)
+	if (LastBombAction == EWDBombAction::Defuse && Action != EWDBombAction::Defuse)
+	{
+		LastWeapon.Reset();
+	}
+	LastBombAction = Action;
 	BombActionWeight = FMath::FInterpTo(BombActionWeight, Action != EWDBombAction::None ? 1.f : 0.f, DeltaTime, 8.f);
 	if (BombActionWeight <= KINDA_SMALL_NUMBER)
 	{
 		return;
 	}
 	const float Weight = FMath::SmoothStep(0.f, 1.f, BombActionWeight);
-	const float Tap = FMath::Max(0.f, FMath::Sin(UE_TWO_PI * BombActionTapRate * OwnerCharacter.GetBombActionElapsed()));
+	// 설치만 박자에 맞춰 눌린다. 해체는 오른손이 불규칙하게 짚어서(WDBombHandWork) 리그까지 같은 주기로 흔들면 기계처럼 보인다
+	const float Tap = Action == EWDBombAction::Plant ? FMath::Max(0.f, FMath::Sin(UE_TWO_PI * BombActionTapRate * OwnerCharacter.GetBombActionElapsed())) : 0.f;
 	Location += (BombActionOffset + FVector(0.f, 0.f, -BombActionTapDepth * Tap)) * Weight;
 	Rotation += BombActionRotation * Weight;
 }

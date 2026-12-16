@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Character/WDBombAction.h"
 #include "Weapon/WDFirstPersonMotion.h"
 #include "WDFirstPersonAnimComponent.generated.h"
 
@@ -230,6 +231,7 @@ private:
 	float ReloadWeight = 0.f;
 	float EquipAlpha = 1.f;
 	float BombActionWeight = 0.f;
+	EWDBombAction LastBombAction = EWDBombAction::None;
 
 	FRotator LastControlRotation = FRotator::ZeroRotator;
 	FRotator LookSway = FRotator::ZeroRotator;

@@ -58,6 +58,14 @@ public:
 	UFUNCTION(Exec)
 	void WDAim(int32 Enable = 1);
 
+	/** 든 무기의 탄창을 Ammo발로 줄이고 재장전 키를 누른 것처럼 재장전한다. 장전 모습 확인용. 서버(리슨 · 혼자 PIE)에서만 탄이 맞다. */
+	UFUNCTION(Exec)
+	void WDReload(int32 Ammo = 0);
+
+	/** 내 병사의 폭탄 동작 자세만 켠다(0 끔 · 1 설치 · 2 해체). 폭탄 · 진행은 없다. 손 움직임 확인용, 이 머신에서만. */
+	UFUNCTION(Exec)
+	void WDBombPose(int32 Action = 2);
+
 	/** 든 무기에 우클릭을 한 번 누른 것처럼(능력의 보조 사용 · 벽 돌리기). 클라이언트에서도 된다. */
 	UFUNCTION(Exec)
 	void WDAlt();

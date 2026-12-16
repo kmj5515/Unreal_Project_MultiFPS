@@ -35,6 +35,10 @@ private:
 	/** 편 손(HandPose.bOpenHands)에 더하는 움직임. 팔 컴포넌트 공간(cm). 폭탄 해체에서 번갈아 누를 때. */
 	FVector RightHandWork = FVector::ZeroVector;
 	FVector LeftHandWork = FVector::ZeroVector;
+	/** 재장전: 왼손이 손잡이 덮개(LeftHandGrip) 대신 탄창(ReloadHand, 그립 공간)에 가 있는 정도. AWDWeapon::GetReloadHandTarget. */
+	float ReloadHandAlpha = 0.f;
+	/** 탄창이 숨고 나타날 때 손이 튀지 않게 보간해 프레임을 넘겨 유지한다. */
+	FVector ReloadHand = FVector::ZeroVector;
 };
 
 /**

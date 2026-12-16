@@ -3,6 +3,8 @@
 #include "Weapon/WDWeapon.h"
 #include "AbilitySystemComponent.h"
 #include "AnimationRuntime.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -227,6 +229,114 @@ float AWDWeapon::GetBoltHandAlpha(double Now) const
 	const float Reach = FMath::SmoothStep(0.f, BoltReachFraction, Progress);
 	const float Release = 1.f - FMath::SmoothStep(1.f - BoltReleaseFraction, 1.f, Progress);
 	return FMath::Min(Reach, Release);
+}
+
+float AWDWeapon::GetReloadHandTarget(const USkeletalMeshComponent& Mesh, double Now, FVector& OutGripLocation) const
+{
+	// 재장전 길이 중 손이 탄창으로 가고(앞) 손잡이 덮개로 돌아오는(뒤) 비율
+	constexpr float ReachFraction = 0.1f;
+	constexpr float ReleaseFraction = 0.15f;
+	if (MagazineBone.IsNone() || !ReloadAnimation || LastReloadEffectTime < 0.0 || LastReloadDuration <= 0.f)
+	{
+		return 0.f;
+	}
+	const float Progress = static_cast<float>(Now - LastReloadEffectTime) / LastReloadDuration;
+	if (Progress <= 0.f || Progress >= 1.f)
+	{
+		return 0.f;
+	}
+	const USkeletalMesh* Asset = Mesh.GetSkeletalMeshAsset();
+	const int32 BoneIndex = Asset ? Asset->GetRefSkeleton().FindBoneIndex(MagazineBone) : INDEX_NONE;
+	if (BoneIndex == INDEX_NONE)
+	{
+		return 0.f;
+	}
+
+	const FTransform& MeshGrip = &Mesh == FirstPersonMesh.Get() ? GetFirstPersonGrip() : Grip;
+	if (bMagazineHidden && MagazineMesh.Get() == &Mesh)
+	{
+		const FTransform Rest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Asset->GetRefSkeleton(), BoneIndex);
+		OutGripLocation = MeshGrip.InverseTransformPosition(Rest.GetLocation()) + MagazineHandOffset - FVector(0.f, 0.f, MagazineFetchDrop);
+	}
+	else
+	{
+		OutGripLocation = MeshGrip.InverseTransformPosition(Mesh.GetSocketTransform(MagazineBone, RTS_Component).GetLocation()) + MagazineHandOffset;
+	}
+	return FMath::SmoothStep(0.f, ReachFraction, Progress) * (1.f - FMath::SmoothStep(1.f - ReleaseFraction, 1.f, Progress));
+}
+
+void AWDWeapon::MeasureMagazineToggles()
+{
+	bMagazineTimesMeasured = true;
+	MagazineToggleTimes.Reset();
+	const USkeleton* Skeleton = ReloadAnimation ? ReloadAnimation->GetSkeleton() : nullptr;
+	const int32 BoneIndex = Skeleton && !MagazineBone.IsNone() ? Skeleton->GetReferenceSkeleton().FindBoneIndex(MagazineBone) : INDEX_NONE;
+	if (BoneIndex == INDEX_NONE)
+	{
+		return;
+	}
+
+	// 30분의 1초 간격으로 뼈 위치를 첫 프레임과 비교한다. 애니메이션마다 한 번이라 비용은 무시할 만하다
+	constexpr double SampleInterval = 1.0 / 30.0;
+	const double Length = ReloadAnimation->GetPlayLength();
+	const auto SampleLocation = [this, BoneIndex](double Time)
+	{
+		FTransform Bone;
+		ReloadAnimation->GetBoneTransform(Bone, FSkeletonPoseBoneIndex(BoneIndex), FAnimExtractContext(Time), false);
+		return Bone.GetLocation();
+	};
+	const FVector Rest = SampleLocation(0.0);
+	bool bWasFar = false;
+	for (double Time = SampleInterval; Time < Length; Time += SampleInterval)
+	{
+		const bool bFar = FVector::Dist(SampleLocation(Time), Rest) > MagazineHideDistance;
+		if (bFar != bWasFar)
+		{
+			MagazineToggleTimes.Add(static_cast<float>(Time));
+			bWasFar = bFar;
+		}
+	}
+	if (bWasFar)
+	{
+		MagazineToggleTimes.Add(static_cast<float>(Length));
+	}
+}
+
+void AWDWeapon::ScheduleMagazineToggle()
+{
+	if (!MagazineToggleTimes.IsValidIndex(NextMagazineToggle) || LastReloadDuration <= 0.f)
+	{
+		return;
+	}
+	// 애니메이션은 ReloadTime / LastReloadDuration 배속으로 돈다(PlayReloadEffects)
+	const float Rate = ReloadTime / LastReloadDuration;
+	const float Elapsed = static_cast<float>(GetWorld()->GetTimeSeconds() - LastReloadEffectTime);
+	const float Delay = MagazineToggleTimes[NextMagazineToggle] / Rate - Elapsed;
+	GetWorldTimerManager().SetTimer(MagazineToggleTimer, this, &ThisClass::HandleMagazineToggle, FMath::Max(Delay, 0.001f), false);
+}
+
+void AWDWeapon::HandleMagazineToggle()
+{
+	// 짝수 번째는 멀어지는 순간, 홀수 번째는 돌아오는 순간
+	SetMagazineHidden(NextMagazineToggle % 2 == 0);
+	++NextMagazineToggle;
+	ScheduleMagazineToggle();
+}
+
+void AWDWeapon::SetMagazineHidden(bool bHide)
+{
+	bMagazineHidden = bHide;
+	if (USkeletalMeshComponent* Mesh = MagazineMesh.Get())
+	{
+		if (bHide)
+		{
+			Mesh->HideBoneByName(MagazineBone, PBO_None);
+		}
+		else
+		{
+			Mesh->UnHideBoneByName(MagazineBone);
+		}
+	}
 }
 
 void AWDWeapon::RecordShot(double Now, EWDAttack Attack)
@@ -461,6 +571,17 @@ void AWDWeapon::PlayReloadEffects()
 	{
 		Mesh->PlayAnimation(ReloadAnimation, false);
 		Mesh->SetPlayRate(LastReloadDuration > 0.f ? ReloadTime / LastReloadDuration : 1.f);
+
+		// 이전 재장전이 끊겼어도 탄창이 숨은 채 남지 않게 먼저 되돌리고, 이번 재생 시각에 맞춰 다시 예약한다
+		GetWorldTimerManager().ClearTimer(MagazineToggleTimer);
+		SetMagazineHidden(false);
+		if (!bMagazineTimesMeasured)
+		{
+			MeasureMagazineToggles();
+		}
+		MagazineMesh = Mesh;
+		NextMagazineToggle = 0;
+		ScheduleMagazineToggle();
 	}
 	if (ReloadSound)
 	{

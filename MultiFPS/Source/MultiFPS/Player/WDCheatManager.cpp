@@ -2,6 +2,7 @@
 
 #include "Player/WDCheatManager.h"
 #include "AbilitySystem/WDDamageEffect.h"
+#include "AbilitySystem/WDGameplayTags.h"
 #include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Character/WDAgentDefinition.h"
@@ -78,6 +79,32 @@ void UWDCheatManager::WDAim(int32 Enable)
 	if (AWDCharacter* Character = GetLocalCharacter())
 	{
 		Character->SetAiming(Enable != 0);
+	}
+}
+
+void UWDCheatManager::WDReload(int32 Ammo)
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	AWDWeapon* Weapon = Character ? Character->GetEquipment()->GetCurrentWeapon() : nullptr;
+	if (!Weapon)
+	{
+		return;
+	}
+	if (Character->HasAuthority())
+	{
+		Weapon->SetAmmo(FMath::Clamp(Ammo, 0, Weapon->GetMagazineSize() - 1));
+	}
+	if (UAbilitySystemComponent* AbilitySystem = Character->GetAbilitySystemComponent())
+	{
+		AbilitySystem->TryActivateAbilitiesByTag(FGameplayTagContainer(WDGameplayTags::Ability_Weapon_Reload));
+	}
+}
+
+void UWDCheatManager::WDBombPose(int32 Action)
+{
+	if (AWDCharacter* Character = GetLocalCharacter())
+	{
+		Character->SetBombAction(Action == 1 ? EWDBombAction::Plant : Action == 2 ? EWDBombAction::Defuse : EWDBombAction::None);
 	}
 }
 

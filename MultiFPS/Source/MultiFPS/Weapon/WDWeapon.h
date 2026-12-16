@@ -234,6 +234,11 @@ public:
 	bool IsCyclingBolt(double Now) const;
 	/** 1인칭 오른손이 손잡이 대신 노리쇠에 가 있는 정도 0~1(이 머신의 발사 이펙트 시각 기준). */
 	float GetBoltHandAlpha(double Now) const;
+	/**
+	 * 재장전 중 왼손이 탄창을 받치는 정도 0~1과 그 자리(Mesh의 그립 공간). 탄창이 보이면 그 뼈를, 숨었으면
+	 * 탄창 자리 아래(새 탄창을 가지러 간 손)를 준다. MagazineBone이 없거나 재장전 중이 아니면 0.
+	 */
+	float GetReloadHandTarget(const USkeletalMeshComponent& Mesh, double Now, FVector& OutGripLocation) const;
 	/** 마지막 재장전 이펙트가 시작될 때의 GetReloadTime. 진행 중인 재장전의 길이. */
 	float GetLastReloadDuration() const { return LastReloadDuration; }
 	/** 이 머신에서 이 무기를 마지막으로 꺼낸 월드 시간. 처음 전에는 -1. */
@@ -575,6 +580,25 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<UAnimSequence> ReloadAnimation;
 
+	/**
+	 * ReloadAnimation이 움직이는 탄창 뼈. 손으로 빼고 넣는 걸 전제로 만든 애니메이션이라 탄창이 총에서 멀리(1m 넘게)
+	 * 날아가므로, MagazineHideDistance보다 멀어진 동안은 숨기고 1인칭 왼손이 보이는 탄창을 따라간다. 비우면 안 함.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	FName MagazineBone;
+
+	/** 탄창 뼈가 첫 프레임 자리에서 이만큼(cm) 멀어지면 숨긴다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects", meta = (ClampMin = "1", Units = "cm"))
+	float MagazineHideDistance = 25.f;
+
+	/** 탄창을 받치는 왼손 자리를 탄창 뼈에서 옮기는 양(그립 공간 cm: 오른쪽, 앞, 위). 뼈는 보통 탄창 윗부분이다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	FVector MagazineHandOffset = FVector(0.f, 0.f, -8.f);
+
+	/** 탄창이 숨은 동안 왼손이 내려가 있는 깊이(그립 공간 cm, 탄창 자리 아래). 화면 아래로 새 탄창을 가지러 간 모양. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects", meta = (ClampMin = "0", Units = "cm"))
+	float MagazineFetchDrop = 25.f;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<USoundBase> FireSound;
 
@@ -689,6 +713,20 @@ private:
 	double LastReloadEffectTime = -1.0;
 	float LastReloadDuration = 0.f;
 	double LastEquipTime = -1.0;
+
+	/** 재장전 이펙트를 재생한 메시에서 탄창을 숨기고 보이는 시각(애니메이션 초, 숨김 · 보임 번갈아). 처음 재생 때 잰다. */
+	TArray<float> MagazineToggleTimes;
+	bool bMagazineTimesMeasured = false;
+	int32 NextMagazineToggle = 0;
+	bool bMagazineHidden = false;
+	TWeakObjectPtr<USkeletalMeshComponent> MagazineMesh;
+	FTimerHandle MagazineToggleTimer;
+	/** ReloadAnimation을 샘플링해 MagazineToggleTimes를 채운다. */
+	void MeasureMagazineToggles();
+	/** 지금 재장전 애니메이션 시각 기준 다음 숨김 · 보임을 예약한다. */
+	void ScheduleMagazineToggle();
+	void HandleMagazineToggle();
+	void SetMagazineHidden(bool bHide);
 	bool bAlwaysTickFirstPerson = false;
 	/** 마지막 SetEquipped 값. 메시가 보이는지로 판단하면 부모(1인칭 리그)를 숨긴 경우에 틀린다. 처음엔 장착 전이라도 켜 둔다. */
 	bool bMeshesEquipped = true;

@@ -6,6 +6,7 @@
 #include "Animation/AnimationPoseData.h"
 #include "AnimationRuntime.h"
 #include "BonePose.h"
+#include "Character/WDBombHandWork.h"
 #include "Character/WDCharacter.h"
 #include "Character/WDGait.h"
 #include "Character/WDHandPose.h"
@@ -85,7 +86,9 @@ namespace WDCharacterAnim
 	constexpr float BombHandPress = 4.f;
 	constexpr float BombHandWiggle = 2.5f;
 	constexpr float BombPlantWorkRate = 1.6f;
-	constexpr float BombDefuseWorkRate = 2.2f;
+	// 해체 손 움직임(WDBombHandWork)은 1인칭 화면 기준이라 멀리서 보이게 키우고, 두드릴 때 바닥에 묻히지 않게 띄운다(cm)
+	constexpr float BombDefuseWorkScale = 1.6f;
+	constexpr float BombDefuseHandLift = 3.f;
 	// 손끝을 바닥 쪽으로 꺾는 각도
 	constexpr float BombWristBend = 30.f;
 
@@ -451,8 +454,7 @@ void FWDCharacterAnimInstanceProxy::ApplyBombActionPose(FPoseContext& Output) co
 	// 두 손은 그 자리 양옆에서 번갈아 누르고 만진다. 해체는 그보다 조금 빠르게
 	const FVector2D WorkForward(FMath::Cos(FMath::DegreesToRadians(ReachYaw)), FMath::Sin(FMath::DegreesToRadians(ReachYaw)));
 	const FVector2D WorkRight(-WorkForward.Y, WorkForward.X);
-	const float WorkRate = LastBombAction == EWDBombAction::Defuse ? BombDefuseWorkRate : BombPlantWorkRate;
-	const float Phase = UE_TWO_PI * WorkRate * BombActionElapsed;
+	const float Phase = UE_TWO_PI * BombPlantWorkRate * BombActionElapsed;
 	const TCHAR* const UpperArms[] = { TEXT("upperarm_l"), TEXT("upperarm_r") };
 	const TCHAR* const LowerArms[] = { TEXT("lowerarm_l"), TEXT("lowerarm_r") };
 	const TCHAR* const Hands[] = { TEXT("hand_l"), TEXT("hand_r") };
@@ -467,9 +469,15 @@ void FWDCharacterAnimInstanceProxy::ApplyBombActionPose(FPoseContext& Output) co
 		}
 		// 액터 프레임: 왼손(Side 0)은 왼쪽(-오른쪽)
 		const float Outward = Side == 0 ? -1.f : 1.f;
-		const float Press = FMath::Max(0.f, FMath::Sin(Phase + Side * UE_PI));
-		const FVector2D Planar = WorkForward * (Reach + FMath::Cos(Phase + Side * UE_PI) * BombHandWiggle) + WorkRight * (BombHandSpacing * Outward);
-		const FVector Target = ToComponent(FVector(Planar.X, Planar.Y, BombHandHeight + Press * BombHandPress));
+		// 설치는 두 손이 번갈아 누르고, 해체는 왼손이 받치고 오른손이 여러 자리를 짚는다(1인칭과 같은 박자)
+		FVector Work(FMath::Cos(Phase + Side * UE_PI) * BombHandWiggle, 0.f, FMath::Max(0.f, FMath::Sin(Phase + Side * UE_PI)) * BombHandPress);
+		if (LastBombAction == EWDBombAction::Defuse)
+		{
+			Work = Side == 0 ? WDBombHandWork::DefuseLeftHand(BombActionElapsed) : WDBombHandWork::DefuseRightHand(BombActionElapsed) * BombDefuseWorkScale;
+			Work.Z += BombDefuseHandLift;
+		}
+		const FVector2D Planar = WorkForward * (Reach + Work.X) + WorkRight * (BombHandSpacing * Outward + Work.Y);
+		const FVector Target = ToComponent(FVector(Planar.X, Planar.Y, BombHandHeight + Work.Z));
 
 		const FTransform OldLower = Pose.GetComponentSpaceTransform(LowerArm);
 		const FTransform OldHand = Pose.GetComponentSpaceTransform(Hand);
