@@ -4,6 +4,8 @@
 
 라운드마다 무기를 사고, 요원의 전술 장비로 길을 열고, 폭탄을 설치하거나 해체합니다.
 
+**다운로드 (Windows 64비트):** [MultiFPS_v1.0.0.zip](https://drive.google.com/file/d/1kTaGOsTUNTDEDKnJMgpmne75O1hIYmuY/view?usp=drive_link) — 압축을 풀고 `MultiFPS.exe` 실행
+
 ![메인 메뉴](Docs/Images/main_menu.jpg)
 
 ---
