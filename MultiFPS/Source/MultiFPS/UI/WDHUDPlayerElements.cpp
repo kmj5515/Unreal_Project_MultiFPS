@@ -36,6 +36,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fonts/FontMeasure.h"
+#include "Game/WDAssetPreloadSubsystem.h"
 #include "Game/WDBomb.h"
 #include "Game/WDBombSite.h"
 #include "Framework/Application/SlateApplication.h"
@@ -539,6 +540,13 @@ void UWDWeaponInfoWidget::Refresh()
 }
 
 // ---- 능력
+
+void UWDAbilitiesWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	// 카드는 첫 병사를 받을 때 만든다(첫 라운드 시작)
+	UWDAssetPreloadSubsystem::Preload(this, { SlotMaterial.ToSoftObjectPath(), ActiveMaterial.ToSoftObjectPath() });
+}
 
 void UWDAbilitiesWidget::BuildDefaultLayout(UCanvasPanel& Root)
 {

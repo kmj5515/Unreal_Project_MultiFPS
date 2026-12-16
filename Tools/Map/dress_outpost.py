@@ -37,12 +37,11 @@ SITE_CLEAR = 500.0
 PROP_GAP = 30.0
 WALL_GAP = 5.0
 
-# 벽을 따라 놓는 것: (메시, 가중치). 모두 충돌 있음
+# 벽을 따라 놓는 것: (메시, 가중치). 모두 충돌 있음.
+# 무릎 높이(42~45cm) 모래주머니(Canvas_01 · Round_01 · Square_01)는 뺐다(2026-12-15): 내비메시는 넘을 수 있는 턱으로 보고
+# 그 위로 길을 내는데 캐릭터는 둥근 모래주머니를 못 넘어 봇이 막혔다. 지울 때는 strip_wall_props.py
 WALL_PROPS = [
-    ("Mil_Trench_Barrier_Sandbag_Canvas_01", 4),
     ("Mil_Trench_Barrier_Sandbag_Canvas_02", 2),
-    ("Mil_Trench_Barrier_Sandbag_Canvas_Round_01", 1),
-    ("Mil_Trench_Barrier_Sandbag_Canvas_Square_01", 1),
     ("Mil_Trench_Equipment_Sandbag_Canvas_Stack_01", 2),
     ("Ind_Storage_Barrel_Metal_Rust_01", 4),
     ("Mil_Trench_Storage_Crate_Wood_M_01", 2),

@@ -140,6 +140,7 @@ class MULTIFPS_API UWDAbilitiesWidget : public UWDHUDElementWidget
 	GENERATED_BODY()
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
 	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
 	virtual void OnPlayerStateChanged(AWDPlayerState* OldPlayerState, AWDPlayerState* NewPlayerState) override;

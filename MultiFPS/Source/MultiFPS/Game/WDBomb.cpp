@@ -8,6 +8,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Game/WDAssetPreloadSubsystem.h"
 #include "Game/WDBombBlast.h"
 #include "Game/WDBombSite.h"
 #include "Game/WDGameMode.h"
@@ -111,6 +112,11 @@ EWDPingKind AWDBomb::GetPingKind(FGenericTeamId PingerTeam) const
 void AWDBomb::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// 줍는 순간 HUD가 폭탄 칸 아이콘을 쓴다. 다음 라운드 폭탄이 새 액터여도 월드가 붙잡고 있다
+	TArray<FSoftObjectPath> Paths;
+	UWDAssetPreloadSubsystem::AddWeaponAssets(CarriedWeaponClass, Paths);
+	UWDAssetPreloadSubsystem::Preload(this, MoveTemp(Paths));
 
 	UWDPingSubsystem* Pings = GetWorld()->GetSubsystem<UWDPingSubsystem>();
 	if (HasAuthority() && Pings)

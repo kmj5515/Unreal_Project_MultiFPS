@@ -47,6 +47,13 @@ public:
 	UFUNCTION(Exec)
 	void WDShoot(const FString& TargetName = TEXT(""), bool bHead = false);
 
+	/**
+	 * Seconds 동안 Interval초마다 WDShoot(시야 안 가장 가까운 적). 클라이언트에서 지연 보상 인정 비율을 잴 때
+	 * (서버 wd.LagComp.Stats). Seconds가 0 이하면 멈춘다.
+	 */
+	UFUNCTION(Exec)
+	void WDAutoShoot(float Seconds = 60.f, float Interval = 0.4f);
+
 	/** 조준 키를 누른 것처럼 조준을 켜고 끈다. 1이면 켬, 0이면 끔. 마우스 없이 조준 · 스코프를 볼 때 쓴다. 클라이언트에서도 된다. */
 	UFUNCTION(Exec)
 	void WDAim(int32 Enable = 1);
@@ -191,6 +198,11 @@ private:
 	FDelegateHandle RoundExecHandle;
 	TArray<FTimerHandle> RoundExecTimers;
 	int32 RoundExecRound = 0;
+
+	/** WDShoot가 돌아선 뒤 쏘기까지(초). 카메라가 돌아간 다음 프레임이어야 시점 방향으로 나간다. */
+	static constexpr float ShootDelay = 0.1f;
+	FTimerHandle AutoShootTimer;
+	FTimerHandle AutoShootEndTimer;
 
 	float KillCarrierDelay = 0.f;
 	FDelegateHandle KillCarrierHandle;

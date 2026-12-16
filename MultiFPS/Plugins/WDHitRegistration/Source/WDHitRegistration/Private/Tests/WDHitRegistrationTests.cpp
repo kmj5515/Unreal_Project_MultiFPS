@@ -73,6 +73,8 @@ bool FWDLagCompensationDistanceTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("옆으로 100cm면 바깥면에서 60cm"), WDLagCompensationMath::DistanceToCapsule(Sample, FVector(100.f, 0.f, 0.f)), 60.f, 0.01f);
 	// 머리 꼭대기는 Z=90. 반구 위쪽 30cm
 	TestEqual(TEXT("머리 위 30cm"), WDLagCompensationMath::DistanceToCapsule(Sample, FVector(0.f, 0.f, 120.f)), 30.f, 0.01f);
+	TestEqual(TEXT("부호 있는 거리: 중심은 반지름만큼 안"), WDLagCompensationMath::SignedDistanceToCapsule(Sample, FVector::ZeroVector), -40.f, 0.01f);
+	TestEqual(TEXT("부호 있는 거리: 바깥은 같음"), WDLagCompensationMath::SignedDistanceToCapsule(Sample, FVector(100.f, 0.f, 0.f)), 60.f, 0.01f);
 	return true;
 }
 

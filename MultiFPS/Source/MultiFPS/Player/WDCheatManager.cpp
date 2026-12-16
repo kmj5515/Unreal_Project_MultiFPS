@@ -798,7 +798,8 @@ void UWDCheatManager::WDShoot(const FString& TargetName, bool bHead)
 	if (Target)
 	{
 		const FVector Eye = Character->GetFirstPersonCamera()->GetComponentLocation();
-		const FVector Aim = bHead ? Target->GetMesh()->GetBoneLocation(Target->GetHeadBone()) : Target->GetActorLocation();
+		// 쏘기까지 ShootDelay 동안 움직일 만큼 앞을 겨눈다(움직이는 표적)
+		const FVector Aim = (bHead ? Target->GetMesh()->GetBoneLocation(Target->GetHeadBone()) : Target->GetActorLocation()) + Target->GetVelocity() * ShootDelay;
 		Controller->SetControlRotation((Aim - Eye).Rotation());
 		UE_LOGF(LogMultiFPS, Log, "Cheat: shooting at %ls, %.0f m away", *Target->GetName(), BestDistance / 100.f);
 	}
@@ -817,5 +818,24 @@ void UWDCheatManager::WDShoot(const FString& TargetName, bool bHead)
 			Shooter->StartFiring();
 			Shooter->StopFiring();
 		}
-	}, 0.1f, false);
+	}, ShootDelay, false);
+}
+
+void UWDCheatManager::WDAutoShoot(float Seconds, float Interval)
+{
+	FTimerManager& Timers = GetWorld()->GetTimerManager();
+	Timers.ClearTimer(AutoShootTimer);
+	Timers.ClearTimer(AutoShootEndTimer);
+	if (Seconds <= 0.f)
+	{
+		return;
+	}
+	// 한 발마다 돌아서고 ShootDelay 뒤 쏘므로 그보다 짧으면 겨냥이 겹친다
+	Timers.SetTimer(AutoShootTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { WDShoot(); }), FMath::Max(Interval, ShootDelay * 2.f), true);
+	Timers.SetTimer(AutoShootEndTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		GetWorld()->GetTimerManager().ClearTimer(AutoShootTimer);
+		UE_LOGF(LogMultiFPS, Log, "Cheat: auto shoot finished");
+	}), Seconds, false);
+	UE_LOGF(LogMultiFPS, Log, "Cheat: auto shoot for %.0f s every %.2f s", Seconds, Interval);
 }

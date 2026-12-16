@@ -236,6 +236,9 @@ public:
 
 	/** 연습장(WDPractice::Option): 라운드 · 시간 제한 없이 언제든 무료로 사고, 능력은 곧 다시 차며, 죽으면 곧 되살아난다. */
 	bool IsPractice() const { return bPractice; }
+
+	/** 메인 메뉴가 바로 연 봇전 URL 옵션. 로비 없이 빈자리를 봇이 채우고, 끝나면 메인 메뉴로 돌아간다. */
+	static const TCHAR* FromMenuOption;
 	/** 서버. 연습장에서 Requester가 게임 메뉴로 보낸 요청. 연습장이 아니면 무시한다. */
 	void HandlePracticeCommand(AWDPlayerController& Requester, EWDPracticeCommand Command);
 
@@ -509,6 +512,8 @@ private:
 	FTimerHandle RestartTimer;
 	/** 로비에서 시작했다 (FromLobby URL 옵션). 끝나면 플레이어를 로비로 돌려보낸다. */
 	bool bFromLobby = false;
+	/** 메인 메뉴의 봇전 시작에서 왔다 (FromMenuOption). 끝나면 메인 메뉴로 돌아간다. */
+	bool bFromMenu = false;
 	bool bPractice = false;
 	FTimerHandle PracticeBombTimer;
 	/** 로비가 넘긴 게임 모드 (WDMatchMode URL 옵션). 로비에서 오지 않았으면 Bots. */

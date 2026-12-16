@@ -121,7 +121,7 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	Rotation += WDFirstPersonAnim::ToRotator(RecoilRotation.Value) * RecoilScale;
 
 	// 조준하면 무기 조준기가 시점 축에 놓이고, 회전은 조준기를 중심으로 돌아 제자리에 머문다
-	const FVector Sight = Weapon ? Weapon->SightLocation : RotationPivot;
+	const FVector Sight = Weapon ? Weapon->GetSightLocation() : RotationPivot;
 	const FVector AimOffset = FVector(AimSightDistance - Sight.X, -Sight.Y, -Sight.Z) * AimBlend;
 	const FVector Pivot = FMath::Lerp(RotationPivot, FVector(AimSightDistance, 0.f, 0.f), AimBlend);
 	const FQuat RigRotation = Rotation.Quaternion();

@@ -10,6 +10,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "Game/WDAssetPreloadSubsystem.h"
 #include "Game/WDBomb.h"
 #include "Game/WDGameMode.h"
 #include "Game/WDGameState.h"
@@ -263,6 +264,34 @@ void AWDPlayerController::BeginPlay()
 
 	// 리슨 서버나 스탠드얼론 플레이어는 PlayerState가 처음부터 있다
 	SendProfile();
+
+	if (IsLocalController())
+	{
+		// 첫 병사에 빙의할 때 입력 매핑을 고른다(WDInput::GetProjectContexts)
+		const UWDInputSettings* InputSettings = GetDefault<UWDInputSettings>();
+		UWDAssetPreloadSubsystem::Preload(this, { InputSettings->CharacterInput.ToSoftObjectPath(), InputSettings->PlayerInput.ToSoftObjectPath() });
+	}
+
+#if !UE_BUILD_SHIPPING
+	// 헤드리스 클라이언트 시험용(지연 보상 측정 등): -ExecCmds는 서버에 붙기 전 첫 월드에서 돌아 이 컨트롤러가 없다.
+	// -WDClientExec="명령, 명령"을 서버에 붙고 -WDClientExecDelay초(기본 5, 폰 · 경기 시작 대기) 뒤 차례로 실행한다
+	FString Commands;
+	if (IsLocalController() && GetNetMode() == NM_Client && FParse::Value(FCommandLine::Get(), TEXT("WDClientExec="), Commands, false))
+	{
+		float Delay = 5.f;
+		FParse::Value(FCommandLine::Get(), TEXT("WDClientExecDelay="), Delay);
+		FTimerHandle Timer;
+		GetWorldTimerManager().SetTimer(Timer, FTimerDelegate::CreateWeakLambda(this, [this, Commands]()
+		{
+			TArray<FString> Lines;
+			Commands.ParseIntoArray(Lines, TEXT(","));
+			for (const FString& Line : Lines)
+			{
+				ConsoleCommand(Line.TrimStartAndEnd());
+			}
+		}), FMath::Max(Delay, KINDA_SMALL_NUMBER), false);
+	}
+#endif
 }
 
 void AWDPlayerController::SendProfile()

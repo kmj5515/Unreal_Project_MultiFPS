@@ -124,6 +124,8 @@
   - UE Python `unreal.Rotator(a, b, c)` 위치 인자는 (roll, pitch, yaw) 순서다. `Rotator(0, 0, 90)`은 yaw 90. 늘 이름(`roll=`, `pitch=`, `yaw=`)으로 넣는다(2026-11-06).
   - 손에 든 장치 위치 맞추기: PIE 중 게임 월드의 능력 액터를 찾아 `FirstPersonDeviceMesh`의 상대 위치 · 회전 · 크기를 Python으로 바로 바꾸고 SlateInspector `Screenshot`(결과 `returnValue.data`가 base64 PNG)으로 보며 맞춘다. CDO를 바꿔도 이미 생긴 무기에는 안 들어간다. 정한 값은 빌드 스크립트에 옮긴다(2026-11-06).
   - 스켈레탈 메시 소켓: UE Python `SkeletalMeshSocket`의 `socket_name` 등이 읽기 전용이라 파이썬으로 소켓을 못 만든다. MCP `SkeletalMeshTools.add_socket` → `set_socket_transform`(본 기준)으로 넣고 `AssetTools.save_assets`. 무기 팩 메시 루트 본은 기준 자세가 돌아가 있다(`Root_Bone1` 요 90, `b_gun_Root` 롤 90 · KA47은 요 −90 롤 90) — 메시 공간 값을 그대로 넣으면 손이 엉뚱한 데 간다. 본 변환은 `AnimPoseExtensions.get_bone_pose(..., WORLD)`로 읽어 `목표 × 본⁻¹`(2026-11-06). 파이썬으로 `relative_location` · `relative_rotation`을 바꾸면 화면엔 바로 보이지만 패키지가 변경됨으로 안 잡혀 `save_assets`가 true를 돌려주고도 안 씀 — 저장 전엔 MCP `set_socket_transform`으로 다시 넣고 `git status`로 파일이 바뀌었는지 확인. `set_socket_transform`에 위치만 주면 "안 준 값은 그대로"라는 설명과 달리 회전이 0이 된다 — 위치 · 회전을 같이 넣고 `get_socket_transform`으로 확인(2026-12-11).
+  - Insights 내보내기 `-threads=`는 스레드 이름이 정확해야 한다(`RenderThread`는 0건, 실제 이름 `RenderThread 0`; 숫자 Id도 0건). `TimingInsights.ExportThreads`로 이름을 보고 `RenderThread*` · `GPU*` · `*`처럼 와일드카드로. GPU 트랙은 `-trace=`에 `gpu`를 넣어야 생긴다. 렌더 스레드 튐은 렌더 스레드 안 대기 이벤트 이름(가려짐 판정 · 펜스 · 작업 대기)과 같은 시각 GPU 트랙을 같이 봐야 CPU 일인지 GPU · 화면 표시 대기인지 갈린다(2026-12-14).
+  - 네트워크 동작은 PIE(지연 0)로는 안 드러나는 버그가 있다 — 클라이언트 예측 능력이 끝을 서버에 보내면 서버 쪽 대기가 잘림(재장전 뒤 원격 클라이언트가 못 쏨). 헤드리스 서버 + 헤드리스 클라이언트에 `NetEmulation.PktLag`를 걸고 클라이언트가 스스로 쏘게(`-WDClientExec`, `WDAutoShoot`) 한 번 돌려 보면 잡힌다. 고정 대기 대신 로그 줄(내비 빌드 · "auto shoot finished")을 기다려야 첫 실행(빌드 직후 느림)에도 안 깨진다(2026-12-14).
   - 무기 값(`EditDefaultsOnly`) 비교: PIE 중 인스턴스엔 파이썬으로 못 넣는다("cannot be edited on instances"). 블루프린트 CDO를 바꾸고 `BlueprintEditorLibrary.compile_blueprint` 후 무기를 새로 받으면 바로 비교됨 — 저장 안 하면 되돌리기도 쉬움. 손 모양 같은 건 수치(손목 각)만으론 안 보여 사용자 지적 뒤에야 잡힘: 손목 각을 줄이는 값은 게임 화면 모양과 같이 봐야 한다(2026-12-11).
   - 손 자세를 회전값 찍어 맞추기로 잡지 말 것: 왼손 소켓 회전을 롤 · 피치로 여러 번 돌려 봐도 손가락 모양(클립에서 옴)과 안 맞아 엄지가 뚫거나 손이 떠서 사용자가 "총 잡는 법 모르냐"고 함. 손가락을 주는 클립의 손목 회전을 코드로 재서(`WD.LogClipLeftGrip`) 쓰니 한 번에 맞았고 높이만 고치면 됐음. 손 · 무기 자세는 원본 애니메이션 값부터 재고 시작(2026-11-06).
   - 메시 본 기준 자세는 `AnimPoseExtensions.get_reference_pose(mesh.skeleton)`(스켈레톤 것)을 믿지 말 것: 저격총은 스켈레톤 루트가 회전 0인데 메시 루트는 요 90이라 소켓이 총 옆으로 갔음. 게임이 쓰는 값은 시뮬레이트 중 `comp.get_socket_transform(본, RTS_COMPONENT)`로 잼(2026-11-06).
@@ -184,6 +186,14 @@
   - 맵 분위기를 여러 각도에서 보려면 에디터 뷰포트 대신 PIE를 쓴다. 에디터가 백그라운드면 뷰포트를 다시 그리지 않아 카메라를 옮겨도 같은 화면이 찍히고, `take_high_res_screenshot`도 파일을 만들지 않는다. PIE 월드에는 파이썬으로 액터를 못 만드니 이미 있는 카메라(결과 무대)를 옮기고 `set_view_target_with_blend`로 본다. 조명 값은 PIE 월드 액터에 바로 넣어 보고, 정해지면 스크립트에 옮긴다(2026-12-11).
   - Bash 큰따옴표 안의 백틱은 명령으로 실행된다. 마크다운(`파일.py`)이 든 글을 `python -c "..."`로 넣다가 백틱 속 .py 파일들이 셸 스크립트로 실행됐다(첫 줄에서 실패해 피해는 없었음). 문서는 Edit 도구나 따옴표 없는 heredoc(`<<'EOF'`)으로 쓴다(2026-12-11).
   - PIE에서 MCP `PressKey Escape`는 게임에 닿지 않아 게임 메뉴(Esc)를 열 수 없다. 게임 메뉴에 기능 버튼을 넣으면 같은 서버 요청을 부르는 치트(예: `WDPractice N`)를 함께 만들어 그걸로 시험하고, 버튼 모양 · 누르기는 사람 확인으로 남긴다.
+  - 경기 중 끊김의 원인이 동기 로딩인지는 패키지 로그 한 번으로 갈린다: `-LogCmds="LogStreaming Verbose"`면 `FlushAsyncLoading(N)` 바로 다음 줄이 동기로 요청된 패키지 이름이다. CSV · 트레이스보다 빠르고 고칠 곳(그 에셋을 LoadSynchronous하는 코드)이 바로 보인다. 패키징 직후 실행은 방금 쓴 파일이 디스크 캐시에 있어 "첫 실행" 재현이 안 된다(2026-12-14).
+  - 헤드리스 게임(`UnrealEditor-Cmd ... -game`)이 도는 동안 에디터에서 에셋을 저장하면 그 게임이 파일을 열고 있어 실패한다(MoveFile Error Code 32). 파이썬 스크립트는 "applied"라고 찍어도 파일 수정 시각이 그대로다 — 헤드리스를 끝낸 뒤 저장하고 `git status`로 확인(2026-12-15).
+  - 무기 모델을 바꾸는 스크립트는 그 모델 기준으로 정해진 값(조준 위치처럼 숫자로 든 것)을 같이 옮기지 않으면 조용히 어긋난다. 모델에 붙는 값은 소켓으로 두면 따라간다(2026-12-15).
+  - 원인을 확정하기 전에 에셋을 고치면 안 된다: 봇 끼임을 "소품에 단순 충돌이 없다"로 잘못 읽고(`EditorStaticMeshLibrary.get_simple_collision_count`는 상자 · 구 · 캡슐만 세고 볼록 충돌은 안 셈) 원래 상태를 기록하지 않은 채 메시 10개의 충돌을 덮어썼다가 git으로 되돌림. 고치기 전에 원래 값을 찍어 두고, 검사 결과를 맵 배치와 맞춰 공통점(여기선 높이)을 먼저 볼 것(2026-12-15).
+  - 파이썬 `EditorLoadingAndSavingUtils.reload_packages`는 에디터를 멈출 수 있다(확인 창 대기로 MCP 응답 없음 → 강제 종료). 디스크의 에셋을 되돌릴 때는 에디터를 끈 채 git으로 되돌리고 다시 켜는 편이 안전(2026-12-15).
+  - Live Coding으로 고친 코드는 에디터를 다시 켜면 사라진다(DLL은 마지막 정식 빌드 것). 고친 뒤 에디터를 재시작할 일이 있으면 그 전에 정식 빌드(2026-12-15).
+  - Shipping 패키지는 로그 · 치트가 없어 실행해 봐도 "죽지 않았다"까지만 확인된다. 게임 흐름은 같은 커밋의 Development 패키지로 먼저 확인하고 Shipping은 크래시 여부만 본다. 저장 위치도 exe 옆이 아니라 `%LOCALAPPDATA%\MultiFPS\Saved`라 전달 폴더에 개인 저장이 섞이지 않는다(2026-12-14).
+  - 최소화된 에디터를 PIE 중에 `ShowWindow`로 되살렸다가 D3D12 Slate 렌더링에서 에디터가 죽었다(게임 코드 없음). 사용자가 최소화했으면 화면 확인은 포기하고 로그로 확인한다(2026-12-14).
 
 ## 같이 일하는 방법
 

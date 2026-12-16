@@ -3,6 +3,8 @@
 #include "Game/WDGameState.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Character/WDAgentDefinition.h"
+#include "Game/WDAssetPreloadSubsystem.h"
 #include "Game/WDBomb.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/Pawn.h"
@@ -244,6 +246,12 @@ void AWDGameState::SetAgents(TArray<TObjectPtr<const UWDAgentDefinition>> InAgen
 
 void AWDGameState::OnRep_Agents()
 {
+	TArray<FSoftObjectPath> Paths;
+	for (const UWDAgentDefinition* Agent : Agents)
+	{
+		UWDAssetPreloadSubsystem::AddAgentAssets(Agent, Paths);
+	}
+	UWDAssetPreloadSubsystem::Preload(this, MoveTemp(Paths));
 	OnAgentsChanged.Broadcast(this);
 }
 
@@ -316,6 +324,19 @@ void AWDGameState::OnRep_Phase()
 
 void AWDGameState::OnRep_WeaponCatalog()
 {
+	if (WeaponCatalog)
+	{
+		TArray<FSoftObjectPath> Paths;
+		for (const FWDWeaponShopItem& Item : WeaponCatalog->Items)
+		{
+			UWDAssetPreloadSubsystem::AddWeaponAssets(Item.WeaponClass, Paths);
+		}
+		for (const FWDArmorShopItem& Armor : WeaponCatalog->Armors)
+		{
+			Paths.Add(Armor.Icon.ToSoftObjectPath());
+		}
+		UWDAssetPreloadSubsystem::Preload(this, MoveTemp(Paths));
+	}
 	OnWeaponCatalogChanged.Broadcast(this);
 }
 

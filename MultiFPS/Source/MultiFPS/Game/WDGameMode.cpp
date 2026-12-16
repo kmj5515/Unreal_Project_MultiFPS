@@ -5,6 +5,7 @@
 #include "AI/WDBotSquad.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
+#include "Game/WDAssetPreloadSubsystem.h"
 #include "Game/WDBomb.h"
 #include "Game/WDBombSite.h"
 #include "EngineUtils.h"
@@ -31,6 +32,7 @@
 #include "Weapon/WDWeapon.h"
 
 const TCHAR* AWDGameMode::RulesOption = TEXT("Rules");
+const TCHAR* AWDGameMode::FromMenuOption = TEXT("FromMenu");
 
 AWDGameMode::AWDGameMode()
 {
@@ -111,6 +113,7 @@ void AWDGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 	Super::InitGame(MapName, Options, ErrorMessage);
 
 	bFromLobby = UGameplayStatics::HasOption(Options, AWDLobbyGameMode::FromLobbyOption);
+	bFromMenu = UGameplayStatics::HasOption(Options, FromMenuOption);
 	bPractice = UGameplayStatics::HasOption(Options, WDPractice::Option);
 	MatchMode = bFromLobby ? WDMatchMode::Parse(UGameplayStatics::ParseOption(Options, WDMatchMode::Option)) : EWDMatchMode::Bots;
 	BotSkill = WDBotSkill::Parse(UGameplayStatics::ParseOption(Options, WDBotSkill::Option), GetDefault<UWDBotSkillSettings>()->DefaultSkill);
@@ -149,6 +152,13 @@ void AWDGameMode::InitGameState()
 	LoadWeaponCatalog();
 	LoadAgents();
 	LoadedDefaultLoadout = DefaultLoadout.LoadSynchronous();
+	// 첫 폭탄은 생기는 프레임에 바로 주어져 AWDBomb::BeginPlay의 미리 읽기가 늦다
+	if (const AWDBomb* Bomb = BombClass.GetDefaultObject())
+	{
+		TArray<FSoftObjectPath> Paths;
+		UWDAssetPreloadSubsystem::AddWeaponAssets(Bomb->CarriedWeaponClass, Paths);
+		UWDAssetPreloadSubsystem::Preload(this, MoveTemp(Paths));
+	}
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
 		WDGameState->SetMaxTeamImbalance(MaxTeamImbalance);
@@ -541,6 +551,13 @@ void AWDGameMode::FinishMatch()
 		}
 		UE_LOGF(LogMultiFPS, Log, "Match over; back to the lobby");
 		GetWorld()->ServerTravel(URL);
+		return;
+	}
+	const FString MainMenu = UWDMapSettings::GetMapName(GetDefault<UWDMapSettings>()->MainMenuMap);
+	if (bFromMenu && !MainMenu.IsEmpty())
+	{
+		UE_LOGF(LogMultiFPS, Log, "Match over; back to the main menu");
+		GetWorld()->ServerTravel(MainMenu);
 		return;
 	}
 	RestartGame();

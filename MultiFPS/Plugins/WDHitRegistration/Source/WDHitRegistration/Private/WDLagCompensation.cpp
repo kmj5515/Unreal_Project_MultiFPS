@@ -1,4 +1,5 @@
 #include "WDLagCompensation.h"
+#include "WDHitRegistration.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
@@ -37,12 +38,16 @@ namespace WDLagCompensation
 
 float WDLagCompensationMath::DistanceToCapsule(const FWDCapsuleSample& Sample, const FVector& Point)
 {
+	return FMath::Max(SignedDistanceToCapsule(Sample, Point), 0.f);
+}
+
+float WDLagCompensationMath::SignedDistanceToCapsule(const FWDCapsuleSample& Sample, const FVector& Point)
+{
 	// 서 있는 캡슐의 중심 코어는 수직 선분이다
 	const float SegmentHalf = FMath::Max(Sample.HalfHeight - Sample.Radius, 0.f);
 	const FVector Bottom = Sample.Center - FVector(0.f, 0.f, SegmentHalf);
 	const FVector Top = Sample.Center + FVector(0.f, 0.f, SegmentHalf);
-	const float ToCore = FMath::PointDistToSegment(Point, Bottom, Top);
-	return FMath::Max(ToCore - Sample.Radius, 0.f);
+	return FMath::PointDistToSegment(Point, Bottom, Top) - Sample.Radius;
 }
 
 FWDCapsuleSample WDLagCompensationMath::Interpolate(TConstArrayView<FWDCapsuleSample> Samples, double Time)
@@ -162,9 +167,9 @@ bool UWDLagCompensation::IsPointOnTarget(const AActor* Target, const FVector& Po
 		return false;
 	}
 
-	const FHistory* History = Histories.FindByPredicate([Target](const FHistory& Entry) { return Entry.Actor.Get() == Target; });
-	const UCapsuleComponent* Capsule = History ? History->Capsule.Get() : nullptr;
-	if (!Capsule)
+	float Rewound = 0.f;
+	float Current = 0.f;
+	if (!GetDistances(Target, Point, PingSeconds, Rewound, Current))
 	{
 		// 되감지 않는 대상은 서버 위치와 대략 맞으면 된다
 		FVector Origin;
@@ -172,27 +177,40 @@ bool UWDLagCompensation::IsPointOnTarget(const AActor* Target, const FVector& Po
 		Target->GetActorBounds(true, Origin, Extent);
 		return FVector::Dist(Point, Origin) <= Extent.Size() + WDLagCompensation::MaxHitDistanceFromBounds;
 	}
+	return Rewound <= WDLagCompensation::HitTolerance;
+}
+
+bool UWDLagCompensation::GetDistances(const AActor* Target, const FVector& Point, float PingSeconds, float& OutRewound, float& OutNow) const
+{
+	const FHistory* History = Histories.FindByPredicate([Target](const FHistory& Entry) { return Entry.Actor.Get() == Target; });
+	const UCapsuleComponent* Capsule = History ? History->Capsule.Get() : nullptr;
+	if (!Capsule)
+	{
+		return false;
+	}
 
 	const double Now = GetWorld()->GetTimeSeconds();
 	// 현재 위치도 포함한다. 마지막 샘플부터 지금까지가 창의 가장 최근 구간이다
-	float BestDistance = WDLagCompensationMath::DistanceToCapsule(SampleCapsule(*Capsule, Now), Point);
+	OutNow = WDLagCompensationMath::SignedDistanceToCapsule(SampleCapsule(*Capsule, Now), Point);
+	float BestDistance = OutNow;
 	if (!History->Samples.IsEmpty())
 	{
 		const double RewindTime = Now - GetRewindTime(PingSeconds);
 		const double From = RewindTime - WDLagCompensation::TimeSlack;
 		const double To = FMath::Min(RewindTime + WDLagCompensation::TimeSlack, Now);
 
-		BestDistance = FMath::Min(BestDistance, WDLagCompensationMath::DistanceToCapsule(WDLagCompensationMath::Interpolate(History->Samples, From), Point));
-		BestDistance = FMath::Min(BestDistance, WDLagCompensationMath::DistanceToCapsule(WDLagCompensationMath::Interpolate(History->Samples, To), Point));
+		BestDistance = FMath::Min(BestDistance, WDLagCompensationMath::SignedDistanceToCapsule(WDLagCompensationMath::Interpolate(History->Samples, From), Point));
+		BestDistance = FMath::Min(BestDistance, WDLagCompensationMath::SignedDistanceToCapsule(WDLagCompensationMath::Interpolate(History->Samples, To), Point));
 		for (const FWDCapsuleSample& Sample : History->Samples)
 		{
 			if (Sample.Time >= From && Sample.Time <= To)
 			{
-				BestDistance = FMath::Min(BestDistance, WDLagCompensationMath::DistanceToCapsule(Sample, Point));
+				BestDistance = FMath::Min(BestDistance, WDLagCompensationMath::SignedDistanceToCapsule(Sample, Point));
 			}
 		}
 	}
-	return BestDistance <= WDLagCompensation::HitTolerance;
+	OutRewound = BestDistance;
+	return true;
 }
 
 bool UWDLagCompensation::IsHitWhereShooterSawIt(const APawn* Shooter, const FHitResult& Hit)
@@ -204,9 +222,52 @@ bool UWDLagCompensation::IsHitWhereShooterSawIt(const APawn* Shooter, const FHit
 		return false;
 	}
 	const UWDLagCompensation* LagCompensation = World->GetSubsystem<UWDLagCompensation>();
+	if (!LagCompensation)
+	{
+		return true;
+	}
 	const APlayerState* ShooterState = Shooter->GetPlayerState();
 	const float PingSeconds = ShooterState ? ShooterState->GetPingInMilliseconds() / 1000.f : 0.f;
-	return !LagCompensation || LagCompensation->IsPointOnTarget(Target, Hit.ImpactPoint, PingSeconds);
+
+	float Rewound = 0.f;
+	float Current = 0.f;
+	if (!LagCompensation->GetDistances(Target, Hit.ImpactPoint, PingSeconds, Rewound, Current))
+	{
+		return LagCompensation->IsPointOnTarget(Target, Hit.ImpactPoint, PingSeconds);
+	}
+
+	const bool bAccepted = Rewound <= WDLagCompensation::HitTolerance;
+	FWDLagCompStats& Stats = LagCompensation->Stats;
+	++Stats.Checked;
+	Stats.Accepted += bAccepted ? 1 : 0;
+	Stats.AcceptedWithoutRewind += Current <= WDLagCompensation::HitTolerance ? 1 : 0;
+	Stats.PingMsSum += PingSeconds * 1000.0;
+	UE_LOGF(LogWDHitReg, Verbose, "LagComp hit: ping %.0f ms, off %.1f cm rewound, %.1f cm now -> %ls",
+		PingSeconds * 1000.f, Rewound, Current, bAccepted ? TEXT("accepted") : TEXT("rejected"));
+	return bAccepted;
+}
+
+namespace WDLagCompensation
+{
+	static FAutoConsoleCommandWithWorldAndArgs CmdStats(TEXT("wd.LagComp.Stats"),
+		TEXT("Server: prints how many claimed hits on rewound targets were accepted, and how many would have been without rewinding. 'reset' clears."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UWDLagCompensation* LagCompensation = World ? World->GetSubsystem<UWDLagCompensation>() : nullptr;
+			if (!LagCompensation)
+			{
+				return;
+			}
+			const FWDLagCompStats& Stats = LagCompensation->GetStats();
+			const double Count = FMath::Max(Stats.Checked, 1);
+			UE_LOGF(LogWDHitReg, Display, "LagComp stats: %d checked, %d accepted (%.1f%%), %d without rewind (%.1f%%), mean ping %.0f ms",
+				Stats.Checked, Stats.Accepted, 100.0 * Stats.Accepted / Count, Stats.AcceptedWithoutRewind, 100.0 * Stats.AcceptedWithoutRewind / Count,
+				Stats.PingMsSum / Count);
+			if (!Args.IsEmpty() && Args[0] == TEXT("reset"))
+			{
+				LagCompensation->ResetStats();
+			}
+		}));
 }
 
 FWDCapsuleSample UWDLagCompensation::SampleCapsule(const UCapsuleComponent& Capsule, double Time)
