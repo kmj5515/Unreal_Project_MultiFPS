@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-14 05:23\n"
-"PO-Revision-Date: 2026-12-14 05:23\n"
+"POT-Creation-Date: 2026-12-16 07:02\n"
+"PO-Revision-Date: 2026-12-16 07:02\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -735,29 +735,29 @@ msgid "Defender Spawn"
 msgstr "Defender Spawn"
 
 #. Key:	Outpost
-#. SourceLocation:	Config/DefaultGame.ini(34)
-#: Config/DefaultGame.ini(34)
+#. SourceLocation:	Config/DefaultGame.ini(36)
+#: Config/DefaultGame.ini(36)
 msgctxt "WDMaps,Outpost"
 msgid "Outpost"
 msgstr "Outpost"
 
 #. Key:	TestRange
-#. SourceLocation:	Config/DefaultGame.ini(35)
-#: Config/DefaultGame.ini(35)
+#. SourceLocation:	Config/DefaultGame.ini(37)
+#: Config/DefaultGame.ini(37)
 msgctxt "WDMaps,TestRange"
 msgid "Test Range"
 msgstr "Test Range"
 
 #. Key:	Effects
-#. SourceLocation:	Config/DefaultGame.ini(40)
-#: Config/DefaultGame.ini(40)
+#. SourceLocation:	Config/DefaultGame.ini(42)
+#: Config/DefaultGame.ini(42)
 msgctxt "WDAudio,Effects"
 msgid "Effects volume"
 msgstr "Effects volume"
 
 #. Key:	Interface
-#. SourceLocation:	Config/DefaultGame.ini(41)
-#: Config/DefaultGame.ini(41)
+#. SourceLocation:	Config/DefaultGame.ini(43)
+#: Config/DefaultGame.ini(43)
 msgctxt "WDAudio,Interface"
 msgid "Interface volume"
 msgstr "Interface volume"
@@ -1462,37 +1462,44 @@ msgctxt "WDGameMenu,GiveBomb"
 msgid "GET THE BOMB"
 msgstr "GET THE BOMB"
 
+#. Key:	KillAssist
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(134)
+#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(134)
+msgctxt "WDHUD,KillAssist"
+msgid "+ {0}"
+msgstr "+ {0}"
+
 #. Key:	KillCause
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(129)
-#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(129)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(137)
+#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(137)
 msgctxt "WDHUD,KillCause"
 msgid "[{0}]"
 msgstr "[{0}]"
 
 #. Key:	KillHeadshot
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(132)
-#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(132)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(140)
+#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(140)
 msgctxt "WDHUD,KillHeadshot"
 msgid "HEADSHOT"
 msgstr "HEADSHOT"
 
 #. Key:	DebugFrame
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(323)
-#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(323)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(331)
+#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(331)
 msgctxt "WDHUD,DebugFrame"
 msgid "{0} FPS   {1} ms"
 msgstr "{0} FPS   {1} ms"
 
 #. Key:	DebugThreads
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(327)
-#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(327)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(335)
+#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(335)
 msgctxt "WDHUD,DebugThreads"
 msgid "Game {0} ms   Render {1} ms   GPU {2} ms"
 msgstr "Game {0} ms   Render {1} ms   GPU {2} ms"
 
 #. Key:	DebugPing
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(333)
-#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(333)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(341)
+#: Source/MultiFPS/UI/WDHUDFeedElements.cpp(341)
 msgctxt "WDHUD,DebugPing"
 msgid "Ping {0} ms"
 msgstr "Ping {0} ms"
@@ -2254,50 +2261,50 @@ msgid "Start the match when you like; bots take the empty places. It starts by i
 msgstr "Start the match when you like; bots take the empty places. It starts by itself when the team is full."
 
 #. Key:	PlayBots
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(134)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(134)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(151)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(151)
 msgctxt "WDMainMenu,PlayBots"
 msgid "START BOT MATCH"
 msgstr "START BOT MATCH"
 
 #. Key:	Practice
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(136)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(136)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(153)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(153)
 msgctxt "WDMainMenu,Practice"
 msgid "PRACTICE"
 msgstr "PRACTICE"
 
 #. Key:	Settings
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(138)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(138)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(155)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(155)
 msgctxt "WDMainMenu,Settings"
 msgid "SETTINGS"
 msgstr "SETTINGS"
 
 #. Key:	Quit
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(140)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(140)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(157)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(157)
 msgctxt "WDMainMenu,Quit"
 msgid "QUIT"
 msgstr "QUIT"
 
 #. Key:	NoMatchMap
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(212)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(212)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(229)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(229)
 msgctxt "WDMainMenu,NoMatchMap"
 msgid "No match map is set up."
 msgstr "No match map is set up."
 
 #. Key:	StartingBots
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(214)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(214)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(231)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(231)
 msgctxt "WDMainMenu,StartingBots"
 msgid "Starting a bot match..."
 msgstr "Starting a bot match..."
 
 #. Key:	NoPracticeMap
-#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(221)
-#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(221)
+#. SourceLocation:	Source/MultiFPS/UI/WDMainMenuWidget.cpp(238)
+#: Source/MultiFPS/UI/WDMainMenuWidget.cpp(238)
 msgctxt "WDMainMenu,NoPracticeMap"
 msgid "No practice range map is set up."
 msgstr "No practice range map is set up."

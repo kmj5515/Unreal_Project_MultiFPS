@@ -106,25 +106,33 @@ UWidget* UWDKillfeedWidget::MakeRow(const FWDKillfeedEntry& Entry)
 	const FString LocalName = WDPlayerState ? WDPlayerState->GetPlayerName() : FString();
 	const int32 LocalTeam = GetLocalTeam();
 	// 로컬 플레이어가 관련된 행은 강조한다
-	const bool bInvolvesLocal = !LocalName.IsEmpty() && (Entry.KillerName == LocalName || Entry.VictimName == LocalName);
+	const bool bInvolvesLocal = !LocalName.IsEmpty()
+		&& (Entry.KillerName == LocalName || Entry.VictimName == LocalName || Entry.AssistNames.Contains(LocalName));
 
 	UBorder* Frame = WDUIStyle::MakePanel(*WidgetTree, FLinearColor(0.f, 0.f, 0.f, bInvolvesLocal ? 0.7f : 0.4f), 0.f);
 	Frame->SetPadding(FMargin(8.f, 6.f));
 	UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>();
 	Frame->SetContent(Line);
 
-	const auto AddPart = [this, Line](const FText& Text, const FLinearColor& Color)
+	const auto AddPart = [this, Line](const FText& PartText, const FLinearColor& Color, int32 Size = 16, float Gap = 10.f)
 	{
-		UTextBlock* Part = MakeText(16, Color);
-		Part->SetText(Text);
+		UTextBlock* Part = MakeText(Size, Color);
+		Part->SetText(PartText);
 		if (UHorizontalBoxSlot* PartSlot = Line->AddChildToHorizontalBox(Part))
 		{
-			PartSlot->SetPadding(FMargin(Line->GetChildrenCount() > 1 ? 10.f : 0.f, 0.f, 0.f, 0.f));
+			PartSlot->SetPadding(FMargin(Line->GetChildrenCount() > 1 ? Gap : 0.f, 0.f, 0.f, 0.f));
+			PartSlot->SetVerticalAlignment(VAlign_Center);
 		}
 	};
 	if (!Entry.KillerName.IsEmpty())
 	{
 		AddPart(FText::FromString(Entry.KillerName), WDUIStyle::GetTeamColor(Entry.KillerTeam, LocalTeam));
+		// 어시스트는 죽인 사람 뒤에 작게. 폭탄 · 자살처럼 죽인 사람이 없으면 원인만 보인다
+		const FLinearColor AssistColor = WDUIStyle::GetTeamColor(Entry.AssistTeam, LocalTeam) * FLinearColor(1.f, 1.f, 1.f, 0.8f);
+		for (const FString& AssistName : Entry.AssistNames)
+		{
+			AddPart(FText::Format(LOCTEXT("KillAssist", "+ {0}"), FText::FromString(AssistName)), AssistColor, 13, 6.f);
+		}
 	}
 	AddPart(FText::Format(LOCTEXT("KillCause", "[{0}]"), Entry.GetCauseText()), WDUIStyle::DimText);
 	if (Entry.bHeadshot)

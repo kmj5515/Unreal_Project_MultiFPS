@@ -913,10 +913,15 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		VictimController->ClientReceivedDamage(DamageCauser ? DamageCauser->GetActorLocation() : GetActorLocation(), Damage);
 	}
 
-	const AWDPlayerState* AttackerState = Cast<AWDPlayerState>(DamageInstigator);
+	AWDPlayerState* AttackerState = Cast<AWDPlayerState>(DamageInstigator);
 	if (HasAuthority() && AttackerState && AttackerState != VictimState)
 	{
-		Attackers.AddUnique(Cast<AWDPlayerState>(DamageInstigator));
+		FWDAttackerDamage* Record = Attackers.FindByPredicate([AttackerState](const FWDAttackerDamage& Entry) { return Entry.Player == AttackerState; });
+		if (!Record)
+		{
+			Record = &Attackers.Add_GetRef({ AttackerState, 0.f });
+		}
+		Record->Damage += Damage;
 	}
 
 	// 피해를 준 사람을 봇에게 알린다(공격자 폰 기준)

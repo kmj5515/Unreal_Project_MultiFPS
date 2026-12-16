@@ -43,6 +43,13 @@ struct FWDKillfeedEntry
 	UPROPERTY()
 	int32 VictimTeam = INDEX_NONE;
 
+	/** 죽인 사람 말고 충분히 피해를 준 적(AWDGameMode::AssistMinDamage). 모두 희생자의 적이라 한 팀이다. */
+	UPROPERTY()
+	TArray<FString> AssistNames;
+
+	UPROPERTY()
+	int32 AssistTeam = INDEX_NONE;
+
 	/** 치명타가 헤드샷이었다. */
 	UPROPERTY()
 	bool bHeadshot = false;

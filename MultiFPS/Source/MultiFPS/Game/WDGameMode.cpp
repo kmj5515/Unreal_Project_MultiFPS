@@ -1082,21 +1082,28 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 			KillerCharacter->ExtendSurgeOnKill();
 		}
 	}
-	// 피해를 준 다른 적에게는 모두 어시스트
-	for (const TWeakObjectPtr<AWDPlayerState>& Attacker : Victim->GetAttackers())
+	// 죽인 사람 말고 AssistMinDamage 이상 피해를 준 적에게 어시스트. 살짝 스친 것까지 세면 어시스트가 흔해져 뜻이 없다
+	TArray<AWDPlayerState*> Assisters;
+	for (const FWDAttackerDamage& Attacker : Victim->GetAttackers())
 	{
-		AWDPlayerState* AttackerState = Attacker.Get();
-		if (AttackerState && AttackerState != KillerState && AttackerState != VictimState
+		AWDPlayerState* AttackerState = Attacker.Player.Get();
+		if (AttackerState && Attacker.Damage >= AssistMinDamage && AttackerState != KillerState && AttackerState != VictimState
 			&& (!VictimState || AttackerState->GetGenericTeamId() != VictimState->GetGenericTeamId()))
 		{
 			AttackerState->AddAssist();
+			Assisters.Add(AttackerState);
 		}
 	}
 	AddUltimatePoints(VictimState, UltimatePointsPerDeath);
 
-	UE_LOGF(LogMultiFPS, Log, "%ls killed by %ls%ls",
+	FString AssistLog;
+	for (const AWDPlayerState* Assister : Assisters)
+	{
+		AssistLog += FString::Printf(TEXT(" + %s"), *Assister->GetPlayerName());
+	}
+	UE_LOGF(LogMultiFPS, Log, "%ls killed by %ls%ls%ls",
 		VictimState ? *VictimState->GetPlayerName() : *Victim->GetName(),
-		KillerState ? *KillerState->GetPlayerName() : TEXT("nothing"), bHeadshot ? TEXT(" (headshot)") : TEXT(""));
+		KillerState ? *KillerState->GetPlayerName() : TEXT("nothing"), *AssistLog, bHeadshot ? TEXT(" (headshot)") : TEXT(""));
 
 	FWDKillfeedEntry Entry;
 	Entry.VictimName = VictimState ? VictimState->GetPlayerName() : Victim->GetName();
@@ -1105,6 +1112,11 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	{
 		Entry.KillerName = KillerState->GetPlayerName();
 		Entry.KillerTeam = KillerState->GetTeamIndex();
+	}
+	for (const AWDPlayerState* Assister : Assisters)
+	{
+		Entry.AssistNames.Add(Assister->GetPlayerName());
+		Entry.AssistTeam = Assister->GetTeamIndex();
 	}
 	Entry.Cause = ClassifyDamageCauser(DamageCauser, Entry.WeaponName);
 	Entry.bHeadshot = bHeadshot;

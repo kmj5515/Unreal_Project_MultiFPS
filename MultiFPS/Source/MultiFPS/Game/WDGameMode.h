@@ -425,6 +425,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Agents", meta = (ClampMin = "0"))
 	int32 UltimatePointsPerBombObjective = 1;
 
+	/** 죽인 사람 말고 이만큼 이상 피해(방어구 몫 포함, 한 목숨 동안 합)를 준 적이 어시스트를 받고 킬피드에 붙는다. 체력은 100. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Scoring", meta = (ClampMin = "1"))
+	float AssistMinDamage = 50.f;
+
 	/** 구매 단계에 파는 무기. 구매 메뉴용으로 게임 상태를 통해 클라이언트와 공유한다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Loadout")
 	TSoftObjectPtr<UWDWeaponCatalog> WeaponCatalog;

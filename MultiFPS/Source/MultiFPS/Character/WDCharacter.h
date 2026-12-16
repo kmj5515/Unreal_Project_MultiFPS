@@ -36,6 +36,13 @@ class UWDSurgeCueComponent;
 class UWDFirstPersonCameraComponent;
 struct FInputActionValue;
 
+/** 서버: 이 병사에게 피해를 준 플레이어 한 명과 그 합(방어구 몫 포함). 어시스트 판정용. */
+struct FWDAttackerDamage
+{
+	TWeakObjectPtr<AWDPlayerState> Player;
+	float Damage = 0.f;
+};
+
 /** 복제되어 모든 머신에서 같은 방향으로 쓰러지는 래그돌이 된다. */
 USTRUCT()
 struct FWDDeathState
@@ -247,8 +254,8 @@ public:
 	bool IsSmokeStealthed() const;
 	float GetSmokeStealthMoveSpeedScale() const { return IsSmokeStealthed() ? SmokeStealth.MoveSpeedScale : 1.f; }
 
-	/** 서버: 어시스트용으로, 이 병사를 해친 플레이어(자기 자신 제외). */
-	const TArray<TWeakObjectPtr<AWDPlayerState>>& GetAttackers() const { return Attackers; }
+	/** 서버: 어시스트용으로, 이 병사를 해친 플레이어(자기 자신 제외)와 준 피해 합. 처음 해친 순서. */
+	const TArray<FWDAttackerDamage>& GetAttackers() const { return Attackers; }
 
 	/** 조준 입력이 눌려 있고 조준을 막는 것(사망, 폭탄, 노리쇠 당기는 중)이 없다. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
@@ -478,8 +485,8 @@ protected:
 
 	bool bWalkHeld = false;
 
-	/** 서버: 이 병사를 해친 플레이어(자기 자신 제외). */
-	TArray<TWeakObjectPtr<AWDPlayerState>> Attackers;
+	/** 서버: 이 병사를 해친 플레이어(자기 자신 제외)와 피해 합. */
+	TArray<FWDAttackerDamage> Attackers;
 
 	bool bLastHitHeadshot = false;
 
