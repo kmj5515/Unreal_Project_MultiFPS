@@ -396,6 +396,12 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (Units = "cm"))
 	FVector SightLocation = FVector(20.f, 12.f, -10.f);
 
+	/** 완전 조준 시 눈에서 Sight 소켓까지 거리. 0이면 캐릭터 기본값. 뒤 가늠자 판이 커서 화면을 가리는 총은 늘린다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Aim", meta = (ClampMin = "0", Units = "cm"))
+	float AimEyeDistance = 0.f;
+
+	float GetAimEyeDistance(float Default) const { return AimEyeDistance > 0.f ? AimEyeDistance : Default; }
+
 	/** 조준하면 시점 축에 놓이는 점(1인칭 리그 기준, cm). 메시의 Sight 소켓을 따라가 모델 · 메시 위치를 바꿔도 맞는다. */
 	FVector GetSightLocation() const;
 
