@@ -398,6 +398,10 @@
 ## 7. 네트워크 · 마무리
 - [x] 소리(2026-11-04) — 소리 파일은 직접 합성: `SourceArt/Sounds/make_sounds.py`(표준 라이브러리만, 사인 · 톱니 · 잡음 + 봉투 · 필터 · 금속 부분음, 이름이 `Loop`로 끝나면 끝을 처음에 겹쳐 이음매 없음) → `Wav/`(git 제외) → `build_sounds.py`(에디터): `/Game/Audio/Abilities`(SC_Effects, MilitaryWeapSilver 감쇠) · `/Game/Audio/Announcer`(SC_Interface, 2D)로 가져와 BP에 연결
   - 연결점: 장치 사용은 기존 `FireSound`(사용 순간 소유 클라이언트 `PlayFireEffects` + 서버 `MulticastFired`라 모두 들림). 새로 `AWDDeviceWeapon::CastSound`(시전 동안 사용자 몸에 붙음, `SetCastSoundPlaying` — 소유 클라이언트는 직접, 서버가 `MulticastCastSound`로 나머지에, 끝 · 취소 때 0.1초 잦아듦) · `AWDShieldWall::RiseSound`(솟는 중에 받은 머신만, 미리보기 벽은 스폰 직후 `SetPreview`라 한 틱 뒤에 판단) · `AWDFogZone::LoopSound`(켜진 동안, 끝나면 0.5초 잦아듦) · `AWDNearsightProjectile::GasSound`(가스 동안, 끝나면 1초 잦아듦). 반복은 소리 에셋 `bLooping`
+  - 볼륨 정리(2026-12-16): 헤드리스 파이썬으로 `/Game`의 소리를 wav로 내보내(`AssetExportTask`) 피크와 50ms 창 최대 RMS를 재고, 에셋 레지스트리 참조로 실제 쓰이는 것만 추림(큐는 큐 배율 × 안의 웨이브 중 큰 것). 정리 전 최대 RMS: 소총 사격 −8 · 권총 · 저격 · 산탄 −11 · 능력 −6~−15 · 바람 −17(2D 반복) · 해체 반복 −21(설치 −14) · 몸 맞힘 −24 · 발소리 −28~−40(중간 −34, 오른발이 2~3dB 작고 재질마다 12dB 차).
+    - 파일은 그대로 두고 에셋 볼륨만: 웨이브는 `Volume`, 큐는 `VolumeMultiplier`(파이썬 `volume_multiplier`는 웨이브에 없음). 발소리 60개는 최대 RMS가 −28이 되게 0.96~4.06(엔진이 소리별 볼륨을 4로 자르므로 금속 하나는 0.1dB 덜 오름, 피크는 모두 −6 아래). 바람 0.4, 저격 큐 0.75 → 1.19, 해체 반복 2.24, 몸 맞힘 2.0, 제세동기 충전 0.63, 폭탄 설치 알림 0.5.
+    - 총소리 감쇠 `WeaponShot_att`(로그 감쇠) 안쪽 8m + 감쇠 40 → 72m(맵 150×120m라 반대편 교전이 안 들렸음).
+    - 전체 −5dB는 `SC_Effects` · `SC_Interface` 기본 볼륨 0.562 — 모든 소리가 둘 중 하나(무기 팩 소리는 프로젝트 기본 클래스 `SC_Effects`)라 비율은 그대로. 설정 화면 볼륨 슬라이더는 사운드 믹스로 그 위에 곱해짐.
   - 능력 소리: 장비 설치(바리게이트 · 발판 · 방해기) · 던지기(철조망 · 섬광 · 최루) · 바리게이트 솟기/부서짐 · 철조망 펼침 · 구급상자 · 제세동기 충전(시전)/충격 · 발판 튕김 · 섬광 쾅+귀울림 · 돌파 대시 · 아드레날린 · 연막 잠행 · 최루 퐁 + 가스 반복 · 연막 뿜음 · 방해기 잡음 반복
   - 라운드 알림 `UWDRoundAnnouncer`(HUD 컴포넌트, 게임 상태 `OnPhaseChanged`만 듣고 라운드 번호 · 단계 · 설치 여부 · 매치 끝이 바뀐 순간에만, 처음 받은 상태는 소리 없이 기억): 구매 시작(어느 팀이든 한 라운드 남으면 매치 포인트 소리) · 교전 시작 · 라운드 승/패(관전자는 승) · 설치 · 해체(먼저 내고 1.2초 뒤 승패) · 승리/패배. 소리는 `DefaultGame.ini [/Script/MultiFPS.WDRoundAnnouncer]`
   - [ ] 귀로 확인(크기 · 거리 · 반복 이음매), [ ] 폭탄 설치 · 해체 진행 소리, 치유 받는 소리
