@@ -440,6 +440,14 @@ void UWDCheatManager::WDNearsight(float Seconds)
 	}
 }
 
+void UWDCheatManager::WDAbilityHelp(int32 bShow)
+{
+	if (AWDPlayerController* Controller = Cast<AWDPlayerController>(GetOuterAPlayerController()))
+	{
+		Controller->OnAbilityHelpRequested.Broadcast(bShow != 0);
+	}
+}
+
 void UWDCheatManager::WDPractice(int32 Command)
 {
 	AWDPlayerController* Controller = Cast<AWDPlayerController>(GetOuterAPlayerController());

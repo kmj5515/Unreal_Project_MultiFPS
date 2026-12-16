@@ -135,6 +135,10 @@ public:
 	UFUNCTION(Exec)
 	void WDGiveBomb();
 
+	/** F1 능력 설명을 누른 것처럼 켜거나 끈다(합성 키 입력 없이 화면 확인용). */
+	UFUNCTION(Exec)
+	void WDAbilityHelp(int32 bShow = 1);
+
 	/** 연습장 게임 메뉴 버튼과 같은 요청(EWDPracticeCommand 번호): 0 선 표적, 1 움직이는 표적, 2 적 봇, 3 봇 모두 제거, 4 폭탄. */
 	UFUNCTION(Exec)
 	void WDPractice(int32 Command);

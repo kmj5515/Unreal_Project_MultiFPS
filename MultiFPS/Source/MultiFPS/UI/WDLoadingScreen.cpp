@@ -96,6 +96,7 @@ UWDLoadingScreenSettings::UWDLoadingScreenSettings()
 		LOCTEXT("TipFootsteps", "Running is loud. Walk to move without giving away your position."),
 		LOCTEXT("TipAim", "Stop moving before you shoot. Moving shots spread wide."),
 		LOCTEXT("TipAbilities", "Abilities are part of the plan. Use them to take space before you peek."),
+		LOCTEXT("TipAbilityHelp", "Hold F1 in a match to see what your agent's abilities do."),
 		LOCTEXT("TipPenetration", "Thin walls and crates don't stop every bullet. Heavy rounds go through cover."),
 	};
 }

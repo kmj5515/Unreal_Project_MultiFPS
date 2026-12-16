@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "Audio/WDVoiceLine.h"
 #include "Game/WDEconomyTypes.h"
 #include "Game/WDGameState.h"
 #include "Game/WDKillfeedEntry.h"
@@ -36,10 +37,12 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FWDOnRewardReceived, EWDRewardReason /*Re
 DECLARE_MULTICAST_DELEGATE(FWDOnSpectateChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChangeResult, EWDTeamChangeResult /*Result*/, int32 /*Team*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnNotice, const FText& /*Message*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnVoiceSubtitle, const FWDVoiceSubtitle& /*Subtitle*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnAbilityHelpRequested, bool /*bVisible*/);
 
 /**
  * 조종 대상과 상관없이 동작하는 입력을 처리한다. 점수판(Tab), 상점 키(B), 장비 화면(L), 지도(M), 핑(마우스 가운데),
- * 채팅창(Enter), 디버그 통계(F3), 무기 슬롯을 고르는 숫자 키 1-4.
+ * 채팅창(Enter), 능력 설명(F1 누르는 동안), 디버그 통계(F3), 무기 슬롯을 고르는 숫자 키 1-4.
  *
  * 죽으면 다음 라운드까지 살아 있는 팀원을 관전한다(CycleSpectate). 서버가 대상을 정하고, 그 팀원이
  * 죽거나 나가면 넘어가며, 리스폰하면 멈춘다. 관전 중인 폰의 위치가 복제 기준 시점이 되므로 아무리 멀어도
@@ -250,6 +253,10 @@ public:
 	FWDOnKeyBindingsChanged OnKeyBindingsChanged;
 	FWDOnTeamChangeResult OnTeamChangeResult;
 	FWDOnNotice OnNotice;
+	/** 나 · 팀원(궁극기는 모두)의 대사 자막(UWDVoiceComponent). */
+	FWDOnVoiceSubtitle OnVoiceSubtitle;
+	/** 능력 도움말 키를 누르거나(true) 뗐다(false). */
+	FWDOnAbilityHelpRequested OnAbilityHelpRequested;
 
 	/** 이 로컬 컨트롤러가 설정한 입력 설정. 입력 설정 전이거나 설정이 없으면 null. */
 	const UWDPlayerInputConfig* GetInputConfig() const { return LoadedInputConfig; }
@@ -277,6 +284,8 @@ protected:
 	void Input_Ping();
 	void Input_OpenChat();
 	void Input_ToggleDebugStats();
+	void Input_ShowAbilityHelp() { OnAbilityHelpRequested.Broadcast(true); }
+	void Input_HideAbilityHelp() { OnAbilityHelpRequested.Broadcast(false); }
 
 	UFUNCTION()
 	void HandleControlMappingsRebuilt();

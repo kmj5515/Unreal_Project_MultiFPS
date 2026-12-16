@@ -213,6 +213,11 @@ void AWDPlayerController::SetupInputComponent()
 	EnhancedInput->BindAction(Config->PingAction, ETriggerEvent::Started, this, &ThisClass::Input_Ping);
 	EnhancedInput->BindAction(Config->ChatAction, ETriggerEvent::Started, this, &ThisClass::Input_OpenChat);
 	EnhancedInput->BindAction(Config->DebugStatsAction, ETriggerEvent::Started, this, &ThisClass::Input_ToggleDebugStats);
+	if (Config->AbilityHelpAction)
+	{
+		EnhancedInput->BindAction(Config->AbilityHelpAction, ETriggerEvent::Started, this, &ThisClass::Input_ShowAbilityHelp);
+		EnhancedInput->BindAction(Config->AbilityHelpAction, ETriggerEvent::Completed, this, &ThisClass::Input_HideAbilityHelp);
+	}
 	for (int32 Slot = 0; Slot < Config->SlotActions.Num(); ++Slot)
 	{
 		EnhancedInput->BindAction(Config->SlotActions[Slot], ETriggerEvent::Started, this, &ThisClass::Input_SlotKey, Slot);

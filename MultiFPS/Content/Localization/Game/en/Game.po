@@ -4,14 +4,21 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-16 07:02\n"
-"PO-Revision-Date: 2026-12-16 07:02\n"
+"POT-Creation-Date: 2026-12-16 08:46\n"
+"PO-Revision-Date: 2026-12-16 08:46\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. Key:	BP_Ability_Adrenaline_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Adrenaline.Default__BP_Ability_Adrenaline_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_Adrenaline.Default__BP_Ability_Adrenaline_C.Description
+msgctxt "WDAbility,BP_Ability_Adrenaline_Description"
+msgid "Inject adrenaline: move faster and reload faster for 8 seconds. Each kill adds 3 seconds."
+msgstr "Inject adrenaline: move faster and reload faster for 8 seconds. Each kill adds 3 seconds."
 
 #. Key:	Adrenaline
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Adrenaline.Default__BP_Ability_Adrenaline_C.DisplayName
@@ -20,12 +27,26 @@ msgctxt "WDWeapon,Adrenaline"
 msgid "Adrenaline"
 msgstr "Adrenaline"
 
+#. Key:	BP_Ability_Barricade_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.Description
+msgctxt "WDAbility,BP_Ability_Barricade_Description"
+msgid "Raise a steel barricade within 12m that blocks bullets and movement for both teams for 30 seconds. Right click rotates it."
+msgstr "Raise a steel barricade within 12m that blocks bullets and movement for both teams for 30 seconds. Right click rotates it."
+
 #. Key:	Barricade
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Barricade.Default__BP_Ability_Barricade_C.DisplayName
 msgctxt "WDWeapon,Barricade"
 msgid "Barricade"
 msgstr "Barricade"
+
+#. Key:	BP_Ability_BreachDash_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_BreachDash.Default__BP_Ability_BreachDash_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_BreachDash.Default__BP_Ability_BreachDash_C.Description
+msgctxt "WDAbility,BP_Ability_BreachDash_Description"
+msgid "Instantly dash in the direction you are moving. The path leaves a sensor trail that reveals enemies crossing it. Recharges in 20 seconds."
+msgstr "Instantly dash in the direction you are moving. The path leaves a sensor trail that reveals enemies crossing it. Recharges in 20 seconds."
 
 #. Key:	BreachDash
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_BreachDash.Default__BP_Ability_BreachDash_C.DisplayName
@@ -34,12 +55,26 @@ msgctxt "WDWeapon,BreachDash"
 msgid "Breach Dash"
 msgstr "Breach Dash"
 
+#. Key:	BP_Ability_Defibrillator_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Defibrillator.Default__BP_Ability_Defibrillator_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_Defibrillator.Default__BP_Ability_Defibrillator_C.Description
+msgctxt "WDAbility,BP_Ability_Defibrillator_Description"
+msgid "Aim at a fallen teammate within 10m and hold to revive them with full health. You move slowly while charging."
+msgstr "Aim at a fallen teammate within 10m and hold to revive them with full health. You move slowly while charging."
+
 #. Key:	Defibrillator
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Defibrillator.Default__BP_Ability_Defibrillator_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_Defibrillator.Default__BP_Ability_Defibrillator_C.DisplayName
 msgctxt "WDWeapon,Defibrillator"
 msgid "Defibrillator"
 msgstr "Defibrillator"
+
+#. Key:	BP_Ability_Flashbang_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Flashbang.Default__BP_Ability_Flashbang_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_Flashbang.Default__BP_Ability_Flashbang_C.Description
+msgctxt "WDAbility,BP_Ability_Flashbang_Description"
+msgid "Throw a flashbang that goes off after 2 seconds and blinds everyone within 15m who can see it. Facing it blinds longer. Right click for a short toss."
+msgstr "Throw a flashbang that goes off after 2 seconds and blinds everyone within 15m who can see it. Facing it blinds longer. Right click for a short toss."
 
 #. Key:	Flashbang
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Flashbang.Default__BP_Ability_Flashbang_C.DisplayName
@@ -48,12 +83,26 @@ msgctxt "WDWeapon,Flashbang"
 msgid "Flashbang"
 msgstr "Flashbang"
 
+#. Key:	BP_Ability_GasPad_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_GasPad.Default__BP_Ability_GasPad_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_GasPad.Default__BP_Ability_GasPad_C.Description
+msgctxt "WDAbility,BP_Ability_GasPad_Description"
+msgid "Place a gas pad on the ground within 8m. Anyone who steps on it, allies included, is launched into the air. Lasts 15 seconds."
+msgstr "Place a gas pad on the ground within 8m. Anyone who steps on it, allies included, is launched into the air. Lasts 15 seconds."
+
 #. Key:	GasPad
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_GasPad.Default__BP_Ability_GasPad_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_GasPad.Default__BP_Ability_GasPad_C.DisplayName
 msgctxt "WDWeapon,GasPad"
 msgid "Gas Pad"
 msgstr "Gas Pad"
+
+#. Key:	BP_Ability_Jammer_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Jammer.Default__BP_Ability_Jammer_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_Jammer.Default__BP_Ability_Jammer_C.Description
+msgctxt "WDAbility,BP_Ability_Jammer_Description"
+msgid "Deploy a jammer. Enemies inside its 12m field lose the minimap, pings and footstep sounds for 15 seconds."
+msgstr "Deploy a jammer. Enemies inside its 12m field lose the minimap, pings and footstep sounds for 15 seconds."
 
 #. Key:	Jammer
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_Jammer.Default__BP_Ability_Jammer_C.DisplayName
@@ -62,12 +111,26 @@ msgctxt "WDWeapon,Jammer"
 msgid "Jammer"
 msgstr "Jammer"
 
+#. Key:	BP_Ability_MedKit_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_MedKit.Default__BP_Ability_MedKit_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_MedKit.Default__BP_Ability_MedKit_C.Description
+msgctxt "WDAbility,BP_Ability_MedKit_Description"
+msgid "Left click heals the teammate you are aiming at within 25m. Right click heals yourself. Recharges in 40 seconds."
+msgstr "Left click heals the teammate you are aiming at within 25m. Right click heals yourself. Recharges in 40 seconds."
+
 #. Key:	MedKit
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_MedKit.Default__BP_Ability_MedKit_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_MedKit.Default__BP_Ability_MedKit_C.DisplayName
 msgctxt "WDWeapon,MedKit"
 msgid "Med Kit"
 msgstr "Med Kit"
+
+#. Key:	BP_Ability_RazorWire_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_RazorWire.Default__BP_Ability_RazorWire_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_RazorWire.Default__BP_Ability_RazorWire_C.Description
+msgctxt "WDAbility,BP_Ability_RazorWire_Description"
+msgid "Throw a coil of razor wire. Anyone inside the area moves and jumps slower for 6 seconds."
+msgstr "Throw a coil of razor wire. Anyone inside the area moves and jumps slower for 6 seconds."
 
 #. Key:	RazorWire
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_RazorWire.Default__BP_Ability_RazorWire_C.DisplayName
@@ -76,6 +139,13 @@ msgctxt "WDWeapon,RazorWire"
 msgid "Razor Wire"
 msgstr "Razor Wire"
 
+#. Key:	BP_Ability_SmokeDrop_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_SmokeDrop.Default__BP_Ability_SmokeDrop_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_SmokeDrop.Default__BP_Ability_SmokeDrop_C.Description
+msgctxt "WDAbility,BP_Ability_SmokeDrop_Description"
+msgid "Open the map and call a smoke screen anywhere within 60m. It blocks sight for 25 seconds."
+msgstr "Open the map and call a smoke screen anywhere within 60m. It blocks sight for 25 seconds."
+
 #. Key:	SmokeDrop
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_SmokeDrop.Default__BP_Ability_SmokeDrop_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_SmokeDrop.Default__BP_Ability_SmokeDrop_C.DisplayName
@@ -83,12 +153,26 @@ msgctxt "WDWeapon,SmokeDrop"
 msgid "Smoke Drop"
 msgstr "Smoke Drop"
 
+#. Key:	BP_Ability_SmokeStealth_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_SmokeStealth.Default__BP_Ability_SmokeStealth_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_SmokeStealth.Default__BP_Ability_SmokeStealth_C.Description
+msgctxt "WDAbility,BP_Ability_SmokeStealth_Description"
+msgid "Move faster and make no footstep sounds for 12 seconds."
+msgstr "Move faster and make no footstep sounds for 12 seconds."
+
 #. Key:	SmokeStealth
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_SmokeStealth.Default__BP_Ability_SmokeStealth_C.DisplayName
 #: /Game/Blueprints/Abilities/BP_Ability_SmokeStealth.Default__BP_Ability_SmokeStealth_C.DisplayName
 msgctxt "WDWeapon,SmokeStealth"
 msgid "Smoke Stealth"
 msgstr "Smoke Stealth"
+
+#. Key:	BP_Ability_TearGas_Description
+#. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_TearGas.Default__BP_Ability_TearGas_C.Description
+#: /Game/Blueprints/Abilities/BP_Ability_TearGas.Default__BP_Ability_TearGas_C.Description
+msgctxt "WDAbility,BP_Ability_TearGas_Description"
+msgid "Throw a tear gas grenade. Enemies in the gas have their vision narrowed for 6 seconds."
+msgstr "Throw a tear gas grenade. Enemies in the gas have their vision narrowed for 6 seconds."
 
 #. Key:	TearGas
 #. SourceLocation:	/Game/Blueprints/Abilities/BP_Ability_TearGas.Default__BP_Ability_TearGas_C.DisplayName
@@ -160,6 +244,62 @@ msgctxt "WDWeapon,SniperRifle"
 msgid "Sniper Rifle"
 msgstr "Sniper Rifle"
 
+#. Key:	Volt_GasPad_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(0).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(0).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Volt_GasPad_1"
+msgid "Pad's down, jump on!"
+msgstr "Pad's down, jump on!"
+
+#. Key:	Volt_GasPad_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(0).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(0).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Volt_GasPad_2"
+msgid "Launch pad ready."
+msgstr "Launch pad ready."
+
+#. Key:	Volt_Flashbang_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(1).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(1).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Volt_Flashbang_1"
+msgid "Flash out!"
+msgstr "Flash out!"
+
+#. Key:	Volt_Flashbang_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(1).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(1).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Volt_Flashbang_2"
+msgid "Eyes down!"
+msgstr "Eyes down!"
+
+#. Key:	Volt_BreachDash_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(2).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(2).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Volt_BreachDash_1"
+msgid "Going in!"
+msgstr "Going in!"
+
+#. Key:	Volt_BreachDash_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(2).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(2).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Volt_BreachDash_2"
+msgid "Pushing through!"
+msgstr "Pushing through!"
+
+#. Key:	Volt_Adrenaline_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(3).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(3).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Volt_Adrenaline_1"
+msgid "Adrenaline in. Nobody stops me now!"
+msgstr "Adrenaline in. Nobody stops me now!"
+
+#. Key:	Volt_Adrenaline_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(3).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Abilities(3).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Volt_Adrenaline_2"
+msgid "Heart's pounding. Let's go!"
+msgstr "Heart's pounding. Let's go!"
+
 #. Key:	VoltDescription
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
 #: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
@@ -174,6 +314,62 @@ msgctxt "WDAgent,Volt"
 msgid "Volt"
 msgstr "Volt"
 
+#. Key:	Warden_Barricade_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(0).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(0).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Warden_Barricade_1"
+msgid "Barricade up."
+msgstr "Barricade up."
+
+#. Key:	Warden_Barricade_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(0).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(0).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Warden_Barricade_2"
+msgid "Hold behind the wall."
+msgstr "Hold behind the wall."
+
+#. Key:	Warden_RazorWire_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(1).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(1).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Warden_RazorWire_1"
+msgid "Wire's down, watch your step."
+msgstr "Wire's down, watch your step."
+
+#. Key:	Warden_RazorWire_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(1).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(1).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Warden_RazorWire_2"
+msgid "Lane's wired."
+msgstr "Lane's wired."
+
+#. Key:	Warden_MedKit_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(2).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(2).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Warden_MedKit_1"
+msgid "Patching you up."
+msgstr "Patching you up."
+
+#. Key:	Warden_MedKit_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(2).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(2).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Warden_MedKit_2"
+msgid "Hold still."
+msgstr "Hold still."
+
+#. Key:	Warden_Defibrillator_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(3).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(3).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Warden_Defibrillator_1"
+msgid "Clear! Get back up!"
+msgstr "Clear! Get back up!"
+
+#. Key:	Warden_Defibrillator_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(3).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(3).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Warden_Defibrillator_2"
+msgid "You're not done yet."
+msgstr "You're not done yet."
+
 #. Key:	WardenDescription
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Description
 #: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Description
@@ -187,6 +383,62 @@ msgstr "Throws up a steel barricade, strings razor wire across a lane, patches w
 msgctxt "WDAgent,Warden"
 msgid "Warden"
 msgstr "Warden"
+
+#. Key:	Atlas_SmokeStealth_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(0).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(0).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Atlas_SmokeStealth_1"
+msgid "Going quiet."
+msgstr "Going quiet."
+
+#. Key:	Atlas_SmokeStealth_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(0).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(0).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Atlas_SmokeStealth_2"
+msgid "Into the smoke."
+msgstr "Into the smoke."
+
+#. Key:	Atlas_TearGas_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(1).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(1).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Atlas_TearGas_1"
+msgid "Gas out!"
+msgstr "Gas out!"
+
+#. Key:	Atlas_TearGas_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(1).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(1).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Atlas_TearGas_2"
+msgid "Choke point gassed."
+msgstr "Choke point gassed."
+
+#. Key:	Atlas_SmokeDrop_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(2).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(2).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Atlas_SmokeDrop_1"
+msgid "Smoke coming down."
+msgstr "Smoke coming down."
+
+#. Key:	Atlas_SmokeDrop_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(2).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(2).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Atlas_SmokeDrop_2"
+msgid "Smoke on target."
+msgstr "Smoke on target."
+
+#. Key:	Atlas_Jammer_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(3).Abilities.VoiceLines(0).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(3).Abilities.VoiceLines(0).VoiceLines.Subtitle
+msgctxt "WDVoice,Atlas_Jammer_1"
+msgid "Jammer live. They're deaf and blind."
+msgstr "Jammer live. They're deaf and blind."
+
+#. Key:	Atlas_Jammer_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(3).Abilities.VoiceLines(1).VoiceLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(3).Abilities.VoiceLines(1).VoiceLines.Subtitle
+msgctxt "WDVoice,Atlas_Jammer_2"
+msgid "Signals cut."
+msgstr "Signals cut."
 
 #. Key:	AtlasDescription
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Description
@@ -222,6 +474,20 @@ msgstr "Light Armor"
 msgctxt ",06ED1AAF42BD2D3176F27FB31E37C331"
 msgid "Heavy Armor"
 msgstr "Heavy Armor"
+
+#. Key:	78BA1B9845CE3D469409C6B02C1A3B6B
+#. SourceLocation:	/Game/Input/Actions/IA_AbilityHelp.IA_AbilityHelp:PlayerMappableKeySettings_0.DisplayCategory
+#: /Game/Input/Actions/IA_AbilityHelp.IA_AbilityHelp:PlayerMappableKeySettings_0.DisplayCategory
+msgctxt ",78BA1B9845CE3D469409C6B02C1A3B6B"
+msgid "General"
+msgstr "General"
+
+#. Key:	AbilityHelp
+#. SourceLocation:	/Game/Input/Actions/IA_AbilityHelp.IA_AbilityHelp:PlayerMappableKeySettings_0.DisplayName
+#: /Game/Input/Actions/IA_AbilityHelp.IA_AbilityHelp:PlayerMappableKeySettings_0.DisplayName
+msgctxt "WDInput,AbilityHelp"
+msgid "Ability info"
+msgstr "Ability info"
 
 #. Key:	825CA9E3424B37ABB468E7BE9FDBACC6
 #. SourceLocation:	/Game/Input/Actions/IA_Aim.IA_Aim:PlayerMappableKeySettings_0.DisplayCategory
@@ -383,13 +649,6 @@ msgstr "Combat"
 msgctxt ",F23510044E7798BEDEDE9182136A2C47"
 msgid "Reload"
 msgstr "Reload"
-
-#. Key:	78BA1B9845CE3D469409C6B02C1A3B6B
-#. SourceLocation:	/Game/Input/Actions/IA_Scoreboard.IA_Scoreboard:PlayerMappableKeySettings_0.DisplayCategory
-#: /Game/Input/Actions/IA_Scoreboard.IA_Scoreboard:PlayerMappableKeySettings_0.DisplayCategory
-msgctxt ",78BA1B9845CE3D469409C6B02C1A3B6B"
-msgid "General"
-msgstr "General"
 
 #. Key:	C4D72B2F4A04FE73F70975B42D3334B0
 #. SourceLocation:	/Game/Input/Actions/IA_Scoreboard.IA_Scoreboard:PlayerMappableKeySettings_0.DisplayName
@@ -762,6 +1021,13 @@ msgctxt "WDAudio,Interface"
 msgid "Interface volume"
 msgstr "Interface volume"
 
+#. Key:	Voice
+#. SourceLocation:	Config/DefaultGame.ini(44)
+#: Config/DefaultGame.ini(44)
+msgctxt "WDAudio,Voice"
+msgid "Voice volume"
+msgstr "Voice volume"
+
 #. Key:	Easy
 #. SourceLocation:	Source/MultiFPS/AI/WDBotSkill.cpp(83)
 #: Source/MultiFPS/AI/WDBotSkill.cpp(83)
@@ -791,29 +1057,29 @@ msgid "Normal"
 msgstr "Normal"
 
 #. Key:	RoleEntry
-#. SourceLocation:	Source/MultiFPS/Character/WDAgentDefinition.cpp(29)
-#: Source/MultiFPS/Character/WDAgentDefinition.cpp(29)
+#. SourceLocation:	Source/MultiFPS/Character/WDAgentDefinition.cpp(37)
+#: Source/MultiFPS/Character/WDAgentDefinition.cpp(37)
 msgctxt "WDAgentDefinition,RoleEntry"
 msgid "Entry"
 msgstr "Entry"
 
 #. Key:	RoleRecon
-#. SourceLocation:	Source/MultiFPS/Character/WDAgentDefinition.cpp(31)
-#: Source/MultiFPS/Character/WDAgentDefinition.cpp(31)
+#. SourceLocation:	Source/MultiFPS/Character/WDAgentDefinition.cpp(39)
+#: Source/MultiFPS/Character/WDAgentDefinition.cpp(39)
 msgctxt "WDAgentDefinition,RoleRecon"
 msgid "Recon"
 msgstr "Recon"
 
 #. Key:	RoleStrategist
-#. SourceLocation:	Source/MultiFPS/Character/WDAgentDefinition.cpp(33)
-#: Source/MultiFPS/Character/WDAgentDefinition.cpp(33)
+#. SourceLocation:	Source/MultiFPS/Character/WDAgentDefinition.cpp(41)
+#: Source/MultiFPS/Character/WDAgentDefinition.cpp(41)
 msgctxt "WDAgentDefinition,RoleStrategist"
 msgid "Strategist"
 msgstr "Strategist"
 
 #. Key:	RoleGuardian
-#. SourceLocation:	Source/MultiFPS/Character/WDAgentDefinition.cpp(35)
-#: Source/MultiFPS/Character/WDAgentDefinition.cpp(35)
+#. SourceLocation:	Source/MultiFPS/Character/WDAgentDefinition.cpp(43)
+#: Source/MultiFPS/Character/WDAgentDefinition.cpp(43)
 msgctxt "WDAgentDefinition,RoleGuardian"
 msgid "Guardian"
 msgstr "Guardian"
@@ -910,127 +1176,127 @@ msgid "Bot"
 msgstr "Bot"
 
 #. Key:	BuyClosed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(447)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(447)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(452)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(452)
 msgctxt "WDPlayerController,BuyClosed"
 msgid "Buying is only open in the buy phase"
 msgstr "Buying is only open in the buy phase"
 
 #. Key:	BuyDead
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(448)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(448)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(453)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(453)
 msgctxt "WDPlayerController,BuyDead"
 msgid "You can only buy while alive"
 msgstr "You can only buy while alive"
 
 #. Key:	BuyNotForSale
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(449)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(449)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(454)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(454)
 msgctxt "WDPlayerController,BuyNotForSale"
 msgid "Not for sale"
 msgstr "Not for sale"
 
 #. Key:	BuyOwned
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(450)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(450)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(455)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(455)
 msgctxt "WDPlayerController,BuyOwned"
 msgid "You already have it"
 msgstr "You already have it"
 
 #. Key:	BuyNoMoney
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(451)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(451)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(456)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(456)
 msgctxt "WDPlayerController,BuyNoMoney"
 msgid "Not enough money"
 msgstr "Not enough money"
 
 #. Key:	BuyNothingToSell
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(452)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(452)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(457)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(457)
 msgctxt "WDPlayerController,BuyNothingToSell"
 msgid "Only what you bought this buy phase can be sold back"
 msgstr "Only what you bought this buy phase can be sold back"
 
 #. Key:	LevelUp
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(477)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(477)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(482)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(482)
 msgctxt "WDPlayerController,LevelUp"
 msgid "LEVEL {0}"
 msgstr "LEVEL {0}"
 
 #. Key:	Failed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(679)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(679)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(684)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(684)
 msgctxt "WDSurrender,Failed"
 msgid "The surrender vote ran out."
 msgstr "The surrender vote ran out."
 
 #. Key:	Votes
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(680)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(680)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(685)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(685)
 msgctxt "WDSurrender,Votes"
 msgid "Surrender vote: {0} of {1}. Vote from the menu to agree."
 msgstr "Surrender vote: {0} of {1}. Vote from the menu to agree."
 
 #. Key:	Changed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(695)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(695)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(700)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(700)
 msgctxt "WDTeamChange,Changed"
 msgid "You joined {0}."
 msgstr "You joined {0}."
 
 #. Key:	Balanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(697)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(697)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(702)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(702)
 msgctxt "WDTeamChange,Balanced"
 msgid "You were moved to {0} to even the teams."
 msgstr "You were moved to {0} to even the teams."
 
 #. Key:	SameTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(699)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(699)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(704)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(704)
 msgctxt "WDTeamChange,SameTeam"
 msgid "You are already on {0}."
 msgstr "You are already on {0}."
 
 #. Key:	Unbalanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(701)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(701)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(706)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(706)
 msgctxt "WDTeamChange,Unbalanced"
 msgid "{0} has too many players already."
 msgstr "{0} has too many players already."
 
 #. Key:	TeamFull
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(703)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(703)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(708)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(708)
 msgctxt "WDTeamChange,TeamFull"
 msgid "{0} is full."
 msgstr "{0} is full."
 
 #. Key:	TooSoon
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(705)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(705)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(710)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(710)
 msgctxt "WDTeamChange,TooSoon"
 msgid "You changed team too recently. Try again shortly."
 msgstr "You changed team too recently. Try again shortly."
 
 #. Key:	MatchOver
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(707)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(707)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(712)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(712)
 msgctxt "WDTeamChange,MatchOver"
 msgid "Teams cannot be changed after the match."
 msgstr "Teams cannot be changed after the match."
 
 #. Key:	Locked
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(709)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(709)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(714)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(714)
 msgctxt "WDTeamChange,Locked"
 msgid "Teams were picked in the lobby and stay for the whole match."
 msgstr "Teams were picked in the lobby and stay for the whole match."
 
 #. Key:	NoSuchTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(713)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(713)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(718)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(718)
 msgctxt "WDTeamChange,NoSuchTeam"
 msgid "There is no such team."
 msgstr "There is no such team."
@@ -1461,6 +1727,27 @@ msgstr "REMOVE ALL BOTS"
 msgctxt "WDGameMenu,GiveBomb"
 msgid "GET THE BOMB"
 msgstr "GET THE BOMB"
+
+#. Key:	AbilityHelpTitle
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDAgentElements.cpp(200)
+#: Source/MultiFPS/UI/WDHUDAgentElements.cpp(200)
+msgctxt "WDHUD,AbilityHelpTitle"
+msgid "{0}  ·  {1}"
+msgstr "{0}  ·  {1}"
+
+#. Key:	AbilityHelpUltimate
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDAgentElements.cpp(236)
+#: Source/MultiFPS/UI/WDHUDAgentElements.cpp(236)
+msgctxt "WDHUD,AbilityHelpUltimate"
+msgid "{0}  (ultimate · {1} points)"
+msgstr "{0}  (ultimate · {1} points)"
+
+#. Key:	VoiceSpeaker
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDAgentElements.cpp(69)
+#: Source/MultiFPS/UI/WDHUDAgentElements.cpp(69)
+msgctxt "WDHUD,VoiceSpeaker"
+msgid "{0} ({1}):"
+msgstr "{0} ({1}):"
 
 #. Key:	KillAssist
 #. SourceLocation:	Source/MultiFPS/UI/WDHUDFeedElements.cpp(134)
@@ -2015,44 +2302,51 @@ msgctxt "WDHUD,AimTargetDetail"
 msgid "{0} → {1}  ·  {2}"
 msgstr "{0} → {1}  ·  {2}"
 
+#. Key:	TipPenetration
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(100)
+#: Source/MultiFPS/UI/WDLoadingScreen.cpp(100)
+msgctxt "WDLoadingScreen,TipPenetration"
+msgid "Thin walls and crates don't stop every bullet. Heavy rounds go through cover."
+msgstr "Thin walls and crates don't stop every bullet. Heavy rounds go through cover."
+
 #. Key:	Lobby
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(136)
-#: Source/MultiFPS/UI/WDLoadingScreen.cpp(136)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(137)
+#: Source/MultiFPS/UI/WDLoadingScreen.cpp(137)
 msgctxt "WDLoadingScreen,Lobby"
 msgid "Lobby"
 msgstr "Lobby"
 
 #. Key:	LobbySubtitle
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(137)
-#: Source/MultiFPS/UI/WDLoadingScreen.cpp(137)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(138)
+#: Source/MultiFPS/UI/WDLoadingScreen.cpp(138)
 msgctxt "WDLoadingScreen,LobbySubtitle"
 msgid "Waiting for the match"
 msgstr "Waiting for the match"
 
 #. Key:	MainMenu
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(141)
-#: Source/MultiFPS/UI/WDLoadingScreen.cpp(141)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(142)
+#: Source/MultiFPS/UI/WDLoadingScreen.cpp(142)
 msgctxt "WDLoadingScreen,MainMenu"
 msgid "Main Menu"
 msgstr "Main Menu"
 
 #. Key:	MatchSubtitle
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(150)
-#: Source/MultiFPS/UI/WDLoadingScreen.cpp(150)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(151)
+#: Source/MultiFPS/UI/WDLoadingScreen.cpp(151)
 msgctxt "WDLoadingScreen,MatchSubtitle"
 msgid "5v5 · Plant / Defuse"
 msgstr "5v5 · Plant / Defuse"
 
 #. Key:	TipFormat
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(246)
-#: Source/MultiFPS/UI/WDLoadingScreen.cpp(246)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(247)
+#: Source/MultiFPS/UI/WDLoadingScreen.cpp(247)
 msgctxt "WDLoadingScreen,TipFormat"
 msgid "TIP  {0}"
 msgstr "TIP  {0}"
 
 #. Key:	Loading
-#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(270)
-#: Source/MultiFPS/UI/WDLoadingScreen.cpp(270)
+#. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(271)
+#: Source/MultiFPS/UI/WDLoadingScreen.cpp(271)
 msgctxt "WDLoadingScreen,Loading"
 msgid "Loading"
 msgstr "Loading"
@@ -2106,12 +2400,12 @@ msgctxt "WDLoadingScreen,TipAbilities"
 msgid "Abilities are part of the plan. Use them to take space before you peek."
 msgstr "Abilities are part of the plan. Use them to take space before you peek."
 
-#. Key:	TipPenetration
+#. Key:	TipAbilityHelp
 #. SourceLocation:	Source/MultiFPS/UI/WDLoadingScreen.cpp(99)
 #: Source/MultiFPS/UI/WDLoadingScreen.cpp(99)
-msgctxt "WDLoadingScreen,TipPenetration"
-msgid "Thin walls and crates don't stop every bullet. Heavy rounds go through cover."
-msgstr "Thin walls and crates don't stop every bullet. Heavy rounds go through cover."
+msgctxt "WDLoadingScreen,TipAbilityHelp"
+msgid "Hold F1 in a match to see what your agent's abilities do."
+msgstr "Hold F1 in a match to see what your agent's abilities do."
 
 #. Key:	Map
 #. SourceLocation:	Source/MultiFPS/UI/WDLobbyWidget.cpp(101)

@@ -13,6 +13,7 @@ class UAbilitySystemComponent;
 class UWDAgentDefinition;
 class UWDAttributeSet;
 class UWDEquipmentComponent;
+class UWDVoiceComponent;
 enum class EWDWeaponSlot : uint8;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChanged, AWDPlayerState*, PlayerState, FGenericTeamId, NewTeamId);
@@ -136,6 +137,9 @@ public:
 	/** 서버. */
 	void SetAgent(const UWDAgentDefinition* NewAgent);
 
+	/** 요원 대사. */
+	UWDVoiceComponent* GetVoice() const { return Voice; }
+
 	/** 서버: 이 플레이어의 병사가 죽을 때 갖고 있던 능력 충전 수. 다음 병사에게 이어진다. 능력이 없는 슬롯은 0. */
 	int32 GetSavedAbilityCharges(EWDWeaponSlot Slot) const;
 	/** 서버: Equipment가 가진 능력의 충전 수를 보관한다. */
@@ -159,6 +163,9 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UWDAttributeSet> AttributeSet;
+
+	UPROPERTY(VisibleAnywhere, Category = "Voice")
+	TObjectPtr<UWDVoiceComponent> Voice;
 
 	UPROPERTY(ReplicatedUsing = OnRep_TeamId)
 	FGenericTeamId TeamId = FGenericTeamId::NoTeam;

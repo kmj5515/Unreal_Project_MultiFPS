@@ -1,0 +1,64 @@
+{
+  "_note": "요원 대사. make_voice.ps1이 ko를 Windows 음성으로 읽어 Wav/Voice/<id>.wav, build_voice.py가 가져와 요원 데이터 VoiceLines에 넣는다(자막은 en 원문, 한국어는 Game.po). voice: 요원별 말투(rate -10~10, pitch는 SSML 상대값).",
+  "voices": {
+    "Entry": { "rate": 2, "pitch": "+15%" },
+    "Guardian": { "rate": -1, "pitch": "-20%" },
+    "Strategist": { "rate": 0, "pitch": "-5%" }
+  },
+  "agents": {
+    "Entry": {
+      "BP_Ability_GasPad": [
+        { "id": "Volt_GasPad_1", "en": "Pad's down, jump on!", "ko": "발판 깔았어, 올라타!" },
+        { "id": "Volt_GasPad_2", "en": "Launch pad ready.", "ko": "발판 준비됐어." }
+      ],
+      "BP_Ability_Flashbang": [
+        { "id": "Volt_Flashbang_1", "en": "Flash out!", "ko": "섬광 던진다!" },
+        { "id": "Volt_Flashbang_2", "en": "Eyes down!", "ko": "눈 감아!" }
+      ],
+      "BP_Ability_BreachDash": [
+        { "id": "Volt_BreachDash_1", "en": "Going in!", "ko": "돌파한다!" },
+        { "id": "Volt_BreachDash_2", "en": "Pushing through!", "ko": "치고 들어간다!" }
+      ],
+      "BP_Ability_Adrenaline": [
+        { "id": "Volt_Adrenaline_1", "en": "Adrenaline in. Nobody stops me now!", "ko": "아드레날린 투여. 이제 아무도 못 막아!" },
+        { "id": "Volt_Adrenaline_2", "en": "Heart's pounding. Let's go!", "ko": "심장이 터질 것 같아. 가자!" }
+      ]
+    },
+    "Guardian": {
+      "BP_Ability_Barricade": [
+        { "id": "Warden_Barricade_1", "en": "Barricade up.", "ko": "바리케이드 세웠다." },
+        { "id": "Warden_Barricade_2", "en": "Hold behind the wall.", "ko": "벽 뒤에서 버텨." }
+      ],
+      "BP_Ability_RazorWire": [
+        { "id": "Warden_RazorWire_1", "en": "Wire's down, watch your step.", "ko": "철조망 깔았다, 발밑 조심해." },
+        { "id": "Warden_RazorWire_2", "en": "Lane's wired.", "ko": "길목 막았다." }
+      ],
+      "BP_Ability_MedKit": [
+        { "id": "Warden_MedKit_1", "en": "Patching you up.", "ko": "치료할게." },
+        { "id": "Warden_MedKit_2", "en": "Hold still.", "ko": "가만히 있어." }
+      ],
+      "BP_Ability_Defibrillator": [
+        { "id": "Warden_Defibrillator_1", "en": "Clear! Get back up!", "ko": "충격! 일어나!" },
+        { "id": "Warden_Defibrillator_2", "en": "You're not done yet.", "ko": "아직 끝난 거 아니야." }
+      ]
+    },
+    "Strategist": {
+      "BP_Ability_SmokeStealth": [
+        { "id": "Atlas_SmokeStealth_1", "en": "Going quiet.", "ko": "조용히 움직인다." },
+        { "id": "Atlas_SmokeStealth_2", "en": "Into the smoke.", "ko": "연막 속으로." }
+      ],
+      "BP_Ability_TearGas": [
+        { "id": "Atlas_TearGas_1", "en": "Gas out!", "ko": "최루탄 던진다!" },
+        { "id": "Atlas_TearGas_2", "en": "Choke point gassed.", "ko": "길목에 가스 깔았다." }
+      ],
+      "BP_Ability_SmokeDrop": [
+        { "id": "Atlas_SmokeDrop_1", "en": "Smoke coming down.", "ko": "연막 떨어진다." },
+        { "id": "Atlas_SmokeDrop_2", "en": "Smoke on target.", "ko": "지정 위치에 연막." }
+      ],
+      "BP_Ability_Jammer": [
+        { "id": "Atlas_Jammer_1", "en": "Jammer live. They're deaf and blind.", "ko": "재머 가동. 놈들 눈과 귀를 막았다." },
+        { "id": "Atlas_Jammer_2", "en": "Signals cut.", "ko": "통신 끊었다." }
+      ]
+    }
+  }
+}

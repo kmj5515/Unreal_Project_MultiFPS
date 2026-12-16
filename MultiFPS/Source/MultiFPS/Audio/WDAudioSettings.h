@@ -6,6 +6,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "WDAudioSettings.generated.h"
 
+class USoundAttenuation;
 class USoundClass;
 class USoundMix;
 
@@ -49,4 +50,16 @@ public:
 	/** 소리 페이지에서 마스터 음량 아래에 나열하는 순서. */
 	UPROPERTY(Config, EditAnywhere, Category = "Volume")
 	TArray<FWDVolumeCategory> VolumeCategories;
+
+	/** 적의 일반 능력 대사는 이 감쇠로 그 자리에서 들린다(나 · 팀원 · 궁극기는 무전처럼 거리 무관). */
+	UPROPERTY(Config, EditAnywhere, Category = "Voice")
+	TSoftObjectPtr<USoundAttenuation> EnemyVoiceAttenuation;
+
+	/** 팀원 대사는 내 대사보다 조금 작게(무전). */
+	UPROPERTY(Config, EditAnywhere, Category = "Voice", meta = (ClampMin = "0", ClampMax = "2"))
+	float TeamVoiceVolume = 0.8f;
+
+	/** 한 사람이 이보다 자주 말하지 않는다. 궁극기 대사는 예외. */
+	UPROPERTY(Config, EditAnywhere, Category = "Voice", meta = (ClampMin = "0", Units = "s"))
+	float MinVoiceInterval = 4.f;
 };

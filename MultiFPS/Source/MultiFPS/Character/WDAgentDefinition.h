@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Audio/WDVoiceLine.h"
 #include "Engine/DataAsset.h"
 #include "Weapon/WDWeapon.h"
 #include "WDAgentDefinition.generated.h"
@@ -89,6 +90,10 @@ struct FWDAgentAbility
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability", meta = (ClampMin = "0"))
 	int32 UltimateCost = 0;
+
+	/** 이 능력을 쓸 때 요원이 하는 말(UWDVoiceComponent). 여러 개면 직전과 다른 것을 무작위로. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Voice")
+	TArray<FWDVoiceLine> VoiceLines;
 };
 
 /**
@@ -125,10 +130,16 @@ public:
 	/** Slot에 든 능력. 그 슬롯에 없으면 null. */
 	const FWDAgentAbility* FindAbility(EWDWeaponSlot Slot) const;
 
+	/** Weapon(능력 무기 인스턴스)이 이 요원의 몇 번째 능력인지. 아니면 INDEX_NONE. */
+	int32 FindAbilityIndex(const AWDWeapon& Weapon) const;
+
 	/** 궁극기 충전에 필요한 포인트. 궁극기가 없으면 0. */
 	int32 GetUltimateCost() const;
 
 	static FText GetRoleName(EWDAgentRole Role);
+
+	/** 요원 색. 스킬 아이콘 빛과 같은 계열(돌격 노랑 · 전략 보라 · 수호 하늘색). */
+	static FLinearColor GetRoleColor(EWDAgentRole Role);
 
 #if WITH_EDITOR
 	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;

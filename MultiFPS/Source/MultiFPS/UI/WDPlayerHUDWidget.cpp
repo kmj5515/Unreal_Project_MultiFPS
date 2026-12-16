@@ -13,6 +13,7 @@
 #include "GameFramework/GameMode.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
+#include "UI/WDHUDAgentElements.h"
 #include "UI/WDHUDPlayerElements.h"
 #include "UI/WDHUDFeedElements.h"
 #include "UI/WDHUDMatchElements.h"
@@ -40,11 +41,13 @@ UWDPlayerHUDWidget::UWDPlayerHUDWidget(const FObjectInitializer& ObjectInitializ
 		UWDCrosshairWidget::StaticClass(),
 		UWDKillfeedWidget::StaticClass(),
 		UWDChatLogWidget::StaticClass(),
+		UWDVoiceSubtitleWidget::StaticClass(),
 		UWDMatchStatusWidget::StaticClass(),
 		UWDMatchBannerWidget::StaticClass(),
 		UWDBombWidget::StaticClass(),
 		UWDNoticeWidget::StaticClass(),
 		UWDScoreboardWidget::StaticClass(),
+		UWDAbilityHelpWidget::StaticClass(),
 		UWDDebugStatsWidget::StaticClass(),
 	};
 }

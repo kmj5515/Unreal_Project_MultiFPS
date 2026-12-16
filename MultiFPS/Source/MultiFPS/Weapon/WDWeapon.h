@@ -264,6 +264,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	FText DisplayName;
 
+	/** 능력: 쓰는 법과 효과. F1을 누르는 동안 보이는 도움말(UWDAbilityHelpWidget)에 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon", meta = (MultiLine = true))
+	FText Description;
+
 	/** 능력 · 폭탄은 HUD 칸에 쓰는 정사각형 그림(없으면 이름을 글자로), 총은 구매 메뉴에 쓰는 옆모습 흰 실루엣(가로 2.5:1). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSoftObjectPtr<UTexture2D> Icon;

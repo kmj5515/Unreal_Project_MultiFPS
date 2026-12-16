@@ -15,6 +15,14 @@ const FWDAgentAbility* UWDAgentDefinition::FindAbility(EWDWeaponSlot Slot) const
 	});
 }
 
+int32 UWDAgentDefinition::FindAbilityIndex(const AWDWeapon& Weapon) const
+{
+	return Abilities.IndexOfByPredicate([&Weapon](const FWDAgentAbility& Ability)
+	{
+		return Ability.WeaponClass && Weapon.IsA(Ability.WeaponClass);
+	});
+}
+
 int32 UWDAgentDefinition::GetUltimateCost() const
 {
 	const FWDAgentAbility* Ultimate = FindAbility(EWDWeaponSlot::Ultimate);
@@ -35,6 +43,22 @@ FText UWDAgentDefinition::GetRoleName(EWDAgentRole Role)
 		return LOCTEXT("RoleGuardian", "Guardian");
 	}
 	return FText::GetEmpty();
+}
+
+FLinearColor UWDAgentDefinition::GetRoleColor(EWDAgentRole Role)
+{
+	switch (Role)
+	{
+	case EWDAgentRole::Entry:
+		return FLinearColor(1.f, 0.66f, 0.18f);
+	case EWDAgentRole::Recon:
+		return FLinearColor(0.35f, 0.8f, 0.45f);
+	case EWDAgentRole::Strategist:
+		return FLinearColor(0.62f, 0.45f, 1.f);
+	case EWDAgentRole::Guardian:
+		return FLinearColor(0.35f, 0.72f, 1.f);
+	}
+	return FLinearColor::Gray;
 }
 
 #if WITH_EDITOR

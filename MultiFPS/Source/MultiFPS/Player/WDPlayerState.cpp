@@ -3,6 +3,7 @@
 #include "Player/WDPlayerState.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/WDAttributeSet.h"
+#include "Audio/WDVoiceComponent.h"
 #include "Character/WDAgentDefinition.h"
 #include "Engine/World.h"
 #include "Game/WDGameState.h"
@@ -24,6 +25,7 @@ AWDPlayerState::AWDPlayerState()
 	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 
 	AttributeSet = CreateDefaultSubobject<UWDAttributeSet>(TEXT("AttributeSet"));
+	Voice = CreateDefaultSubobject<UWDVoiceComponent>(TEXT("Voice"));
 
 	// PlayerState 기본 갱신 주기는 어빌리티 시스템 상태에 너무 느리다
 	SetNetUpdateFrequency(100.f);

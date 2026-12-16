@@ -55,17 +55,9 @@ namespace WDAgentSelectStyle
 	const FLinearColor Chosen(1.f, 0.8f, 0.32f, 1.f);
 	const FLinearColor NoFrame(0.f, 0.f, 0.f, 0.f);
 
-	/** 요원 색. 스킬 아이콘 빛과 같은 계열(볼트 노랑 · 아틀라스 보라 · 워든 하늘색). */
 	FLinearColor GetRoleColor(EWDAgentRole Role)
 	{
-		switch (Role)
-		{
-		case EWDAgentRole::Entry: return FLinearColor(1.f, 0.66f, 0.18f);
-		case EWDAgentRole::Recon: return FLinearColor(0.35f, 0.8f, 0.45f);
-		case EWDAgentRole::Strategist: return FLinearColor(0.62f, 0.45f, 1.f);
-		case EWDAgentRole::Guardian: return FLinearColor(0.35f, 0.72f, 1.f);
-		default: return FLinearColor::Gray;
-		}
+		return UWDAgentDefinition::GetRoleColor(Role);
 	}
 
 	UTextBlock* MakeBoldText(UWidgetTree& Tree, int32 FontSize, const FLinearColor& Color)

@@ -3,6 +3,7 @@
 #include "Weapon/WDWeapon.h"
 #include "AbilitySystemComponent.h"
 #include "AnimationRuntime.h"
+#include "Audio/WDVoiceComponent.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
 #include "Character/WDCharacter.h"
@@ -591,6 +592,17 @@ void AWDWeapon::PlayReloadEffects()
 
 void AWDWeapon::MulticastFired_Implementation(const FWDShot& Shot)
 {
+	// 서버에서 한 번: 사격 · 투척 · 장치 사용이 모두 여기를 지나므로 능력 대사를 여기서 건다
+	if (HasAuthority() && WDWeaponSlots::IsAbility(Slot))
+	{
+		const AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
+		const AWDPlayerState* OwnerState = Character ? Character->GetPlayerState<AWDPlayerState>() : nullptr;
+		if (UWDVoiceComponent* Voice = OwnerState ? OwnerState->GetVoice() : nullptr)
+		{
+			Voice->HandleAbilityUsed(*this);
+		}
+	}
+
 	if (IsHeldByLocalPlayer())
 	{
 		return;

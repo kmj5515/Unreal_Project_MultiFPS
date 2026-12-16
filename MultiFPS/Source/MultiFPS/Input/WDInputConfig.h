@@ -97,6 +97,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> DebugStatsAction;
 
+	/** 누르는 동안 내 요원의 능력 설명을 보인다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> AbilityHelpAction;
+
 	/** 채팅창을 연다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> ChatAction;
