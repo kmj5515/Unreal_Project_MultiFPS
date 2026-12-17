@@ -285,6 +285,16 @@ void AWDBotController::UpdateWeapon()
 		SetTriggerHeld(false);
 		return;
 	}
+	// 폭탄은 설치하는 동안만 든다
+	if (Weapon->Slot == EWDWeaponSlot::Bomb)
+	{
+		SetTriggerHeld(false);
+		if (BotCharacter->GetBombAction() != EWDBombAction::Plant)
+		{
+			BotCharacter->GetEquipment()->EquipPreviousWeapon();
+		}
+		return;
+	}
 
 	const double Now = GetWorld()->GetTimeSeconds();
 	const AWDCharacter* TargetCharacter = Target.Get();

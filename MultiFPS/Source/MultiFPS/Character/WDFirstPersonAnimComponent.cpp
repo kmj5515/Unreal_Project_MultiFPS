@@ -74,6 +74,11 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	if (!OwnerCharacter || !OwnerCharacter->IsLocallyControlled() || !OwnerCharacter->IsPlayerControlled() || OwnerCharacter->IsDead() || DeltaTime <= 0.f)
 	{
 		SetScoped(false);
+		if (BombActionWeight > 0.f)
+		{
+			BombActionWeight = 0.f;
+			SetBombViewTilt(0.f);
+		}
 		return;
 	}
 
@@ -241,15 +246,36 @@ void UWDFirstPersonAnimComponent::AddBombAction(const AWDCharacter& OwnerCharact
 	}
 	LastBombAction = Action;
 	BombActionWeight = FMath::FInterpTo(BombActionWeight, Action != EWDBombAction::None ? 1.f : 0.f, DeltaTime, 8.f);
+	if (Action != EWDBombAction::None)
+	{
+		BombViewTarget = OwnerCharacter.GetBombActionTarget();
+	}
 	if (BombActionWeight <= KINDA_SMALL_NUMBER)
 	{
+		BombActionWeight = 0.f;
+		SetBombViewTilt(0.f);
 		return;
 	}
 	const float Weight = FMath::SmoothStep(0.f, 1.f, BombActionWeight);
+
+	// 시점을 폭탄 자리로 숙인다(3인칭에서 상체를 숙여 바닥을 보는 것과 맞춤). 리그가 카메라에 붙어 있어 손과 폭탄도 같이 내려간다
+	const FVector ToTarget = BombViewTarget - OwnerCharacter.GetFirstPersonCamera()->GetComponentLocation();
+	const float TargetPitch = FMath::RadiansToDegrees(FMath::Atan2(ToTarget.Z, ToTarget.Size2D()));
+	const float ControlPitch = FRotator::NormalizeAxis(OwnerCharacter.GetControlRotation().Pitch);
+	SetBombViewTilt(FMath::Clamp(TargetPitch - ControlPitch, -BombViewMaxTilt, 0.f) * Weight);
+
 	// 설치만 박자에 맞춰 눌린다. 해체는 오른손이 불규칙하게 짚어서(WDBombHandWork) 리그까지 같은 주기로 흔들면 기계처럼 보인다
 	const float Tap = Action == EWDBombAction::Plant ? FMath::Max(0.f, FMath::Sin(UE_TWO_PI * BombActionTapRate * OwnerCharacter.GetBombActionElapsed())) : 0.f;
 	Location += (BombActionOffset + FVector(0.f, 0.f, -BombActionTapDepth * Tap)) * Weight;
 	Rotation += BombActionRotation * Weight;
+}
+
+void UWDFirstPersonAnimComponent::SetBombViewTilt(float Pitch)
+{
+	if (UWDFirstPersonCameraComponent* Camera = Cast<UWDFirstPersonCameraComponent>(Character.IsValid() ? Character->GetFirstPersonCamera() : nullptr))
+	{
+		Camera->ViewTilt = FRotator(Pitch, 0.f, 0.f);
+	}
 }
 
 void UWDFirstPersonAnimComponent::PlayInspect()

@@ -70,13 +70,21 @@ namespace WDCharacterAnim
 	constexpr float HitReactHeadBody = 4.f;
 	constexpr float HitReactSpineHead = 3.f;
 	constexpr float HitReactHeadHead = 16.f;
-	// 폭탄 설치 · 해체: 앉기 위로 엉덩이를 더 내리고(cm) 상체를 숙여(도) 두 손을 폭탄 양옆(간격 · 바닥에서 높이 cm)에 댄다
+	// 폭탄 설치 · 해체: 오른 무릎을 바닥에 대고 왼발을 앞으로 디딘 채(한쪽 무릎 꿇기) 골반과 허리를 숙여(도)
+	// 두 손을 폭탄 양옆(간격 · 바닥에서 높이 cm)에 댄다
 	constexpr float BombBlendSpeed = 8.f;
-	constexpr float BombKneelDrop = 12.f;
-	constexpr float BombLean = 45.f;
-	constexpr float BombHeadLift = 20.f;
+	// 꿇은 쪽 허벅지가 수직에서 앞으로 기우는 각도, 왼발을 앞으로 내딛는 거리(cm), 꿇은 발의 발목을 서 있을 때보다 드는 높이(cm, 발가락을 세움)
+	constexpr float BombThighTilt = 15.f;
+	constexpr float BombFrontStep = 16.f;
+	constexpr float BombBackFootLift = 6.f;
+	// 숙이는 각도: 골반이 먼저 기울고 나머지를 허리 세 마디가 나눈다
+	constexpr float BombPelvisTilt = 20.f;
+	constexpr float BombLean = 38.f;
+	constexpr float BombHeadLift = 28.f;
 	constexpr float BombHandSpacing = 11.f;
 	constexpr float BombHandHeight = 16.f;
+	// 설치는 바닥에 내려놓은 폭탄(높이 19cm) 윗면을 누른다
+	constexpr float BombPlantHandHeight = 25.f;
 	// 폭탄까지의 수평 거리를 이 범위(cm)로 잘라 손을 뻗는다. 멀면 앞까지만, 너무 가까우면 무릎 앞
 	const FVector2D BombReachRange(32.f, 58.f);
 	// 폭탄 쪽으로 상체를 트는 최대 각도와, 그중 척추가 받는 비율(나머지는 팔이 옆으로 뻗음)
@@ -122,6 +130,20 @@ namespace WDCharacterAnim
 	FQuat AxisRotation(const FVector& Axis, float Degrees)
 	{
 		return FQuat(Axis, FMath::DegreesToRadians(Degrees));
+	}
+
+	/** 두 뼈 IK로 끝을 EndLocation에 두고, 끝의 회전은 가운데 뼈에 대해 들어오던 포즈 그대로 둔다(정강이를 따라 발이 돈다). */
+	void SolveLimbKeepEnd(FCSPose<FCompactPose>& Pose, FCompactPoseBoneIndex Root, FCompactPoseBoneIndex Joint, FCompactPoseBoneIndex End,
+		const FVector& EndLocation, const FVector& JointTarget)
+	{
+		FTransform RootTransform = Pose.GetComponentSpaceTransform(Root);
+		FTransform JointTransform = Pose.GetComponentSpaceTransform(Joint);
+		FTransform EndTransform = Pose.GetComponentSpaceTransform(End);
+		const FQuat EndInJoint = JointTransform.GetRotation().Inverse() * EndTransform.GetRotation();
+		AnimationCore::SolveTwoBoneIK(RootTransform, JointTransform, EndTransform, JointTarget, EndLocation, false, 1.0, 1.0);
+		EndTransform.SetRotation((JointTransform.GetRotation() * EndInJoint).GetNormalized());
+		const FBoneTransform Transforms[] = { { Root, RootTransform }, { Joint, JointTransform }, { End, EndTransform } };
+		Pose.SafeSetCSBoneTransforms(MakeArrayView(Transforms));
 	}
 
 	FCompactPoseBoneIndex FindBone(const FBoneContainer& Bones, const TCHAR* Name)
@@ -442,8 +464,8 @@ void FWDCharacterAnimInstanceProxy::ApplyBombActionPose(FPoseContext& Output) co
 	const float Reach = FMath::Clamp(ToTarget.Size(), BombReachRange.X, BombReachRange.Y);
 	const float Twist = ReachYaw * Alpha;
 
-	// 앉기(캡슐이 낮아짐) 위로 더 낮춰 무릎을 꿇고, 틀어진 쪽으로 상체를 숙인다. 머리는 숙인 만큼 일부 되들어 손을 본다
-	DropPelvis(Pose, BombKneelDrop * Alpha);
+	// 한쪽 무릎을 꿇고, 틀어진 쪽으로 상체를 숙인다. 머리는 숙인 만큼 일부 되들어 손을 본다
+	KneelOnRightKnee(Pose, Alpha);
 	const FVector LeanAxis = AxisRotation(FVector::UpVector, Twist).RotateVector(FVector::ForwardVector);
 	const FQuat Step = AxisRotation(LeanAxis, -BombLean * Alpha / 3.f) * AxisRotation(FVector::UpVector, Twist * BombTwistShare / 3.f);
 	RotateBone(Pose, FindBone(Bones, TEXT("spine_01")), Step);
@@ -477,7 +499,8 @@ void FWDCharacterAnimInstanceProxy::ApplyBombActionPose(FPoseContext& Output) co
 			Work.Z += BombDefuseHandLift;
 		}
 		const FVector2D Planar = WorkForward * (Reach + Work.X) + WorkRight * (BombHandSpacing * Outward + Work.Y);
-		const FVector Target = ToComponent(FVector(Planar.X, Planar.Y, BombHandHeight + Work.Z));
+		const float HandHeight = LastBombAction == EWDBombAction::Defuse ? BombHandHeight : BombPlantHandHeight;
+		const FVector Target = ToComponent(FVector(Planar.X, Planar.Y, HandHeight + Work.Z));
 
 		const FTransform OldLower = Pose.GetComponentSpaceTransform(LowerArm);
 		const FTransform OldHand = Pose.GetComponentSpaceTransform(Hand);
@@ -502,6 +525,59 @@ void FWDCharacterAnimInstanceProxy::ApplyBombActionPose(FPoseContext& Output) co
 	}
 
 	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Pose), Output.Pose);
+}
+
+void FWDCharacterAnimInstanceProxy::KneelOnRightKnee(FCSPose<FCompactPose>& Pose, float Alpha) const
+{
+	using namespace WDCharacterAnim;
+
+	const FBoneContainer& Bones = Pose.GetPose().GetBoneContainer();
+	const FCompactPoseBoneIndex Pelvis = FindBone(Bones, TEXT("pelvis"));
+	const FCompactPoseBoneIndex Thighs[] = { FindBone(Bones, TEXT("thigh_l")), FindBone(Bones, TEXT("thigh_r")) };
+	const FCompactPoseBoneIndex Calves[] = { FindBone(Bones, TEXT("calf_l")), FindBone(Bones, TEXT("calf_r")) };
+	const FCompactPoseBoneIndex Feet[] = { FindBone(Bones, TEXT("foot_l")), FindBone(Bones, TEXT("foot_r")) };
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		if (!Pelvis.IsValid() || !Thighs[Side].IsValid() || !Calves[Side].IsValid() || !Feet[Side].IsValid())
+		{
+			return;
+		}
+	}
+
+	// 다리가 향한 방향(메시 공간 +Y가 정면, 이동 중이면 LegYaw만큼 돈다)
+	const FQuat LegTurn = AxisRotation(FVector::UpVector, LegYaw);
+	const FVector Forward = LegTurn.RotateVector(FVector(0.f, 1.f, 0.f));
+	const FVector Left = LegTurn.RotateVector(FVector(1.f, 0.f, 0.f));
+	const FVector FootL = Pose.GetComponentSpaceTransform(Feet[0]).GetLocation();
+	const FVector FootR = Pose.GetComponentSpaceTransform(Feet[1]).GetLocation();
+	// 바닥에 선 발목 높이. 무릎(종아리 뼈 머리)도 바닥에 닿으면 대략 이 높이다
+	const float AnkleZ = FMath::Min(FootL.Z, FootR.Z);
+	const float ThighLength = FVector::Dist(Pose.GetComponentSpaceTransform(Thighs[1]).GetLocation(), Pose.GetComponentSpaceTransform(Calves[1]).GetLocation());
+	const float CalfLength = FVector::Dist(Pose.GetComponentSpaceTransform(Calves[1]).GetLocation(), FootR);
+
+	// 오른 엉덩이가 무릎 위 허벅지 길이만큼에 오도록 골반을 내리고 앞으로 기울인다(앉기로 이미 내려가 있으면 그만큼 덜)
+	const float HipHeight = AnkleZ + ThighLength * FMath::Cos(FMath::DegreesToRadians(BombThighTilt));
+	const float Drop = FMath::Max(0.f, Pose.GetComponentSpaceTransform(Thighs[1]).GetLocation().Z - HipHeight) * Alpha;
+	FTransform PelvisTransform = Pose.GetComponentSpaceTransform(Pelvis);
+	PelvisTransform.AddToTranslation(FVector(0.f, 0.f, -Drop));
+	PelvisTransform.SetRotation((AxisRotation(Left, -BombPelvisTilt * Alpha) * PelvisTransform.GetRotation()).GetNormalized());
+	const FBoneTransform PelvisBone(Pelvis, PelvisTransform);
+	Pose.SafeSetCSBoneTransforms(MakeArrayView(&PelvisBone, 1));
+
+	// 꿇은 다리: 무릎은 엉덩이 조금 앞 바닥, 정강이는 뒤로 눕고 발가락을 세운다
+	const FVector HipR = Pose.GetComponentSpaceTransform(Thighs[1]).GetLocation();
+	FVector Knee = HipR + Forward * ThighLength * FMath::Sin(FMath::DegreesToRadians(BombThighTilt));
+	Knee.Z = AnkleZ;
+	const float BackFootRise = BombBackFootLift;
+	const float ShinRun = FMath::Sqrt(FMath::Max(FMath::Square(CalfLength) - FMath::Square(BackFootRise), 1.f));
+	const FVector KneelFoot = Knee - Forward * ShinRun + FVector(0.f, 0.f, BackFootRise);
+	SolveLimbKeepEnd(Pose, Thighs[1], Calves[1], Feet[1], FMath::Lerp(FootR, KneelFoot, Alpha), Knee + Forward * 30.f - FVector(0.f, 0.f, 10.f));
+
+	// 앞 다리: 발을 앞으로 디디고 무릎은 앞 위로 선다
+	const FVector StepFoot = FootL + Forward * BombFrontStep * Alpha;
+	const FVector HipL = Pose.GetComponentSpaceTransform(Thighs[0]).GetLocation();
+	SolveLimb(Pose, Thighs[0], Calves[0], Feet[0], StepFoot, Pose.GetComponentSpaceTransform(Feet[0]).GetRotation(),
+		(HipL + StepFoot) * 0.5f + Forward * KneeForward + FVector(0.f, 0.f, 20.f));
 }
 
 void FWDCharacterAnimInstanceProxy::EvaluateLocomotion(FPoseContext& Output) const

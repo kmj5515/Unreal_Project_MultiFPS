@@ -160,6 +160,11 @@ void AWDWeapon::SetHiddenForAction(bool bHide)
 	ApplyMeshVisibility();
 }
 
+void AWDWeapon::HandleBombActionChanged(EWDBombAction Action)
+{
+	SetHiddenForAction(Action == EWDBombAction::Defuse);
+}
+
 void AWDWeapon::ApplyMeshVisibility()
 {
 	const bool bVisible = bMeshesEquipped && !bHiddenForAction;

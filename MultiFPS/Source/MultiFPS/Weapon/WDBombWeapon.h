@@ -20,6 +20,9 @@ class MULTIFPS_API AWDBombWeapon : public AWDWeapon
 public:
 	AWDBombWeapon();
 
+	/** 설치하는 동안 3인칭 폭탄을 손에서 떼어 놓일 자리 바닥에 실제 크기로 둔다: 두 손이 그 위를 누른다. 끝나면 손으로 되돌린다. */
+	virtual void HandleBombActionChanged(EWDBombAction Action) override;
+
 protected:
 	/** 손에 든 폭탄. 스태틱 메시이며 무기 스켈레탈 메시는 비워 두고 여기에 붙인다. */
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
@@ -27,4 +30,8 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<UStaticMeshComponent> ThirdPersonBombMesh;
+
+private:
+	/** 손에 붙어 있을 때의 상대 배치. 바닥에 내려놓았다 되돌릴 때 쓴다. */
+	FTransform ThirdPersonBombInHand;
 };

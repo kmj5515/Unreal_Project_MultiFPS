@@ -166,6 +166,8 @@ bool AWDBotController::UpdateBombObjective()
 	}
 		if (AWDBombSite::FindAt(GetWorld(), Location) && Bomb->StartAction(*BotCharacter))
 		{
+			// 사람처럼 폭탄을 꺼내 들고 설치한다(3인칭에서 총 대신 폭탄을 내려놓는 모습). 끊기면 UpdateWeapon이 총으로 되돌린다
+			BotCharacter->GetEquipment()->EquipSlot(static_cast<int32>(EWDWeaponSlot::Bomb));
 			HaltMovement();
 			return true;
 		}

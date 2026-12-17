@@ -62,9 +62,19 @@ public:
 	UFUNCTION(Exec)
 	void WDReload(int32 Ammo = 0);
 
-	/** 내 병사의 폭탄 동작 자세만 켠다(0 끔 · 1 설치 · 2 해체). 폭탄 · 진행은 없다. 손 움직임 확인용, 이 머신에서만. */
+	/** 병사(이름이 없으면 나)의 폭탄 동작 자세만 켠다(0 끔 · 1 설치 · 2 해체). 폭탄 · 진행은 없다. 손 움직임 확인용, 이 머신에서만. */
 	UFUNCTION(Exec)
-	void WDBombPose(int32 Action = 2);
+	void WDBombPose(int32 Action = 2, const FString& Name = TEXT(""));
+
+	/**
+	 * 병사(이름이 없으면 나)를 밖에서 보는 카메라로 시점을 옮긴다. Angle은 몸 정면 기준(0 = 앞에서, 90 = 오른쪽에서, 도).
+	 * 카메라가 병사에 붙어 따라간다. 3인칭 자세 확인용, 이 머신에서만. WDUnwatch로 되돌린다.
+	 */
+	UFUNCTION(Exec)
+	void WDWatch(float Angle = 60.f, const FString& Name = TEXT(""));
+
+	UFUNCTION(Exec)
+	void WDUnwatch();
 
 	/** 든 무기에 우클릭을 한 번 누른 것처럼(능력의 보조 사용 · 벽 돌리기). 클라이언트에서도 된다. */
 	UFUNCTION(Exec)
@@ -215,6 +225,9 @@ private:
 	static constexpr float ShootDelay = 0.1f;
 	FTimerHandle AutoShootTimer;
 	FTimerHandle AutoShootEndTimer;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class ACameraActor> WatchCamera;
 
 	float KillCarrierDelay = 0.f;
 	FDelegateHandle KillCarrierHandle;

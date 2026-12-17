@@ -148,6 +148,8 @@ public:
 	void HandleCharacterDied(const AWDCharacter& Character);
 	/** 라운드가 끝났다. 진행 중인 설치 또는 해체와 도화선을 멈춘다. */
 	void Freeze();
+	/** InPlanter가 지금 설치하면 폭탄이 놓일 곳(지면)과 방향. 손에 든 폭탄을 미리 그 자리에 내려놓는 데도 쓴다. */
+	FTransform FindPlantTransform(const AWDCharacter& InPlanter) const;
 
 protected:
 	virtual void BeginPlay() override;

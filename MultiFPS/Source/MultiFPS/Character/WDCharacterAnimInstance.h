@@ -80,6 +80,8 @@ private:
 	void ApplyHitReact(FPoseContext& Output) const;
 	/** 폭탄 설치 · 해체: 무릎을 꿇고 상체를 숙여 두 손으로 몸 앞 바닥을 번갈아 누른다. BombAlpha만큼. */
 	void ApplyBombActionPose(FPoseContext& Output) const;
+	/** 오른 무릎을 바닥에 대고 왼발을 앞에 디딘다. 골반도 앞으로 기울인다. Alpha만큼. */
+	void KneelOnRightKnee(FCSPose<FCompactPose>& Pose, float Alpha) const;
 	/** 엉덩이를 Drop만큼 내리고 발이 제자리에 있도록 다리를 굽힌다. */
 	void DropPelvis(FCSPose<FCompactPose>& Pose, float Drop) const;
 

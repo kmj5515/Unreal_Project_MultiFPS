@@ -321,7 +321,8 @@ void AWDBomb::Plant(AWDCharacter& InPlanter, AWDBombSite& PlantSite)
 	State = EWDBombState::Planted;
 	Site = &PlantSite;
 	Planter = &InPlanter;
-	SetActorLocationAndRotation(FindGround(FindPlantSpot(InPlanter), &InPlanter), FRotator(0.f, InPlanter.GetActorRotation().Yaw, 0.f));
+	const FTransform PlantTransform = FindPlantTransform(InPlanter);
+	SetActorLocationAndRotation(PlantTransform.GetLocation(), PlantTransform.GetRotation());
 	SetActorHiddenInGame(false);
 
 	DetonateTime = GetServerTime() + FuseTime;
@@ -409,6 +410,11 @@ void AWDBomb::ReleaseCarrier()
 		Carrier = nullptr;
 	}
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+}
+
+FTransform AWDBomb::FindPlantTransform(const AWDCharacter& InPlanter) const
+{
+	return FTransform(FRotator(0.f, InPlanter.GetActorRotation().Yaw, 0.f), FindGround(FindPlantSpot(InPlanter), &InPlanter));
 }
 
 FVector AWDBomb::FindPlantSpot(const AWDCharacter& InPlanter) const

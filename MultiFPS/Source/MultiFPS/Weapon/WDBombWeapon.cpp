@@ -1,7 +1,10 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Weapon/WDBombWeapon.h"
+#include "Character/WDCharacter.h"
 #include "Components/StaticMeshComponent.h"
+#include "Game/WDBomb.h"
+#include "Game/WDGameState.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -50,11 +53,35 @@ AWDBombWeapon::AWDBombWeapon()
 	ThirdPersonBombMesh->SetOwnerNoSee(true);
 	ThirdPersonBombMesh->SetRelativeLocationAndRotation(FVector(0.f, 8.f, -8.f), BombRotation);
 	ThirdPersonBombMesh->SetRelativeScale3D(FVector(0.55f));
+	ThirdPersonBombInHand = ThirdPersonBombMesh->GetRelativeTransform();
 
 	if (ChargeMesh.Succeeded())
 	{
 		FirstPersonBombMesh->SetStaticMesh(ChargeMesh.Object);
 		ThirdPersonBombMesh->SetStaticMesh(ChargeMesh.Object);
+	}
+}
+
+void AWDBombWeapon::HandleBombActionChanged(EWDBombAction Action)
+{
+	Super::HandleBombActionChanged(Action);
+
+	const AWDCharacter* Character = Cast<AWDCharacter>(GetOwner());
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	const AWDBomb* Bomb = WDGameState ? WDGameState->GetBomb() : nullptr;
+	if (Action == EWDBombAction::Plant && Character && Bomb)
+	{
+		// 놓인 폭탄(AWDBomb)과 같은 자리 · 방향 · 크기라 설치가 끝나 바뀌어도 그대로 보인다
+		// 장착 표시(ApplyMeshVisibility)는 붙은 자식에게만 퍼지므로, 장착이 늦게 복제돼도 바닥에 보이게 따로 켠다
+		ThirdPersonBombMesh->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+		ThirdPersonBombMesh->SetWorldTransform(Bomb->FindPlantTransform(*Character));
+		ThirdPersonBombMesh->SetVisibility(true);
+	}
+	else if (ThirdPersonBombMesh->GetAttachParent() != ThirdPersonMesh)
+	{
+		ThirdPersonBombMesh->AttachToComponent(ThirdPersonMesh, FAttachmentTransformRules::KeepRelativeTransform);
+		ThirdPersonBombMesh->SetRelativeTransform(ThirdPersonBombInHand);
+		ThirdPersonBombMesh->SetVisibility(ThirdPersonMesh->IsVisible());
 	}
 }
 

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Character/WDBombAction.h"
 #include "GameFramework/Actor.h"
 #include "Weapon/WDFirstPersonMotion.h"
 #include "Weapon/WDShotEffects.h"
@@ -137,6 +138,8 @@ public:
 	virtual void SetEquipped(bool bEquipped);
 	/** 장착과 별개로 메시를 숨긴다(폭탄 해체 중 두 손이 폭탄에 있을 때). 장착이 바뀌어도 유지된다. 모든 머신. */
 	void SetHiddenForAction(bool bHide);
+	/** 소지자의 폭탄 설치 · 해체가 바뀌었다(AWDCharacter::SetBombAction). 기본은 해체 중에만 숨는다. 모든 머신. */
+	virtual void HandleBombActionChanged(EWDBombAction Action);
 
 	/**
 	 * 메시 틱을 지금 상태에 맞춘다: 넣어 둔 무기는 둘 다 끄고, 1인칭은 이 머신의 플레이어가 들 때만.

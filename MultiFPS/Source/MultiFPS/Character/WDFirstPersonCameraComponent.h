@@ -20,4 +20,7 @@ public:
 
 	/** 흔들림을 위해 시점 위에 더하며, 다시 설정하지 않으면 다음 프레임에 사라진다. */
 	FRotator ViewShake = FRotator::ZeroRotator;
+
+	/** 폭탄 설치 · 해체처럼 시점을 잠시 숙이는 양. 컨트롤 회전은 그대로라 끝나면 원래 시선으로 돌아온다. */
+	FRotator ViewTilt = FRotator::ZeroRotator;
 };

@@ -4,6 +4,7 @@
 #include "AbilitySystem/WDDamageEffect.h"
 #include "AbilitySystem/WDGameplayTags.h"
 #include "AbilitySystemComponent.h"
+#include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDCharacter.h"
@@ -100,11 +101,59 @@ void UWDCheatManager::WDReload(int32 Ammo)
 	}
 }
 
-void UWDCheatManager::WDBombPose(int32 Action)
+void UWDCheatManager::WDBombPose(int32 Action, const FString& Name)
 {
-	if (AWDCharacter* Character = GetLocalCharacter())
+	if (AWDCharacter* Character = FindLivingCharacter(Name))
 	{
+		// 실제 동작은 제자리에 붙잡혀 앉는다(UWDCharacterMovementComponent::IsHeldInPlace). 자세만 켤 때도 같게
+		Action == 0 ? Character->UnCrouch() : Character->Crouch();
 		Character->SetBombAction(Action == 1 ? EWDBombAction::Plant : Action == 2 ? EWDBombAction::Defuse : EWDBombAction::None);
+	}
+}
+
+void UWDCheatManager::WDWatch(float Angle, const FString& Name)
+{
+	// 서 있는 병사의 허리 높이를 약간 위에서 내려다보는 거리 · 높이(cm, 캡슐 가운데 기준)
+	constexpr float WatchDistance = 230.f;
+	constexpr float WatchHeight = 30.f;
+	constexpr float WatchFieldOfView = 60.f;
+
+	AWDCharacter* Character = FindLivingCharacter(Name);
+	APlayerController* Controller = GetPlayerController();
+	if (!Character || !Controller)
+	{
+		UE_LOGF(LogMultiFPS, Log, "Cheat: no living soldier named %ls", *Name);
+		return;
+	}
+	if (!WatchCamera)
+	{
+		FActorSpawnParameters Params;
+		Params.ObjectFlags |= RF_Transient;
+		WatchCamera = GetWorld()->SpawnActor<ACameraActor>(Params);
+		WatchCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
+		WatchCamera->GetCameraComponent()->SetFieldOfView(WatchFieldOfView);
+	}
+	const FVector Center = Character->GetActorLocation();
+	const FRotator Facing(0.f, Character->GetActorRotation().Yaw + Angle, 0.f);
+	const FVector Eye = Center + Facing.Vector() * WatchDistance + FVector(0.f, 0.f, WatchHeight);
+	// 무릎 꿇은 자세도 보이게 캡슐 가운데보다 조금 아래를 본다
+	const FVector LookAt = Center - FVector(0.f, 0.f, 30.f);
+	WatchCamera->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	WatchCamera->SetActorLocationAndRotation(Eye, (LookAt - Eye).Rotation());
+	WatchCamera->AttachToActor(Character, FAttachmentTransformRules::KeepWorldTransform);
+	Controller->SetViewTargetWithBlend(WatchCamera);
+}
+
+void UWDCheatManager::WDUnwatch()
+{
+	if (APlayerController* Controller = GetPlayerController(); Controller && Controller->GetPawn())
+	{
+		Controller->SetViewTargetWithBlend(Controller->GetPawn());
+	}
+	if (WatchCamera)
+	{
+		WatchCamera->Destroy();
+		WatchCamera = nullptr;
 	}
 }
 

@@ -703,13 +703,13 @@ void AWDCharacter::SetBombAction(EWDBombAction Action)
 	}
 	BombAction = Action;
 	BombActionStartTime = GetWorld()->GetTimeSeconds();
-	// 해체는 두 손을 폭탄에 대므로 든 무기를 숨긴다. 설치는 든 폭탄째 내려놓는 동작이라 그대로.
-	// 해체 중 무기를 바꿔도 숨어 있게 모든 무기에 건다
+	// 해체는 두 손을 폭탄에 대므로 든 무기를 숨기고, 설치는 든 폭탄을 놓을 자리에 내려놓는다(AWDBombWeapon).
+	// 동작 중 무기를 바꿔도 맞게 모든 무기에 건다
 	for (AWDWeapon* Weapon : Equipment->GetWeapons())
 	{
 		if (Weapon)
 		{
-			Weapon->SetHiddenForAction(Action == EWDBombAction::Defuse);
+			Weapon->HandleBombActionChanged(Action);
 		}
 	}
 }
