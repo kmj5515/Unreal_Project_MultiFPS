@@ -1,9 +1,9 @@
 {
-  "_note": "요원 대사. make_voice.ps1이 ko를 Windows 음성으로 읽어 Wav/Voice/<id>.wav, build_voice.py가 가져와 요원 데이터 VoiceLines에 넣는다(자막은 en 원문, 한국어는 Game.po). voice: 요원별 말투(rate -10~10, pitch는 SSML 상대값).",
+  "_note": "요원 대사. make_voice.py가 en을 Edge 신경망 음성(중년 남성 영어)으로 읽어 Wav/Voice/<id>.wav, build_voice.py가 가져와 요원 데이터 VoiceLines에 넣는다(자막은 en 원문, 한국어는 Game.po). voices: 요원별 음성 이름 · 빠르기(rate %) · 높낮이(pitch Hz).",
   "voices": {
-    "Entry": { "rate": 2, "pitch": "+15%" },
-    "Guardian": { "rate": -1, "pitch": "-20%" },
-    "Strategist": { "rate": 0, "pitch": "-5%" }
+    "Entry": { "voice": "en-US-GuyNeural", "rate": "+8%", "pitch": "-4Hz" },
+    "Guardian": { "voice": "en-US-ChristopherNeural", "rate": "-4%", "pitch": "-8Hz" },
+    "Strategist": { "voice": "en-US-EricNeural", "rate": "+0%", "pitch": "-6Hz" }
   },
   "agents": {
     "Entry": {

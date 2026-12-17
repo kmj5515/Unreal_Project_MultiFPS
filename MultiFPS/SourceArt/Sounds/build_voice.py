@@ -1,7 +1,7 @@
-"""요원 대사 · 능력 설명 · F1 입력을 에셋에 넣는다. 다시 돌려도 된다.
+﻿"""요원 대사 · 능력 설명 · F1 입력을 에셋에 넣는다. 다시 돌려도 된다.
   에디터 꺼진 상태: UnrealEditor-Cmd <uproject> -run=pythonscript -script="<이 파일>" -unattended -nopause
 
-  1. make_voice.ps1이 만든 Wav/Voice/<id>.wav → 크기 맞춤(normalize_wav, 파일을 덮어씀) → /Game/Audio/Voice (SC_Voice, 감쇠 없음 — 2D/3D는 UWDVoiceComponent가 정함)
+  1. make_voice.py가 만든 Wav/Voice/<id>.wav → 크기 맞춤(normalize_wav, 파일을 덮어씀) → /Game/Audio/Voice (SC_Voice, 감쇠 없음 — 2D/3D는 UWDVoiceComponent가 정함)
   2. voice_lines.json → DA_Agent_*.Abilities[i].VoiceLines (자막은 en, 한국어는 Game.po)
   3. DESCRIPTIONS → BP_Ability_* Description (F1 능력 설명)
   4. IA_AbilityHelp + IMC_Player F1 + DA_Input_Player.AbilityHelpAction
