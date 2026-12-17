@@ -117,6 +117,18 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Sound")
 	TObjectPtr<USoundBase> DefuseSound;
 
+	/** 설치가 끝난 순간 폭탄 자리에서(잠김 철컥 + 짧은 삑). */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Sound")
+	TObjectPtr<USoundBase> PlantedSound;
+
+	/** 떨어진 폭탄을 주운 순간 주운 사람 자리에서. 라운드 시작 때 받는 것은 소리 없음. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Sound")
+	TObjectPtr<USoundBase> PickupSound;
+
+	/** 든 사람이 죽거나 버려 땅에 떨어진 순간. 근처 모두가 폭탄 자리를 안다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bomb|Sound")
+	TObjectPtr<USoundBase> DropSound;
+
 	EWDBombState GetState() const { return State; }
 	/** Carried 상태일 때. */
 	AWDCharacter* GetCarrier() const { return Carrier; }
@@ -204,6 +216,12 @@ private:
 	void UpdateActionCharacter();
 	/** UpdateActionCharacter가 마지막으로 알린 사람. */
 	TWeakObjectPtr<AWDCharacter> ShownActionCharacter;
+
+	/** 전용 서버를 제외한 모든 머신. 직전에 본 상태와 비교해 설치 완료 · 줍기 · 떨어뜨림 소리를 낸다. */
+	void PlayStateSounds();
+	/** PlayStateSounds가 처음 본 상태는 소리 없이 기억만(늦게 들어온 머신). */
+	bool bSeenState = false;
+	EWDBombState ShownState = EWDBombState::Carried;
 
 	UPROPERTY(VisibleAnywhere, Category = "Bomb")
 	TObjectPtr<UAudioComponent> BeepAudio;

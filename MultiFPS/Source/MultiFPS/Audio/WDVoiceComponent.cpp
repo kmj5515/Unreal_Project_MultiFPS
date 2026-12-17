@@ -63,9 +63,26 @@ void UWDVoiceComponent::HandleDied()
 	}
 }
 
+void UWDVoiceComponent::HandleHurt(float Damage)
+{
+	const AWDPlayerState* Speaker = GetOwner<AWDPlayerState>();
+	const UWDAgentDefinition* Agent = Speaker ? Speaker->GetAgent() : nullptr;
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (!Agent || !GetOwner()->HasAuthority() || Agent->HurtLines.IsEmpty() || Damage < HurtMinDamage || Now - LastHurtTime < HurtInterval)
+	{
+		return;
+	}
+	LastHurtTime = Now;
+	Say(EWDVoiceEvent::Hurt, 0, Agent->HurtLines, -2);
+}
+
 void UWDVoiceComponent::Say(EWDVoiceEvent Event, uint8 Index, const TArray<FWDVoiceLine>& Lines, int32 Key)
 {
-	LastLineTime = GetWorld()->GetTimeSeconds();
+	// 신음은 대사가 아니라 능력 대사 간격을 쓰지 않는다
+	if (Event != EWDVoiceEvent::Hurt)
+	{
+		LastLineTime = GetWorld()->GetTimeSeconds();
+	}
 	const int32 NumLines = Lines.Num();
 	int32 Line = FMath::RandRange(0, NumLines - 1);
 	const int32* Previous = LastLines.Find(Key);
@@ -74,7 +91,7 @@ void UWDVoiceComponent::Say(EWDVoiceEvent Event, uint8 Index, const TArray<FWDVo
 		Line = (Line + 1) % NumLines;
 	}
 	LastLines.Add(Key, Line);
-	UE_LOGF(LogMultiFPS, Verbose, "%ls says %ls %d line %d", *GetNameSafe(GetOwner()), Event == EWDVoiceEvent::Death ? TEXT("death") : TEXT("ability"), Index, Line);
+	UE_LOGF(LogMultiFPS, Verbose, "%ls says %ls %d line %d", *GetNameSafe(GetOwner()), Event == EWDVoiceEvent::Death ? TEXT("death") : Event == EWDVoiceEvent::Hurt ? TEXT("hurt") : TEXT("ability"), Index, Line);
 	MulticastSay(Event, Index, static_cast<uint8>(Line));
 }
 
@@ -90,6 +107,10 @@ const TArray<FWDVoiceLine>* UWDVoiceComponent::FindLines(EWDVoiceEvent Event, ui
 	if (Event == EWDVoiceEvent::Death)
 	{
 		return &Agent->DeathLines;
+	}
+	if (Event == EWDVoiceEvent::Hurt)
+	{
+		return &Agent->HurtLines;
 	}
 	if (!Agent->Abilities.IsValidIndex(Index))
 	{
@@ -124,7 +145,8 @@ void UWDVoiceComponent::MulticastSay_Implementation(EWDVoiceEvent Event, uint8 I
 	const AWDPlayerState* ListenerState = Listener->GetPlayerState<AWDPlayerState>();
 	const bool bSelf = ListenerState == Speaker;
 	const bool bTeammate = !bSelf && ListenerState && Speaker->GetTeamIndex() != INDEX_NONE && ListenerState->GetTeamIndex() == Speaker->GetTeamIndex();
-	const bool bHeardEverywhere = bSelf || bTeammate || bOutLoud;
+	// 신음은 무전으로 가지 않는다: 나만 2D, 팀원도 그 몸에서
+	const bool bHeardEverywhere = bSelf || (Event != EWDVoiceEvent::Hurt && (bTeammate || bOutLoud));
 
 	if (UAudioComponent* Previous = CurrentVoice.Get())
 	{

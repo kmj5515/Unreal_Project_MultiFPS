@@ -751,6 +751,10 @@ void AWDCharacter::SetAiming(bool bNewAiming)
 	{
 		ServerSetAiming(bNewAiming);
 	}
+	if (bNewAiming && AimSound && IsLocallyControlled() && IsPlayerControlled())
+	{
+		UGameplayStatics::PlaySound2D(this, AimSound);
+	}
 }
 
 void AWDCharacter::ServerSetAiming_Implementation(bool bNewAiming)
@@ -915,6 +919,13 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 		VictimController->ClientReceivedDamage(DamageCauser ? DamageCauser->GetActorLocation() : GetActorLocation(), Damage);
 	}
 
+	// 죽지 않을 만큼 맞으면 신음(죽으면 사망 대사가 대신)
+	const UWDAttributeSet* Vitals = VictimState ? VictimState->GetAttributeSet() : nullptr;
+	if (HasAuthority() && Vitals && Vitals->GetHealth() > 0.f)
+	{
+		VictimState->GetVoice()->HandleHurt(Damage);
+	}
+
 	AWDPlayerState* AttackerState = Cast<AWDPlayerState>(DamageInstigator);
 	if (HasAuthority() && AttackerState && AttackerState != VictimState)
 	{
@@ -1060,6 +1071,14 @@ void AWDCharacter::ApplyDeath()
 	// 총알이 몸을 통과하고, 사망 카메라가 자기 몸 앞으로 튀지 않게 한다
 	Body->SetCollisionResponseToChannel(WD_TRACE_CHANNEL_WEAPON, ECR_Ignore);
 	Body->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	// 무릎 꿇은 자세(폭탄 설치 · 해체)처럼 다리가 바닥에 묻힌 채 래그돌이 되면 엔진이 무제한 속도로 밀어내 몸이 하늘로 튄다
+	for (FBodyInstance* Part : Body->Bodies)
+	{
+		if (Part)
+		{
+			Part->SetMaxDepenetrationVelocity(RagdollMaxDepenetration);
+		}
+	}
 	Body->SetSimulatePhysics(true);
 
 	// 몸은 킬러 반대쪽, 곧 사망 카메라 쪽으로 쓰러진다: 팔을 서 있던 캡슐 대신 래그돌 골반에 붙여야 몸이 화면 가운데에 남는다.
@@ -1186,6 +1205,7 @@ void AWDCharacter::StartFiring()
 	const AWDWeapon* Weapon = Equipment->GetCurrentWeapon();
 	if (Weapon && Weapon->bUsesAmmo && Weapon->GetAmmo() <= 0)
 	{
+		Weapon->PlayDryFire();
 		Reload();
 		return;
 	}

@@ -431,9 +431,17 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	float DeathImpulse = 300.f;
 
+	/** 래그돌이 시작할 때 바닥 · 벽에 묻힌 몸을 빼내는 최대 속도(cm/s). */
+	UPROPERTY(EditDefaultsOnly, Category = "Health", meta = (ClampMin = "0", Units = "CentimetersPerSecond"))
+	float RagdollMaxDepenetration = 150.f;
+
 	/** 쓰러지는 몸 · 장비 소리. 그 자리에서 모두에게(감쇠는 에셋). 사망 대사는 따로(UWDVoiceComponent::HandleDied). */
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	TObjectPtr<USoundBase> DeathSound;
+
+	/** 조준을 시작할 때 자기 귀에만(옷 · 장비 스침). */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
+	TObjectPtr<USoundBase> AimSound;
 
 	/** 사망 카메라가 킬러 쪽을 내려다보는 각도. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health", meta = (ClampMin = "0", ClampMax = "80", Units = "deg"))

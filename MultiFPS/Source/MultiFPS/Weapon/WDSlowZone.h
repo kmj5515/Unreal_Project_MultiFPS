@@ -12,6 +12,16 @@ class UMaterialInterface;
 class UNiagaraComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
+class USoundBase;
+
+UENUM()
+enum class EWDSlowZoneDressing : uint8
+{
+	/** DressingCount개를 바닥에 흩뜨린다. */
+	Scatter,
+	/** +X로 뻗은 메시(철조망 코일처럼 원점이 한쪽 끝)를 DressingRings 고리마다 끝끼리 이어 둘러친다. 지역 경계가 보인다. */
+	Rings,
+};
 
 /**
  * 바닥에 깔린 둔화 지역. 원기둥 안에 선 캐릭터는 이동 속도와 점프가 줄어든다(겹쳐도 가장 센 것 하나만).
@@ -68,8 +78,19 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects")
 	TObjectPtr<UStaticMesh> DressingMesh;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (ClampMin = "0", ClampMax = "32"))
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects")
+	EWDSlowZoneDressing DressingLayout = EWDSlowZoneDressing::Scatter;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (EditCondition = "DressingLayout == EWDSlowZoneDressing::Scatter", ClampMin = "0", ClampMax = "32"))
 	int32 DressingCount = 6;
+
+	/** 고리 반지름(Radius에 대한 비율). 고리마다 둘레를 메시 길이(DressingScale 적용)로 나눈 만큼 잇는다. 바깥 고리가 바닥 원과 겹쳐 경계가 되고 안쪽 고리가 원 안을 채운다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (EditCondition = "DressingLayout == EWDSlowZoneDressing::Rings"))
+	TArray<float> DressingRings = { 0.92f, 0.62f, 0.3f };
+
+	/** 터진 자리에서 제자리까지 펼쳐지는 시간. 0이면 바로 놓인다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (ClampMin = "0", Units = "s"))
+	float DressingUnfoldTime = 0.35f;
 
 	/** 메시의 모든 재질 슬롯을 덮는다. 맵 장식과 같은 메시를 쓰되 능력임이 잘 보이게 할 때. 비우면 메시 재질. */
 	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects")
@@ -77,6 +98,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (ClampMin = "0.1"))
 	float DressingScale = 1.f;
+
+	/** 안에서 움직이는 병사 발밑에서 나는 소리(병사마다 0.7초에 한 번, UWDSlowZoneSubsystem). */
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects")
+	TObjectPtr<USoundBase> StepSound;
 
 	/** 끝나기 전 이 시간 동안 바닥 표시가 옅어진다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (ClampMin = "0", Units = "s"))
@@ -102,12 +127,21 @@ private:
 	void ScheduleFadeOut();
 	/** 모든 머신: DressingMesh를 흩어 놓는다. */
 	void PlaceDressing();
+	/** Rings 배치에서 놓일 자리들(월드). 바닥이 없는 곳은 뺀다. */
+	void GetRingDressing(TArray<FTransform>& OutPlacements) const;
+	/** 펼쳐지는 동안만 짧게 돈다. */
+	void StepUnfold();
 	void HideDressing();
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Dressings;
 
+	/** Dressings와 같은 순서의 최종 자리. */
+	TArray<FTransform> DressingTargets;
+	double UnfoldStartTime = 0.0;
+
 	FTimerHandle DressingTimer;
+	FTimerHandle UnfoldTimer;
 
 	UPROPERTY(Replicated)
 	uint8 SourceTeam = FGenericTeamId::NoTeam.GetId();

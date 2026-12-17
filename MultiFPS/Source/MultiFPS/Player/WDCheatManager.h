@@ -54,6 +54,10 @@ public:
 	UFUNCTION(Exec)
 	void WDAutoShoot(float Seconds = 60.f, float Interval = 0.4f);
 
+	/** 방아쇠를 Seconds 동안 당긴다(지금 든 무기 · 능력을 시점 방향으로). 마우스 없이 능력을 써 볼 때. */
+	UFUNCTION(Exec)
+	void WDFire(float Seconds = 0.1f);
+
 	/** 조준 키를 누른 것처럼 조준을 켜고 끈다. 1이면 켬, 0이면 끔. 마우스 없이 조준 · 스코프를 볼 때 쓴다. 클라이언트에서도 된다. */
 	UFUNCTION(Exec)
 	void WDAim(int32 Enable = 1);
@@ -225,6 +229,7 @@ private:
 	static constexpr float ShootDelay = 0.1f;
 	FTimerHandle AutoShootTimer;
 	FTimerHandle AutoShootEndTimer;
+	FTimerHandle FireReleaseTimer;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class ACameraActor> WatchCamera;

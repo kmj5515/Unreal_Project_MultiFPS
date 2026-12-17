@@ -258,7 +258,11 @@ bool FWDFirstPersonArmsAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		return true;
 	}
 
-	WDHandPose::CurlFingers(Output.Pose, TEXT("r"), FingerCurl);
+	WDHandPose::CurlFingers(Output.Pose, TEXT("r"), HandPose.GripFingerCurl);
+	if (HandPose.GripThumbCurl > 0.f)
+	{
+		WDHandPose::CurlThumb(Output.Pose, TEXT("r"), HandPose.GripThumbCurl);
+	}
 	const bool bLeftHandOnWeapon = bTwoHanded || ReloadHandAlpha > 0.f;
 	if (bLeftHandOnWeapon)
 	{

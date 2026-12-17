@@ -64,6 +64,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke", meta = (ClampMin = "0", Units = "s"))
 	float PlacedSoundLead = 0.6f;
 
+	/** 연막이 걷히기 시작할 때(뿜기를 멈출 때) 그 자리에서. */
+	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke")
+	TObjectPtr<USoundBase> DissipateSound;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Detonate() override;

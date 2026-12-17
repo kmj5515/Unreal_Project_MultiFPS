@@ -134,6 +134,10 @@ void AWDFogZone::Finish()
 	{
 		Audio->FadeOut(FadeOutTime, 0.f);
 	}
+	if (EndSound && GetNetMode() != NM_DedicatedServer)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, EndSound, GetActorLocation());
+	}
 	// 재질이 FadeOutTime 동안 걷고, 다 걷히면 방해기와 함께 숨긴다
 	SetLookParameter(TEXT("FadeStart"), GetWorld()->GetTimeSeconds());
 	GetWorldTimerManager().SetTimer(HideTimer, FTimerDelegate::CreateWeakLambda(this, [this]()

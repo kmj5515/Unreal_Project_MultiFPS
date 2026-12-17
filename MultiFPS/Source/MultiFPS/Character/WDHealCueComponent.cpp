@@ -25,6 +25,16 @@ UWDHealCueComponent::UWDHealCueComponent()
 	{
 		LoopSound = HealLoop.Object;
 	}
+	static ConstructorHelpers::FObjectFinder<USoundBase> HealEnd(TEXT("/Game/Audio/Abilities/S_Heal_End.S_Heal_End"));
+	if (HealEnd.Succeeded())
+	{
+		EndSound = HealEnd.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<USoundBase> Revived(TEXT("/Game/Audio/Abilities/S_Revive.S_Revive"));
+	if (Revived.Succeeded())
+	{
+		ReviveSound = Revived.Object;
+	}
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
 	if (Plane.Succeeded())
 	{
@@ -88,6 +98,10 @@ void UWDHealCueComponent::PlayRevived()
 		// 캡슐 가운데(가슴 높이 근처)에서 위로 튀는 불꽃 한 번
 		UGameplayStatics::SpawnEmitterAtLocation(this, ReviveEffect, Owner->GetActorLocation());
 	}
+	if (ReviveSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, ReviveSound, Owner->GetActorLocation());
+	}
 	if (ReviveAuraTime > 0.f)
 	{
 		GetWorld()->GetTimerManager().SetTimer(ReviveAuraTimer, this, &ThisClass::EndReviveAura, ReviveAuraTime);
@@ -98,7 +112,13 @@ void UWDHealCueComponent::PlayRevived()
 void UWDHealCueComponent::HandleHealingChanged(const FGameplayTag Tag, int32 Count)
 {
 	UE_LOGF(LogMultiFPS, Verbose, "%ls healing cue %ls", *GetNameSafe(GetOwner()), Count > 0 ? TEXT("on") : TEXT("off"));
+	const bool bWasHealing = bHealing;
 	SetHealing(Count > 0);
+	const AActor* Owner = GetOwner();
+	if (bWasHealing && !bHealing && EndSound && Owner && GetNetMode() != NM_DedicatedServer)
+	{
+		UGameplayStatics::SpawnSoundAttached(EndSound, Owner->GetRootComponent());
+	}
 }
 
 void UWDHealCueComponent::SetHealing(bool bInHealing)

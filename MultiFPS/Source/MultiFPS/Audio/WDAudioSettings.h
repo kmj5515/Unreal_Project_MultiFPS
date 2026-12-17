@@ -74,4 +74,33 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Music", meta = (ClampMin = "0", Units = "s"))
 	float MusicFadeTime = 2.f;
+
+	/** 모든 메뉴 버튼(WDUIStyle::ApplyButtonSounds)을 누를 때. 2D, Interface 클래스여야 한다. */
+	UPROPERTY(Config, EditAnywhere, Category = "Interface")
+	TSoftObjectPtr<USoundBase> ButtonPressSound;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Interface")
+	TSoftObjectPtr<USoundBase> ButtonHoverSound;
+
+	/** 되돌릴 수 없는 결정(요원 확정 등) 버튼은 일반 클릭 대신 이것. */
+	UPROPERTY(Config, EditAnywhere, Category = "Interface")
+	TSoftObjectPtr<USoundBase> ConfirmSound;
+
+	/** 구매 · 판매가 됐다(AWDPlayerController::ClientBuySucceeded). */
+	UPROPERTY(Config, EditAnywhere, Category = "Interface")
+	TSoftObjectPtr<USoundBase> BuySound;
+
+	/** 구매 · 판매가 안 됐다(돈 부족 등, ClientBuyFailed). */
+	UPROPERTY(Config, EditAnywhere, Category = "Interface")
+	TSoftObjectPtr<USoundBase> BuyFailSound;
+
+	/** 다른 사람의 채팅이 왔다. */
+	UPROPERTY(Config, EditAnywhere, Category = "Interface")
+	TSoftObjectPtr<USoundBase> ChatSound;
+
+	/** 로컬 플레이어가 경기에 들어올 때 미리 읽을 Interface 소리들(경기 중 동기 로딩을 피함). */
+	void GetInterfaceSoundPaths(TArray<FSoftObjectPath>& OutPaths) const;
+
+	/** Interface 소리를 2D로 낸다. 비었으면 아무것도 안 한다. 미리 읽혀 있지 않으면 여기서 읽는다. */
+	static void PlayInterfaceSound(const UObject* WorldContext, const TSoftObjectPtr<USoundBase>& Sound);
 };

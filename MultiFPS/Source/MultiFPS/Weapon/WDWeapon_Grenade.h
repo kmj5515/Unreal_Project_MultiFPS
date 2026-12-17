@@ -18,6 +18,8 @@ public:
 	AWDWeapon_Grenade();
 
 protected:
+	virtual UStaticMeshComponent* GetFirstPersonHeldMesh() const override { return FirstPersonGrenadeMesh; }
+
 	/** 손에 든 수류탄. 스태틱 메시이며 무기 스켈레탈 메시는 비워 두고 여기에 붙인다. */
 	UPROPERTY(VisibleAnywhere, Category = "Mesh")
 	TObjectPtr<UStaticMeshComponent> FirstPersonGrenadeMesh;

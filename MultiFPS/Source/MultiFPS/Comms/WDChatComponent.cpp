@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Comms/WDChatComponent.h"
+#include "Audio/WDAudioSettings.h"
 #include "Engine/World.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
@@ -94,6 +95,12 @@ void UWDChatComponent::ClientReceiveChat_Implementation(const FWDChatMessage& Me
 	if (History.Num() > MaxHistory)
 	{
 		History.RemoveAt(0, History.Num() - MaxHistory);
+	}
+	// 내가 보낸 글은 소리 없이
+	const APlayerController* OwnerController = GetOwner<APlayerController>();
+	if (!OwnerController || Message.Sender.Get() != OwnerController->GetPlayerState<AWDPlayerState>())
+	{
+		UWDAudioSettings::PlayInterfaceSound(this, GetDefault<UWDAudioSettings>()->ChatSound);
 	}
 	OnChatReceived.Broadcast(Message);
 }

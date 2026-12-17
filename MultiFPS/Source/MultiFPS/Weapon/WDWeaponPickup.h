@@ -9,6 +9,7 @@
 
 class AWDCharacter;
 class USkeletalMeshComponent;
+class USoundBase;
 class USphereComponent;
 
 /**
@@ -65,4 +66,18 @@ private:
 	/** 서버 전용: 버린 사람이 바로 다시 줍지 못하게 한다. */
 	TWeakObjectPtr<const AActor> Dropper;
 	double DropTime = 0.0;
+
+	/** 버린 서버 시계. 막 버려진 것만 BeginPlay에서 떨어지는 소리를 낸다(늦게 보이게 된 것은 조용히). */
+	UPROPERTY(Replicated)
+	double DropServerTime = 0.0;
+
+	/** 모든 머신: 누가 주웠다. 사라지기 직전에 보낸다. */
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastPickedUp();
+
+	UPROPERTY(EditDefaultsOnly, Category = "Pickup")
+	TObjectPtr<USoundBase> DropSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Pickup")
+	TObjectPtr<USoundBase> PickupSound;
 };

@@ -244,5 +244,58 @@
         "ko": "윽... 옆을 잡혔어."
       }
     ]
+  },
+  "hurt": {
+    "Entry": [
+      {
+        "id": "Volt_Hurt_1",
+        "en": "Agh!",
+        "ko": ""
+      },
+      {
+        "id": "Volt_Hurt_2",
+        "en": "Ugh!",
+        "ko": ""
+      },
+      {
+        "id": "Volt_Hurt_3",
+        "en": "Argh, hit!",
+        "ko": ""
+      }
+    ],
+    "Guardian": [
+      {
+        "id": "Warden_Hurt_1",
+        "en": "Agh!",
+        "ko": ""
+      },
+      {
+        "id": "Warden_Hurt_2",
+        "en": "Ugh!",
+        "ko": ""
+      },
+      {
+        "id": "Warden_Hurt_3",
+        "en": "Argh, hit!",
+        "ko": ""
+      }
+    ],
+    "Strategist": [
+      {
+        "id": "Atlas_Hurt_1",
+        "en": "Agh!",
+        "ko": ""
+      },
+      {
+        "id": "Atlas_Hurt_2",
+        "en": "Ugh!",
+        "ko": ""
+      },
+      {
+        "id": "Atlas_Hurt_3",
+        "en": "Argh, hit!",
+        "ko": ""
+      }
+    ]
   }
 }

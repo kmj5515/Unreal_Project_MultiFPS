@@ -49,6 +49,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Fog")
 	TObjectPtr<USoundBase> LoopSound;
 
+	/** 꺼질 때 가운데에서 한 번(전원이 내려가는 소리). */
+	UPROPERTY(EditDefaultsOnly, Category = "Fog")
+	TObjectPtr<USoundBase> EndSound;
+
 protected:
 	/**
 	 * 지역 경계 벽. 엔진 원기둥을 Radius · Height에 맞춰 늘린다. 재질은 블루프린트에서 — 재질 파라미터 StartTime · FadeStart(월드 시각,

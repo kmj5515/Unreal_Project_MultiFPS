@@ -60,8 +60,25 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Announcer", meta = (ClampMin = "0", Units = "s"))
 	float RoundResultDelay = 1.2f;
 
+	/** 라운드가 끝나는 순간 알림 음성과 함께 나는 짧은 음악(이김 · 짐). 관전자는 이김. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Announcer")
+	TSoftObjectPtr<USoundBase> RoundWonStinger;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Announcer")
+	TSoftObjectPtr<USoundBase> RoundLostStinger;
+
+	/** 구매 시간 마지막 CountdownTicks초 동안 초마다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Announcer")
+	TSoftObjectPtr<USoundBase> CountdownTickSound;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Announcer", meta = (ClampMin = "0"))
+	int32 CountdownTicks = 5;
+
 private:
 	void HandlePhaseChanged(AWDGameState* ChangedGameState);
+	/** 구매 시간이면 남은 시간이 다음 정수 초(CountdownTicks 이하)에 닿을 때 CountdownTick을 건다. 아니면 멈춘다. */
+	void ScheduleCountdown();
+	void CountdownTick();
 	/** 미리 읽기가 아직 안 끝났으면 다 읽은 뒤에 낸다(조금 늦어도 게임을 멈추지 않게). */
 	void Play(const TSoftObjectPtr<USoundBase>& Sound);
 	int32 GetLocalTeam() const;
@@ -82,4 +99,5 @@ private:
 	bool bLastPostMatch = false;
 
 	FTimerHandle ResultTimer;
+	FTimerHandle CountdownTimer;
 };

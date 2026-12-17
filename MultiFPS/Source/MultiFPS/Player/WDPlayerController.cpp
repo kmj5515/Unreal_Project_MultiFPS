@@ -10,6 +10,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "Audio/WDAudioSettings.h"
 #include "Game/WDAssetPreloadSubsystem.h"
 #include "Game/WDBomb.h"
 #include "Game/WDGameMode.h"
@@ -274,7 +275,9 @@ void AWDPlayerController::BeginPlay()
 	{
 		// 첫 병사에 빙의할 때 입력 매핑을 고른다(WDInput::GetProjectContexts)
 		const UWDInputSettings* InputSettings = GetDefault<UWDInputSettings>();
-		UWDAssetPreloadSubsystem::Preload(this, { InputSettings->CharacterInput.ToSoftObjectPath(), InputSettings->PlayerInput.ToSoftObjectPath() });
+		TArray<FSoftObjectPath> Paths = { InputSettings->CharacterInput.ToSoftObjectPath(), InputSettings->PlayerInput.ToSoftObjectPath() };
+		GetDefault<UWDAudioSettings>()->GetInterfaceSoundPaths(Paths);
+		UWDAssetPreloadSubsystem::Preload(this, MoveTemp(Paths));
 	}
 
 #if !UE_BUILD_SHIPPING
@@ -321,6 +324,10 @@ void AWDPlayerController::ServerBuyWeapon_Implementation(TSubclassOf<AWDWeapon> 
 	if (Result != EWDBuyResult::Bought)
 	{
 		ClientBuyFailed(Result);
+	}
+	else
+	{
+		ClientBuySucceeded();
 	}
 }
 
@@ -395,6 +402,10 @@ void AWDPlayerController::ServerSellWeapon_Implementation(uint8 Slot)
 	{
 		ClientBuyFailed(Result);
 	}
+	else
+	{
+		ClientBuySucceeded();
+	}
 }
 
 void AWDPlayerController::ServerBuyAbilityCharge_Implementation(uint8 Slot)
@@ -409,6 +420,10 @@ void AWDPlayerController::ServerBuyAbilityCharge_Implementation(uint8 Slot)
 	if (Result != EWDBuyResult::Bought)
 	{
 		ClientBuyFailed(Result);
+	}
+	else
+	{
+		ClientBuySucceeded();
 	}
 }
 
@@ -431,6 +446,10 @@ void AWDPlayerController::ServerBuyArmor_Implementation(uint8 Index)
 	{
 		ClientBuyFailed(Result);
 	}
+	else
+	{
+		ClientBuySucceeded();
+	}
 }
 
 void AWDPlayerController::ServerSellArmor_Implementation()
@@ -441,6 +460,10 @@ void AWDPlayerController::ServerSellArmor_Implementation()
 	if (Result != EWDBuyResult::Sold)
 	{
 		ClientBuyFailed(Result);
+	}
+	else
+	{
+		ClientBuySucceeded();
 	}
 }
 
@@ -458,6 +481,12 @@ void AWDPlayerController::ClientBuyFailed_Implementation(EWDBuyResult Result)
 	default: return;
 	}
 	ShowNotice(Message);
+	UWDAudioSettings::PlayInterfaceSound(this, GetDefault<UWDAudioSettings>()->BuyFailSound);
+}
+
+void AWDPlayerController::ClientBuySucceeded_Implementation()
+{
+	UWDAudioSettings::PlayInterfaceSound(this, GetDefault<UWDAudioSettings>()->BuySound);
 }
 
 void AWDPlayerController::ServerSetProfile_Implementation(const FString& Name, int32 Experience)

@@ -35,6 +35,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Healing")
 	TObjectPtr<USoundBase> LoopSound;
 
+	/** 회복이 끝날 때 한 번(죽어서 끊길 때는 없음). */
+	UPROPERTY(EditDefaultsOnly, Category = "Healing")
+	TObjectPtr<USoundBase> EndSound;
+
+	/** 되살아나는 순간(숨 들이켬 + 맑은 울림). */
+	UPROPERTY(EditDefaultsOnly, Category = "Revive")
+	TObjectPtr<USoundBase> ReviveSound;
+
 	/**
 	 * 회복 중 몸 둘레에서 떠오르는 알갱이. 재질이 정점을 움직이는 입자 메시(SM_HealMotes)로, 크기 1로 캡슐 가운데에 붙인다.
 	 * 메시 · 재질은 SourceArt/Warden/build_medical_fx.py가 만들어 BP_Character에 넣는다. 생성자에서 찾지 않는다:

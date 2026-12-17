@@ -7,6 +7,7 @@
 #include "WDShellCasing.generated.h"
 
 class UBoxComponent;
+class USoundBase;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -36,4 +37,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Shell")
 	TObjectPtr<UStaticMeshComponent> Mesh;
+
+	/** 처음 닿을 때 한 번(높이는 매번 조금씩 다르게). */
+	UPROPERTY(EditDefaultsOnly, Category = "Shell")
+	TObjectPtr<USoundBase> LandSound;
+
+private:
+	UFUNCTION()
+	void OnLanded(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
 };

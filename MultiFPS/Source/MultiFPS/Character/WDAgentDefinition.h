@@ -135,6 +135,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Voice")
 	TArray<FWDVoiceLine> DeathLines;
 
+	/** 맞았을 때 짧은 신음(UWDVoiceComponent::HandleHurt). 자막 없이, 나 말고는 그 몸에서 들린다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Voice")
+	TArray<FWDVoiceLine> HurtLines;
+
 	/** Slot에 든 능력. 그 슬롯에 없으면 null. */
 	const FWDAgentAbility* FindAbility(EWDWeaponSlot Slot) const;
 

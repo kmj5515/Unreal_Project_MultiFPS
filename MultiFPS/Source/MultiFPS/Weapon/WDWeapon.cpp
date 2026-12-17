@@ -9,6 +9,7 @@
 #include "Character/WDCharacter.h"
 #include "Character/WDFirstPersonAnimComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkeletalMeshSocket.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -16,6 +17,8 @@
 #include "Particles/ParticleSystemComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "GameFramework/GameStateBase.h"
+#include "Game/WDGameState.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Player/WDPlayerState.h"
 #include "TimerManager.h"
 #include "Weapon/WDEquipmentComponent.h"
@@ -54,6 +57,18 @@ AWDWeapon::AWDWeapon()
 	ThirdPersonMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	ThirdPersonMesh->SetOwnerNoSee(true);
 	ThirdPersonMesh->SetRelativeRotation(MeshRotation);
+
+	// 모든 무기 · 능력 공통 기본값(SourceArt/Sounds/make_sounds.py)
+	static ConstructorHelpers::FObjectFinder<USoundBase> DryFire(TEXT("/Game/Audio/Weapons/S_Weapon_DryFire.S_Weapon_DryFire"));
+	if (DryFire.Succeeded())
+	{
+		DryFireSound = DryFire.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<USoundBase> Ready(TEXT("/Game/Audio/UI/S_Ability_Ready.S_Ability_Ready"));
+	if (Ready.Succeeded())
+	{
+		RechargeReadySound = Ready.Object;
+	}
 }
 
 void AWDWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -89,6 +104,16 @@ void AWDWeapon::BeginPlay()
 	{
 		Ammo = MagazineSize;
 		ReserveAmmo = StartingReserveAmmo;
+	}
+
+	if (UStaticMeshComponent* Held = GetFirstPersonHeldMesh())
+	{
+		HeldMeshRestTransform = Held->GetRelativeTransform();
+		// 손을 펴는 포즈는 대개 쥔 것이 없는 모양이라 숨긴다
+		if (FirstPersonHands.bOpenHands && !bShowHeldMeshInOpenHands)
+		{
+			Held->SetHiddenInGame(true);
+		}
 	}
 }
 
@@ -142,6 +167,7 @@ void AWDWeapon::SetEquipped(bool bEquipped)
 	const bool bWasEquipped = bMeshesEquipped && FirstPersonMesh->IsVisible();
 	bMeshesEquipped = bEquipped;
 	ApplyMeshVisibility();
+	PlaceHeldMesh(bEquipped);
 	RefreshMeshTicks();
 	if (bEquipped && !bWasEquipped)
 	{
@@ -151,6 +177,31 @@ void AWDWeapon::SetEquipped(bool bEquipped)
 	if (bEquipped && !bWasEquipped && EquipSound && GetNetMode() != NM_DedicatedServer)
 	{
 		UGameplayStatics::SpawnSoundAttached(EquipSound, GetVisibleMesh());
+	}
+}
+
+void AWDWeapon::PlaceHeldMesh(bool bEquipped)
+{
+	UStaticMeshComponent* Held = GetFirstPersonHeldMesh();
+	if (!Held || !FirstPersonHands.bOpenHands || !bShowHeldMeshInOpenHands)
+	{
+		return;
+	}
+	// 손은 팔 메시 공간에 놓이므로(FWDFirstPersonHandPose) 메시도 팔 메시에 붙인다
+	const AWDCharacter* Holder = Cast<AWDCharacter>(GetOwner());
+	USkeletalMeshComponent* Arms = Holder ? Holder->GetFirstPersonMesh() : nullptr;
+	if (bEquipped && Arms)
+	{
+		const FVector Between(0.f, FirstPersonHands.RightHandLocation.Y, FirstPersonHands.RightHandLocation.Z);
+		Held->AttachToComponent(Arms, FAttachmentTransformRules::KeepRelativeTransform);
+		Held->SetRelativeTransform(FTransform(OpenHandsHeldRotation, Between + OpenHandsHeldOffset, FVector(OpenHandsHeldScale)));
+		Held->SetVisibility(!bHiddenForAction);
+	}
+	else if (Held->GetAttachParent() != FirstPersonMesh)
+	{
+		Held->AttachToComponent(FirstPersonMesh, FAttachmentTransformRules::KeepRelativeTransform);
+		Held->SetRelativeTransform(HeldMeshRestTransform);
+		Held->SetVisibility(FirstPersonMesh->IsVisible());
 	}
 }
 
@@ -169,6 +220,11 @@ void AWDWeapon::ApplyMeshVisibility()
 {
 	const bool bVisible = bMeshesEquipped && !bHiddenForAction;
 	FirstPersonMesh->SetVisibility(bVisible, true);
+	// 두 손 사이에 받쳐 든 메시는 무기 메시 밑을 벗어나 있어 따로 맞춘다
+	if (UStaticMeshComponent* Held = GetFirstPersonHeldMesh(); Held && Held->GetAttachParent() != FirstPersonMesh)
+	{
+		Held->SetVisibility(bVisible);
+	}
 	ThirdPersonMesh->SetVisibility(bVisible, true);
 }
 
@@ -411,6 +467,29 @@ void AWDWeapon::FinishRecharge()
 {
 	// 아직 부족하면 다음 충전을 시작한다
 	SetAmmo(Ammo + 1);
+	// 리슨 서버 · 스탠드얼론의 로컬 플레이어는 OnRep_Ammo를 받지 않는다
+	if (IsHeldByLocalPlayer())
+	{
+		PlayRechargeReady();
+	}
+}
+
+void AWDWeapon::PlayRechargeReady() const
+{
+	const AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
+	if (!RechargeReadySound || GetNetMode() == NM_DedicatedServer || (WDGameState && WDGameState->GetRound().Phase == EWDRoundPhase::Buy))
+	{
+		return;
+	}
+	UGameplayStatics::PlaySound2D(this, RechargeReadySound);
+}
+
+void AWDWeapon::PlayDryFire() const
+{
+	if (DryFireSound && WDWeaponSlots::IsArmament(Slot) && IsHeldByLocalPlayer())
+	{
+		UGameplayStatics::SpawnSoundAttached(DryFireSound, GetVisibleMesh());
+	}
 }
 
 void AWDWeapon::SetReserveAmmo(int32 NewReserveAmmo)
@@ -630,6 +709,16 @@ void AWDWeapon::MulticastReloaded_Implementation()
 
 void AWDWeapon::OnRep_Ammo()
 {
+	// 충전이 거의 끝날 무렵 탄이 늘었으면 충전이 찬 것(구매는 충전 중이 아니거나 끝나기 한참 전)
+	const AGameStateBase* GameStateBase = GetWorld()->GetGameState();
+	const double Now = GameStateBase ? GameStateBase->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
+	constexpr double ReadyTolerance = 1.0;
+	if (Ammo > LastRepAmmo && LastRepRechargeEndTime > 0.0 && Now >= LastRepRechargeEndTime - ReadyTolerance && IsHeldByLocalPlayer())
+	{
+		PlayRechargeReady();
+	}
+	LastRepAmmo = Ammo;
+	LastRepRechargeEndTime = RechargeEndTime;
 	OnAmmoChanged.Broadcast(this);
 }
 

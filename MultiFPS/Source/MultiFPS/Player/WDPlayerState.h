@@ -137,6 +137,11 @@ public:
 	/** 서버. */
 	void SetAgent(const UWDAgentDefinition* NewAgent);
 
+	/** 요원 선택 화면에서 결정 버튼으로 확정했다. 로비에서 넘어온 요원은 확정 전까지 바꿀 수 있다. 모두가 안다. */
+	bool IsAgentLocked() const { return bAgentLocked; }
+	/** 서버. */
+	void LockAgent();
+
 	/** 요원 대사. */
 	UWDVoiceComponent* GetVoice() const { return Voice; }
 
@@ -223,6 +228,9 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Agent)
 	TObjectPtr<const UWDAgentDefinition> Agent;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Agent)
+	bool bAgentLocked = false;
 
 	UFUNCTION()
 	void OnRep_PurchasedArmorIndex();

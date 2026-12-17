@@ -97,6 +97,21 @@ AWDBomb::AWDBomb()
 	{
 		DefuseSound = DefuseLoop.Object;
 	}
+	static ConstructorHelpers::FObjectFinder<USoundBase> PlantDone(TEXT("/Game/Audio/Bomb/S_Bomb_PlantDone.S_Bomb_PlantDone"));
+	if (PlantDone.Succeeded())
+	{
+		PlantedSound = PlantDone.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<USoundBase> Pickup(TEXT("/Game/Audio/Bomb/S_Bomb_Pickup.S_Bomb_Pickup"));
+	if (Pickup.Succeeded())
+	{
+		PickupSound = Pickup.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<USoundBase> Dropped(TEXT("/Game/Audio/Bomb/S_Bomb_Drop.S_Bomb_Drop"));
+	if (Dropped.Succeeded())
+	{
+		DropSound = Dropped.Object;
+	}
 
 	BlastClass = AWDBombBlast::StaticClass();
 
@@ -536,11 +551,50 @@ void AWDBomb::OnRep_Changed()
 	UpdateWarning();
 	UpdateActionSound();
 	UpdateActionCharacter();
+	PlayStateSounds();
 
 	AWDGameState* WDGameState = GetWorld()->GetGameState<AWDGameState>();
 	if (WDGameState && WDGameState->GetBomb() == this)
 	{
 		WDGameState->OnBombChanged.Broadcast(WDGameState);
+	}
+}
+
+void AWDBomb::PlayStateSounds()
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const EWDBombState Previous = ShownState;
+	const bool bAnnounce = bSeenState && Previous != State;
+	bSeenState = true;
+	ShownState = State;
+	if (!bAnnounce)
+	{
+		return;
+	}
+	USoundBase* Sound = nullptr;
+	FVector Where = GetActorLocation();
+	if (State == EWDBombState::Planted)
+	{
+		Sound = PlantedSound;
+	}
+	else if (State == EWDBombState::Dropped && Previous == EWDBombState::Carried)
+	{
+		Sound = DropSound;
+	}
+	else if (State == EWDBombState::Carried && Previous == EWDBombState::Dropped)
+	{
+		Sound = PickupSound;
+		if (Carrier)
+		{
+			Where = Carrier->GetActorLocation();
+		}
+	}
+	if (Sound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, Sound, Where);
 	}
 }
 

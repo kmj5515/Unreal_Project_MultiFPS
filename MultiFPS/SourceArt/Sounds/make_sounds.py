@@ -646,6 +646,271 @@ def hit_head_kill():
     return mix(hit_kill(), metal(0.3, [(2350, 1.0), (3720, 0.5), (5100, 0.25)], 0.12), gain=0.5)
 
 
+# ── 메뉴(2D) ─────────────────────────────────────────────
+
+def ui_press():
+    """버튼 누름: 짧고 단단한 딸깍 + 아주 작은 톡."""
+    s = click(0.01, 2600)
+    mix(s, apply(tone(1150, 0.035), env(int(0.035 * RATE), 0.0005, 0.012)), 0.0, 0.5)
+    return s
+
+
+def ui_hover():
+    """가리킴: 거슬리지 않는 가벼운 틱."""
+    return apply(tone(2100, 0.03), env(int(0.03 * RATE), 0.0008, 0.008))
+
+
+def ui_confirm():
+    """되돌릴 수 없는 확정: 장비 잠금 철컥 뒤 낮게 울리는 두 음(아래→위)."""
+    s = silence(0.9)
+    mix(s, click(0.014, 1800), 0.0, 1.0)
+    mix(s, thump(180, 0.12, 0.4), 0.0, 0.7)
+    mix(s, metal(0.08, [(2400, 1), (3900, 0.4)], 0.02), 0.045, 0.35)
+    mix(s, chime(note("D5"), 0.55), 0.08, 0.35)
+    mix(s, chime(note("A5"), 0.7), 0.2, 0.4)
+    return fade(s, 0.08)
+
+
+# ── 손놀림 · 무기 ─────────────────────────────────────────
+
+def rustle(seconds, center=1500, q=0.7):
+    """옷 · 끈 스침: 대역 통과한 잡음을 볼록하게, 결이 거칠게."""
+    n = int(seconds * RATE)
+    grain = [0.6 + 0.4 * random.random() for _ in range(n // 200 + 1)]
+    shaped = [grain[i // 200] for i in range(n)]
+    return apply(apply(bandpass(noise(seconds), center, q), bell(n, 0.35)), shaped)
+
+
+def weapon_dry_fire():
+    """빈 탄창 격발: 공이가 헛치는 마른 딸깍."""
+    s = click(0.008, 3200)
+    mix(s, metal(0.05, [(1800, 1.0), (4200, 0.4)], 0.015), 0.0, 0.6)
+    return fade(s, 0.01)
+
+
+def shell_drop():
+    """탄피가 바닥에 닿는 짧은 팅."""
+    s = metal(0.22, [(4200, 1.0), (6900, 0.5), (9800, 0.25)], 0.05)
+    mix(s, click(0.005, 6000), 0.0, 0.5)
+    return fade(s, 0.03)
+
+
+def aim_in():
+    """조준: 개머리를 어깨에 붙이는 옷 스침 + 멜빵 고리 톡."""
+    s = rustle(0.22, 1400)
+    mix(s, metal(0.05, [(2900, 1.0), (4700, 0.3)], 0.012), 0.13, 0.25)
+    return fade(s, 0.03)
+
+
+def weapon_pickup():
+    """무기 줍기: 손에 쥐는 스침 + 금속 딸깍 둘."""
+    s = rustle(0.3, 1700)
+    mix(s, click(0.012, 2400), 0.08, 0.9)
+    mix(s, metal(0.09, [(2100, 1.0), (3500, 0.4)], 0.03), 0.2, 0.6)
+    return fade(s, 0.03)
+
+
+def weapon_drop():
+    """총이 땅에 떨어짐: 둔탁한 쿵 + 금속 덜그럭 셋 + 흙 스침."""
+    s = silence(0.6)
+    mix(s, thump(140, 0.15, 0.5), 0.0, 0.8)
+    for at, f, g in ((0.0, 1900, 0.7), (0.09, 2600, 0.45), (0.17, 2200, 0.3)):
+        mix(s, metal(0.12, [(f, 1.0), (f * 1.63, 0.5), (f * 2.4, 0.2)], 0.035), at, g)
+    mix(s, apply(lowpass(noise(0.25), 2500), env(int(0.25 * RATE), 0.003, 0.08)), 0.0, 0.35)
+    return fade(s, 0.05)
+
+
+def gear_draw():
+    """장비 꺼내기: 파우치 찍찍이 뜯는 소리 + 꺼내 쥐는 딸깍."""
+    n = int(0.18 * RATE)
+    rip = bandpass(noise(0.18), 2600, 0.6)
+    teeth = [0.3 + 0.7 * (random.random() > 0.5) for _ in range(n // 90 + 1)]
+    rip = apply(apply(rip, [teeth[i // 90] for i in range(n)]), env(n, 0.01, 0.1, 2.0))
+    s = silence(0.35)
+    mix(s, rip, 0.0, 1.0)
+    mix(s, click(0.01, 2000), 0.22, 0.8)
+    return fade(s, 0.04)
+
+
+# ── 폭탄 ─────────────────────────────────────────────────
+
+def bomb_plant_done():
+    """설치 완료: 무거운 잠금 철컥 + 삑 두 번(작동 시작)."""
+    s = silence(0.75)
+    mix(s, thump(110, 0.2, 0.5), 0.0, 0.8)
+    mix(s, click(0.015, 1500), 0.0, 1.0)
+    mix(s, metal(0.12, [(900, 1.0), (1600, 0.5)], 0.04), 0.01, 0.5)
+    beep = apply(lowpass(tone(1800, 0.08, "square"), 4000), env(int(0.08 * RATE), 0.002, 0.06, 1.0))
+    mix(s, beep, 0.28, 0.35)
+    mix(s, beep, 0.45, 0.35)
+    return fade(s, 0.05)
+
+
+def bomb_pickup():
+    """폭탄 줍기: 멜빵 스침 + 장약 케이스 딸깍."""
+    s = rustle(0.32, 1200)
+    mix(s, metal(0.12, [(2600, 1.0), (4100, 0.4)], 0.04), 0.15, 0.6)
+    mix(s, thump(160, 0.08, 0.3), 0.14, 0.5)
+    return fade(s, 0.04)
+
+
+def bomb_drop():
+    """폭탄이 땅에 떨어짐: 묵직한 털썩 + 케이스 덜그럭."""
+    s = silence(0.7)
+    mix(s, thump(80, 0.3, 0.5), 0.0, 1.0)
+    mix(s, apply(lowpass(noise(0.2), 1200), env(int(0.2 * RATE), 0.003, 0.07)), 0.0, 0.6)
+    mix(s, metal(0.15, [(1300, 1.0), (2300, 0.5)], 0.05), 0.02, 0.35)
+    mix(s, metal(0.1, [(1700, 1.0), (2900, 0.4)], 0.03), 0.13, 0.2)
+    return fade(s, 0.05)
+
+
+# ── 능력 상태 ─────────────────────────────────────────────
+
+def razor_wire_step():
+    """철조망에 걸림: 철사가 긁히고 가시가 짤랑대는 소리."""
+    s = silence(0.5)
+    scrape = apply(bandpass(noise(0.4), lambda t: 3200 + 900 * math.sin(2 * math.pi * t * 6), 3.0), bell(int(0.4 * RATE), 0.3))
+    mix(s, scrape, 0.0, 0.7)
+    for _ in range(9):
+        f = random.uniform(2500, 6000)
+        mix(s, metal(0.08, [(f, 1.0), (f * 1.47, 0.4)], 0.02), random.uniform(0.0, 0.35), random.uniform(0.15, 0.35))
+    return fade(s, 0.05)
+
+
+def smoke_dissipate():
+    """연막이 걷힘: 길게 잦아드는 쉬익."""
+    n = int(2.0 * RATE)
+    hiss = bandpass(noise(2.0), lambda t: 1800 - 600 * t / 2.0, 0.8)
+    return fade(apply(hiss, env(n, 0.25, 1.4, 3.0)), 0.3)
+
+
+def jammer_end():
+    """방해기 꺼짐: 내려가는 전자음 + 지직 + 끝의 딸깍."""
+    s = silence(1.0)
+    sweep = lowpass(tone(lambda t: 900 * math.exp(-t * 2.6) + 90, 0.8, "square"), 2500)
+    mix(s, apply(sweep, env(len(sweep), 0.005, 0.6, 2.5)), 0.0, 0.45)
+    crackle = [random.uniform(-1, 1) if random.random() < 0.02 else 0.0 for _ in range(int(0.6 * RATE))]
+    mix(s, apply(bandpass(crackle, 3000, 1.0), env(int(0.6 * RATE), 0.01, 0.4)), 0.05, 0.6)
+    mix(s, click(0.012, 1600), 0.78, 0.8)
+    return fade(s, 0.05)
+
+
+def revive():
+    """되살아남: 숨을 크게 들이켬 + 맑은 두 음."""
+    s = silence(1.1)
+    n = int(0.45 * RATE)
+    breath = bandpass(noise(0.45), lambda t: 700 + 900 * t / 0.45, 1.2)
+    mix(s, apply(breath, [math.sin(math.pi * min(1.0, i / n)) ** 0.6 * (i / n) for i in range(n)]), 0.0, 0.9)
+    mix(s, chime(note("E5"), 0.6), 0.25, 0.3)
+    mix(s, chime(note("B5"), 0.7), 0.37, 0.3)
+    return fade(s, 0.1)
+
+
+def heal_end():
+    """회복 끝: 부드럽게 맺는 두 음(위→아래)."""
+    s = silence(0.8)
+    mix(s, chime(note("A5"), 0.5), 0.0, 0.5)
+    mix(s, chime(note("E5"), 0.6), 0.1, 0.5)
+    return fade(s, 0.1)
+
+
+# ── 알림(2D) ─────────────────────────────────────────────
+
+def ui_tick():
+    """카운트다운 틱: 짧은 나무 · 시계 톡."""
+    s = apply(tone(1600, 0.05), env(int(0.05 * RATE), 0.0005, 0.015))
+    mix(s, click(0.006, 3500), 0.0, 0.6)
+    return s
+
+
+def ui_buy():
+    """구매됨: 탄창 끼우는 딸깍 + 짧게 오르는 두 음."""
+    s = silence(0.35)
+    mix(s, click(0.01, 2200), 0.0, 0.8)
+    mix(s, apply(tone(note("E6"), 0.08), env(int(0.08 * RATE), 0.002, 0.04)), 0.02, 0.45)
+    mix(s, apply(tone(note("A6"), 0.14), env(int(0.14 * RATE), 0.002, 0.07)), 0.08, 0.45)
+    return fade(s, 0.03)
+
+
+def ui_buy_fail():
+    """안 됨: 낮은 버저 두 번."""
+    s = silence(0.32)
+    buzz = apply(lowpass(tone(170, 0.1, "square"), 1400), env(int(0.1 * RATE), 0.003, 0.08, 1.0))
+    mix(s, buzz, 0.0, 1.0)
+    mix(s, buzz, 0.15, 1.0)
+    return fade(s, 0.03)
+
+
+def ui_chat():
+    """채팅 도착: 부드러운 두 음 블립."""
+    s = silence(0.2)
+    mix(s, apply(tone(1320, 0.06), env(int(0.06 * RATE), 0.002, 0.03)), 0.0, 1.0)
+    mix(s, apply(tone(1760, 0.09), env(int(0.09 * RATE), 0.002, 0.05)), 0.06, 1.0)
+    return fade(s, 0.02)
+
+
+def ability_ready():
+    """능력 충전 완료: 반짝이며 오르는 두 음."""
+    s = silence(0.6)
+    mix(s, chime(note("C6"), 0.4), 0.0, 0.6)
+    mix(s, chime(note("G6"), 0.45), 0.07, 0.6)
+    return fade(s, 0.06)
+
+
+def stinger(notes, seconds, step):
+    """짧은 금관 화음: 톱니파를 거르고 음마다 조금씩 늦게 들어온다."""
+    s = silence(seconds)
+    for k, name in enumerate(notes):
+        dur = seconds - k * step
+        f = note(name)
+        voice = mix(lowpass(tone(f, dur, "saw"), 1800), lowpass(tone(f * 1.003, dur, "saw"), 1800), gain=0.8)
+        mix(s, apply(voice, env(len(voice), 0.04, dur * 0.7, 2.5)), k * step, 0.35)
+    mix(s, thump(70, 0.4, 0.3), 0.0, 0.6)
+    return fade(s, 0.2)
+
+
+def round_end_win():
+    """라운드 이김: 장조로 오르는 짧은 금관."""
+    return stinger(["D4", "F#4", "A4", "D5"], 1.6, 0.08)
+
+
+def round_end_lose():
+    """라운드 짐: 단조로 내려앉는 낮은 금관."""
+    return stinger(["A3", "F3", "D3"], 1.6, 0.12)
+
+
+# ── 환경(반복) ────────────────────────────────────────────
+
+def amb_birds_loop():
+    """먼 사막 새: 드문드문 짧게 지저귀는 소리(바람 위에 얇게)."""
+    n = 20.0
+    s = silence(n)
+    t = 0.5
+    while t < n - 1.5:
+        base = random.uniform(2600, 4200)
+        for k in range(random.randint(2, 4)):
+            chirp = apply(tone(lambda x, b=base: b * (1 + 0.35 * x / 0.07), 0.07), bell(int(0.07 * RATE), 0.3))
+            mix(s, chirp, t + k * random.uniform(0.09, 0.14), random.uniform(0.3, 0.6))
+        t += random.uniform(1.8, 4.5)
+    return make_loop(lowpass(s, 6000), overlap=1.0)
+
+
+def amb_distant_loop():
+    """먼 기지 소음: 낮게 깔린 발전기 웅웅 + 가끔 먼 쇳소리."""
+    n = 24.0
+    hum = tone(lambda x: 55 + 0.6 * math.sin(2 * math.pi * x / 7.0), n)
+    mix(hum, tone(110, n), 0.0, 0.35)
+    s = apply(hum, [0.5 + 0.2 * math.sin(2 * math.pi * i / RATE / 11.0) for i in range(len(hum))])
+    mix(s, lowpass(noise(n), 160), 0.0, 1.5)
+    t = 2.0
+    while t < n - 2.0:
+        f = random.uniform(500, 900)
+        clank = lowpass(metal(0.9, [(f, 1.0), (f * 1.6, 0.5), (f * 2.3, 0.3)], 0.3), 1400)
+        mix(s, clank, t, random.uniform(0.15, 0.3))
+        t += random.uniform(4.0, 8.0)
+    return make_loop(s, overlap=1.5)
+
+
 SOUNDS = {
     "S_Gear_Deploy": gear_deploy,
     "S_Grenade_Throw": grenade_throw,
@@ -688,9 +953,43 @@ SOUNDS = {
     "S_Hit_HeadKill": hit_head_kill,
     "S_SmokeDrop_Fall": smoke_drop_fall,
     "S_Death_BodyFall": death_body_fall,
+    "S_UI_Press": ui_press,
+    "S_UI_Hover": ui_hover,
+    "S_UI_Confirm": ui_confirm,
+    "S_Weapon_DryFire": weapon_dry_fire,
+    "S_Shell_Drop": shell_drop,
+    "S_Aim_In": aim_in,
+    "S_Weapon_Pickup": weapon_pickup,
+    "S_Weapon_Drop": weapon_drop,
+    "S_Gear_Draw": gear_draw,
+    "S_Bomb_PlantDone": bomb_plant_done,
+    "S_Bomb_Pickup": bomb_pickup,
+    "S_Bomb_Drop": bomb_drop,
+    "S_RazorWire_Step": razor_wire_step,
+    "S_Smoke_Dissipate": smoke_dissipate,
+    "S_Jammer_End": jammer_end,
+    "S_Revive": revive,
+    "S_Heal_End": heal_end,
+    "S_UI_Tick": ui_tick,
+    "S_UI_Buy": ui_buy,
+    "S_UI_BuyFail": ui_buy_fail,
+    "S_UI_Chat": ui_chat,
+    "S_Ability_Ready": ability_ready,
+    "S_Round_End_Win": round_end_win,
+    "S_Round_End_Lose": round_end_lose,
+    "S_Amb_Birds_Loop": amb_birds_loop,
+    "S_Amb_Distant_Loop": amb_distant_loop,
 }
 # 기본(0.89)보다 작게 쓸 것: 귀를 찌르는 높은 음
-PEAKS = {"S_Flash_Tinnitus": 0.4, "S_Hit_Body": 0.3, "S_Hit_Head": 0.4, "S_Hit_Kill": 0.55, "S_Hit_HeadKill": 0.6}
+PEAKS = {"S_Flash_Tinnitus": 0.4, "S_Hit_Body": 0.3, "S_Hit_Head": 0.4, "S_Hit_Kill": 0.55, "S_Hit_HeadKill": 0.6,
+         "S_UI_Press": 0.35, "S_UI_Hover": 0.12, "S_UI_Confirm": 0.6,
+         # 자주 나거나 귀 가까이 나는 소리
+         "S_Weapon_DryFire": 0.5, "S_Shell_Drop": 0.45, "S_Aim_In": 0.3, "S_Weapon_Pickup": 0.6, "S_Gear_Draw": 0.55,
+         "S_RazorWire_Step": 0.6, "S_Smoke_Dissipate": 0.45, "S_Heal_End": 0.45,
+         "S_UI_Tick": 0.3, "S_UI_Buy": 0.35, "S_UI_BuyFail": 0.3, "S_UI_Chat": 0.22, "S_Ability_Ready": 0.35,
+         "S_Round_End_Win": 0.6, "S_Round_End_Lose": 0.6,
+         # 바람(0.5 반복)보다 옅게 깔린다. 액터 음량에서 한 번 더 줄인다
+         "S_Amb_Birds_Loop": 0.4, "S_Amb_Distant_Loop": 0.45}
 
 if __name__ == "__main__":
     for name, make in SOUNDS.items():

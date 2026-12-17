@@ -6,7 +6,11 @@
 #include "Components/SphereComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
+#include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
+#include "Sound/SoundBase.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Weapon/WDEquipmentComponent.h"
 
 namespace WDPickup
@@ -15,6 +19,14 @@ namespace WDPickup
 	constexpr double DropperGrace = 1.5;
 	/** 메시가 바닥에 파묻히지 않도록 띄운다. */
 	constexpr float GroundLift = 4.f;
+	/** 버린 지 이보다 오래된 픽업이 보이게 되면(늦게 들어옴 · 관련성) 떨어지는 소리를 내지 않는다(초). */
+	constexpr double FreshDropAge = 1.0;
+
+	double GetServerTime(const UWorld* World)
+	{
+		const AGameStateBase* GameState = World ? World->GetGameState() : nullptr;
+		return GameState ? GameState->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+	}
 }
 
 AWDWeaponPickup::AWDWeaponPickup()
@@ -35,18 +47,43 @@ AWDWeaponPickup::AWDWeaponPickup()
 	Mesh->SetupAttachment(PickupArea);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Mesh->SetRelativeLocation(FVector(0.f, 0.f, -PickupArea->GetUnscaledSphereRadius() + WDPickup::GroundLift));
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> Dropped(TEXT("/Game/Audio/Weapons/S_Weapon_Drop.S_Weapon_Drop"));
+	if (Dropped.Succeeded())
+	{
+		DropSound = Dropped.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<USoundBase> PickedUp(TEXT("/Game/Audio/Weapons/S_Weapon_Pickup.S_Weapon_Pickup"));
+	if (PickedUp.Succeeded())
+	{
+		PickupSound = PickedUp.Object;
+	}
 }
 
 void AWDWeaponPickup::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(AWDWeaponPickup, WeaponClass, COND_InitialOnly);
+	DOREPLIFETIME_CONDITION(AWDWeaponPickup, DropServerTime, COND_InitialOnly);
 }
 
 void AWDWeaponPickup::BeginPlay()
 {
 	Super::BeginPlay();
 	ApplyMesh();
+	if (DropSound && GetNetMode() != NM_DedicatedServer && DropServerTime > 0.0
+		&& WDPickup::GetServerTime(GetWorld()) - DropServerTime < WDPickup::FreshDropAge)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, DropSound, Mesh->GetComponentLocation());
+	}
+}
+
+void AWDWeaponPickup::MulticastPickedUp_Implementation()
+{
+	if (PickupSound && GetNetMode() != NM_DedicatedServer)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, PickupSound, GetActorLocation());
+	}
 }
 
 bool AWDWeaponPickup::CanDrop(EWDWeaponSlot Slot)
@@ -87,6 +124,7 @@ void AWDWeaponPickup::Fill(const AWDWeapon& Weapon, const AActor* InDropper)
 	ReserveAmmo = Weapon.GetReserveAmmo();
 	Dropper = InDropper;
 	DropTime = GetWorld()->GetTimeSeconds();
+	DropServerTime = WDPickup::GetServerTime(GetWorld());
 }
 
 void AWDWeaponPickup::GiveTo(AWDCharacter& Character)
@@ -97,6 +135,7 @@ void AWDWeaponPickup::GiveTo(AWDCharacter& Character)
 		Weapon->SetReserveAmmo(ReserveAmmo);
 	}
 	WeaponClass = nullptr;
+	MulticastPickedUp();
 	Destroy();
 }
 

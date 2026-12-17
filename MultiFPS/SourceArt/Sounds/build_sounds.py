@@ -4,6 +4,7 @@
   /Game/Audio/Announcer  라운드 알림(SC_Interface, 2D) — 연결은 DefaultGame.ini [/Script/MultiFPS.WDRoundAnnouncer]
   /Game/Audio/Bomb       폭탄 설치 · 해체 반복음(SC_Effects, 감쇠는 AWDBomb의 오디오 컴포넌트) — 연결은 AWDBomb 생성자
   /Game/Audio/Hits       맞힘 확인음(SC_Interface, 2D) — 연결은 DefaultGame.ini [/Script/MultiFPS.WDHitFeedbackComponent]
+  /Game/Audio/UI       메뉴 버튼(SC_Interface, 2D) — 연결은 DefaultGame.ini [/Script/MultiFPS.WDAudioSettings]
   /Game/Audio/Weapons    무기 손놀림(SC_Effects, 3D) — 저격총 노리쇠는 Tools/Weapons/set_sniper_bolt.py가 애니메이션 알림에 넣는다
   S_Heal_Loop은 UWDHealCueComponent, S_Flash_Tinnitus(SC_Interface, 2D — 섬광 먹먹함이 Effects만 줄이므로)는 UWDFlashEffectComponent 생성자가 찾는다
 환경 변수 SOUNDS_ONLY="S_A,S_B"면 그 소리만 가져오고 BP 연결은 건너뛴다(안 바뀐 에셋을 다시 저장하지 않게).
@@ -18,6 +19,8 @@ ANNOUNCER_SOUNDS = "/Game/Audio/Announcer"
 HIT_SOUNDS = "/Game/Audio/Hits"
 BOMB_SOUNDS = "/Game/Audio/Bomb"
 WEAPON_SOUNDS = "/Game/Audio/Weapons"
+UI_SOUNDS = "/Game/Audio/UI"
+AMBIENT_SOUNDS = "/Game/Audio/Ambient"
 ABILITIES = "/Game/Blueprints/Abilities/"
 WEAPONS = "/Game/Blueprints/Weapons/"
 ATTENUATION = "/Game/MilitaryWeapSilver/Sound/Attenuation/"
@@ -50,9 +53,18 @@ ABILITY = {
     "S_Jammer_Loop": "WeaponHandling_att",
     "S_SmokeDrop_Fall": "ProjectileImpact_att",
     "S_Death_BodyFall": "ProjectileImpact_att",
+    "S_RazorWire_Step": "WeaponHandling_att",
+    "S_Smoke_Dissipate": "ProjectileImpact_att",
+    "S_Jammer_End": "ProjectileImpact_att",
+    "S_Revive": "WeaponHandling_att",
+    "S_Heal_End": "WeaponHandling_att",
 }
-WEAPON = {"S_Sniper_Bolt_Open": "WeaponHandling_att", "S_Sniper_Bolt_Close": "WeaponHandling_att"}
+WEAPON = {"S_Sniper_Bolt_Open": "WeaponHandling_att", "S_Sniper_Bolt_Close": "WeaponHandling_att",
+          "S_Weapon_DryFire": "WeaponHandling_att", "S_Shell_Drop": "WeaponHandling_att", "S_Aim_In": "WeaponHandling_att",
+          "S_Weapon_Pickup": "WeaponHandling_att", "S_Weapon_Drop": "WeaponHandling_att", "S_Gear_Draw": "WeaponHandling_att"}
 BOMB = ["S_Bomb_Plant_Loop", "S_Bomb_Defuse_Loop"]
+# 폭탄 상태 한 번 소리(C++ AWDBomb 생성자 기본값이 이 경로)
+BOMB_ONESHOT = {"S_Bomb_PlantDone": "ProjectileImpact_att", "S_Bomb_Drop": "ProjectileImpact_att", "S_Bomb_Pickup": "WeaponHandling_att"}
 # 폭탄 폭발 울림: 라운드 끝이라 맵 어디서나 들리게 따로 만든 감쇠(BLAST_ATTENUATION)
 BLAST = ["S_Bomb_Explosion"]
 BLAST_ATTENUATION = BOMB_SOUNDS + "/ATT_BombExplosion"
@@ -60,8 +72,12 @@ BLAST_ATTENUATION = BOMB_SOUNDS + "/ATT_BombExplosion"
 SCREEN = ["S_Flash_Tinnitus"]
 # 맞힘 확인(2D, Interface — 섬광 먹먹함 중에도 들리게). 연결은 DefaultGame.ini [/Script/MultiFPS.WDHitFeedbackComponent]
 HITS = ["S_Hit_Body", "S_Hit_Head", "S_Hit_Kill", "S_Hit_HeadKill"]
+UI = ["S_UI_Press", "S_UI_Hover", "S_UI_Confirm", "S_UI_Tick", "S_UI_Buy", "S_UI_BuyFail", "S_UI_Chat", "S_Ability_Ready"]
+# 맵 배경 반복음(2D). 배치는 Tools/Map/dress_details.py ambience()
+AMBIENT = ["S_Amb_Birds_Loop", "S_Amb_Distant_Loop"]
 ANNOUNCER = ["S_Announce_Buy", "S_Announce_MatchPoint", "S_Announce_RoundStart", "S_Announce_RoundWon", "S_Announce_RoundLost",
-             "S_Announce_BombPlanted", "S_Announce_BombDefused", "S_Announce_Victory", "S_Announce_Defeat"]
+             "S_Announce_BombPlanted", "S_Announce_BombDefused", "S_Announce_Victory", "S_Announce_Defeat",
+             "S_Round_End_Win", "S_Round_End_Lose"]
 
 # BP → {속성: 소리}
 WIRING = {
@@ -80,11 +96,17 @@ WIRING = {
     ABILITIES + "BP_Ability_SmokeStealth": {"fire_sound": "S_SmokeStealth"},
     ABILITIES + "BP_Ability_TearGas": {"fire_sound": "S_Grenade_Throw"},
     ABILITIES + "BP_TearGasProjectile": {"detonation_sound": "S_TearGas_Pop", "gas_sound": "S_TearGas_Loop"},
-    WEAPONS + "BP_SmokeGrenadeProjectile": {"detonation_sound": "S_Smoke_Burst", "placed_sound": "S_SmokeDrop_Fall"},
+    WEAPONS + "BP_SmokeGrenadeProjectile": {"detonation_sound": "S_Smoke_Burst", "placed_sound": "S_SmokeDrop_Fall",
+                                            "dissipate_sound": "S_Smoke_Dissipate"},
     ABILITIES + "BP_Ability_Jammer": {"fire_sound": "S_Gear_Deploy"},
-    ABILITIES + "BP_JamZone": {"loop_sound": "S_Jammer_Loop"},
-    "/Game/Blueprints/Characters/BP_Character": {"death_sound": "S_Death_BodyFall"},
+    ABILITIES + "BP_JamZone": {"loop_sound": "S_Jammer_Loop", "end_sound": "S_Jammer_End"},
+    ABILITIES + "BP_SlowZone_RazorWire": {"step_sound": "S_RazorWire_Step"},
+    "/Game/Blueprints/Characters/BP_Character": {"death_sound": "S_Death_BodyFall", "aim_sound": WEAPON_SOUNDS + "/S_Aim_In"},
 }
+# 꺼낼 때 소리가 비어 있는 능력은 파우치에서 꺼내는 소리로 채운다(이미 있는 건 그대로)
+GEAR_DRAW = WEAPON_SOUNDS + "/S_Gear_Draw"
+ABILITY_BPS = ["Adrenaline", "Barricade", "BreachDash", "Defibrillator", "Flashbang", "GasPad", "Jammer", "MedKit",
+               "RazorWire", "SmokeDrop", "SmokeStealth", "TearGas"]
 
 
 def import_wav(name, folder):
@@ -119,6 +141,13 @@ for name, attenuation in WEAPON.items():
     sound.set_editor_property("sound_class_object", effects)
     sound.set_editor_property("attenuation_settings", ue.load_asset(ATTENUATION + attenuation))
     saved.append(sound.get_path_name())
+for name, attenuation in BOMB_ONESHOT.items():
+    if not wanted(name):
+        continue
+    sound = import_wav(name, BOMB_SOUNDS)
+    sound.set_editor_property("sound_class_object", effects)
+    sound.set_editor_property("attenuation_settings", ue.load_asset(ATTENUATION + attenuation))
+    saved.append(sound.get_path_name())
 for name in filter(wanted, BOMB):
     sound = import_wav(name, BOMB_SOUNDS)
     sound.set_editor_property("looping", True)
@@ -146,9 +175,18 @@ for name in filter(wanted, HITS):
     sound = import_wav(name, HIT_SOUNDS)
     sound.set_editor_property("sound_class_object", interface)
     saved.append(sound.get_path_name())
+for name in filter(wanted, UI):
+    sound = import_wav(name, UI_SOUNDS)
+    sound.set_editor_property("sound_class_object", interface)
+    saved.append(sound.get_path_name())
 for name in filter(wanted, ANNOUNCER):
     sound = import_wav(name, ANNOUNCER_SOUNDS)
     sound.set_editor_property("sound_class_object", interface)
+    saved.append(sound.get_path_name())
+for name in filter(wanted, AMBIENT):
+    sound = import_wav(name, AMBIENT_SOUNDS)
+    sound.set_editor_property("looping", True)
+    sound.set_editor_property("sound_class_object", effects)
     saved.append(sound.get_path_name())
 
 for bp_path, props in ({} if ONLY else WIRING).items():
@@ -159,6 +197,16 @@ for bp_path, props in ({} if ONLY else WIRING).items():
         cdo.set_editor_property(prop, ue.load_asset(path))
     ue.BlueprintEditorLibrary.compile_blueprint(bp)
     saved.append(bp_path)
+for ability in ([] if ONLY else ABILITY_BPS):
+    bp_path = ABILITIES + "BP_Ability_" + ability
+    bp = ue.load_asset(bp_path)
+    cdo = ue.get_default_object(bp.generated_class())
+    if cdo.get_editor_property("equip_sound"):
+        continue
+    cdo.set_editor_property("equip_sound", ue.load_asset(GEAR_DRAW))
+    ue.BlueprintEditorLibrary.compile_blueprint(bp)
+    if bp_path not in saved:
+        saved.append(bp_path)
 
 for path in saved:
     assets.save_asset(path, only_if_is_dirty=False)

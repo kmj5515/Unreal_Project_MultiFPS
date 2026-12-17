@@ -54,12 +54,9 @@ void AWDDeviceWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// 손을 펴는 포즈는 쥔 것이 없는 모양이라 장치를 숨긴다
-	if (FirstPersonHands.bOpenHands)
-	{
-		FirstPersonDeviceMesh->SetHiddenInGame(true);
-	}
-	else if (!bUseAtOnce && !UsesMapTarget() && !FirstPersonDeviceMesh->GetStaticMesh())
+	// 펴진 빈손이면 장치를 숨기므로(AWDWeapon::BeginPlay) 메시가 없어도 된다
+	const bool bHeldHidden = FirstPersonHands.bOpenHands && !bShowHeldMeshInOpenHands;
+	if (!bHeldHidden && !bUseAtOnce && !UsesMapTarget() && !FirstPersonDeviceMesh->GetStaticMesh())
 	{
 		UE_LOGF(LogMultiFPS, Warning, "%ls is held in hand but has no device mesh", *GetClass()->GetName());
 	}

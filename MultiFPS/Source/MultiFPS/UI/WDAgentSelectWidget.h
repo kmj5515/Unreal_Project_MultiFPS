@@ -31,8 +31,8 @@ class MULTIFPS_API UWDAgentCardWidget : public UUserWidget
 
 public:
 	void SetAgent(const UWDAgentDefinition& Agent);
-	/** 로컬 플레이어가 고른 카드는 강조하고, 팀에 자리가 없는 에이전트는 회색으로 두며 클릭할 수 없다. */
-	void SetState(bool bChosen, bool bAvailable);
+	/** 로컬 플레이어가 고른 카드는 강조하고, 팀에 자리가 없는 에이전트는 회색으로 두며 클릭할 수 없다. bLocked면 고른 카드는 "확정", 나머지는 누를 수 없다. */
+	void SetState(bool bChosen, bool bAvailable, bool bLocked = false);
 
 	FSimpleDelegate OnClicked;
 	FSimpleDelegate OnHovered;
@@ -79,9 +79,9 @@ private:
 /**
  * 첫 라운드 전의 에이전트 선택 화면(AWDGameState::IsAgentSelectPhase). 화면 전체를 덮고, 위에 제목 · 남은 시간,
  * 가운데에 가리키거나 고른 에이전트의 큰 초상화 · 역할 · 설명 · 능력(아이콘 · 키 · 얻는 법), 오른쪽에 팀원들의 선택,
- * 아래에 에이전트 카드 줄을 둔다. 팀에 자리가 있으면 카드 클릭으로
- * 선택하며(AWDPlayerController::ServerChooseAgent), 시간이 끝날 때까지 바꿀 수 있다. 끝나면
- * 게임 모드가 고르지 않은 모두의 에이전트를 대신 고른다.
+ * 아래에 에이전트 카드 줄과 결정 버튼을 둔다. 카드 클릭은 이 화면에서만 고르는 것(대사 · 상세)이고,
+ * 결정 버튼이 서버에 확정한다(AWDPlayerController::ServerChooseAgent). 확정은 되돌릴 수 없고, 사람이 모두
+ * 확정하면 첫 라운드로 넘어간다. 시간이 끝나면 확정하지 않은 사람은 로비에서 고른 요원, 없으면 게임 모드가 정한 요원이 된다.
  *
  * AWDHUD가 단계 시작 때 열고, 단계가 끝나면 스스로 닫힌다. 닫기 키는 없다.
  *
@@ -140,6 +140,10 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
 	TObjectPtr<UPanelWidget> TeamList;
 
+	/** 고른 요원을 확정한다. 내용이 UTextBlock이면 확정 뒤 글이 바뀐다. */
+	UPROPERTY(BlueprintReadOnly, Category = "Agent", meta = (BindWidgetOptional))
+	TObjectPtr<UButton> ConfirmButton;
+
 private:
 	struct FAgentCard
 	{
@@ -164,12 +168,18 @@ private:
 	/** 팀원 한 줄 위젯. */
 	UWidget* MakeTeammateRow(const class AWDPlayerState& Teammate, bool bLocal);
 
-	void Choose(const UWDAgentDefinition* Agent);
+	/** 카드 클릭: 이 화면에서만 고른다(확정 전). */
+	void Pick(const UWDAgentDefinition* Agent);
+	UFUNCTION()
+	void HandleConfirmClicked();
+	/** 확정했으면 그 요원, 아니면 화면에서 고른 요원, 그것도 없으면 로비에서 넘어온 요원. */
 	const UWDAgentDefinition* GetChosenAgent() const;
+	bool IsLocked() const;
 
 	TWeakObjectPtr<AWDGameState> GameState;
 	TArray<FAgentCard> Cards;
 	TWeakObjectPtr<const UWDAgentDefinition> HoveredAgent;
+	TWeakObjectPtr<const UWDAgentDefinition> PickedAgent;
 	/** 지금 나오는 선택 대사. 다른 요원을 고르면 끊고 새로 낸다. */
 	UPROPERTY(Transient)
 	TObjectPtr<class UAudioComponent> SelectVoice;

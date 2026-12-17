@@ -43,7 +43,7 @@ void UWDRoundAnnouncer::BeginPlay()
 
 	TArray<FSoftObjectPath> Paths;
 	for (const TSoftObjectPtr<USoundBase>* Sound : { &BuyPhaseSound, &MatchPointSound, &RoundStartSound, &RoundWonSound, &RoundLostSound,
-		&BombPlantedSound, &BombDefusedSound, &VictorySound, &DefeatSound })
+		&BombPlantedSound, &BombDefusedSound, &VictorySound, &DefeatSound, &RoundWonStinger, &RoundLostStinger, &CountdownTickSound })
 	{
 		if (!Sound->IsNull())
 		{
@@ -59,6 +59,7 @@ void UWDRoundAnnouncer::BeginPlay()
 void UWDRoundAnnouncer::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	SetGameState(nullptr);
+	GetWorld()->GetTimerManager().ClearTimer(CountdownTimer);
 	if (SoundsHandle)
 	{
 		SoundsHandle->CancelHandle();
@@ -85,6 +86,10 @@ void UWDRoundAnnouncer::HandlePhaseChanged(AWDGameState* ChangedGameState)
 	LastPhase = static_cast<uint8>(Round.Phase);
 	bLastBombPlanted = Round.bBombPlanted;
 	bLastPostMatch = bPostMatch;
+	if (bNewPhase)
+	{
+		ScheduleCountdown();
+	}
 	if (!bAnnounce)
 	{
 		return;
@@ -126,7 +131,9 @@ void UWDRoundAnnouncer::HandlePhaseChanged(AWDGameState* ChangedGameState)
 	{
 		// 관전자(팀 없음)는 승패 대신 이긴 쪽 소리
 		const int32 LocalTeam = GetLocalTeam();
-		const TSoftObjectPtr<USoundBase>& Result = LocalTeam == INDEX_NONE || Round.Winner == LocalTeam ? RoundWonSound : RoundLostSound;
+		const bool bWon = LocalTeam == INDEX_NONE || Round.Winner == LocalTeam;
+		const TSoftObjectPtr<USoundBase>& Result = bWon ? RoundWonSound : RoundLostSound;
+		Play(bWon ? RoundWonStinger : RoundLostStinger);
 		if (Round.EndReason == EWDRoundEndReason::Defused && !BombDefusedSound.IsNull())
 		{
 			Play(BombDefusedSound);
@@ -159,6 +166,31 @@ void UWDRoundAnnouncer::Play(const TSoftObjectPtr<USoundBase>& Sound)
 			}
 		}));
 	}
+}
+
+void UWDRoundAnnouncer::ScheduleCountdown()
+{
+	FTimerManager& Timers = GetWorld()->GetTimerManager();
+	Timers.ClearTimer(CountdownTimer);
+	const AWDGameState* WDGameState = GameState.Get();
+	if (!WDGameState || CountdownTickSound.IsNull() || CountdownTicks <= 0 || WDGameState->GetRound().Phase != EWDRoundPhase::Buy)
+	{
+		return;
+	}
+	// 방금 친 초에 다시 걸리지 않게 조금 앞당겨 센다
+	const float Remaining = WDGameState->GetPhaseTimeRemaining();
+	const float Target = FMath::Min(static_cast<float>(CountdownTicks), FMath::CeilToFloat(Remaining - 0.05f) - 1.f);
+	if (Target < 1.f)
+	{
+		return;
+	}
+	Timers.SetTimer(CountdownTimer, this, &ThisClass::CountdownTick, FMath::Max(Remaining - Target, KINDA_SMALL_NUMBER), false);
+}
+
+void UWDRoundAnnouncer::CountdownTick()
+{
+	Play(CountdownTickSound);
+	ScheduleCountdown();
 }
 
 int32 UWDRoundAnnouncer::GetLocalTeam() const

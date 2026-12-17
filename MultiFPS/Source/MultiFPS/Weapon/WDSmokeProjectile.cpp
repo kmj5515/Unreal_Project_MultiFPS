@@ -126,6 +126,10 @@ void AWDSmokeProjectile::StartSmoke()
 void AWDSmokeProjectile::StopEmitting()
 {
 	SmokeEmitter->Deactivate();
+	if (DissipateSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, DissipateSound, GetActorLocation());
+	}
 }
 
 void AWDSmokeProjectile::EndPlay(const EEndPlayReason::Type EndPlayReason)

@@ -45,6 +45,8 @@ namespace WDAgentSelectStyle
 	constexpr float TeamWidth = 340.f;
 	constexpr float AbilityIconSize = 52.f;
 	constexpr float TeamPortraitSize = 44.f;
+	constexpr float ConfirmWidth = 300.f;
+	constexpr float ConfirmHeight = 54.f;
 
 	/** 불투명: 뒤의 HUD가 비치지 않게. */
 	const FLinearColor Screen(0.012f, 0.016f, 0.024f, 1.f);
@@ -164,6 +166,7 @@ void UWDAgentCardWidget::BuildDefaultLayout()
 	Style.SetDisabled(FSlateColorBrush(CardNormal));
 	Style.SetNormalPadding(FMargin(0.f));
 	Style.SetPressedPadding(FMargin(0.f));
+	ApplyButtonSounds(Style);
 	Button->SetStyle(Style);
 	Frame->SetContent(Button);
 
@@ -213,13 +216,13 @@ void UWDAgentCardWidget::SetAgent(const UWDAgentDefinition& Agent)
 	}
 }
 
-void UWDAgentCardWidget::SetState(bool bChosen, bool bAvailable)
+void UWDAgentCardWidget::SetState(bool bChosen, bool bAvailable, bool bLocked)
 {
 	using namespace WDAgentSelectStyle;
 
 	if (Button)
 	{
-		Button->SetIsEnabled(bAvailable || bChosen);
+		Button->SetIsEnabled(!bLocked && (bAvailable || bChosen));
 	}
 	if (Frame)
 	{
@@ -229,7 +232,8 @@ void UWDAgentCardWidget::SetState(bool bChosen, bool bAvailable)
 	if (StateText)
 	{
 		// 빈 줄도 높이를 차지하게 공백 하나
-		StateText->SetText(bChosen ? LOCTEXT("CardChosen", "SELECTED") : !bAvailable ? LOCTEXT("CardTaken", "TAKEN") : FText::AsCultureInvariant(TEXT(" ")));
+		StateText->SetText(bChosen ? (bLocked ? LOCTEXT("CardLocked", "LOCKED IN") : LOCTEXT("CardChosen", "SELECTED"))
+			: !bAvailable ? LOCTEXT("CardTaken", "TAKEN") : FText::AsCultureInvariant(TEXT(" ")));
 		StateText->SetColorAndOpacity(FSlateColor(bChosen ? Chosen : DimText));
 	}
 }
@@ -401,12 +405,25 @@ void UWDAgentSelectWidget::BuildDefaultLayout()
 	{
 		CardRowSlot->SetHorizontalAlignment(HAlign_Center);
 	}
+	ConfirmButton = MakeButton(*WidgetTree, LOCTEXT("Confirm", "CONFIRM"), 18);
+	FButtonStyle ConfirmStyle = ConfirmButton->GetStyle();
+	ApplyButtonSounds(ConfirmStyle, true);
+	ConfirmButton->SetStyle(ConfirmStyle);
+	if (UTextBlock* ConfirmLabel = Cast<UTextBlock>(ConfirmButton->GetContent()))
+	{
+		ConfirmLabel->SetFont([&] { FSlateFontInfo Font = ConfirmLabel->GetFont(); Font.TypefaceFontName = TEXT("Bold"); return Font; }());
+	}
+	if (UVerticalBoxSlot* ConfirmSlot = Column->AddChildToVerticalBox(MakeSized(*WidgetTree, ConfirmButton, ConfirmWidth, ConfirmHeight)))
+	{
+		ConfirmSlot->SetHorizontalAlignment(HAlign_Center);
+		ConfirmSlot->SetPadding(FMargin(0.f, 22.f, 0.f, 0.f));
+	}
 	UTextBlock* PickHint = MakeText(*WidgetTree, 12, DimText);
-	PickHint->SetText(LOCTEXT("PickHint", "Click a card to choose. You can change until the time runs out."));
+	PickHint->SetText(LOCTEXT("PickHintConfirm", "Click a card to look, then CONFIRM. You cannot change after confirming."));
 	if (UVerticalBoxSlot* PickHintSlot = Column->AddChildToVerticalBox(PickHint))
 	{
 		PickHintSlot->SetHorizontalAlignment(HAlign_Center);
-		PickHintSlot->SetPadding(FMargin(0.f, 14.f, 0.f, 0.f));
+		PickHintSlot->SetPadding(FMargin(0.f, 10.f, 0.f, 0.f));
 	}
 }
 
@@ -418,6 +435,10 @@ void UWDAgentSelectWidget::NativeOnActivated()
 		bBound = true;
 		const UWorld* World = GetWorld();
 		GameState = World ? World->GetGameState<AWDGameState>() : nullptr;
+		if (ConfirmButton)
+		{
+			ConfirmButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleConfirmClicked);
+		}
 		if (AWDGameState* WDGameState = GameState.Get())
 		{
 			WDGameState->OnAgentsChanged.AddUObject(this, &ThisClass::HandleAgentsChanged);
@@ -503,7 +524,7 @@ void UWDAgentSelectWidget::RebuildCards()
 		}
 		Card->SetAgent(*Agent);
 		const TWeakObjectPtr<const UWDAgentDefinition> WeakAgent = Agent;
-		Card->OnClicked.BindWeakLambda(this, [this, WeakAgent]() { Choose(WeakAgent.Get()); });
+		Card->OnClicked.BindWeakLambda(this, [this, WeakAgent]() { Pick(WeakAgent.Get()); });
 		Card->OnHovered.BindWeakLambda(this, [this, WeakAgent]() { HoveredAgent = WeakAgent; ShowDetails(WeakAgent.Get()); });
 		Card->OnUnhovered.BindWeakLambda(this, [this, WeakAgent]()
 		{
@@ -526,13 +547,30 @@ void UWDAgentSelectWidget::Refresh()
 {
 	const AWDGameState* WDGameState = GameState.Get();
 	const AWDPlayerState* LocalState = GetOwningPlayerState<AWDPlayerState>();
+	const bool bLocked = IsLocked();
+	// 확정 전에 팀원이 먼저 확정해 자리가 없어졌다
+	if (!bLocked && PickedAgent.IsValid() && !(WDGameState && WDGameState->CanChooseAgent(LocalState, PickedAgent.Get())))
+	{
+		PickedAgent.Reset();
+	}
 	const UWDAgentDefinition* ChosenAgent = GetChosenAgent();
+	const bool bChosenAvailable = WDGameState && WDGameState->CanChooseAgent(LocalState, ChosenAgent);
 	for (const FAgentCard& Card : Cards)
 	{
 		if (UWDAgentCardWidget* Widget = Card.Widget.Get())
 		{
 			const UWDAgentDefinition* Agent = Card.Agent.Get();
-			Widget->SetState(Agent && Agent == ChosenAgent, WDGameState && WDGameState->CanChooseAgent(LocalState, Agent));
+			// 로비에서 넘어온 요원이 지금은 자리가 없으면 고른 것으로 보이지 않게
+			const bool bChosen = Agent && Agent == ChosenAgent && (bLocked || bChosenAvailable);
+			Widget->SetState(bChosen, WDGameState && WDGameState->CanChooseAgent(LocalState, Agent), bLocked);
+		}
+	}
+	if (ConfirmButton)
+	{
+		ConfirmButton->SetIsEnabled(!bLocked && ChosenAgent && bChosenAvailable);
+		if (UTextBlock* ConfirmLabel = Cast<UTextBlock>(ConfirmButton->GetContent()))
+		{
+			ConfirmLabel->SetText(bLocked ? LOCTEXT("ConfirmDone", "LOCKED IN") : LOCTEXT("Confirm", "CONFIRM"));
 		}
 	}
 	ShowDetails(HoveredAgent.Get());
@@ -572,8 +610,10 @@ UWidget* UWDAgentSelectWidget::MakeTeammateRow(const AWDPlayerState& Teammate, b
 	UTextBlock* PlayerName = MakeBoldText(*WidgetTree, 13, bLocal ? OwnMark : Text);
 	PlayerName->SetText(FText::AsCultureInvariant(Teammate.GetPlayerName()));
 	Names->AddChildToVerticalBox(PlayerName);
-	UTextBlock* AgentName = MakeText(*WidgetTree, 12, Agent ? GetRoleColor(Agent->Role) : Warning);
-	AgentName->SetText(Agent ? Agent->DisplayName : LOCTEXT("Choosing", "choosing..."));
+	// 사람은 확정해야 정해진 것. 로비에서 넘어온 요원은 흐리게
+	const bool bDecided = Agent && (Teammate.IsABot() || Teammate.IsAgentLocked());
+	UTextBlock* AgentName = MakeText(*WidgetTree, 12, bDecided ? GetRoleColor(Agent->Role) : Agent ? DimText : Warning);
+	AgentName->SetText(Agent ? (bDecided ? Agent->DisplayName : FText::Format(LOCTEXT("Considering", "{0}?"), Agent->DisplayName)) : LOCTEXT("Choosing", "choosing..."));
 	Names->AddChildToVerticalBox(AgentName);
 	if (UHorizontalBoxSlot* NamesSlot = Content->AddChildToHorizontalBox(Names))
 	{
@@ -701,11 +741,10 @@ UWidget* UWDAgentSelectWidget::MakeAbilityRow(const FWDAgentAbility& Ability)
 	return Line;
 }
 
-void UWDAgentSelectWidget::Choose(const UWDAgentDefinition* Agent)
+void UWDAgentSelectWidget::Pick(const UWDAgentDefinition* Agent)
 {
-	AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>();
 	const AWDGameState* WDGameState = GameState.Get();
-	if (Controller && WDGameState && WDGameState->CanChooseAgent(GetOwningPlayerState<AWDPlayerState>(), Agent))
+	if (!IsLocked() && WDGameState && WDGameState->CanChooseAgent(GetOwningPlayerState<AWDPlayerState>(), Agent))
 	{
 		// 이미 고른 요원을 다시 누르면 말하지 않는다
 		if (Agent && Agent != GetChosenAgent() && !Agent->SelectLines.IsEmpty())
@@ -717,14 +756,37 @@ void UWDAgentSelectWidget::Choose(const UWDAgentDefinition* Agent)
 			const FWDVoiceLine& Line = Agent->SelectLines[FMath::RandRange(0, Agent->SelectLines.Num() - 1)];
 			SelectVoice = Line.Sound ? UGameplayStatics::SpawnSound2D(this, Line.Sound) : nullptr;
 		}
+		PickedAgent = Agent;
+		Refresh();
+	}
+}
+
+void UWDAgentSelectWidget::HandleConfirmClicked()
+{
+	AWDPlayerController* Controller = GetOwningPlayer<AWDPlayerController>();
+	const UWDAgentDefinition* Agent = GetChosenAgent();
+	if (Controller && Agent && !IsLocked())
+	{
 		Controller->ServerChooseAgent(Agent);
+		// 서버 확정이 돌아올 때까지 두 번 누르지 않게
+		ConfirmButton->SetIsEnabled(false);
 	}
 }
 
 const UWDAgentDefinition* UWDAgentSelectWidget::GetChosenAgent() const
 {
 	const AWDPlayerState* LocalState = GetOwningPlayerState<AWDPlayerState>();
-	return LocalState ? LocalState->GetAgent() : nullptr;
+	if (LocalState && LocalState->IsAgentLocked())
+	{
+		return LocalState->GetAgent();
+	}
+	return PickedAgent.IsValid() ? PickedAgent.Get() : LocalState ? LocalState->GetAgent() : nullptr;
+}
+
+bool UWDAgentSelectWidget::IsLocked() const
+{
+	const AWDPlayerState* LocalState = GetOwningPlayerState<AWDPlayerState>();
+	return LocalState && LocalState->IsAgentLocked();
 }
 
 #undef LOCTEXT_NAMESPACE

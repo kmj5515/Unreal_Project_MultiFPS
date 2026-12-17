@@ -45,7 +45,8 @@ async def main(only):
     os.makedirs(OUT, exist_ok=True)
     for agent, abilities in data["agents"].items():
         style = data["voices"][agent]
-        for lines in list(abilities.values()) + [data.get("select", {}).get(agent, []), data.get("death", {}).get(agent, [])]:
+        for lines in list(abilities.values()) + [data.get("select", {}).get(agent, []), data.get("death", {}).get(agent, []),
+                                                data.get("hurt", {}).get(agent, [])]:
             for line in lines:
                 if only and not line["id"].startswith(only):
                     continue

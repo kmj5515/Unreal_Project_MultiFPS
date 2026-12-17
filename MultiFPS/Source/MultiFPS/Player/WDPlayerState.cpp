@@ -45,6 +45,7 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME_CONDITION(AWDPlayerState, MatchProgress, COND_OwnerOnly);
 	DOREPLIFETIME(AWDPlayerState, Money);
 	DOREPLIFETIME(AWDPlayerState, Agent);
+	DOREPLIFETIME(AWDPlayerState, bAgentLocked);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, PurchasedArmorIndex, COND_OwnerOnly);
 	DOREPLIFETIME(AWDPlayerState, bAlive);
 }
@@ -108,6 +109,15 @@ void AWDPlayerState::SetAgent(const UWDAgentDefinition* NewAgent)
 	{
 		Agent = NewAgent;
 		SavedAbilityCharges.Reset();
+		OnRep_Agent();
+	}
+}
+
+void AWDPlayerState::LockAgent()
+{
+	if (!bAgentLocked)
+	{
+		bAgentLocked = true;
 		OnRep_Agent();
 	}
 }

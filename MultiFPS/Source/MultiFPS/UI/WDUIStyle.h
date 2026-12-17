@@ -18,6 +18,7 @@ class UTextBlock;
 class UVerticalBox;
 class UWidget;
 class UWidgetTree;
+struct FButtonStyle;
 
 /** 레이아웃들이 공유하는 색, 크기, 위젯 빌더, Paint 헬퍼. */
 namespace WDUIStyle
@@ -78,6 +79,9 @@ namespace WDUIStyle
 
 	/** Label이 가운데 있는 플랫 버튼. */
 	UButton* MakeButton(UWidgetTree& Tree, const FText& Label, int32 FontSize = 12);
+
+	/** 누름 · 가리킴 소리(UWDAudioSettings Interface)를 Style에 넣는다. MakeButton류는 이미 넣는다. bConfirm이면 누름 소리가 ConfirmSound. */
+	void ApplyButtonSounds(FButtonStyle& Style, bool bConfirm = false);
 
 	/** MakeButton과 같은 모양의 보조 버튼(설정 · 종료처럼 주 행동이 아닌 것). */
 	UButton* MakeQuietButton(UWidgetTree& Tree, const FText& Label, int32 FontSize = 12);

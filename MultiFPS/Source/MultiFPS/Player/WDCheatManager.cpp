@@ -905,6 +905,18 @@ void UWDCheatManager::WDShoot(const FString& TargetName, bool bHead)
 	}, ShootDelay, false);
 }
 
+void UWDCheatManager::WDFire(float Seconds)
+{
+	AWDCharacter* Character = GetLocalCharacter();
+	if (!Character)
+	{
+		return;
+	}
+	Character->StartFiring();
+	GetWorld()->GetTimerManager().SetTimer(FireReleaseTimer, FTimerDelegate::CreateWeakLambda(Character, [Character]() { Character->StopFiring(); }),
+		FMath::Max(Seconds, 0.02f), false);
+}
+
 void UWDCheatManager::WDAutoShoot(float Seconds, float Interval)
 {
 	FTimerManager& Timers = GetWorld()->GetTimerManager();

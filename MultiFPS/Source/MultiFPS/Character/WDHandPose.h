@@ -29,6 +29,22 @@ namespace WDHandPose
 		}
 	}
 
+	/** 엄지 둘째 · 셋째 마디만 굽힌다(첫 마디는 손바닥 쪽으로 모이는 축이라 그대로). */
+	inline void CurlThumb(FCompactPose& Pose, const TCHAR* Side, float Degrees)
+	{
+		const FBoneContainer& Bones = Pose.GetBoneContainer();
+		const FQuat Bend(FVector::UpVector, -FMath::DegreesToRadians(Degrees));
+		for (int32 Joint = 2; Joint <= 3; ++Joint)
+		{
+			const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(FName(FString::Printf(TEXT("thumb_0%d_%s"), Joint, Side)));
+			if (MeshIndex != INDEX_NONE)
+			{
+				FTransform& Local = Pose[Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex))];
+				Local.SetRotation(Local.GetRotation() * Bend);
+			}
+		}
+	}
+
 	/**
 	 * 손가락(엄지 포함)을 기준 자세에서 CurlFingers(Degrees)한 모양 쪽으로 Alpha만큼 섞는다. 1인칭 팔이 쥐는 모양과 같다.
 	 * 3인칭 클립은 다른 무기용이라 받치는 손가락이 펴져 있어, 그 위에 굽히면 총열 덮개를 감싸지 못한다.

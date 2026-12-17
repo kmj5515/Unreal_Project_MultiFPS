@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-17 03:25\n"
-"PO-Revision-Date: 2026-12-17 03:25\n"
+"POT-Creation-Date: 2026-12-17 09:10\n"
+"PO-Revision-Date: 2026-12-17 09:10\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -1176,15 +1176,15 @@ msgid "Guardian"
 msgstr "Guardian"
 
 #. Key:	TooFast
-#. SourceLocation:	Source/MultiFPS/Comms/WDChatComponent.cpp(47)
-#: Source/MultiFPS/Comms/WDChatComponent.cpp(47)
+#. SourceLocation:	Source/MultiFPS/Comms/WDChatComponent.cpp(48)
+#: Source/MultiFPS/Comms/WDChatComponent.cpp(48)
 msgctxt "WDChat,TooFast"
 msgid "You are sending messages too fast."
 msgstr "You are sending messages too fast."
 
 #. Key:	Bomb
-#. SourceLocation:	Source/MultiFPS/Game/WDBomb.cpp(103)
-#: Source/MultiFPS/Game/WDBomb.cpp(103)
+#. SourceLocation:	Source/MultiFPS/Game/WDBomb.cpp(118)
+#: Source/MultiFPS/Game/WDBomb.cpp(118)
 msgctxt "WDBomb,Bomb"
 msgid "Bomb"
 msgstr "Bomb"
@@ -1267,127 +1267,127 @@ msgid "Bot"
 msgstr "Bot"
 
 #. Key:	BuyClosed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(452)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(452)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(475)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(475)
 msgctxt "WDPlayerController,BuyClosed"
 msgid "Buying is only open in the buy phase"
 msgstr "Buying is only open in the buy phase"
 
 #. Key:	BuyDead
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(453)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(453)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(476)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(476)
 msgctxt "WDPlayerController,BuyDead"
 msgid "You can only buy while alive"
 msgstr "You can only buy while alive"
 
 #. Key:	BuyNotForSale
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(454)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(454)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(477)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(477)
 msgctxt "WDPlayerController,BuyNotForSale"
 msgid "Not for sale"
 msgstr "Not for sale"
 
 #. Key:	BuyOwned
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(455)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(455)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(478)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(478)
 msgctxt "WDPlayerController,BuyOwned"
 msgid "You already have it"
 msgstr "You already have it"
 
 #. Key:	BuyNoMoney
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(456)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(456)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(479)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(479)
 msgctxt "WDPlayerController,BuyNoMoney"
 msgid "Not enough money"
 msgstr "Not enough money"
 
 #. Key:	BuyNothingToSell
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(457)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(457)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(480)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(480)
 msgctxt "WDPlayerController,BuyNothingToSell"
 msgid "Only what you bought this buy phase can be sold back"
 msgstr "Only what you bought this buy phase can be sold back"
 
 #. Key:	LevelUp
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(482)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(482)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(511)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(511)
 msgctxt "WDPlayerController,LevelUp"
 msgid "LEVEL {0}"
 msgstr "LEVEL {0}"
 
 #. Key:	Failed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(684)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(684)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(713)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(713)
 msgctxt "WDSurrender,Failed"
 msgid "The surrender vote ran out."
 msgstr "The surrender vote ran out."
 
 #. Key:	Votes
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(685)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(685)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(714)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(714)
 msgctxt "WDSurrender,Votes"
 msgid "Surrender vote: {0} of {1}. Vote from the menu to agree."
 msgstr "Surrender vote: {0} of {1}. Vote from the menu to agree."
 
 #. Key:	Changed
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(700)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(700)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(729)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(729)
 msgctxt "WDTeamChange,Changed"
 msgid "You joined {0}."
 msgstr "You joined {0}."
 
 #. Key:	Balanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(702)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(702)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(731)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(731)
 msgctxt "WDTeamChange,Balanced"
 msgid "You were moved to {0} to even the teams."
 msgstr "You were moved to {0} to even the teams."
 
 #. Key:	SameTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(704)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(704)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(733)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(733)
 msgctxt "WDTeamChange,SameTeam"
 msgid "You are already on {0}."
 msgstr "You are already on {0}."
 
 #. Key:	Unbalanced
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(706)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(706)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(735)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(735)
 msgctxt "WDTeamChange,Unbalanced"
 msgid "{0} has too many players already."
 msgstr "{0} has too many players already."
 
 #. Key:	TeamFull
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(708)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(708)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(737)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(737)
 msgctxt "WDTeamChange,TeamFull"
 msgid "{0} is full."
 msgstr "{0} is full."
 
 #. Key:	TooSoon
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(710)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(710)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(739)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(739)
 msgctxt "WDTeamChange,TooSoon"
 msgid "You changed team too recently. Try again shortly."
 msgstr "You changed team too recently. Try again shortly."
 
 #. Key:	MatchOver
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(712)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(712)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(741)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(741)
 msgctxt "WDTeamChange,MatchOver"
 msgid "Teams cannot be changed after the match."
 msgstr "Teams cannot be changed after the match."
 
 #. Key:	Locked
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(714)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(714)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(743)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(743)
 msgctxt "WDTeamChange,Locked"
 msgid "Teams were picked in the lobby and stay for the whole match."
 msgstr "Teams were picked in the lobby and stay for the whole match."
 
 #. Key:	NoSuchTeam
-#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(718)
-#: Source/MultiFPS/Player/WDPlayerController.cpp(718)
+#. SourceLocation:	Source/MultiFPS/Player/WDPlayerController.cpp(747)
+#: Source/MultiFPS/Player/WDPlayerController.cpp(747)
 msgctxt "WDTeamChange,NoSuchTeam"
 msgid "There is no such team."
 msgstr "There is no such team."
@@ -1456,99 +1456,127 @@ msgid "Yellow"
 msgstr "Yellow"
 
 #. Key:	CostUltimate
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(115)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(115)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(117)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(117)
 msgctxt "WDAgentSelect,CostUltimate"
 msgid "Ultimate  ·  {0} points"
 msgstr "Ultimate  ·  {0} points"
 
 #. Key:	CostPrice
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(119)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(119)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(121)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(121)
 msgctxt "WDAgentSelect,CostPrice"
 msgid "${0} each  ·  up to {1}"
 msgstr "${0} each  ·  up to {1}"
 
 #. Key:	CostRecharge
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(123)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(123)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(125)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(125)
 msgctxt "WDAgentSelect,CostRecharge"
 msgid "Free {0} per round  ·  recharges in {1}s"
 msgstr "Free {0} per round  ·  recharges in {1}s"
 
 #. Key:	CostFree
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(126)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(126)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(128)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(128)
 msgctxt "WDAgentSelect,CostFree"
 msgid "Free {0} per round"
 msgstr "Free {0} per round"
 
 #. Key:	CardChosen
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(232)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(232)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(235)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(235)
 msgctxt "WDAgentSelect,CardChosen"
 msgid "SELECTED"
 msgstr "SELECTED"
 
+#. Key:	CardLocked
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(235)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(235)
+msgctxt "WDAgentSelect,CardLocked"
+msgid "LOCKED IN"
+msgstr "LOCKED IN"
+
 #. Key:	CardTaken
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(232)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(232)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(236)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(236)
 msgctxt "WDAgentSelect,CardTaken"
 msgid "TAKEN"
 msgstr "TAKEN"
 
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(298)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(298)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(302)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(302)
 msgctxt "WDAgentSelect,Title"
 msgid "CHOOSE YOUR AGENT"
 msgstr "CHOOSE YOUR AGENT"
 
 #. Key:	Hint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(301)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(301)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(305)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(305)
 msgctxt "WDAgentSelect,Hint"
 msgid "Teammates cannot play the same agent while another is free. Whoever has not chosen when the time runs out gets one."
 msgstr "Teammates cannot play the same agent while another is free. Whoever has not chosen when the time runs out gets one."
 
 #. Key:	TimeLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(311)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(311)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(315)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(315)
 msgctxt "WDAgentSelect,TimeLabel"
 msgid "TIME LEFT"
 msgstr "TIME LEFT"
 
 #. Key:	AbilitiesTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(372)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(372)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(376)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(376)
 msgctxt "WDAgentSelect,AbilitiesTitle"
 msgid "ABILITIES"
 msgstr "ABILITIES"
 
 #. Key:	TeamTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(388)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(388)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(392)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(392)
 msgctxt "WDAgentSelect,TeamTitle"
 msgid "YOUR TEAM"
 msgstr "YOUR TEAM"
 
-#. Key:	PickHint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(405)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(405)
-msgctxt "WDAgentSelect,PickHint"
-msgid "Click a card to choose. You can change until the time runs out."
-msgstr "Click a card to choose. You can change until the time runs out."
+#. Key:	Confirm
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(408)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(408)
+msgctxt "WDAgentSelect,Confirm"
+msgid "CONFIRM"
+msgstr "CONFIRM"
+
+#. Key:	PickHintConfirm
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(422)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(422)
+msgctxt "WDAgentSelect,PickHintConfirm"
+msgid "Click a card to look, then CONFIRM. You cannot change after confirming."
+msgstr "Click a card to look, then CONFIRM. You cannot change after confirming."
+
+#. Key:	ConfirmDone
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(573)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(573)
+msgctxt "WDAgentSelect,ConfirmDone"
+msgid "LOCKED IN"
+msgstr "LOCKED IN"
 
 #. Key:	Choosing
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(576)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(576)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(616)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(616)
 msgctxt "WDAgentSelect,Choosing"
 msgid "choosing..."
 msgstr "choosing..."
 
+#. Key:	Considering
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(616)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(616)
+msgctxt "WDAgentSelect,Considering"
+msgid "{0}?"
+msgstr "{0}?"
+
 #. Key:	PickPrompt
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(626)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(626)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(666)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(666)
 msgctxt "WDAgentSelect,PickPrompt"
 msgid "Pick an agent"
 msgstr "Pick an agent"
@@ -3353,50 +3381,50 @@ msgid "Widen with weapon spread"
 msgstr "Widen with weapon spread"
 
 #. Key:	Enemy
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(177)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(177)
+#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(197)
+#: Source/MultiFPS/UI/WDUIStyle.cpp(197)
 msgctxt "WDPing,Enemy"
 msgid "ENEMY"
 msgstr "ENEMY"
 
 #. Key:	Bomb
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(179)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(179)
+#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(199)
+#: Source/MultiFPS/UI/WDUIStyle.cpp(199)
 msgctxt "WDPing,Bomb"
 msgid "BOMB"
 msgstr "BOMB"
 
 #. Key:	ChannelTeam
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(206)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(206)
+#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(226)
+#: Source/MultiFPS/UI/WDUIStyle.cpp(226)
 msgctxt "WDChat,ChannelTeam"
 msgid "TEAM"
 msgstr "TEAM"
 
 #. Key:	ChannelAll
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(208)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(208)
+#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(228)
+#: Source/MultiFPS/UI/WDUIStyle.cpp(228)
 msgctxt "WDChat,ChannelAll"
 msgid "ALL"
 msgstr "ALL"
 
 #. Key:	Line
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(223)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(223)
+#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(243)
+#: Source/MultiFPS/UI/WDUIStyle.cpp(243)
 msgctxt "WDChat,Line"
 msgid "[{0}] {1}: {2}"
 msgstr "[{0}] {1}: {2}"
 
 #. Key:	Distance
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(276)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(276)
+#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(296)
+#: Source/MultiFPS/UI/WDUIStyle.cpp(296)
 msgctxt "WDUnits,Distance"
 msgid "{0}m"
 msgstr "{0}m"
 
 #. Key:	Percent
-#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(281)
-#: Source/MultiFPS/UI/WDUIStyle.cpp(281)
+#. SourceLocation:	Source/MultiFPS/UI/WDUIStyle.cpp(301)
+#: Source/MultiFPS/UI/WDUIStyle.cpp(301)
 msgctxt "WDUnits,Percent"
 msgid "{0}%"
 msgstr "{0}%"
@@ -3416,8 +3444,8 @@ msgid "Health {0}/{1} (full)"
 msgstr "Health {0}/{1} (full)"
 
 #. Key:	Bomb
-#. SourceLocation:	Source/MultiFPS/Weapon/WDBombWeapon.cpp(12)
-#: Source/MultiFPS/Weapon/WDBombWeapon.cpp(12)
+#. SourceLocation:	Source/MultiFPS/Weapon/WDBombWeapon.cpp(15)
+#: Source/MultiFPS/Weapon/WDBombWeapon.cpp(15)
 msgctxt "WDBombWeapon,Bomb"
 msgid "Bomb"
 msgstr "Bomb"

@@ -211,7 +211,7 @@ public:
 	void HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser);
 	void HandleBombDetonated(AWDBomb& Bomb);
 
-	/** 요원 선택 단계에서 Player가 Agent를 고른다. 게임 상태가 허용할 때만 (AWDGameState::CanChooseAgent). */
+	/** 요원 선택 단계에서 Player가 Agent로 확정한다(결정 버튼). 확정은 되돌릴 수 없다. 게임 상태가 허용할 때만 (AWDGameState::CanChooseAgent). */
 	bool ChooseAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent);
 
 	/** 언제든 Player의 요원을 Agent로 바꾼다. 살아 있는 병사의 능력도 충전 없이 즉시 바뀐다. */
@@ -274,7 +274,7 @@ protected:
 	void AssignAgents(bool bBotsOnly = false);
 	/** 사람이 고른 뒤: 그 요원과 겹쳐 규칙을 어기게 된 Team의 봇만 다른 요원으로 바꾼다. */
 	void ReassignBotAgents(int32 Team);
-	/** 팀의 사람이 모두 골랐으면 잠시 뒤 요원 선택을 끝낸다. */
+	/** 팀의 사람이 모두 확정했으면 잠시 뒤 요원 선택을 끝낸다. */
 	void CheckAgentSelectDone();
 	/** Player가 고를 수 있는 무작위 요원. 명단이 없으면 UWDAgentSettings::DefaultAgent. */
 	const UWDAgentDefinition* PickAgentFor(const AWDPlayerState& Player) const;

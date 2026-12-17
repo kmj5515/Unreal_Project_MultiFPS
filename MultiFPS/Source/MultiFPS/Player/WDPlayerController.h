@@ -147,6 +147,10 @@ public:
 	UFUNCTION(Client, Reliable)
 	void ClientBuyFailed(EWDBuyResult Result);
 
+	/** 구매나 판매가 됐다(소리만). */
+	UFUNCTION(Client, Unreliable)
+	void ClientBuySucceeded();
+
 	/**
 	 * 폭탄 설치(bPlant: 폭탄을 든 채 발사 입력) 또는 해체(사용 키)를 시작한다. 이 플레이어의 병사가
 	 * 지금 할 수 있을 때만 된다.

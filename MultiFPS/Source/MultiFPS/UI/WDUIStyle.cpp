@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "UI/WDUIStyle.h"
+#include "Audio/WDAudioSettings.h"
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Components/Border.h"
@@ -19,6 +20,7 @@
 #include "Game/WDGameState.h"
 #include "Player/WDPlayerState.h"
 #include "Rendering/DrawElements.h"
+#include "Sound/SoundBase.h"
 #include "Styling/CoreStyle.h"
 
 namespace WDUIStyle
@@ -46,6 +48,23 @@ namespace WDUIStyle
 		return MakeColoredButton(Tree, Label, FontSize, Button, ButtonHovered, ButtonPressed);
 	}
 
+	void ApplyButtonSounds(FButtonStyle& Style, bool bConfirm)
+	{
+		const UWDAudioSettings* Settings = GetDefault<UWDAudioSettings>();
+		// 버튼을 만들 때 한 번 읽는다(짧은 소리라 동기 로드가 가볍다). 비어 있으면 소리 없음
+		auto ToSlateSound = [](const TSoftObjectPtr<USoundBase>& Sound)
+		{
+			FSlateSound SlateSound;
+			if (USoundBase* Loaded = Sound.LoadSynchronous())
+			{
+				SlateSound.SetResourceObject(Loaded);
+			}
+			return SlateSound;
+		};
+		Style.SetPressedSound(ToSlateSound(bConfirm && !Settings->ConfirmSound.IsNull() ? Settings->ConfirmSound : Settings->ButtonPressSound));
+		Style.SetHoveredSound(ToSlateSound(Settings->ButtonHoverSound));
+	}
+
 	UButton* MakeQuietButton(UWidgetTree& Tree, const FText& Label, int32 FontSize)
 	{
 		return MakeColoredButton(Tree, Label, FontSize, QuietButton, QuietButtonHovered, QuietButtonPressed);
@@ -59,6 +78,7 @@ namespace WDUIStyle
 		Style.SetHovered(FSlateColorBrush(Hovered));
 		Style.SetPressed(FSlateColorBrush(Pressed));
 		Style.SetDisabled(FSlateColorBrush(ButtonDisabled));
+		ApplyButtonSounds(Style);
 		NewButton->SetStyle(Style);
 
 		UTextBlock* LabelText = MakeText(Tree, FontSize, Text);

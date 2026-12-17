@@ -1,6 +1,7 @@
 # L_Outpost 꾸미기 3차: 사이트 표지 · 길 안내(벽 데칼), 바닥 얼룩, 바람 소리, 맵 밖 산, 흙먼지(place_dust.py).
 # dress_outpost.dress()가 끝에 부른다(Dressing/Details 폴더라 다시 꾸미면 지우고 새로 놓는다). 게임 판정에 영향 없음: 모두 충돌 없음.
-# 그림 · 메시 · 소리 원본: make_map_decals.py(Decals/*.png), make_backdrop_mesh.py(OBJ, 재질 M_Backdrop은 여기서 만듦), SourceArt/Sounds/make_sounds.py(S_Amb_Wind_Loop).
+# 그림 · 메시 · 소리 원본: make_map_decals.py(Decals/*.png), make_backdrop_mesh.py(OBJ, 재질 M_Backdrop은 여기서 만듦), SourceArt/Sounds/make_sounds.py(S_Amb_*_Loop).
+# 바람 말고 배경음(새 · 먼 기지 소음)은 build_sounds.py가 /Game/Audio/Ambient로 가져온 것을 놓기만 한다.
 import math
 import os
 import random
@@ -147,19 +148,43 @@ def ground_stains(materials, rng, obstacles):
         count += 1
 
 
-def wind():
-    sound = import_file(os.path.normpath(os.path.join(WAV, "S_Amb_Wind_Loop.wav")), "S_Amb_Wind_Loop", ASSETS)
-    sound.set_editor_property("looping", True)
-    sound.set_editor_property("sound_class_object", unreal.load_asset("/Game/Audio/SC_Effects"))
-    assets.save_loaded_asset(sound)
+# 배경 반복음 → (액터 이름, 음량). 바람이 바탕, 나머지는 그 아래로 얇게
+AMBIENCE = {
+    "/Game/Audio/Ambient/S_Amb_Birds_Loop": ("Ambient_Birds", 0.12),
+    "/Game/Audio/Ambient/S_Amb_Distant_Loop": ("Ambient_Distant", 0.15),
+}
+
+
+def ambient_loop(sound, label, volume):
+    """맵 전체에 같은 크기로 깔리는 반복음 하나. 같은 이름이 있으면 바꿔 놓는다(따로 다시 돌려도 겹치지 않게)."""
+    for old in actors.get_all_level_actors():
+        if isinstance(old, unreal.AmbientSound) and old.get_actor_label() == label:
+            actors.destroy_actor(old)
     actor = actors.spawn_actor_from_class(unreal.AmbientSound, unreal.Vector(0, 0, 300))
     component = actor.get_component_by_class(unreal.AudioComponent)
     component.set_editor_property("sound", sound)
     # 감쇠 없음 = 어디서나 같은 크기(2D)
     component.set_editor_property("allow_spatialization", False)
-    component.set_editor_property("volume_multiplier", 0.3)
-    actor.set_actor_label("Ambient_Wind")
+    component.set_editor_property("volume_multiplier", volume)
+    actor.set_actor_label(label)
     actor.set_folder_path(FOLDER + "/Audio")
+
+
+def wind():
+    sound = import_file(os.path.normpath(os.path.join(WAV, "S_Amb_Wind_Loop.wav")), "S_Amb_Wind_Loop", ASSETS)
+    sound.set_editor_property("looping", True)
+    sound.set_editor_property("sound_class_object", unreal.load_asset("/Game/Audio/SC_Effects"))
+    assets.save_loaded_asset(sound)
+    ambient_loop(sound, "Ambient_Wind", 0.3)
+
+
+def ambience():
+    for path, (label, volume) in AMBIENCE.items():
+        sound = unreal.load_asset(path)
+        if not sound:
+            unreal.log_warning("Ambience: %s 없음 — build_sounds.py 먼저" % path)
+            continue
+        ambient_loop(sound, label, volume)
 
 
 # 먼 배경 음영(언릿). 구운 조명 중요 영역 밖이라 해 그림자 판정이 늘 가려짐으로 나와 하늘빛만 받아 검푸르게 보였음.
@@ -270,6 +295,7 @@ def dress_details(obstacles):
     wall_decals(materials)
     ground_stains(materials, rng, obstacles)
     wind()
+    ambience()
     backdrop()
     place_dust.place(FOLDER + "/Atmosphere")
     unreal.log("Outpost details: %d wall decals" % (len(SITE_SIGNS) + len(GUIDES)))
@@ -277,4 +303,8 @@ def dress_details(obstacles):
 
 if __name__ == "__main__":
     # 에디터 Cmd에 py "<이 파일>": 먼 배경만 다시 만든다(재질 · 메시 · 액터). 해 방향은 outpost_atmosphere.py
-    backdrop()
+    # py "<이 파일>" ambience: 배경음(새 · 먼 소음)만 다시 놓는다. 둘 다 맵 저장은 따로
+    if len(sys.argv) > 1 and sys.argv[1] == "ambience":
+        ambience()
+    else:
+        backdrop()

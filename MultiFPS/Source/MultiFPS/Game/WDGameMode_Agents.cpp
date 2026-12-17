@@ -161,7 +161,7 @@ void AWDGameMode::CheckAgentSelectDone()
 	for (const APlayerState* Other : WDGameState->PlayerArray)
 	{
 		const AWDPlayerState* WDPlayerState = Cast<AWDPlayerState>(Other);
-		if (WDPlayerState && !WDPlayerState->IsABot() && WDPlayerState->GetTeamIndex() != INDEX_NONE && !WDPlayerState->GetAgent())
+		if (WDPlayerState && !WDPlayerState->IsABot() && WDPlayerState->GetTeamIndex() != INDEX_NONE && !WDPlayerState->IsAgentLocked())
 		{
 			return;
 		}
@@ -188,13 +188,14 @@ void AWDGameMode::EndAgentSelect()
 bool AWDGameMode::ChooseAgent(AWDPlayerState& Player, const UWDAgentDefinition* Agent)
 {
 	const AWDGameState* WDGameState = GetWDGameState();
-	if (!WDGameState || !WDGameState->IsAgentSelectPhase() || !WDGameState->CanChooseAgent(&Player, Agent))
+	if (!WDGameState || !WDGameState->IsAgentSelectPhase() || Player.IsAgentLocked() || !WDGameState->CanChooseAgent(&Player, Agent))
 	{
 		return false;
 	}
 	Player.SetAgent(Agent);
 	if (!Player.IsABot())
 	{
+		Player.LockAgent();
 		ReassignBotAgents(Player.GetTeamIndex());
 		CheckAgentSelectDone();
 	}

@@ -87,7 +87,7 @@ saved.append(ATT_VOICE)
 with open(os.path.join(HERE, "voice_lines.json"), encoding="utf-8") as f:
     data = json.load(f)
 
-def import_line(line):
+def import_line(line, subtitle=True):
     """wav 하나를 크기 맞춰 S_Voice_<id>로 가져와 소리 + 자막(번역 키 WDVoice,<id>) 한 줄로."""
     task = ue.AssetImportTask()
     task.filename = os.path.join(VOICE_WAV, line["id"] + ".wav")
@@ -105,7 +105,9 @@ def import_line(line):
     saved.append(path)
     v = ue.WDVoiceLine()
     v.set_editor_property("sound", sound)
-    v.set_editor_property("subtitle", loc_text("WDVoice", line["id"], line["en"]))
+    # 신음 같은 짧은 소리는 자막 없이(빈 자막은 화면에 안 뜬다)
+    if subtitle:
+        v.set_editor_property("subtitle", loc_text("WDVoice", line["id"], line["en"]))
     return v
 
 
@@ -121,8 +123,8 @@ for agent, abilities in data["agents"].items():
         ue.log("%s %s: %d lines" % (agent, bp_name, len(lines)))
     da.set_editor_property("abilities", entries)
     # 요원 선택 화면 · 죽을 때
-    for key, prop in (("select", "select_lines"), ("death", "death_lines")):
-        lines = [import_line(line) for line in data.get(key, {}).get(agent, [])]
+    for key, prop in (("select", "select_lines"), ("death", "death_lines"), ("hurt", "hurt_lines")):
+        lines = [import_line(line, key != "hurt") for line in data.get(key, {}).get(agent, [])]
         da.set_editor_property(prop, lines)
         ue.log("%s %s: %d lines" % (agent, key, len(lines)))
     saved.append(AGENTS + agent)

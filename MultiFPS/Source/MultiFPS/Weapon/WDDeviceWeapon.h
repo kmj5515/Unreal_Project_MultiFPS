@@ -109,6 +109,7 @@ protected:
 	/** 서버: 즉시 사용형은 존재하는 동안 소유자에게 사용 어빌리티(UWDGameplayAbility_UseDeviceAtOnce)를 준다. */
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual UStaticMeshComponent* GetFirstPersonHeldMesh() const override { return FirstPersonDeviceMesh; }
 
 	/** 서버 조준이 User의 눈에서 Range 안에 세계와 만나는 지점, 없으면 Range만큼 간 지점에서 약간 띄운 곳. */
 	FVector TraceAim(const AWDCharacter& User, float Range) const;

@@ -16,6 +16,7 @@ class UParticleSystem;
 class USkeletalMeshComponent;
 class USoundBase;
 class UStaticMesh;
+class UStaticMeshComponent;
 class UTexture2D;
 class UWDThirdPersonAnimSet;
 
@@ -91,6 +92,17 @@ struct FWDFirstPersonHandPose
 	/** 손가락 마디마다 굽히는 각도. 쥘 때는 45 정도. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Hands", meta = (EditCondition = "bOpenHands", Units = "deg"))
 	float FingerCurl = 8.f;
+
+	/**
+	 * 손을 펴지 않고 그립을 쥘 때 오른손 마디마다 굽히는 각도. 총 손잡이는 45(검지가 방아쇠 자리에 남음),
+	 * 투척물 · 통처럼 손바닥에 감싸 쥐는 것은 더 크게.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Hands", meta = (EditCondition = "!bOpenHands", ClampMin = "0", ClampMax = "90", Units = "deg"))
+	float GripFingerCurl = 45.f;
+
+	/** 그립을 쥘 때 오른손 엄지 둘째 · 셋째 마디를 굽히는 각도. 총은 0(엄지가 슬라이드를 따라 뻗음), 통을 감싸 쥐면 크게. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Hands", meta = (EditCondition = "!bOpenHands", ClampMin = "0", ClampMax = "90", Units = "deg"))
+	float GripThumbCurl = 0.f;
 };
 
 /** 우클릭 공격(EWDAttack::Alt)의 스탯. 주 공격 스탯에 곱한다. AltFireAbility가 UWDGameplayAbility_FireWeaponAlt일 때 쓴다. */
@@ -459,6 +471,27 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
 	FWDFirstPersonHandPose FirstPersonHands;
 
+	/**
+	 * 손을 펴는 자세(FirstPersonHands.bOpenHands)에서 손에 든 메시(GetFirstPersonHeldMesh)를 두 손바닥 사이에 받쳐 든다.
+	 * 구급상자 · 철조망 통처럼. 아니면 펴진 손은 빈손이라 숨긴다.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
+	bool bShowHeldMeshInOpenHands = false;
+
+	/**
+	 * 받쳐 든 메시가 놓이는 곳: 두 손 그립 소켓의 가운데(팔 메시 공간, +X 몸 왼쪽 · +Y 앞 · +Z 위)에서 이만큼.
+	 * 그동안 메시는 팔 메시에 붙어 손과 함께 흔들린다.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person", meta = (EditCondition = "bShowHeldMeshInOpenHands", Units = "cm"))
+	FVector OpenHandsHeldOffset = FVector::ZeroVector;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person", meta = (EditCondition = "bShowHeldMeshInOpenHands"))
+	FRotator OpenHandsHeldRotation = FRotator::ZeroRotator;
+
+	/** 받쳐 들 때 메시 배율(메시 원래 크기 기준). 무기 메시 아래 붙을 때의 배율과 따로다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person", meta = (EditCondition = "bShowHeldMeshInOpenHands", ClampMin = "0.01"))
+	float OpenHandsHeldScale = 1.f;
+
 	/** 꺼낼 때 1인칭 동작. 비면 시야 아래에서 곧게 올린다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|First Person")
 	FWDFirstPersonMotion DrawMotion;
@@ -622,6 +655,17 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<USoundBase> EquipSound;
 
+	/** 빈 탄창으로 방아쇠를 당길 때(무장만, 든 사람에게만). */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<USoundBase> DryFireSound;
+
+	/** 저절로 차는 능력(RechargeTime)이 하나 찼을 때 든 사람에게만 2D. 구매 시간에는 내지 않는다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
+	TObjectPtr<USoundBase> RechargeReadySound;
+
+	/** 로컬 플레이어가 빈 탄창으로 쏘려 했다. */
+	void PlayDryFire() const;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Effects")
 	TObjectPtr<USoundBase> ImpactSurfaceSound;
 
@@ -672,6 +716,9 @@ public:
 protected:
 	virtual void OnRep_Owner() override;
 
+	/** 1인칭에서 손에 드는 스태틱 메시(장치 · 수류탄). 무기 메시(FirstPersonMesh)에 붙어 있어야 한다. 없으면 nullptr. */
+	virtual UStaticMeshComponent* GetFirstPersonHeldMesh() const { return nullptr; }
+
 	UFUNCTION()
 	void OnRep_Ammo();
 
@@ -707,6 +754,12 @@ protected:
 	/** 서버: 충전이 부족하면 하나를 되돌리기 시작하고, 부족하지 않으면 멈춘다. */
 	void UpdateRecharge();
 	void FinishRecharge();
+	/** 든 사람의 머신: 충전 하나가 찼다는 소리(RechargeReadySound). */
+	void PlayRechargeReady() const;
+
+	/** 소유 클라이언트: 직전 OnRep_Ammo 때의 값. 충전이 끝나 탄이 는 것을 구매 · 라운드 지급과 가른다. */
+	int32 LastRepAmmo = 0;
+	double LastRepRechargeEndTime = 0.0;
 
 	UPROPERTY(ReplicatedUsing = OnRep_RefundPrice)
 	int32 RefundPrice = 0;
@@ -715,6 +768,12 @@ protected:
 	TSubclassOf<AWDWeapon> ReplacedClass;
 
 private:
+	/** 펴진 두 손 사이로 손에 든 메시를 옮기거나(장착) 무기 메시로 되돌린다. bShowHeldMeshInOpenHands일 때만. */
+	void PlaceHeldMesh(bool bEquipped);
+
+	/** 손에 든 메시의 원래 자리(무기 메시 기준). 받쳐 들었다 내려놓을 때 되돌린다. */
+	FTransform HeldMeshRestTransform;
+
 	double LastFireTime = -1.0;
 	/** 지난 공격 뒤 다음 공격까지 기다릴 시간. */
 	float LastShotInterval = 0.f;
