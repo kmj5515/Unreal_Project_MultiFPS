@@ -27,6 +27,10 @@ namespace WDHighlightReplay
 	constexpr float SwitchSideBelow = 0.75f;
 	constexpr float SwitchSideMargin = 0.2f;
 	constexpr float FadeInTime = 0.5f;
+	/** 1인칭 주인공이 쓰러질 때 카메라가 뒤 · 위로 빠지는 거리(cm). */
+	constexpr float DeathPullBack = 160.f;
+	constexpr float DeathRise = 70.f;
+	constexpr float CrouchCameraSpeed = 10.f;
 }
 
 AWDHighlightReplay::AWDHighlightReplay()
@@ -36,13 +40,14 @@ AWDHighlightReplay::AWDHighlightReplay()
 	SetReplicates(false);
 }
 
-bool AWDHighlightReplay::Play(const FWDHighlightClip& InClip, TSubclassOf<AWDCharacter> PuppetClass, APlayerController* Viewer)
+bool AWDHighlightReplay::Play(const FWDHighlightClip& InClip, TSubclassOf<AWDCharacter> PuppetClass, APlayerController* InViewer)
 {
 	UWorld* World = GetWorld();
-	if (!InClip.IsValid() || !PuppetClass || !Viewer)
+	if (!InClip.IsValid() || !PuppetClass || !InViewer)
 	{
 		return false;
 	}
+	Viewer = InViewer;
 	Clip = InClip;
 	PuppetHalfHeight = PuppetClass->GetDefaultObject<AWDCharacter>()->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 
@@ -64,6 +69,12 @@ bool AWDHighlightReplay::Play(const FWDHighlightClip& InClip, TSubclassOf<AWDCha
 			continue;
 		}
 		Puppet->ApplyAppearance(Track.Agent);
+		if (bFirstPerson && Index == 0)
+		{
+			Puppet->SetPuppetFirstPerson(true);
+		}
+		// 모형 틱(1인칭 카메라 높이를 되돌림) 뒤에 자세 · 카메라를 맞춘다
+		AddTickPrerequisiteActor(Puppet);
 		Puppets[Index] = Puppet;
 		SetPuppetWeapon(Index, First.Weapon);
 	}
@@ -85,12 +96,14 @@ bool AWDHighlightReplay::Play(const FWDHighlightClip& InClip, TSubclassOf<AWDCha
 		View->SetConstraintAspectRatio(false);
 	}
 
+	FirstPersonCameraBase = Puppets[0]->GetFirstPersonCamera()->GetRelativeLocation();
+	bViewingSubject = bFirstPerson;
 	ClipTime = 0.f;
 	PlayEvents(0.f);
 	Pose(Clip.GetPlayRate(0.f));
 	UpdateCamera(0.f, true);
-	Viewer->SetViewTarget(Camera);
-	if (APlayerCameraManager* CameraManager = Viewer->PlayerCameraManager)
+	InViewer->SetViewTarget(bViewingSubject ? static_cast<AActor*>(Puppets[0]) : static_cast<AActor*>(Camera));
+	if (APlayerCameraManager* CameraManager = InViewer->PlayerCameraManager)
 	{
 		CameraManager->StartCameraFade(1.f, 0.f, WDHighlightReplay::FadeInTime, FLinearColor::Black, false, false);
 	}
@@ -342,11 +355,47 @@ float AWDHighlightReplay::ProbeCamera(const FVector& Eye, const FVector& Goal, F
 	return 1.f;
 }
 
+void AWDHighlightReplay::UpdateFirstPersonCamera(float DeltaSeconds, bool bSnap)
+{
+	AWDCharacter* Subject = Puppets[0];
+	UCameraComponent* View = Subject->GetFirstPersonCamera();
+	// 모형 캡슐은 서 있는 높이 그대로라 웅크리면 캡슐이 줄어든 만큼 눈을 내린다
+	const float Drop = Subject->bIsCrouched ? PuppetHalfHeight - Subject->GetCharacterMovement()->GetCrouchedHalfHeight() : 0.f;
+	CrouchDrop = bSnap ? Drop : FMath::FInterpTo(CrouchDrop, Drop, DeltaSeconds, WDHighlightReplay::CrouchCameraSpeed);
+	View->SetRelativeLocation(FirstPersonCameraBase - FVector(0.f, 0.f, CrouchDrop));
+
+	const FRotator Aim(FRotator::NormalizeAxis(Subject->GetBaseAimRotation().Pitch), Subject->GetActorRotation().Yaw, 0.f);
+	FirstPersonAim = bSnap ? Aim : FMath::RInterpTo(FirstPersonAim, Aim, DeltaSeconds, FirstPersonFollowSpeed);
+	View->SetWorldRotation(FirstPersonAim);
+}
+
 void AWDHighlightReplay::UpdateCamera(float DeltaSeconds, bool bSnap)
 {
-	if (!Camera || !Puppets[0])
+	AWDCharacter* Subject = Puppets[0];
+	if (!Camera || !Subject)
 	{
 		return;
+	}
+	if (bViewingSubject)
+	{
+		if (!Subject->IsDead())
+		{
+			UpdateFirstPersonCamera(DeltaSeconds, bSnap);
+			// 쓰러지면 넘어갈 카메라를 1인칭 자리에 붙여 둔다
+			const UCameraComponent* View = Subject->GetFirstPersonCamera();
+			Camera->SetActorLocationAndRotation(View->GetComponentLocation(), View->GetComponentRotation());
+			return;
+		}
+		// 1인칭 카메라는 래그돌 속에 갇히므로 따로 둔 카메라로 뒤 위로 빠져 쓰러진 몸을 내려다본다
+		bViewingSubject = false;
+		const FVector Back = -Camera->GetActorForwardVector().GetSafeNormal2D();
+		FVector Pulled;
+		ProbeCamera(Camera->GetActorLocation(), Camera->GetActorLocation() + Back * WDHighlightReplay::DeathPullBack + FVector(0.f, 0.f, WDHighlightReplay::DeathRise), Pulled);
+		Camera->SetActorLocation(Pulled);
+		if (APlayerController* ViewerController = Viewer.Get())
+		{
+			ViewerController->SetViewTarget(Camera, FViewTargetTransitionParams());
+		}
 	}
 	FVector Location;
 	FRotator Rotation;

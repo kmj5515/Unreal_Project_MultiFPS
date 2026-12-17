@@ -13,7 +13,9 @@ void AWDPlayerCameraManager::UpdateViewTarget(FTViewTarget& OutVT, float DeltaTi
 	const AWDPlayerController* Controller = Cast<AWDPlayerController>(GetOwningPlayerController());
 	// 결과 화면 무대는 자기 카메라 그대로(시야 설정도 안 탐). 블렌드 중 떠나는 쪽은 관전 시점이라 거기서 넘어간다
 	const bool bStage = Cast<AWDMenuStage>(OutVT.Target) != nullptr;
-	const APawn* Watched = Controller && !bStage ? Controller->GetSpectatedPawn() : nullptr;
+	// 이 화면에만 있는 뷰 타깃(무대 · MVP 카메라 · 하이라이트 모형)은 복제 안 한다. 죽어서 관전 중에 매치가 끝나도 관전 시점이 덮지 않게
+	const bool bLocalScene = OutVT.Target && !OutVT.Target->GetIsReplicated();
+	const APawn* Watched = Controller && !bLocalScene ? Controller->GetSpectatedPawn() : nullptr;
 	if (Watched)
 	{
 		UpdateSpectateView(Watched, OutVT, DeltaTime);

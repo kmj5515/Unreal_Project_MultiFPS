@@ -222,6 +222,12 @@ public:
 	static AWDCharacter* SpawnPuppet(UWorld& World, TSubclassOf<AWDCharacter> PuppetClass, const FTransform& Transform);
 	/** 모형을 FallDirection으로 쓰러뜨린다(래그돌). */
 	void KillPuppet(const FVector& FallDirection);
+	/**
+	 * 모형을 뷰 타깃으로 1인칭으로 볼 때(하이라이트): 팔 · 1인칭 무기를 보이고 무기 연출을 1인칭 메시에서 낸다.
+	 * 몸 · 3인칭 무기는 뷰 타깃 주인이라 "주인은 안 보기"로 숨는다. 무기를 주기 전에 부를 것(켜면 리그 아래가 모두 보임).
+	 */
+	void SetPuppetFirstPerson(bool bFirstPerson);
+	bool IsPuppetFirstPerson() const { return bPuppetFirstPerson; }
 
 	/** 서버: 막 되살아난 병사의 연출(전기 불꽃 · 짧은 치유 빛)을 지금 보이는 모든 머신에서 재생한다. */
 	UFUNCTION(NetMulticast, Reliable)
@@ -512,6 +518,8 @@ protected:
 	TArray<FWDAttackerDamage> Attackers;
 
 	bool bLastHitHeadshot = false;
+
+	bool bPuppetFirstPerson = false;
 
 	FVector HitReactDirection = FVector::ForwardVector;
 	bool bHitReactHead = false;

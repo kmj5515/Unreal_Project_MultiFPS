@@ -1134,6 +1134,18 @@ void AWDCharacter::KillPuppet(const FVector& FallDirection)
 	ApplyDeath();
 }
 
+void AWDCharacter::SetPuppetFirstPerson(bool bFirstPerson)
+{
+	if (GetIsReplicated())
+	{
+		return;
+	}
+	bPuppetFirstPerson = bFirstPerson;
+	GetFirstPersonRig()->SetVisibility(bFirstPerson, true);
+	// 팔은 기본이 "그려질 때만 포즈"라 처음 한 번 포즈가 안 잡히면 계속 안 잡힌다
+	FirstPersonMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+}
+
 void AWDCharacter::TryFire()
 {
 	UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();

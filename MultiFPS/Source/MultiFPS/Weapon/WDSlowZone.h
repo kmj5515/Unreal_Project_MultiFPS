@@ -88,6 +88,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (EditCondition = "DressingLayout == EWDSlowZoneDressing::Rings"))
 	TArray<float> DressingRings = { 0.92f, 0.62f, 0.3f };
 
+	/** 고리 토막마다 반대 방향으로 감긴 코일을 조금 작게 하나 더 겹친다. 가는 철사가 엇갈려 촘촘하고 굵어 보인다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (EditCondition = "DressingLayout == EWDSlowZoneDressing::Rings"))
+	bool bDressingDoubleCoil = false;
+
 	/** 터진 자리에서 제자리까지 펼쳐지는 시간. 0이면 바로 놓인다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (ClampMin = "0", Units = "s"))
 	float DressingUnfoldTime = 0.35f;

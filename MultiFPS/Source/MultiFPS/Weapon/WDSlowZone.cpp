@@ -24,6 +24,8 @@ namespace WDSlowZone
 	constexpr float RingSink = 4.f;
 	// 코일마다 굵기 · 기울기를 조금씩 달리해 찍어낸 듯 보이지 않게
 	constexpr float RingRollJitter = 8.f;
+	/** 겹치는 반대 코일의 굵기(높이 · 폭) 비율. 바깥 코일 안에 들어가 둘이 한 덩어리로 보이게. */
+	constexpr float InnerCoilScale = 0.8f;
 	// 펼쳐지기 시작할 때 크기(최종 대비). 터진 통 크기쯤
 	const FVector FoldedScale(0.03f, 0.25f, 0.25f);
 	constexpr float UnfoldStep = 1.f / 60.f;
@@ -193,6 +195,14 @@ void AWDSlowZone::GetRingDressing(TArray<FTransform>& OutPlacements) const
 			const FVector Scale(Length / MeshLength, DressingScale * Stream.FRandRange(0.9f, 1.1f), DressingScale * Stream.FRandRange(0.85f, 1.1f));
 			const FVector Location = Start - Chord.GetSafeNormal() * (Chord.Size() * WDSlowZone::RingOverlap * 0.5f) - FVector(0.f, 0.f, WDSlowZone::RingSink);
 			OutPlacements.Emplace(Rotation, Location, Scale);
+			if (bDressingDoubleCoil)
+			{
+				// 끝에서 시작 쪽으로 놓으면 감긴 방향이 거울처럼 뒤집혀 철사가 엇갈린다. 굴림은 원점(밑면) 기준이라 뒤집지 않는다
+				FRotator Reverse = (-Chord).Rotation();
+				Reverse.Roll = -Rotation.Roll;
+				const FVector ReverseLocation = End + Chord.GetSafeNormal() * (Chord.Size() * WDSlowZone::RingOverlap * 0.5f) - FVector(0.f, 0.f, WDSlowZone::RingSink);
+				OutPlacements.Emplace(Reverse, ReverseLocation, FVector(Scale.X, Scale.Y * WDSlowZone::InnerCoilScale, Scale.Z * WDSlowZone::InnerCoilScale));
+			}
 		}
 	}
 }

@@ -778,5 +778,10 @@ void AWDWeapon::OnRep_Owner()
 bool AWDWeapon::IsHeldByLocalPlayer() const
 {
 	const APawn* Holder = Cast<APawn>(GetOwner());
+	if (const AWDCharacter* Puppet = Cast<AWDCharacter>(Holder); Puppet && Puppet->IsPuppetFirstPerson())
+	{
+		// 1인칭으로 보는 모형(하이라이트)도 1인칭 메시에서 연출한다
+		return true;
+	}
 	return Holder && Holder->IsLocallyControlled() && Holder->IsPlayerControlled();
 }

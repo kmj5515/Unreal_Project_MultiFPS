@@ -88,8 +88,20 @@ for name in THROWABLES:
     c.set_editor_property("first_person_hands", hands)
     save(bp)
 
+# 철조망 코일(높이 38 · 폭 41cm)을 굵게 키우고 반대로 감긴 코일을 겹쳐(이중 코일) 멀리서도 보이게. 길이도 같이 늘어 고리당 토막 수가 줄므로
+# 안쪽 고리는 4토막 이상(삼각형 아님)이 되게 반지름을 넓힌다
+WIRE_COIL_SCALE = 1.4
+WIRE_RINGS = [0.92, 0.62, 0.36]
+# 모래에 묻혀 보이게 0.3으로 눌렀더니 바닥에 묻혀 안 보였다
+WIRE_BRIGHTNESS = 0.65
+
 bp, c = cdo("BP_SlowZone_RazorWire")
 c.set_editor_property("dressing_layout", ue.WDSlowZoneDressing.RINGS)
-c.set_editor_property("dressing_scale", 1.0)
+c.set_editor_property("dressing_scale", WIRE_COIL_SCALE)
+c.set_editor_property("dressing_rings", WIRE_RINGS)
+c.set_editor_property("dressing_double_coil", True)
 save(bp)
+wire_mat = c.get_editor_property("dressing_material")
+ue.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(wire_mat, "Brightness", WIRE_BRIGHTNESS)
+ue.EditorAssetLibrary.save_asset(wire_mat.get_path_name(), only_if_is_dirty=False)
 ue.log("Device holds set")
