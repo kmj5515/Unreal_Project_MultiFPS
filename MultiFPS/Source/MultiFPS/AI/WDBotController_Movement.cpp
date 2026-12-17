@@ -437,7 +437,14 @@ bool AWDBotController::UpdateInvestigation()
 	// 다친 것만으로 기다리면 경계가 이어지는 동안(소리가 계속 나면 몇십 초) 제자리에 멈춰 있었다
 	const double Now = GetWorld()->GetTimeSeconds();
 	const bool bHurtUnderFire = bAlertFromDamage && Now - AlertTime <= UnderFireTime && GetHealthFraction(*GetBotCharacter()) < RetreatHealth;
-	if (Now < HoldAngleEndTime || IsReloading() || bHurtUnderFire)
+	// 안 보이는 적(연막 너머 등)에게 다친 채 맞고 있으면 그 자리에서 버티지 않고 벽 뒤로 간다. 이미 벽 뒤면 아래처럼 겨누고 기다린다
+	if (bHurtUnderFire && HideFromUnseen(AlertLocation + FVector(0.f, 0.f, AimHeight)))
+	{
+		InvestigateGoal.Reset();
+		return true;
+	}
+	// 연막에 대고 쏘는 동안은 멈춰 있는다(움직이면 쏘지 않는다)
+	if (Now < HoldAngleEndTime || IsReloading() || bHurtUnderFire || IsSuppressing())
 	{
 		if (bMoving)
 		{
@@ -462,7 +469,22 @@ bool AWDBotController::UpdateInvestigation()
 	if (!InvestigateGoal.IsSet() || FVector::Dist(InvestigateGoal.GetValue(), AlertLocation) > InvestigateRadius)
 	{
 		InvestigateGoal = AlertLocation;
-		MoveNear(AlertLocation, InvestigateRadius);
+		// 연막 속 소리는 연막 안으로 걸어 들어가지 않고 내 쪽 가장자리 앞에서 멈춰 그쪽을 겨눈다(나오는 적을 먼저 본다)
+		const UWDSmokeSubsystem* Smoke = GetWorld()->GetSubsystem<UWDSmokeSubsystem>();
+		const AWDSmokeProjectile* Cloud = Smoke ? Smoke->FindCloud(AlertLocation) : nullptr;
+		const FVector Location = GetBotCharacter()->GetActorLocation();
+		if (Cloud && !Smoke->FindCloud(Location))
+		{
+			const FVector Centre = Cloud->GetCloudCentre();
+			FVector Edge = Centre + (Location - Centre).GetSafeNormal2D() * (Cloud->GetCloudRadius() + SmokeEdgeStandOff);
+			Edge.Z = AlertLocation.Z;
+			MoveNear(Edge, SmokeEdgeStandOff * 0.5f);
+			UE_LOGF(LogMultiFPS, Verbose, "%ls checks smoke from its edge", *GetNameSafe(GetPlayerState<APlayerState>()));
+		}
+		else
+		{
+			MoveNear(AlertLocation, InvestigateRadius);
+		}
 	}
 	return true;
 }

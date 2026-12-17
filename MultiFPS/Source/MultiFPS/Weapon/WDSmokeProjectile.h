@@ -56,6 +56,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke", meta = (ClampMin = "0", Units = "s"))
 	float CloudFadeTime = 5.f;
 
+	/** 지도에서 깐 연막(PlaceCloud)만: 하늘에서 떨어지는 소리. 터지는 소리(DetonationSound)는 PlacedSoundLead 뒤에 낸다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke")
+	TObjectPtr<USoundBase> PlacedSound;
+
+	/** PlacedSound가 시작해서 땅에 닿는 순간까지. 이때 터지는 소리를 낸다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Projectile|Smoke", meta = (ClampMin = "0", Units = "s"))
+	float PlacedSoundLead = 0.6f;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Detonate() override;
@@ -83,6 +91,12 @@ private:
 
 	UPROPERTY(Replicated)
 	TObjectPtr<APlayerState> SourcePlayer;
+
+	/** PlaceCloud로 깔았다(던진 것이 아님). 처음 복제에만 실려 SmokeStartTime과 같이 도착한다. */
+	UPROPERTY(Replicated)
+	bool bPlaced = false;
+
+	FTimerHandle PopSoundTimer;
 
 	FTimerHandle StopEmittingTimer;
 };

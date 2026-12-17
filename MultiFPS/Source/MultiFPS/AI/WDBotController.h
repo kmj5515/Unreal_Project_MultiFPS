@@ -237,6 +237,24 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "s"))
 	float LostTargetHoldTime = 1.5f;
 
+	/** 연막 속에서 난 적의 소리 · 맞은 쪽에 대고 쏠 확률. 경계마다 한 번 정한다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", ClampMax = "1"))
+	float SmokeSuppressChance = 0.7f;
+
+	/** 연막에 대고 쏘는 시간(경계마다, 반응 시간 뒤부터), 최대 거리, 조준점을 소리 난 곳에서 흩는 반경. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "s"))
+	float SmokeSuppressTime = 1.5f;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "cm"))
+	float SmokeSuppressRange = 3000.f;
+
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "cm"))
+	float SmokeSuppressSpread = 120.f;
+
+	/** 연막 속 경계를 확인하러 갈 때 들어가지 않고 연막 가장자리에서 이만큼 떨어져 멈춘다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Senses", meta = (ClampMin = "0", Units = "cm"))
+	float SmokeEdgeStandOff = 250.f;
+
 	/** 능력 사이의 최소 간격. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Bot|Combat", meta = (ClampMin = "0", Units = "s"))
 	float AbilityPause = 4.f;
@@ -402,6 +420,10 @@ private:
 	bool PickCoverSpot(const FVector& Center, float Radius, const FVector& ThreatFrom, FVector& OutSpot) const;
 	/** RetreatRadius 안에서 ThreatEye의 시야가 막힌 가장 가까운 내비메시 지점. 없으면 false. */
 	bool FindHidingSpot(const FVector& ThreatEye, FVector& OutSpot) const;
+	/** ThreatEye에서 내 눈까지 벽이 없으면(연막은 안 막음) 숨을 곳으로 물러난다. 출발했으면 true. */
+	bool HideFromUnseen(const FVector& ThreatEye);
+	/** 연막에 대고 쏘는 중: 목표가 없고, 연막이 시야를 막고, 벽은 없고, SuppressStartTime ~ SuppressEndTime 사이. */
+	bool IsSuppressing() const;
 	/** 이번 라운드 공격이 점령할 지점. 폭탄 소지자의 지점, 아니면 폭탄에 가장 가까운 지점. */
 	AWDBombSite* GetAttackSite() const;
 	bool HasAlert() const;
@@ -474,6 +496,10 @@ private:
 	bool bAlertShared = false;
 	/** 마지막으로 향한 경계 위치. 실패한 경로를 판단마다 다시 시도하지 않게 한다. */
 	TOptional<FVector> InvestigateGoal;
+	/** 연막에 대고 쏘기(Alert에서 정함). 점은 소리 난 곳에서 흩은 사람 높이. */
+	double SuppressStartTime = -1.0;
+	double SuppressEndTime = -1.0;
+	FVector SuppressPoint = FVector::ZeroVector;
 
 	bool bTriggerHeld = false;
 	double BurstEndTime = 0.0;

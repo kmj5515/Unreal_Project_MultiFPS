@@ -38,6 +38,7 @@ void AWDSmokeProjectile::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 
 	DOREPLIFETIME(AWDSmokeProjectile, SmokeStartTime);
 	DOREPLIFETIME(AWDSmokeProjectile, SourcePlayer);
+	DOREPLIFETIME_CONDITION(AWDSmokeProjectile, bPlaced, COND_InitialOnly);
 }
 
 void AWDSmokeProjectile::BeginPlay()
@@ -57,6 +58,7 @@ void AWDSmokeProjectile::PlaceCloud()
 	{
 		ProjectileMovement->StopMovementImmediately();
 	}
+	bPlaced = true;
 	Detonate();
 }
 
@@ -99,7 +101,19 @@ void AWDSmokeProjectile::StartSmoke()
 	if (Age < WDSmoke::MaxAgeForPop)
 	{
 		UGameplayStatics::SpawnEmitterAtLocation(this, DetonationEffect, GetActorLocation());
-		UGameplayStatics::PlaySoundAtLocation(this, DetonationSound, GetActorLocation());
+		if (bPlaced && PlacedSound && Age < PlacedSoundLead)
+		{
+			// 떨어지는 소리가 땅에 닿는 순간 터지는 소리
+			UGameplayStatics::PlaySoundAtLocation(this, PlacedSound, GetActorLocation());
+			GetWorldTimerManager().SetTimer(PopSoundTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, DetonationSound, GetActorLocation());
+			}), static_cast<float>(PlacedSoundLead - Age), false);
+		}
+		else
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, DetonationSound, GetActorLocation());
+		}
 	}
 	const double EmitTime = CloudDuration - CloudFadeTime;
 	if (Age < EmitTime)

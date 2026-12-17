@@ -10,10 +10,12 @@
 #include "Game/WDBomb.h"
 #include "Game/WDGameState.h"
 #include "HAL/IConsoleManager.h"
+#include "MultiFPS.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "NavigationSystem.h"
 #include "Player/WDPlayerState.h"
 #include "Weapon/WDEquipmentComponent.h"
+#include "Weapon/WDSmokeSubsystem.h"
 #include "Weapon/WDWeapon.h"
 
 namespace WDBotCombat
@@ -236,8 +238,8 @@ void AWDBotController::UpdateTarget()
 	}
 	else if (HasAlert())
 	{
-		// 사람이 서 있을 만한 높이를 겨눈다
-		SetFocalPoint(AlertLocation + FVector(0.f, 0.f, AimHeight), EAIFocusPriority::Gameplay);
+		// 사람이 서 있을 만한 높이를 겨눈다. 연막에 대고 쏠 때는 흩은 점
+		SetFocalPoint(IsSuppressing() ? SuppressPoint : AlertLocation + FVector(0.f, 0.f, AimHeight), EAIFocusPriority::Gameplay);
 	}
 	else if (const FWDBotOrder* Order = !bMoving ? GetOrder() : nullptr; Order && Order->WatchFrom.IsSet())
 	{
@@ -286,10 +288,12 @@ void AWDBotController::UpdateWeapon()
 
 	const double Now = GetWorld()->GetTimeSeconds();
 	const AWDCharacter* TargetCharacter = Target.Get();
-	const float Distance = TargetCharacter ? FVector::Dist(BotCharacter->GetActorLocation(), TargetCharacter->GetActorLocation()) : 0.f;
+	const bool bSuppress = !TargetCharacter && IsSuppressing();
+	const float Distance = TargetCharacter ? FVector::Dist(BotCharacter->GetActorLocation(), TargetCharacter->GetActorLocation())
+		: bSuppress ? FVector::Dist(BotCharacter->GetActorLocation(), SuppressPoint) : 0.f;
 	// 달리면서 쏘면 탄이 퍼지므로 거의 멈췄을 때만 쏜다
 	const bool bSteady = BotCharacter->GetVelocity().Size2D() <= Weapon->AccurateMoveSpeed;
-	const bool bCanShoot = TargetCharacter && BotCharacter->CanUseWeapons() && Now - TargetTime >= TargetReaction
+	const bool bCanShoot = (TargetCharacter || bSuppress) && BotCharacter->CanUseWeapons() && (bSuppress || Now - TargetTime >= TargetReaction)
 		&& Distance <= FMath::Min(MaxEngageDistance, Weapon->MaxRange) && !bStrafing && Now >= RetreatEndTime && bSteady && IsAimOnTarget();
 	if (!bCanShoot)
 	{
@@ -316,6 +320,10 @@ void AWDBotController::UpdateWeapon()
 		else if (Now >= NextBurstTime)
 		{
 			SetTriggerHeld(true);
+			if (bSuppress)
+			{
+				UE_LOGF(LogMultiFPS, Verbose, "%ls fires into smoke at %.0f m", *GetNameSafe(GetPlayerState<APlayerState>()), Distance / 100.f);
+			}
 			const float BurstScale = Distance > LongRangeDistance ? WDBotCombat::LongRangeBurstScale : 1.f;
 			BurstEndTime = Now + BurstDuration * BurstScale * FMath::FRandRange(0.75f, 1.25f);
 		}
@@ -325,6 +333,10 @@ void AWDBotController::UpdateWeapon()
 		// 한 발씩. 퍼짐이 가라앉기를 기다리고, 나머지는 무기 자체의 연사 속도가 제한한다
 		BotCharacter->StartFiring();
 		BotCharacter->StopFiring();
+		if (bSuppress)
+		{
+			UE_LOGF(LogMultiFPS, Verbose, "%ls fires into smoke at %.0f m", *GetNameSafe(GetPlayerState<APlayerState>()), Distance / 100.f);
+		}
 	}
 }
 
@@ -502,6 +514,56 @@ bool AWDBotController::FindHidingSpot(const FVector& ThreatEye, FVector& OutSpot
 		}
 	}
 	return BestCost < TNumericLimits<float>::Max();
+}
+
+bool AWDBotController::HideFromUnseen(const FVector& ThreatEye)
+{
+	const UWorld* World = GetWorld();
+	const FVector Eye = GetPawn()->GetPawnViewLocation();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(BotHideUnseen), false, GetPawn());
+	const FCollisionObjectQueryParams Geometry(FCollisionObjectQueryParams::InitType::AllStaticObjects);
+	FHitResult Hit;
+	// 벽 뒤면 이미 숨었다. 연막은 총알을 막지 않으므로 가려졌다고 보지 않는다
+	if (World->LineTraceSingleByObjectType(Hit, ThreatEye, Eye, Geometry, Params))
+	{
+		return false;
+	}
+	FVector Spot;
+	if (!FindHidingSpot(ThreatEye, Spot) || MoveToLocation(Spot, 50.f, true, true, false, /*bCanStrafe*/ true) != EPathFollowingRequestResult::RequestSuccessful)
+	{
+		return false;
+	}
+	bMoving = true;
+	MoveGoal = Spot;
+	RetreatEndTime = World->GetTimeSeconds() + RetreatTime;
+	SetCrouching(false);
+	UE_LOGF(LogMultiFPS, Verbose, "%ls hides from an unseen shooter", *GetNameSafe(GetPlayerState<APlayerState>()));
+	return true;
+}
+
+bool AWDBotController::IsSuppressing() const
+{
+	const double Now = GetWorld()->GetTimeSeconds();
+	const AWDCharacter* BotCharacter = GetBotCharacter();
+	if (Target.IsValid() || Now < SuppressStartTime || Now >= SuppressEndTime || !BotCharacter
+		|| BotCharacter->IsBlinded() || WDBotCombat::CVarPassive.GetValueOnGameThread())
+	{
+		return false;
+	}
+	const FVector Eye = BotCharacter->GetPawnViewLocation();
+	if (FVector::DistSquared(Eye, SuppressPoint) > FMath::Square(SmokeSuppressRange))
+	{
+		return false;
+	}
+	// 연막이 가린 적만. 그냥 안 보이는 곳(벽 뒤)에 쏘면 탄만 버리고 위치를 알린다
+	const UWDSmokeSubsystem* Smoke = GetWorld()->GetSubsystem<UWDSmokeSubsystem>();
+	if (!Smoke || !Smoke->BlocksSight(Eye, SuppressPoint))
+	{
+		return false;
+	}
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(BotSuppress), false, BotCharacter);
+	FHitResult Hit;
+	return !GetWorld()->LineTraceSingleByObjectType(Hit, Eye, SuppressPoint, FCollisionObjectQueryParams(FCollisionObjectQueryParams::InitType::AllStaticObjects), Params);
 }
 
 void AWDBotController::SetCrouching(bool bCrouch)

@@ -389,6 +389,22 @@ def smoke_burst():
     return s
 
 
+def smoke_drop_fall():
+    """하늘에서 연막통이 떨어짐: 0.6초 동안 내려가는 휘파람 + 커지는 바람, 끝에 땅에 닿는 둔탁한 쿵(이 순간 S_Smoke_Burst가 이어진다)."""
+    lead = 0.6
+    s = silence(lead + 0.35)
+    n = int(lead * RATE)
+    rise = [(i / n) ** 2 for i in range(n)]
+    whistle = tone(lambda t: 1900 - 1100 * (t / lead), lead)
+    whistle = apply(whistle, [0.35 * r for r in rise])
+    mix(s, whistle, 0.0, 0.5)
+    air = bandpass(noise(lead), lambda t: 700 + 1600 * (t / lead), 1.2)
+    mix(s, apply(air, rise), 0.0, 1.0)
+    mix(s, thump(70, 0.3, 0.8), lead - 0.01, 1.0)
+    mix(s, click(0.02, 900), lead - 0.01, 0.5)
+    return fade(s, 0.05)
+
+
 def tear_gas_loop():
     """가스가 새어 나오는 쉬익(반복)."""
     n = 2.25
@@ -656,6 +672,7 @@ SOUNDS = {
     "S_Hit_Head": hit_head,
     "S_Hit_Kill": hit_kill,
     "S_Hit_HeadKill": hit_head_kill,
+    "S_SmokeDrop_Fall": smoke_drop_fall,
 }
 # 기본(0.89)보다 작게 쓸 것: 귀를 찌르는 높은 음
 PEAKS = {"S_Flash_Tinnitus": 0.4, "S_Hit_Body": 0.3, "S_Hit_Head": 0.4, "S_Hit_Kill": 0.55, "S_Hit_HeadKill": 0.6}

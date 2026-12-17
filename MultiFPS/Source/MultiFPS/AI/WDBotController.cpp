@@ -310,6 +310,17 @@ void AWDBotController::Alert(const FVector& Location, bool bFromDamage, bool bSh
 	bAlertFromDamage = bFromDamage;
 	bAlertShared = bShared;
 
+	// 직접 듣거나 맞은 것만. 연막 안인지는 쏠 때(IsSuppressing) 본다. 정확한 자리를 아는 셈이라 흩어서 쏜다
+	SuppressEndTime = -1.0;
+	if (!bShared && FMath::FRand() < SmokeSuppressChance)
+	{
+		FVector Scatter = FMath::VRand() * FMath::FRandRange(0.f, SmokeSuppressSpread);
+		Scatter.Z = FMath::Abs(Scatter.Z) * 0.3f;
+		SuppressPoint = Location + FVector(0.f, 0.f, AimHeight) + Scatter;
+		SuppressStartTime = Now + ReactionTime * FMath::FRandRange(1.f - ReactionJitter, 1.f + ReactionJitter);
+		SuppressEndTime = SuppressStartTime + SmokeSuppressTime;
+	}
+
 	const AWDPlayerState* WDPlayerState = GetPlayerState<AWDPlayerState>();
 	UE_LOGF(LogMultiFPS, Verbose, "%ls %ls something %.0f m away", WDPlayerState ? *WDPlayerState->GetPlayerName() : *GetName(),
 		bFromDamage ? TEXT("was hurt by") : bShared ? TEXT("was told about") : TEXT("heard"), FVector::Dist(GetBotCharacter()->GetActorLocation(), Location) / 100.f);
