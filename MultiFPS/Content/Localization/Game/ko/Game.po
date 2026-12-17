@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-16 08:46\n"
-"PO-Revision-Date: 2026-12-16 08:46\n"
+"POT-Creation-Date: 2026-12-17 02:59\n"
+"PO-Revision-Date: 2026-12-17 02:59\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -1028,6 +1028,13 @@ msgctxt "WDAudio,Voice"
 msgid "Voice volume"
 msgstr "음성 음량"
 
+#. Key:	Music
+#. SourceLocation:	Config/DefaultGame.ini(45)
+#: Config/DefaultGame.ini(45)
+msgctxt "WDAudio,Music"
+msgid "Music volume"
+msgstr "음악 음량"
+
 #. Key:	Easy
 #. SourceLocation:	Source/MultiFPS/AI/WDBotSkill.cpp(83)
 #: Source/MultiFPS/AI/WDBotSkill.cpp(83)
@@ -1365,99 +1372,99 @@ msgid "Yellow"
 msgstr "노랑"
 
 #. Key:	CostUltimate
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(112)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(112)
 msgctxt "WDAgentSelect,CostUltimate"
 msgid "Ultimate  ·  {0} points"
 msgstr "궁극기  ·  {0}점"
 
 #. Key:	CostPrice
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(124)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(124)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(116)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(116)
 msgctxt "WDAgentSelect,CostPrice"
 msgid "${0} each  ·  up to {1}"
 msgstr "개당 ${0}  ·  최대 {1}개"
 
 #. Key:	CostRecharge
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(128)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(128)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
 msgctxt "WDAgentSelect,CostRecharge"
 msgid "Free {0} per round  ·  recharges in {1}s"
 msgstr "라운드마다 무료 {0}개  ·  {1}초마다 재충전"
 
 #. Key:	CostFree
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(131)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(131)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(123)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(123)
 msgctxt "WDAgentSelect,CostFree"
 msgid "Free {0} per round"
 msgstr "라운드마다 무료 {0}개"
 
 #. Key:	CardChosen
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(237)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(237)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(229)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(229)
 msgctxt "WDAgentSelect,CardChosen"
 msgid "SELECTED"
 msgstr "선택함"
 
 #. Key:	CardTaken
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(237)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(237)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(229)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(229)
 msgctxt "WDAgentSelect,CardTaken"
 msgid "TAKEN"
 msgstr "팀원이 선택"
 
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(303)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(303)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(295)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(295)
 msgctxt "WDAgentSelect,Title"
 msgid "CHOOSE YOUR AGENT"
 msgstr "요원 선택"
 
 #. Key:	Hint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(306)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(306)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(298)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(298)
 msgctxt "WDAgentSelect,Hint"
 msgid "Teammates cannot play the same agent while another is free. Whoever has not chosen when the time runs out gets one."
 msgstr "다른 요원이 남아 있으면 팀원끼리 같은 요원을 고를 수 없습니다. 시간이 끝날 때까지 고르지 않으면 자동으로 정해집니다."
 
 #. Key:	TimeLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(316)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(316)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(308)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(308)
 msgctxt "WDAgentSelect,TimeLabel"
 msgid "TIME LEFT"
 msgstr "남은 시간"
 
 #. Key:	AbilitiesTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(377)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(377)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
 msgctxt "WDAgentSelect,AbilitiesTitle"
 msgid "ABILITIES"
 msgstr "능력"
 
 #. Key:	TeamTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(393)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(393)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
 msgctxt "WDAgentSelect,TeamTitle"
 msgid "YOUR TEAM"
 msgstr "우리 팀"
 
 #. Key:	PickHint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(410)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(410)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
 msgctxt "WDAgentSelect,PickHint"
 msgid "Click a card to choose. You can change until the time runs out."
 msgstr "카드를 눌러 고르세요. 시간이 끝나기 전까지 바꿀 수 있습니다."
 
 #. Key:	Choosing
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(581)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(581)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(573)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(573)
 msgctxt "WDAgentSelect,Choosing"
 msgid "choosing..."
 msgstr "고르는 중..."
 
 #. Key:	PickPrompt
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(631)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(631)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(623)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(623)
 msgctxt "WDAgentSelect,PickPrompt"
 msgid "Pick an agent"
 msgstr "요원을 고르세요"
@@ -1729,22 +1736,22 @@ msgid "GET THE BOMB"
 msgstr "폭탄 받기"
 
 #. Key:	AbilityHelpTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDAgentElements.cpp(200)
-#: Source/MultiFPS/UI/WDHUDAgentElements.cpp(200)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDAgentElements.cpp(224)
+#: Source/MultiFPS/UI/WDHUDAgentElements.cpp(224)
 msgctxt "WDHUD,AbilityHelpTitle"
 msgid "{0}  ·  {1}"
 msgstr "{0}  ·  {1}"
 
 #. Key:	AbilityHelpUltimate
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDAgentElements.cpp(236)
-#: Source/MultiFPS/UI/WDHUDAgentElements.cpp(236)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDAgentElements.cpp(272)
+#: Source/MultiFPS/UI/WDHUDAgentElements.cpp(272)
 msgctxt "WDHUD,AbilityHelpUltimate"
 msgid "{0}  (ultimate · {1} points)"
 msgstr "{0}  (궁극기 · {1}포인트)"
 
 #. Key:	VoiceSpeaker
-#. SourceLocation:	Source/MultiFPS/UI/WDHUDAgentElements.cpp(69)
-#: Source/MultiFPS/UI/WDHUDAgentElements.cpp(69)
+#. SourceLocation:	Source/MultiFPS/UI/WDHUDAgentElements.cpp(72)
+#: Source/MultiFPS/UI/WDHUDAgentElements.cpp(72)
 msgctxt "WDHUD,VoiceSpeaker"
 msgid "{0} ({1}):"
 msgstr "{0} ({1}):"

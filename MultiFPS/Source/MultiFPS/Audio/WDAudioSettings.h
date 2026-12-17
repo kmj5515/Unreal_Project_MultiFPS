@@ -7,6 +7,7 @@
 #include "WDAudioSettings.generated.h"
 
 class USoundAttenuation;
+class USoundBase;
 class USoundClass;
 class USoundMix;
 
@@ -62,4 +63,15 @@ public:
 	/** 한 사람이 이보다 자주 말하지 않는다. 궁극기 대사는 예외. */
 	UPROPERTY(Config, EditAnywhere, Category = "Voice", meta = (ClampMin = "0", Units = "s"))
 	float MinVoiceInterval = 4.f;
+
+	/** 메인 메뉴 · 로비 배경 음악(반복). 메뉴 HUD가 틀고 UWDMusicSubsystem이 맵을 넘어 이어 간다. */
+	UPROPERTY(Config, EditAnywhere, Category = "Music")
+	TSoftObjectPtr<USoundBase> MenuMusic;
+
+	/** 음악이 이어지는 맵. 여기 없는 맵을 불러오기 시작하면 음악이 줄어들며 꺼진다. */
+	UPROPERTY(Config, EditAnywhere, Category = "Music")
+	TArray<TSoftObjectPtr<UWorld>> MusicMaps;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Music", meta = (ClampMin = "0", Units = "s"))
+	float MusicFadeTime = 2.f;
 };
