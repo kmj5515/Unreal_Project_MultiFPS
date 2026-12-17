@@ -32,6 +32,7 @@ void AWDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AWDGameState, MaxTeamImbalance);
 	DOREPLIFETIME(AWDGameState, MaxTeamSize);
 	DOREPLIFETIME(AWDGameState, bPractice);
+	DOREPLIFETIME(AWDGameState, Highlights);
 }
 
 void AWDGameState::HandleMatchHasEnded()
@@ -150,6 +151,22 @@ AWDPlayerState* AWDGameState::GetMatchMvp(int32 FallbackTeam) const
 	const int32 Team = WinningTeam != INDEX_NONE ? WinningTeam : FMath::Max(FallbackTeam, 0);
 	const TArray<AWDPlayerState*> Ranking = GetTeamRanking(Team);
 	return Ranking.IsEmpty() ? nullptr : Ranking[0];
+}
+
+const FWDHighlightClip* AWDGameState::FindHighlight(const AWDPlayerState* Player) const
+{
+	return Player ? Highlights.FindByPredicate([Player](const FWDHighlightClip& Clip) { return Clip.Player == Player && Clip.IsValid(); }) : nullptr;
+}
+
+void AWDGameState::SetHighlights(TArray<FWDHighlightClip> InHighlights)
+{
+	Highlights = MoveTemp(InHighlights);
+	OnHighlightsChanged.Broadcast(this);
+}
+
+void AWDGameState::OnRep_Highlights()
+{
+	OnHighlightsChanged.Broadcast(this);
 }
 
 TArray<int32> AWDGameState::GetTeamPlayerCounts() const

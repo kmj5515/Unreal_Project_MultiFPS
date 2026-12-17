@@ -8,6 +8,7 @@
 #include "WDHUDMatchElements.generated.h"
 
 class AWDBomb;
+class AWDHighlightReplay;
 class AWDMenuStage;
 class AWDPlayerState;
 class UImage;
@@ -309,6 +310,7 @@ private:
 /**
  * 매치 MVP 카드: 결과 무대 카메라가 MVP 앞으로 다가가면(AWDMenuStage::OnMvpShown) 화면 오른쪽에 띄운다.
  * 초상화 · 이름 · 요원 · 전투 점수, 아래에 K/D/A · 피해 · 첫 킬 · 설치/해체 · 클러치. 무대가 없는 맵에선 안 뜬다(배너가 MVP를 한 줄로 보여 줌).
+ * MVP 하이라이트를 트는 동안엔 카드 대신 왼쪽 아래에 하이라이트 제목 · 라운드 · 연속 처치를 띄운다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDMvpCardWidget : public UWDHUDElementWidget
@@ -342,9 +344,24 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UVerticalBox> StatsBox;
 
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> HighlightPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> HighlightNameText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> HighlightRoundText;
+
+	/** 주인공이 처치할 때마다 바뀐다: 처치 · 더블 킬 · …. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> HighlightKillText;
+
 private:
 	void HandlePhaseChanged(AWDGameState* ChangedGameState);
 	void HandleMvpShown();
+	void HandleHighlightChanged();
+	void HandleHighlightKill(int32 Kills, bool bHeadshot);
 	void HandleMvpInfoChanged(AWDPlayerState* ChangedPlayer);
 	void Refresh();
 	void SetStage(AWDMenuStage* Stage);
@@ -353,4 +370,5 @@ private:
 
 	TWeakObjectPtr<AWDMenuStage> BoundStage;
 	TWeakObjectPtr<AWDPlayerState> BoundMvp;
+	TWeakObjectPtr<AWDHighlightReplay> BoundReplay;
 };

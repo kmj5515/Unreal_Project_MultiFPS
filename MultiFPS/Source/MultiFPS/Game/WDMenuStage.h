@@ -9,6 +9,7 @@
 class AGameStateBase;
 class AWDCharacter;
 class AWDGameState;
+class AWDHighlightReplay;
 class AWDLobbyGameState;
 class AWDWeapon;
 class APlayerController;
@@ -49,6 +50,11 @@ public:
 	/** 결과 화면에서 카메라가 MVP(0번 자리) 앞으로 다가가기 시작했다. 이 기기 화면에서만(위젯이 MVP 카드를 띄움). */
 	FSimpleMulticastDelegate OnMvpShown;
 	bool IsMvpShown() const { return bMvpShown; }
+
+	/** MVP 하이라이트(AWDHighlightReplay)가 시작했거나 끝나 MVP 앞으로 돌아왔다. */
+	FSimpleMulticastDelegate OnHighlightChanged;
+	/** 지금 재생 중인 하이라이트. 아니면 null. */
+	AWDHighlightReplay* GetHighlightReplay() const { return Replay; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -141,6 +147,11 @@ private:
 	AWDCharacter* SpawnModel(int32 SlotIndex);
 	/** 0번 자리(MVP) 앞으로 카메라를 옮기고 조명을 켠다. */
 	void ShowMvp();
+	/** MVP 앞을 보여 준 뒤 서버가 정한 시각(FWDHighlightClip::StartTime)에 하이라이트를 튼다. */
+	void ScheduleHighlight();
+	void HandleHighlightsChanged(AWDGameState* ChangedGameState);
+	void PlayHighlight();
+	void HandleHighlightFinished();
 	void SetNameplate(AWDCharacter& Model, const FMember& Member);
 
 	UPROPERTY(Transient)
@@ -156,6 +167,10 @@ private:
 	/** MVP 앞 카메라. 이 기기에만 만든다. */
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> MvpCamera;
+	FTimerHandle HighlightTimer;
+	bool bHighlightScheduled = false;
+	UPROPERTY(Transient)
+	TObjectPtr<AWDHighlightReplay> Replay;
 	/** 요원 선택 동안 우리 팀을 세워 두었다(뷰 타깃이 이 무대). */
 	bool bAgentSelectShown = false;
 };

@@ -212,6 +212,16 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Health")
 	bool IsDead() const { return DeathState.bIsDead; }
+	/** 죽을 때 몸이 넘어간 수평 방향(킬러 반대쪽). */
+	FVector GetDeathFallDirection() const { return DeathState.FallDirection; }
+
+	/**
+	 * 이 화면에만 보이는 모형(결과 무대 · 하이라이트): 복제 안 하고, AI · 이동 · 충돌 · 1인칭 없이 Transform(캡슐 가운데)에 세운다.
+	 * 외형(ApplyAppearance) · 무기는 부른 쪽이 입힌다.
+	 */
+	static AWDCharacter* SpawnPuppet(UWorld& World, TSubclassOf<AWDCharacter> PuppetClass, const FTransform& Transform);
+	/** 모형을 FallDirection으로 쓰러뜨린다(래그돌). */
+	void KillPuppet(const FVector& FallDirection);
 
 	/** 서버: 막 되살아난 병사의 연출(전기 불꽃 · 짧은 치유 빛)을 지금 보이는 모든 머신에서 재생한다. */
 	UFUNCTION(NetMulticast, Reliable)

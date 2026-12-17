@@ -12,6 +12,9 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/WDGameState.h"
+#include "Game/WDHighlightReplay.h"
+#include "MultiFPS.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Game/WDLobbyGameState.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameMode.h"
@@ -23,6 +26,26 @@
 #include "Weapon/WDWeapon.h"
 
 #define LOCTEXT_NAMESPACE "WDMenuStage"
+
+namespace WDMenuStage
+{
+	/** 하이라이트 동안 무대 모형을 숨긴다. 화면 공간 이름표는 벽 너머에서도 그려져 따로 끈다. 모형은 복제 안 하므로 이 화면만. */
+	void SetModelsHidden(TConstArrayView<TObjectPtr<AWDCharacter>> Models, bool bHidden)
+	{
+		for (AWDCharacter* Model : Models)
+		{
+			if (!Model)
+			{
+				continue;
+			}
+			Model->SetActorHiddenInGame(bHidden);
+			if (UWidgetComponent* Nameplate = Model->FindComponentByClass<UWidgetComponent>())
+			{
+				Nameplate->SetVisibility(!bHidden);
+			}
+		}
+	}
+}
 
 AWDMenuStage::AWDMenuStage()
 {
@@ -122,6 +145,13 @@ void AWDMenuStage::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	WatchGameState(nullptr);
 	GetWorldTimerManager().ClearTimer(MvpTimer);
+	GetWorldTimerManager().ClearTimer(HighlightTimer);
+	if (Replay)
+	{
+		Replay->OnFinished.RemoveAll(this);
+		Replay->Destroy();
+		Replay = nullptr;
+	}
 	if (MvpCamera)
 	{
 		MvpCamera->Destroy();
@@ -150,6 +180,7 @@ void AWDMenuStage::WatchGameState(AGameStateBase* NewGameState)
 		OldMatchState->OnPhaseChanged.RemoveAll(this);
 		OldMatchState->OnAgentsChanged.RemoveAll(this);
 		OldMatchState->OnPlayersChanged.RemoveAll(this);
+		OldMatchState->OnHighlightsChanged.RemoveAll(this);
 	}
 	LobbyState.Reset();
 	MatchGameState.Reset();
@@ -171,6 +202,7 @@ void AWDMenuStage::WatchGameState(AGameStateBase* NewGameState)
 			NewMatchState->OnPhaseChanged.AddUObject(this, &ThisClass::HandleMatchPhaseChanged);
 			NewMatchState->OnAgentsChanged.AddUObject(this, &ThisClass::HandleMatchAgentsChanged);
 			NewMatchState->OnPlayersChanged.AddUObject(this, &ThisClass::HandleMatchAgentsChanged);
+			NewMatchState->OnHighlightsChanged.AddUObject(this, &ThisClass::HandleHighlightsChanged);
 			HandleMatchPhaseChanged(NewMatchState);
 		}
 	}
@@ -280,6 +312,77 @@ void AWDMenuStage::ShowMvp()
 	Controller->SetViewTarget(MvpCamera, Blend);
 	bMvpShown = true;
 	OnMvpShown.Broadcast();
+	ScheduleHighlight();
+}
+
+void AWDMenuStage::HandleHighlightsChanged(AWDGameState* ChangedGameState)
+{
+	ScheduleHighlight();
+}
+
+void AWDMenuStage::ScheduleHighlight()
+{
+	const AWDGameState* WDGameState = MatchGameState.Get();
+	const FWDHighlightClip* Clip = WDGameState ? WDGameState->FindHighlight(WDGameState->GetMatchMvp(WDGameState->GetLocalTeam())) : nullptr;
+	if (bHighlightScheduled || !bMvpShown || !Clip)
+	{
+		return;
+	}
+	bHighlightScheduled = true;
+	// 모든 화면이 같은 서버 시각에 시작해야 서버가 늘린 결과 화면 시간 안에 끝난다
+	const float Delay = static_cast<float>(Clip->StartTime - WDGameState->GetServerWorldTimeSeconds());
+	GetWorldTimerManager().SetTimer(HighlightTimer, this, &ThisClass::PlayHighlight, FMath::Max(Delay, 0.01f), false);
+}
+
+void AWDMenuStage::PlayHighlight()
+{
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	const AWDGameState* WDGameState = MatchGameState.Get();
+	const FWDHighlightClip* Clip = WDGameState ? WDGameState->FindHighlight(WDGameState->GetMatchMvp(WDGameState->GetLocalTeam())) : nullptr;
+	if (!Controller || !Controller->IsLocalController() || !Clip || !MvpCamera || Controller->GetViewTarget() != MvpCamera || Replay)
+	{
+		return;
+	}
+	FActorSpawnParameters Params;
+	Params.ObjectFlags |= RF_Transient;
+	Replay = GetWorld()->SpawnActor<AWDHighlightReplay>(Params);
+	if (!Replay)
+	{
+		return;
+	}
+	if (!Replay->Play(*Clip, CharacterClass.LoadSynchronous(), Controller))
+	{
+		UE_LOGF(LogMultiFPS, Warning, "MVP highlight: could not stage the replay");
+		Replay->Destroy();
+		Replay = nullptr;
+		return;
+	}
+	UE_LOGF(LogMultiFPS, Log, "MVP highlight: playing round %d (%.1fs)", Clip->Round, Clip->GetPlaybackLength());
+	WDMenuStage::SetModelsHidden(Models, true);
+	Replay->OnFinished.AddUObject(this, &ThisClass::HandleHighlightFinished);
+	OnHighlightChanged.Broadcast();
+}
+
+void AWDMenuStage::HandleHighlightFinished()
+{
+	UE_LOGF(LogMultiFPS, Log, "MVP highlight: finished");
+	WDMenuStage::SetModelsHidden(Models, false);
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	if (Controller && Controller->IsLocalController() && MvpCamera)
+	{
+		Controller->SetViewTarget(MvpCamera);
+		if (APlayerCameraManager* CameraManager = Controller->PlayerCameraManager)
+		{
+			CameraManager->StartCameraFade(1.f, 0.f, 0.6f, FLinearColor::Black, false, false);
+		}
+	}
+	if (Replay)
+	{
+		Replay->OnFinished.RemoveAll(this);
+		Replay->Destroy();
+		Replay = nullptr;
+	}
+	OnHighlightChanged.Broadcast();
 }
 
 void AWDMenuStage::HandleMatchAgentsChanged(AWDGameState* ChangedGameState)
@@ -498,23 +601,11 @@ AWDCharacter* AWDMenuStage::SpawnModel(int32 SlotIndex)
 	FTransform Transform = Slots[SlotIndex] * GetActorTransform();
 	Transform.AddToTranslation(FVector(0.f, 0.f, HalfHeight));
 
-	// 이 화면에만 보이는 모형: 복제하지 않고(호스트에서 세워도 손님에게 안 감), AI도 붙이지 않는다.
-	// 주인을 무대로 두면 무대가 뷰 타깃이라 몸의 "주인은 안 보기"에 걸려 무기만 보인다
-	AWDCharacter* Model = GetWorld()->SpawnActorDeferred<AWDCharacter>(const_cast<UClass*>(ModelClass), Transform, nullptr, nullptr,
-		ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	AWDCharacter* Model = AWDCharacter::SpawnPuppet(*GetWorld(), const_cast<UClass*>(ModelClass), Transform);
 	if (!Model)
 	{
 		return nullptr;
 	}
-	Model->SetReplicates(false);
-	Model->AutoPossessAI = EAutoPossessAI::Disabled;
-	Model->FinishSpawning(Transform);
-
-	// 바닥이 없어도 떨어지지 않고, 옆 사람과 밀치지 않게
-	Model->GetCharacterMovement()->DisableMovement();
-	Model->SetActorEnableCollision(false);
-	Model->GetFirstPersonRig()->SetVisibility(false, true);
-	Model->GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	// 같은 대기 클립을 같은 순간에 시작하면 모두 똑같이 움직인다. 속도를 조금씩 다르게 하고 시작점도 흩뜨린다
 	Model->GetMesh()->GlobalAnimRateScale = 1.f + FMath::FRandRange(-IdleRateJitter, IdleRateJitter);
 	Model->GetMesh()->TickAnimation(FMath::FRandRange(0.f, 3.f), false);

@@ -676,6 +676,14 @@ void AWDWeapon::PlayReloadEffects()
 
 void AWDWeapon::MulticastFired_Implementation(const FWDShot& Shot)
 {
+	if (HasAuthority())
+	{
+		AWDCharacter* Shooter = Cast<AWDCharacter>(GetOwner());
+		if (UWDHighlightRecorder* Recorder = Shooter ? GetWorld()->GetSubsystem<UWDHighlightRecorder>() : nullptr)
+		{
+			Recorder->RecordShot(*Shooter, *this, Shot);
+		}
+	}
 	// 서버에서 한 번: 사격 · 투척 · 장치 사용이 모두 여기를 지나므로 능력 대사를 여기서 건다
 	if (HasAuthority() && WDWeaponSlots::IsAbility(Slot))
 	{

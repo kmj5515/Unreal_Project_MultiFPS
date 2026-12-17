@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameState.h"
+#include "Game/WDHighlight.h"
 #include "WDGameState.generated.h"
 
 class AWDBomb;
@@ -170,6 +171,9 @@ public:
 	/** 매치 MVP: 이긴 팀(무승부면 FallbackTeam)의 1위. 결과 무대 가운데 서는 사람. 없으면 nullptr. */
 	AWDPlayerState* GetMatchMvp(int32 FallbackTeam) const;
 
+	/** 매치가 끝나면 서버가 정한 MVP 하이라이트(이긴 팀 MVP, 무승부면 팀마다). Player의 것이 없으면 null. */
+	const FWDHighlightClip* FindHighlight(const AWDPlayerState* Player) const;
+
 	/** 팀별 플레이어 수. 팀을 채우기만 하는 봇과 관전자는 세지 않는다. */
 	TArray<int32> GetTeamPlayerCounts() const;
 	/** 팀을 바꾼 뒤 팀이 가장 작은 팀보다 이만큼까지 많을 수 있다. */
@@ -202,6 +206,7 @@ public:
 	void SetMaxTeamImbalance(int32 Imbalance) { MaxTeamImbalance = Imbalance; }
 	void SetMaxTeamSize(int32 Size) { MaxTeamSize = Size; }
 	void SetPractice(bool bInPractice) { bPractice = bInPractice; }
+	void SetHighlights(TArray<FWDHighlightClip> InHighlights);
 
 	/** 로컬 플레이어의 팀. 로컬 플레이어가 없거나 팀이 아직 안 왔으면 INDEX_NONE. */
 	int32 GetLocalTeam() const;
@@ -227,6 +232,8 @@ public:
 	FWDOnGameStateChanged OnBombChanged;
 	/** 로컬 플레이어의 팀이 바뀌었거나 알려졌다. 로컬 플레이어가 있는 곳에서만 발생한다. */
 	FWDOnGameStateChanged OnLocalTeamChanged;
+	/** MVP 하이라이트가 도착했다. */
+	FWDOnGameStateChanged OnHighlightsChanged;
 
 private:
 	UFUNCTION()
@@ -239,6 +246,8 @@ private:
 	void OnRep_Bomb();
 	UFUNCTION()
 	void OnRep_Agents();
+	UFUNCTION()
+	void OnRep_Highlights();
 
 	UPROPERTY(ReplicatedUsing = OnRep_Scores)
 	TArray<int32> TeamScores;
@@ -279,6 +288,10 @@ private:
 
 	UPROPERTY(Replicated)
 	bool bPractice = false;
+
+	/** 매치 끝에 한 번 채운다. 클립 하나가 십수 KB라 이긴 팀 MVP 것만(무승부면 팀마다). */
+	UPROPERTY(ReplicatedUsing = OnRep_Highlights)
+	TArray<FWDHighlightClip> Highlights;
 
 	/** 진영의 스폰 구역이 가장 바깥 스폰에서 얼마나 더 뻗는지. */
 	UPROPERTY(EditDefaultsOnly, Category = "Round", meta = (ClampMin = "0", Units = "cm"))

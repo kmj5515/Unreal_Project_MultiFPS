@@ -10,6 +10,7 @@
 #include "Game/WDBombSite.h"
 #include "EngineUtils.h"
 #include "Game/WDGameState.h"
+#include "Game/WDHighlight.h"
 #include "Game/WDLobbyGameMode.h"
 #include "Game/WDMapSettings.h"
 #include "Kismet/GameplayStatics.h"
@@ -513,8 +514,32 @@ void AWDGameMode::HandleMatchHasEnded()
 	FTimerManager& TimerManager = GetWorldTimerManager();
 	TimerManager.ClearTimer(RoundTimer);
 
+	float PostMatchTime = PostMatchDuration;
 	if (AWDGameState* WDGameState = GetWDGameState())
 	{
+		// MVP 하이라이트: 이긴 팀 MVP(무승부면 팀마다 — 화면마다 내 팀 MVP를 세운다)의 매치 최고 장면을 모든 화면이 같은 서버 시각에 튼다
+		UWDHighlightRecorder* Recorder = bPractice ? nullptr : GetWorld()->GetSubsystem<UWDHighlightRecorder>();
+		if (Recorder)
+		{
+			// 라운드 도중 끝난 매치(항복 · 치트)는 그 라운드도 센다
+			Recorder->EndRound(nullptr);
+			TArray<FWDHighlightClip> Clips;
+			for (int32 Team = 0; Team < NumTeams; ++Team)
+			{
+				const int32 Winner = WDGameState->GetWinningTeam();
+				const AWDPlayerState* Mvp = Winner == INDEX_NONE || Winner == Team ? WDGameState->GetMatchMvp(Team) : nullptr;
+				if (const FWDHighlightClip* Best = Mvp ? Recorder->FindBestClip(*Mvp) : nullptr)
+				{
+					FWDHighlightClip& Clip = Clips.Add_GetRef(*Best);
+					Clip.StartTime = GetWorld()->GetTimeSeconds() + HighlightDelay;
+					PostMatchTime = FMath::Max(PostMatchTime, HighlightDelay + Clip.GetPlaybackLength() + HighlightTail);
+					UE_LOGF(LogMultiFPS, Log, "MVP highlight: %ls round %d, %.1fs clip (%.1fs playback), %d tracks, %d shots, %d kills, score %d",
+						*Mvp->GetPlayerName(), Clip.Round, Clip.Duration, Clip.GetPlaybackLength(), Clip.Tracks.Num(), Clip.Shots.Num(), Clip.Kills.Num(), Clip.Score);
+				}
+			}
+			WDGameState->SetHighlights(MoveTemp(Clips));
+		}
+
 		// 팀에 속한 모두(봇 제외)가 결과와 경험치를 받는다
 		const int32 WinningTeam = WDGameState->GetWinningTeam();
 		for (APlayerState* Player : WDGameState->PlayerArray)
@@ -532,9 +557,9 @@ void AWDGameMode::HandleMatchHasEnded()
 			UE_LOGF(LogMultiFPS, Log, "%ls: %d experience this match, level %d", *WDPlayer->GetPlayerName(), WDPlayer->GetMatchProgress().Experience, WDPlayer->GetPlayerLevel());
 		}
 
-		WDGameState->SetPhaseEndTime(GetWorld()->GetTimeSeconds() + PostMatchDuration);
+		WDGameState->SetPhaseEndTime(GetWorld()->GetTimeSeconds() + PostMatchTime);
 	}
-	TimerManager.SetTimer(RestartTimer, this, &ThisClass::FinishMatch, FMath::Max(PostMatchDuration, KINDA_SMALL_NUMBER), false);
+	TimerManager.SetTimer(RestartTimer, this, &ThisClass::FinishMatch, FMath::Max(PostMatchTime, KINDA_SMALL_NUMBER), false);
 }
 
 void AWDGameMode::FinishMatch()
@@ -616,6 +641,10 @@ void AWDGameMode::StartRound()
 	// 먼저 설정한다. 아래 스폰은 새 진영을 따르고 PlayerCanRestart는 구매 단계를 따른다
 	const double Now = GetWorld()->GetTimeSeconds();
 	WDGameState->SetRound(Next, Now + Rules.BuyTime);
+	if (UWDHighlightRecorder* Recorder = bPractice ? nullptr : GetWorld()->GetSubsystem<UWDHighlightRecorder>())
+	{
+		Recorder->BeginRound(Next.Number);
+	}
 
 	// 하프 안에서는 무기를 가져간다. 진영을 바꾸면 모두 하프의 돈으로 새로 시작한다
 	const bool bFreshStart = Previous.Number == 0 || Next.AttackingTeam != Previous.AttackingTeam;
@@ -900,9 +929,14 @@ void AWDGameMode::EndRound(int32 Winner, EWDRoundEndReason Reason)
 	}
 	WDGameState->AddRoundRecord({ Winner, Reason });
 	WDGameState->AddTeamScore(Winner, 1);
-	if (AWDPlayerState* Lone = Winner >= 0 && Winner < NumTeams ? LoneSurvivors[Winner].Get() : nullptr)
+	AWDPlayerState* Lone = Winner >= 0 && Winner < NumTeams ? LoneSurvivors[Winner].Get() : nullptr;
+	if (Lone)
 	{
 		Lone->AddClutch();
+	}
+	if (UWDHighlightRecorder* Recorder = GetWorld()->GetSubsystem<UWDHighlightRecorder>())
+	{
+		Recorder->EndRound(Lone);
 	}
 	PayRoundIncome(Winner);
 	// 둘 다 1라운드 모자란 경우: 한 팀이 2라운드 앞설 때까지 이어진다
@@ -1099,6 +1133,10 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	}
 
 	const bool bHeadshot = !bBomb && Victim->WasLastHitHeadshot();
+	if (UWDHighlightRecorder* Recorder = GetWorld()->GetSubsystem<UWDHighlightRecorder>())
+	{
+		Recorder->RecordDeath(*Victim, KillerState, bHeadshot);
+	}
 	// 자살과 팀킬은 킬로 치지 않는다
 	const bool bCountsAsKill = KillerState && KillerState != VictimState
 		&& (!VictimState || KillerState->GetGenericTeamId() != VictimState->GetGenericTeamId());

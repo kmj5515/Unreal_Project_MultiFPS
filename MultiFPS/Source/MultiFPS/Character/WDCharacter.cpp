@@ -1096,6 +1096,44 @@ void AWDCharacter::ApplyDeath()
 	Body->AddImpulseToAllBodiesBelow(DeathState.FallDirection * DeathImpulse, NAME_None, true);
 }
 
+AWDCharacter* AWDCharacter::SpawnPuppet(UWorld& World, TSubclassOf<AWDCharacter> PuppetClass, const FTransform& Transform)
+{
+	if (!PuppetClass)
+	{
+		return nullptr;
+	}
+	// 복제하지 않아 호스트에서 세워도 손님에게 안 가고, AI도 붙이지 않는다.
+	// 주인이 없어야 뷰 타깃 쪽의 "주인은 안 보기"에 걸려 무기만 보이는 일이 없다
+	AWDCharacter* Puppet = World.SpawnActorDeferred<AWDCharacter>(PuppetClass, Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Puppet)
+	{
+		return nullptr;
+	}
+	Puppet->SetReplicates(false);
+	Puppet->AutoPossessAI = EAutoPossessAI::Disabled;
+	Puppet->FinishSpawning(Transform);
+
+	// 바닥이 없어도 떨어지지 않고 옆 몸과 밀치지 않게. 이동 틱을 끄면 부른 쪽이 넣은 Velocity가 남아 걷는 동작이 나온다
+	UCharacterMovementComponent* Movement = Puppet->GetCharacterMovement();
+	Movement->DisableMovement();
+	Movement->SetComponentTickEnabled(false);
+	Puppet->SetActorEnableCollision(false);
+	Puppet->GetFirstPersonRig()->SetVisibility(false, true);
+	Puppet->GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	return Puppet;
+}
+
+void AWDCharacter::KillPuppet(const FVector& FallDirection)
+{
+	if (IsDead() || GetIsReplicated())
+	{
+		return;
+	}
+	DeathState.bIsDead = true;
+	DeathState.FallDirection = FallDirection;
+	ApplyDeath();
+}
+
 void AWDCharacter::TryFire()
 {
 	UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();

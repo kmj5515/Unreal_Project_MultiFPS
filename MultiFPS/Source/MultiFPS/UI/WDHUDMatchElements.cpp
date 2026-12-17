@@ -32,6 +32,7 @@
 #include "Game/WDBombSite.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/WDGameState.h"
+#include "Game/WDHighlightReplay.h"
 #include "Game/WDMenuStage.h"
 #include "GameFramework/GameMode.h"
 #include "GameplayEffectTypes.h"
@@ -520,6 +521,7 @@ void UWDMatchBannerWidget::Refresh()
 	FText Experience;
 	FLinearColor TitleColor = WDUIStyle::Text;
 	bool bOnVictoryStage = false;
+	bool bInHighlight = false;
 
 	if (WDGameState)
 	{
@@ -588,7 +590,10 @@ void UWDMatchBannerWidget::Refresh()
 				SubtitleParts.Add(FText::Format(LOCTEXT("TeamWins", "{0} wins"), WDHUD::GetTeamName(Winner)));
 			}
 			// 결과 무대가 있으면 MVP는 카드(UWDMvpCardWidget)가 보여 준다
-			bOnVictoryStage = AWDMenuStage::FindStage(GetWorld(), EWDMenuStageLineup::Victory) != nullptr;
+			const AWDMenuStage* Stage = AWDMenuStage::FindStage(GetWorld(), EWDMenuStageLineup::Victory);
+			bOnVictoryStage = Stage != nullptr;
+			// 하이라이트 동안엔 화면을 비운다. 카운트다운 갱신은 계속해 끝나면 다시 뜬다
+			bInHighlight = Stage && Stage->GetHighlightReplay();
 			const AWDPlayerState* MVP = bOnVictoryStage ? nullptr : WDGameState->GetMatchMvp(LocalTeam);
 			if (MVP)
 			{
@@ -610,7 +615,7 @@ void UWDMatchBannerWidget::Refresh()
 	}
 
 	const bool bShow = !Title.IsEmpty();
-	SetVisible(BannerPanel, bShow);
+	SetVisible(BannerPanel, bShow && !bInHighlight);
 	if (UCanvasPanelSlot* PanelSlot = BannerSlot.Get())
 	{
 		const FVector2D Anchor(0.5f, bOnVictoryStage ? 0.05f : 0.2f);
@@ -1341,6 +1346,24 @@ void UWDMvpCardWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	StatsBox = WidgetTree->ConstructWidget<UVerticalBox>();
 	Column->AddChildToVerticalBox(StatsBox);
 	CardPanel->SetVisibility(ESlateVisibility::Collapsed);
+
+	// 하이라이트: 왼쪽 아래, 화면 가운데(조준점 쪽)를 가리지 않게
+	UBorder* HighlightFrame = MakePanel(*WidgetTree, FLinearColor(0.f, 0.f, 0.f, 0.5f), 0.f);
+	HighlightFrame->SetPadding(FMargin(22.f, 16.f));
+	AddToCanvas(Root, HighlightFrame, FVector2D(0.04f, 0.9f), FVector2D(0.f, 1.f), FVector2D::ZeroVector);
+	HighlightPanel = HighlightFrame;
+	UVerticalBox* HighlightColumn = WidgetTree->ConstructWidget<UVerticalBox>();
+	HighlightFrame->SetContent(HighlightColumn);
+	UTextBlock* HighlightTitle = MakeText(18, Warning);
+	HighlightTitle->SetText(LOCTEXT("HighlightTitle", "MVP HIGHLIGHT"));
+	HighlightColumn->AddChildToVerticalBox(HighlightTitle);
+	HighlightNameText = MakeText(30, Text);
+	HighlightColumn->AddChildToVerticalBox(HighlightNameText)->SetPadding(FMargin(0.f, 2.f, 0.f, 0.f));
+	HighlightRoundText = MakeText(15, DimText);
+	HighlightColumn->AddChildToVerticalBox(HighlightRoundText);
+	HighlightKillText = MakeText(36, Warning);
+	HighlightColumn->AddChildToVerticalBox(HighlightKillText)->SetPadding(FMargin(0.f, 10.f, 0.f, 0.f));
+	HighlightPanel->SetVisibility(ESlateVisibility::Collapsed);
 }
 
 void UWDMvpCardWidget::NativeDestruct()
@@ -1378,6 +1401,46 @@ void UWDMvpCardWidget::HandleMvpInfoChanged(AWDPlayerState* ChangedPlayer)
 	Refresh();
 }
 
+void UWDMvpCardWidget::HandleHighlightChanged()
+{
+	AWDHighlightReplay* Replay = BoundStage.IsValid() ? BoundStage->GetHighlightReplay() : nullptr;
+	if (BoundReplay.Get() != Replay)
+	{
+		if (AWDHighlightReplay* Old = BoundReplay.Get())
+		{
+			Old->OnSubjectKill.RemoveAll(this);
+		}
+		BoundReplay = Replay;
+		if (Replay)
+		{
+			Replay->OnSubjectKill.AddUObject(this, &ThisClass::HandleHighlightKill);
+		}
+	}
+	if (Replay)
+	{
+		const FWDHighlightClip& Clip = Replay->GetClip();
+		SetTextIfChanged(HighlightNameText, FText::AsCultureInvariant(Clip.Player ? Clip.Player->GetPlayerName() : FString()));
+		SetTextIfChanged(HighlightRoundText, FText::Format(LOCTEXT("HighlightRound", "ROUND {0}"), FText::AsNumber(Clip.Round)));
+		SetVisible(HighlightKillText, false);
+	}
+	Refresh();
+}
+
+void UWDMvpCardWidget::HandleHighlightKill(int32 Kills, bool bHeadshot)
+{
+	FText Label;
+	switch (Kills)
+	{
+	case 1: Label = bHeadshot ? LOCTEXT("HighlightHeadshot", "HEADSHOT") : LOCTEXT("HighlightKill", "ELIMINATION"); break;
+	case 2: Label = LOCTEXT("HighlightDoubleKill", "DOUBLE KILL"); break;
+	case 3: Label = LOCTEXT("HighlightTripleKill", "TRIPLE KILL"); break;
+	case 4: Label = LOCTEXT("HighlightQuadraKill", "QUADRA KILL"); break;
+	default: Label = FText::Format(LOCTEXT("HighlightManyKills", "{0} KILLS"), FText::AsNumber(Kills)); break;
+	}
+	SetTextIfChanged(HighlightKillText, Label);
+	SetVisible(HighlightKillText, true);
+}
+
 void UWDMvpCardWidget::SetStage(AWDMenuStage* Stage)
 {
 	if (BoundStage.Get() == Stage)
@@ -1387,11 +1450,18 @@ void UWDMvpCardWidget::SetStage(AWDMenuStage* Stage)
 	if (AWDMenuStage* Old = BoundStage.Get())
 	{
 		Old->OnMvpShown.RemoveAll(this);
+		Old->OnHighlightChanged.RemoveAll(this);
 	}
+	if (AWDHighlightReplay* OldReplay = BoundReplay.Get())
+	{
+		OldReplay->OnSubjectKill.RemoveAll(this);
+	}
+	BoundReplay.Reset();
 	BoundStage = Stage;
 	if (Stage)
 	{
 		Stage->OnMvpShown.AddUObject(this, &ThisClass::HandleMvpShown);
+		Stage->OnHighlightChanged.AddUObject(this, &ThisClass::HandleHighlightChanged);
 	}
 }
 
@@ -1437,7 +1507,9 @@ void UWDMvpCardWidget::Refresh()
 	SetStage(Stage);
 	AWDPlayerState* Mvp = Stage && Stage->IsMvpShown() ? WDGameState->GetMatchMvp(GetLocalTeam()) : nullptr;
 	SetMvp(Mvp);
-	SetVisible(CardPanel, Mvp != nullptr);
+	const bool bHighlight = Stage && Stage->GetHighlightReplay();
+	SetVisible(HighlightPanel, bHighlight);
+	SetVisible(CardPanel, Mvp != nullptr && !bHighlight);
 	if (!Mvp)
 	{
 		return;

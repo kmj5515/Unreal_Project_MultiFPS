@@ -445,6 +445,14 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
 	float PostMatchDuration = 14.f;
 
+	/** 매치가 끝나고 이만큼 뒤 모든 화면이 MVP 하이라이트를 튼다. MVP 카드를 몇 초 읽을 만큼. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
+	float HighlightDelay = 9.f;
+
+	/** 하이라이트가 끝나고 MVP 카드로 돌아와 레벨이 다시 시작하기까지. 하이라이트가 있으면 결과 화면이 그만큼 길어진다. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
+	float HighlightTail = 5.f;
+
 	/** 산 폰이 이 거리 안에 서 있으면 스타트 지점이 사용 중으로 친다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "0", Units = "cm"))
 	float SpawnClearRadius = 150.f;
