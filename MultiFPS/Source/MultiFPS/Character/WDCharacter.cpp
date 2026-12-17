@@ -1144,6 +1144,25 @@ void AWDCharacter::SetPuppetFirstPerson(bool bFirstPerson)
 	GetFirstPersonRig()->SetVisibility(bFirstPerson, true);
 	// 팔은 기본이 "그려질 때만 포즈"라 처음 한 번 포즈가 안 잡히면 계속 안 잡힌다
 	FirstPersonMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	// 조준 확대 · 꺼내기 · 발사 동작. 보통은 로컬 플레이어만 켠다(NotifyControllerChanged)
+	FirstPersonAnim->SetComponentTickEnabled(bFirstPerson);
+}
+
+void AWDCharacter::SetPuppetActions(bool bAiming, bool bReloading)
+{
+	if (GetIsReplicated())
+	{
+		return;
+	}
+	bWantsToAim = bAiming;
+	if (bReloading && !bPuppetReloading)
+	{
+		if (AWDWeapon* Weapon = Equipment->GetCurrentWeapon())
+		{
+			Weapon->PlayReloadEffects();
+		}
+	}
+	bPuppetReloading = bReloading;
 }
 
 void AWDCharacter::TryFire()

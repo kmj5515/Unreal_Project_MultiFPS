@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Game/WDHighlight.h"
+#include "AbilitySystem/WDGameplayTags.h"
+#include "AbilitySystemComponent.h"
 #include "Character/WDCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -136,7 +138,10 @@ void UWDHighlightRecorder::Sample()
 		Frame.Feet = Character->GetActorLocation() - FVector(0.f, 0.f, Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 		Frame.Yaw = FRotator::CompressAxisToShort(Character->GetActorRotation().Yaw);
 		Frame.Pitch = FRotator::CompressAxisToShort(Character->GetBaseAimRotation().Pitch);
-		Frame.Flags = Character->bIsCrouched ? WDHighlightFlags::Crouched : 0;
+		const UAbilitySystemComponent* AbilitySystem = Character->GetAbilitySystemComponent();
+		Frame.Flags = (Character->bIsCrouched ? WDHighlightFlags::Crouched : 0)
+			| (Character->IsAiming() ? WDHighlightFlags::Aiming : 0)
+			| (AbilitySystem && AbilitySystem->HasMatchingGameplayTag(WDGameplayTags::State_Reloading) ? WDHighlightFlags::Reloading : 0);
 		// 능력(수류탄 · 장치)은 재생하지 않으므로 그 동안은 앞서 든 무기를 그대로 든다
 		const AWDWeapon* Weapon = Character->GetEquipment()->GetCurrentWeapon();
 		const int32 WeaponIndex = Weapon && !WDWeaponSlots::IsAbility(Weapon->Slot) ? FindOrAddWeapon(Track, Weapon->GetClass()) : INDEX_NONE;

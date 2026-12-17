@@ -26,6 +26,9 @@ namespace WDSlowZone
 	constexpr float RingRollJitter = 8.f;
 	/** 겹치는 반대 코일의 굵기(높이 · 폭) 비율. 바깥 코일 안에 들어가 둘이 한 덩어리로 보이게. */
 	constexpr float InnerCoilScale = 0.8f;
+	/** 말뚝이 땅에 박힌 깊이(cm)와 기울기 흔들림(도). */
+	constexpr float PostSink = 6.f;
+	constexpr float PostLeanJitter = 4.f;
 	// 펼쳐지기 시작할 때 크기(최종 대비). 터진 통 크기쯤
 	const FVector FoldedScale(0.03f, 0.25f, 0.25f);
 	constexpr float UnfoldStep = 1.f / 60.f;
@@ -91,9 +94,10 @@ void AWDSlowZone::PlaceDressing()
 		return;
 	}
 	TArray<FTransform> Placements;
+	TArray<FTransform> Posts;
 	if (DressingLayout == EWDSlowZoneDressing::Rings)
 	{
-		GetRingDressing(Placements);
+		GetRingDressing(Placements, Posts);
 	}
 	else
 	{
@@ -115,27 +119,14 @@ void AWDSlowZone::PlaceDressing()
 		}
 	}
 
-	for (int32 Index = 0; Index < Placements.Num(); ++Index)
+	for (const FTransform& Placement : Placements)
 	{
-		UStaticMeshComponent* Dressing = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Dressing%d"), Index));
-		Dressing->SetupAttachment(RootComponent);
-		Dressing->SetStaticMesh(DressingMesh);
-		if (DressingMaterial)
-		{
-			for (int32 MaterialIndex = 0; MaterialIndex < Dressing->GetNumMaterials(); ++MaterialIndex)
-			{
-				Dressing->SetMaterial(MaterialIndex, DressingMaterial);
-			}
-		}
-		Dressing->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		// 범위 데칼이 코일 위에 칠해지면 철사가 바닥색에 묻힌다
-		Dressing->SetReceivesDecals(false);
-		Dressing->SetCanEverAffectNavigation(false);
-		Dressing->SetWorldTransform(Placements[Index]);
-		Dressing->RegisterComponent();
-		Dressings.Add(Dressing);
+		AddDressing(DressingMesh, DressingMaterial, Placement);
 	}
-	DressingTargets = MoveTemp(Placements);
+	for (const FTransform& Post : Posts)
+	{
+		AddDressing(DressingPostMesh, DressingPostMaterial, Post);
+	}
 
 	if (DressingUnfoldTime > 0.f && !Dressings.IsEmpty())
 	{
@@ -145,7 +136,29 @@ void AWDSlowZone::PlaceDressing()
 	}
 }
 
-void AWDSlowZone::GetRingDressing(TArray<FTransform>& OutPlacements) const
+void AWDSlowZone::AddDressing(UStaticMesh* Mesh, UMaterialInterface* Material, const FTransform& Placement)
+{
+	UStaticMeshComponent* Dressing = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Dressing%d"), Dressings.Num()));
+	Dressing->SetupAttachment(RootComponent);
+	Dressing->SetStaticMesh(Mesh);
+	if (Material)
+	{
+		for (int32 MaterialIndex = 0; MaterialIndex < Dressing->GetNumMaterials(); ++MaterialIndex)
+		{
+			Dressing->SetMaterial(MaterialIndex, Material);
+		}
+	}
+	Dressing->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// 범위 데칼이 코일 위에 칠해지면 철사가 바닥색에 묻힌다
+	Dressing->SetReceivesDecals(false);
+	Dressing->SetCanEverAffectNavigation(false);
+	Dressing->SetWorldTransform(Placement);
+	Dressing->RegisterComponent();
+	Dressings.Add(Dressing);
+	DressingTargets.Add(Placement);
+}
+
+void AWDSlowZone::GetRingDressing(TArray<FTransform>& OutPlacements, TArray<FTransform>& OutPosts) const
 {
 	// 메시 원점이 코일 한쪽 끝이고 +X로 뻗는다
 	const float MeshLength = FMath::Max(DressingMesh->GetBoundingBox().Max.X, 1.f);
@@ -164,8 +177,13 @@ void AWDSlowZone::GetRingDressing(TArray<FTransform>& OutPlacements) const
 		return true;
 	};
 
-	for (const float Fraction : DressingRings)
+	// 말뚝은 밑면이 땅에 닿게 높이에 맞춰 키운다
+	const FBox PostBounds = DressingPostMesh ? DressingPostMesh->GetBoundingBox() : FBox(ForceInit);
+	const float PostScale = DressingPostMesh ? DressingPostHeight / FMath::Max(PostBounds.Max.X - PostBounds.Min.X, 1.f) : 0.f;
+
+	for (int32 RingIndex = 0; RingIndex < DressingRings.Num(); ++RingIndex)
 	{
+		const float Fraction = DressingRings[RingIndex];
 		const float RingRadius = Radius * FMath::Clamp(Fraction, 0.05f, 1.f);
 		const int32 Segments = FMath::Max(3, FMath::CeilToInt(UE_TWO_PI * RingRadius / (MeshLength * DressingScale)));
 		const float Step = UE_TWO_PI / Segments;
@@ -187,6 +205,13 @@ void AWDSlowZone::GetRingDressing(TArray<FTransform>& OutPlacements) const
 			if (!bEnd)
 			{
 				End = Origin + FVector(FMath::Cos(Phase + (Index + 1) * Step) * RingRadius, FMath::Sin(Phase + (Index + 1) * Step) * RingRadius, Start.Z - Origin.Z);
+			}
+			if (RingIndex == 0 && DressingPostMesh && bStart)
+			{
+				// +X를 위로 세우고, 아무 쪽으로나 조금 기운다
+				const FQuat Upright = FRotator(0.f, Stream.FRandRange(0.f, 360.f), 0.f).Quaternion() * FRotator(90.f - Stream.FRandRange(0.f, WDSlowZone::PostLeanJitter), 0.f, 0.f).Quaternion();
+				const FVector Bottom = Upright.RotateVector(FVector(PostBounds.Min.X * PostScale, 0.f, 0.f));
+				OutPosts.Emplace(Upright, Start - Bottom - FVector(0.f, 0.f, WDSlowZone::PostSink), FVector(PostScale));
 			}
 			const FVector Chord = End - Start;
 			const float Length = Chord.Size() * (1.f + WDSlowZone::RingOverlap);

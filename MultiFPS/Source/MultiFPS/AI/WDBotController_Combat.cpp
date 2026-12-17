@@ -35,6 +35,10 @@ namespace WDBotCombat
 	// 나를 겨눈다고 보는 시선 각도의 코사인(약 15도)
 	constexpr float AimingAtMeCos = 0.966f;
 
+	// 이보다 먼 적은 조준기로 노린다(cm). 가까우면 사람처럼 허리 사격. 서버 산포는 1인칭 조준 정도를 보므로 봇 명중률은 그대로고
+	// 3인칭 조준 자세 · 하이라이트 1인칭 확대에 보인다
+	constexpr float AimDownSightsDistance = 1000.f;
+
 	// 먼 거리 점사는 이 비율로 짧게
 	constexpr float LongRangeBurstScale = 0.4f;
 	// 단발 무기는 연사 퍼짐이 최대의 이 비율 아래로 가라앉으면 쏜다
@@ -268,6 +272,8 @@ void AWDBotController::UpdateWeapon()
 {
 	AWDCharacter* BotCharacter = GetBotCharacter();
 	AWDWeapon* Weapon = BotCharacter->GetEquipment()->GetCurrentWeapon();
+	// 아래에서 조준할 때만 다시 켠다(무기 없음 · 능력 · 폭탄 · 탄 없음으로 일찍 빠져도 풀려 있게)
+	BotCharacter->SetAiming(false);
 	if (!Weapon)
 	{
 		SetTriggerHeld(false);
@@ -303,6 +309,9 @@ void AWDBotController::UpdateWeapon()
 		: bSuppress ? FVector::Dist(BotCharacter->GetActorLocation(), SuppressPoint) : 0.f;
 	// 달리면서 쏘면 탄이 퍼지므로 거의 멈췄을 때만 쏜다
 	const bool bSteady = BotCharacter->GetVelocity().Size2D() <= Weapon->AccurateMoveSpeed;
+	const bool bAim = TargetCharacter && Weapon->bCanAim && Distance >= WDBotCombat::AimDownSightsDistance
+		&& !bStrafing && Now >= RetreatEndTime && !IsReloading();
+	BotCharacter->SetAiming(bAim);
 	const bool bCanShoot = (TargetCharacter || bSuppress) && BotCharacter->CanUseWeapons() && (bSuppress || Now - TargetTime >= TargetReaction)
 		&& Distance <= FMath::Min(MaxEngageDistance, Weapon->MaxRange) && !bStrafing && Now >= RetreatEndTime && bSteady && IsAimOnTarget();
 	if (!bCanShoot)

@@ -92,16 +92,22 @@ for name in THROWABLES:
 # 안쪽 고리는 4토막 이상(삼각형 아님)이 되게 반지름을 넓힌다
 WIRE_COIL_SCALE = 1.4
 WIRE_RINGS = [0.92, 0.62, 0.36]
-# 모래에 묻혀 보이게 0.3으로 눌렀더니 바닥에 묻혀 안 보였다
-WIRE_BRIGHTNESS = 0.65
+# 녹슨 갈색 철사는 모래 · 흙 바닥과 색이 같아 묻힌다. 채도를 빼 회색 강철로, 덜 거칠게 해 빛을 받아 반짝이게
+WIRE_MATERIAL = {"Brightness": 1.6, "Saturation": 0.15, "Contrast": 1.2, "Specular": 0.9, "Max Roughness": 0.55}
+# 바깥 고리 이음마다 세우는 말뚝: 바닥에 깔린 코일보다 높이 서서 멀리서도 울타리로 보인다
+WIRE_POST = "/Game/MilitaryTrench/Assets/3D/Mil_Trench_Equipment_Stake_Metal_Rusted_01/StaticMeshes/SM_Mil_Trench_Equipment_Stake_Metal_Rusted_01"
+WIRE_POST_HEIGHT = 80.0
 
 bp, c = cdo("BP_SlowZone_RazorWire")
 c.set_editor_property("dressing_layout", ue.WDSlowZoneDressing.RINGS)
 c.set_editor_property("dressing_scale", WIRE_COIL_SCALE)
 c.set_editor_property("dressing_rings", WIRE_RINGS)
 c.set_editor_property("dressing_double_coil", True)
+c.set_editor_property("dressing_post_mesh", ue.load_asset(WIRE_POST))
+c.set_editor_property("dressing_post_height", WIRE_POST_HEIGHT)
 save(bp)
 wire_mat = c.get_editor_property("dressing_material")
-ue.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(wire_mat, "Brightness", WIRE_BRIGHTNESS)
+for name, value in WIRE_MATERIAL.items():
+    ue.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(wire_mat, name, value)
 ue.EditorAssetLibrary.save_asset(wire_mat.get_path_name(), only_if_is_dirty=False)
 ue.log("Device holds set")

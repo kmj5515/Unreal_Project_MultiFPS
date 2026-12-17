@@ -200,6 +200,7 @@ public:
 private:
 	/** 현재 무기의 교체 · 발사 · 재장전 진행을 추적한다. */
 	void UpdateWeaponEvents(const AWDWeapon* Weapon, bool bReloading, float DeltaTime);
+	double GetFireTime(const AWDWeapon& Weapon) const;
 	/** 발사 조준 킥만큼 컨트롤 회전을 돌린 뒤 서서히 되돌린다. */
 	void UpdateAimRecoil(float DeltaTime);
 	void UpdateViewShake(float DeltaTime);

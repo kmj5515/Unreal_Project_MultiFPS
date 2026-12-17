@@ -92,6 +92,21 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (EditCondition = "DressingLayout == EWDSlowZoneDressing::Rings"))
 	bool bDressingDoubleCoil = false;
 
+	/**
+	 * 있으면 첫(바깥) 고리의 토막 이음마다 세우는 말뚝(철조망 지주). 바닥에 깔린 코일보다 높이 서서 멀리서도 경계가 보인다.
+	 * 메시는 코일처럼 +X로 뻗은 것(-X 끝이 땅에 박힘)을 세운다.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (EditCondition = "DressingLayout == EWDSlowZoneDressing::Rings"))
+	TObjectPtr<UStaticMesh> DressingPostMesh;
+
+	/** 말뚝의 모든 재질 슬롯을 덮는다. 비우면 메시 재질. */
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (EditCondition = "DressingLayout == EWDSlowZoneDressing::Rings"))
+	TObjectPtr<UMaterialInterface> DressingPostMaterial;
+
+	/** 땅 위로 보이는 말뚝 높이. 메시를 이 높이에 맞춰 고르게 키운다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (EditCondition = "DressingLayout == EWDSlowZoneDressing::Rings", ClampMin = "1", Units = "cm"))
+	float DressingPostHeight = 75.f;
+
 	/** 터진 자리에서 제자리까지 펼쳐지는 시간. 0이면 바로 놓인다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Slow Zone|Effects", meta = (ClampMin = "0", Units = "s"))
 	float DressingUnfoldTime = 0.35f;
@@ -132,7 +147,9 @@ private:
 	/** 모든 머신: DressingMesh를 흩어 놓는다. */
 	void PlaceDressing();
 	/** Rings 배치에서 놓일 자리들(월드). 바닥이 없는 곳은 뺀다. */
-	void GetRingDressing(TArray<FTransform>& OutPlacements) const;
+	void GetRingDressing(TArray<FTransform>& OutPlacements, TArray<FTransform>& OutPosts) const;
+
+	void AddDressing(UStaticMesh* Mesh, UMaterialInterface* Material, const FTransform& Placement);
 	/** 펼쳐지는 동안만 짧게 돈다. */
 	void StepUnfold();
 	void HideDressing();

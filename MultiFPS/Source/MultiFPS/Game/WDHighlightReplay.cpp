@@ -240,6 +240,8 @@ void AWDHighlightReplay::Pose(float Rate)
 		{
 			SetPuppetWeapon(Index, A.Weapon);
 		}
+		// 무기를 바꾼 뒤에 넣어야 재장전 연출이 새 무기에서 난다
+		Puppet->SetPuppetActions((A.Flags & WDHighlightFlags::Aiming) != 0, (A.Flags & WDHighlightFlags::Reloading) != 0);
 	}
 }
 

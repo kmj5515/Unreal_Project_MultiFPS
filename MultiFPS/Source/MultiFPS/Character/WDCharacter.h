@@ -228,6 +228,9 @@ public:
 	 */
 	void SetPuppetFirstPerson(bool bFirstPerson);
 	bool IsPuppetFirstPerson() const { return bPuppetFirstPerson; }
+	/** 모형의 조준 · 재장전 상태(하이라이트 표본). 모형은 능력 시스템이 없어 재장전을 태그 대신 이 값으로 둔다. 재장전이 켜질 때 무기 재장전 연출을 낸다. */
+	void SetPuppetActions(bool bAiming, bool bReloading);
+	bool IsPuppetReloading() const { return bPuppetReloading; }
 
 	/** 서버: 막 되살아난 병사의 연출(전기 불꽃 · 짧은 치유 빛)을 지금 보이는 모든 머신에서 재생한다. */
 	UFUNCTION(NetMulticast, Reliable)
@@ -520,6 +523,7 @@ protected:
 	bool bLastHitHeadshot = false;
 
 	bool bPuppetFirstPerson = false;
+	bool bPuppetReloading = false;
 
 	FVector HitReactDirection = FVector::ForwardVector;
 	bool bHitReactHead = false;

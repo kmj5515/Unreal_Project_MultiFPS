@@ -71,7 +71,8 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	AWDCharacter* OwnerCharacter = Character.Get();
-	if (!OwnerCharacter || !OwnerCharacter->IsLocallyControlled() || !OwnerCharacter->IsPlayerControlled() || OwnerCharacter->IsDead() || DeltaTime <= 0.f)
+	const bool bViewed = OwnerCharacter && (OwnerCharacter->IsPuppetFirstPerson() || (OwnerCharacter->IsLocallyControlled() && OwnerCharacter->IsPlayerControlled()));
+	if (!bViewed || OwnerCharacter->IsDead() || DeltaTime <= 0.f)
 	{
 		SetScoped(false);
 		if (BombActionWeight > 0.f)
@@ -87,7 +88,7 @@ void UWDFirstPersonAnimComponent::TickComponent(float DeltaTime, ELevelTick Tick
 
 	const AWDWeapon* Weapon = OwnerCharacter->GetEquipment()->GetCurrentWeapon();
 	const UAbilitySystemComponent* AbilitySystem = OwnerCharacter->GetAbilitySystemComponent();
-	const bool bReloading = AbilitySystem && AbilitySystem->HasMatchingGameplayTag(WDGameplayTags::State_Reloading);
+	const bool bReloading = OwnerCharacter->IsPuppetReloading() || (AbilitySystem && AbilitySystem->HasMatchingGameplayTag(WDGameplayTags::State_Reloading));
 
 	UpdateWeaponEvents(Weapon, bReloading, DeltaTime);
 	UpdateAimRecoil(DeltaTime);
@@ -193,7 +194,9 @@ void UWDFirstPersonAnimComponent::AddBreathingAndBob(const AWDCharacter& OwnerCh
 	// 걷기 흔들림: 8자 모양으로, 한 사이클에 좌우 한 번 · 상하 두 번
 	const UWDCharacterMovementComponent* Movement = OwnerCharacter.GetWDMovement();
 	const float SpeedRatio = Movement->MaxWalkSpeed > 0.f ? OwnerCharacter.GetVelocity().Size2D() / Movement->MaxWalkSpeed : 0.f;
-	const float TargetBobWeight = Movement->IsMovingOnGround() ? FMath::Min(SpeedRatio, 2.f) : 0.f;
+	// 모형(하이라이트)은 이동을 꺼 둬 이동 모드가 없고 넣은 속도만 있으므로 땅에 있는 것으로 본다
+	const bool bGrounded = Movement->IsMovingOnGround() || OwnerCharacter.IsPuppetFirstPerson();
+	const float TargetBobWeight = bGrounded ? FMath::Min(SpeedRatio, 2.f) : 0.f;
 	BobWeight = FMath::FInterpTo(BobWeight, TargetBobWeight, DeltaTime, 10.f);
 	BobPhase = FMath::Fmod(BobPhase + UE_TWO_PI * BobFrequency * FMath::Max(SpeedRatio, 0.5f) * DeltaTime, UE_TWO_PI);
 	const float BobScale = BobWeight * Scale;
@@ -205,7 +208,8 @@ void UWDFirstPersonAnimComponent::AddBreathingAndBob(const AWDCharacter& OwnerCh
 
 void UWDFirstPersonAnimComponent::AddLookSway(const AWDCharacter& OwnerCharacter, float DeltaTime, float Scale, FRotator& Rotation)
 {
-	const FRotator ControlRotation = OwnerCharacter.GetControlRotation();
+	// 모형은 컨트롤러가 없어 재생이 넣은 몸 방향 · 원격 피치를 본다
+	const FRotator ControlRotation = OwnerCharacter.IsPuppetFirstPerson() ? OwnerCharacter.GetBaseAimRotation() : OwnerCharacter.GetControlRotation();
 	const FRotator LookDelta = (ControlRotation - LastControlRotation).GetNormalized();
 	LastControlRotation = ControlRotation;
 	const FRotator TargetSway(
@@ -438,6 +442,12 @@ void UWDFirstPersonAnimComponent::UpdateViewShake(float DeltaTime)
 		FMath::PerlinNoise1D(Phase + 71.f) * Amount * 0.5f);
 }
 
+double UWDFirstPersonAnimComponent::GetFireTime(const AWDWeapon& Weapon) const
+{
+	// 모형(하이라이트)은 쏘지 않고 발사 연출만 재생하므로 연출 시각으로 발사를 안다
+	return Character.IsValid() && Character->IsPuppetFirstPerson() ? Weapon.GetLastFireEffectTime() : Weapon.GetLastFireTime();
+}
+
 void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bool bReloading, float DeltaTime)
 {
 	// 새 무기는 시야 아래에서 올라온다
@@ -445,7 +455,7 @@ void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bo
 	{
 		LastWeapon = Weapon;
 		EquipAlpha = Weapon ? 0.f : 1.f;
-		LastFireTime = Weapon ? Weapon->GetLastFireTime() : -1.0;
+		LastFireTime = Weapon ? GetFireTime(*Weapon) : -1.0;
 		RecoilLocation.Reset();
 		RecoilRotation.Reset();
 		PendingAimRecoil = FVector2D::ZeroVector;
@@ -468,10 +478,11 @@ void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bo
 	}
 
 	// 발사마다 무기의 공격 동작을, 없으면 스프링이 뒤, 위, 약간 무작위 옆으로 찬다
-	if (Weapon->GetLastFireTime() != LastFireTime)
+	const double FireTime = GetFireTime(*Weapon);
+	if (FireTime != LastFireTime)
 	{
-		const bool bChained = LastFireTime >= 0.0 && Weapon->GetLastFireTime() - LastFireTime <= FireMotionChainTime;
-		LastFireTime = Weapon->GetLastFireTime();
+		const bool bChained = LastFireTime >= 0.0 && FireTime - LastFireTime <= FireMotionChainTime;
+		LastFireTime = FireTime;
 		const FWDFirstPersonMotion* Motion = nullptr;
 		if (Weapon->GetLastAttack() == EWDAttack::Alt)
 		{
@@ -495,7 +506,11 @@ void UWDFirstPersonAnimComponent::UpdateWeaponEvents(const AWDWeapon* Weapon, bo
 			{
 				PlayMotion(FWDFirstPersonMotion());
 			}
-			if (Weapon->IsCyclingBolt(GetWorld()->GetTimeSeconds()) && !Weapon->BoltMotion.IsEmpty())
+			// 모형 무기는 LastFireTime이 없어 IsCyclingBolt가 늘 거짓이다(탄은 줄지 않으므로 볼트 액션 주무기면 당긴다)
+			const bool bCyclingBolt = Character->IsPuppetFirstPerson()
+				? Weapon->HasBoltAction() && Weapon->GetLastAttack() == EWDAttack::Primary
+				: Weapon->IsCyclingBolt(GetWorld()->GetTimeSeconds());
+			if (bCyclingBolt && !Weapon->BoltMotion.IsEmpty())
 			{
 				PlayMotion(Weapon->BoltMotion);
 			}

@@ -41,6 +41,9 @@ struct FWDHighlightFrame
 namespace WDHighlightFlags
 {
 	constexpr uint8 Crouched = 1 << 0;
+	/** 1인칭 재생의 조준(확대 · 조준기 정렬)과 재장전 동작에 쓴다. */
+	constexpr uint8 Aiming = 1 << 1;
+	constexpr uint8 Reloading = 1 << 2;
 }
 
 /** 하이라이트에 나오는 한 병사. */
