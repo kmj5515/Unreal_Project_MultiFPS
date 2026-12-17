@@ -12,7 +12,9 @@ class AWDGameState;
 class AWDLobbyGameState;
 class AWDWeapon;
 class APlayerController;
+class ACameraActor;
 class UCameraComponent;
+class USpotLightComponent;
 class UWDAgentDefinition;
 
 UENUM()
@@ -44,6 +46,10 @@ public:
 	/** 맵에 메뉴 무대(메인 메뉴 · 로비)가 있으면 그 카메라로 화면을 잡는다. */
 	static void ViewFromStage(APlayerController* Controller);
 
+	/** 결과 화면에서 카메라가 MVP(0번 자리) 앞으로 다가가기 시작했다. 이 기기 화면에서만(위젯이 MVP 카드를 띄움). */
+	FSimpleMulticastDelegate OnMvpShown;
+	bool IsMvpShown() const { return bMvpShown; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -64,6 +70,35 @@ protected:
 	/** 결과 화면으로 카메라가 넘어가는 시간(초). */
 	UPROPERTY(EditAnywhere, Category = "Stage", meta = (Units = "s", ClampMin = "0", EditCondition = "Lineup == EWDMenuStageLineup::Victory"))
 	float VictoryBlendTime = 1.5f;
+
+	/** 결과 화면: 전경으로 넘어간 뒤 이만큼 지나 MVP 앞으로 카메라가 다가간다. 0이면 다가가지 않는다. */
+	UPROPERTY(EditAnywhere, Category = "Stage|MVP", meta = (Units = "s", ClampMin = "0", EditCondition = "Lineup == EWDMenuStageLineup::Victory"))
+	float MvpShotDelay = 3.f;
+
+	UPROPERTY(EditAnywhere, Category = "Stage|MVP", meta = (Units = "s", ClampMin = "0", EditCondition = "Lineup == EWDMenuStageLineup::Victory"))
+	float MvpBlendTime = 1.2f;
+
+	/** MVP 앞 카메라: 가슴 · 머리 사이 겨냥점에서 몸 앞으로 이만큼, 위로 MvpCameraRise. */
+	UPROPERTY(EditAnywhere, Category = "Stage|MVP", meta = (Units = "cm", EditCondition = "Lineup == EWDMenuStageLineup::Victory"))
+	float MvpCameraDistance = 340.f;
+
+	UPROPERTY(EditAnywhere, Category = "Stage|MVP", meta = (Units = "cm", EditCondition = "Lineup == EWDMenuStageLineup::Victory"))
+	float MvpCameraRise = 10.f;
+
+	/** 겨냥점을 화면 오른쪽으로 미는 거리. MVP가 화면 왼쪽에 서고 오른쪽에 MVP 카드가 들어간다. */
+	UPROPERTY(EditAnywhere, Category = "Stage|MVP", meta = (Units = "cm", EditCondition = "Lineup == EWDMenuStageLineup::Victory"))
+	float MvpFrameOffset = 60.f;
+
+	UPROPERTY(EditAnywhere, Category = "Stage|MVP", meta = (Units = "deg", ClampMin = "10", ClampMax = "120", EditCondition = "Lineup == EWDMenuStageLineup::Victory"))
+	float MvpCameraFOV = 40.f;
+
+	/** MVP에 초점을 맞추고 뒤 팀원을 흐리는 조리개 값. 작을수록 많이 흐림, 0이면 흐리지 않음. */
+	UPROPERTY(EditAnywhere, Category = "Stage|MVP", meta = (ClampMin = "0", EditCondition = "Lineup == EWDMenuStageLineup::Victory"))
+	float MvpFocusFstop = 2.f;
+
+	/** MVP를 비추는 조명. 다가갈 때 MVP 앞 위에 놓고 켠다. 세기 · 색은 맵 밝기에 맞춘다. */
+	UPROPERTY(VisibleAnywhere, Category = "Stage|MVP")
+	TObjectPtr<USpotLightComponent> MvpLight;
 
 	/** 몸 메시 · 클립이 설정된 캐릭터 BP. */
 	UPROPERTY(EditAnywhere, Category = "Stage")
@@ -104,6 +139,8 @@ private:
 	void HandleMatchPhaseChanged(AWDGameState* ChangedGameState);
 	void HandleMatchAgentsChanged(AWDGameState* ChangedGameState);
 	AWDCharacter* SpawnModel(int32 SlotIndex);
+	/** 0번 자리(MVP) 앞으로 카메라를 옮기고 조명을 켠다. */
+	void ShowMvp();
 	void SetNameplate(AWDCharacter& Model, const FMember& Member);
 
 	UPROPERTY(Transient)
@@ -114,6 +151,11 @@ private:
 	FDelegateHandle GameStateSetHandle;
 	/** 결과 화면을 이미 띄웠다. 매치가 끝난 뒤엔 다시 세우지 않는다. */
 	bool bVictoryShown = false;
+	bool bMvpShown = false;
+	FTimerHandle MvpTimer;
+	/** MVP 앞 카메라. 이 기기에만 만든다. */
+	UPROPERTY(Transient)
+	TObjectPtr<ACameraActor> MvpCamera;
 	/** 요원 선택 동안 우리 팀을 세워 두었다(뷰 타깃이 이 무대). */
 	bool bAgentSelectShown = false;
 };

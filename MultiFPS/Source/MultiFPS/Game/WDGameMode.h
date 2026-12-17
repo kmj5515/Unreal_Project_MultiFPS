@@ -441,9 +441,9 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
 	float WarmupTime = 5.f;
 
-	/** 레벨이 다시 시작하기 전 결과를 화면에 보여주는 시간. */
+	/** 레벨이 다시 시작하기 전 결과를 화면에 보여주는 시간. 결과 무대가 전경(1.5초) → MVP(3초 뒤) 순으로 보여 주므로 MVP를 몇 초 볼 만큼. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Match", meta = (ClampMin = "0", Units = "s"))
-	float PostMatchDuration = 10.f;
+	float PostMatchDuration = 14.f;
 
 	/** 산 폰이 이 거리 안에 서 있으면 스타트 지점이 사용 중으로 친다. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Team", meta = (ClampMin = "0", Units = "cm"))
@@ -553,4 +553,10 @@ private:
 
 	/** 첫 라운드의 공격 팀. 매치 시작 때 정한다. */
 	int32 FirstAttackers = 0;
+
+	/** 이번 라운드에 인정된 킬이 났다(첫 킬 통계). */
+	bool bRoundHadKill = false;
+
+	/** 이번 라운드에 팀에서 혼자 남은 플레이어. 그 팀이 이기면 클러치. */
+	TWeakObjectPtr<AWDPlayerState> LoneSurvivors[NumTeams];
 };

@@ -132,13 +132,24 @@ TArray<AWDPlayerState*> AWDGameState::GetTeamRanking(int32 Team) const
 	}
 	Ranking.Sort([](const AWDPlayerState& A, const AWDPlayerState& B)
 	{
+		if (A.GetCombatScore() != B.GetCombatScore())
+		{
+			return A.GetCombatScore() > B.GetCombatScore();
+		}
 		if (A.GetKills() != B.GetKills())
 		{
 			return A.GetKills() > B.GetKills();
 		}
-		return A.GetDeaths() != B.GetDeaths() ? A.GetDeaths() < B.GetDeaths() : A.GetAssists() > B.GetAssists();
+		return A.GetDeaths() < B.GetDeaths();
 	});
 	return Ranking;
+}
+
+AWDPlayerState* AWDGameState::GetMatchMvp(int32 FallbackTeam) const
+{
+	const int32 Team = WinningTeam != INDEX_NONE ? WinningTeam : FMath::Max(FallbackTeam, 0);
+	const TArray<AWDPlayerState*> Ranking = GetTeamRanking(Team);
+	return Ranking.IsEmpty() ? nullptr : Ranking[0];
 }
 
 TArray<int32> AWDGameState::GetTeamPlayerCounts() const

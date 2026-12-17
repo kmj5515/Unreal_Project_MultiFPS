@@ -601,6 +601,12 @@ void AWDGameMode::StartRound()
 	FTimerManager& TimerManager = GetWorldTimerManager();
 	TimerManager.ClearTimer(RoundTimer);
 
+	bRoundHadKill = false;
+	for (TWeakObjectPtr<AWDPlayerState>& Lone : LoneSurvivors)
+	{
+		Lone.Reset();
+	}
+
 	const FWDRoundInfo Previous = WDGameState->GetRound();
 	FWDRoundInfo Next;
 	Next.Phase = EWDRoundPhase::Buy;
@@ -836,6 +842,7 @@ void AWDGameMode::CheckElimination()
 
 	int32 Members[NumTeams] = {};
 	int32 Living[NumTeams] = {};
+	AWDPlayerState* LastLiving[NumTeams] = {};
 	for (FConstControllerIterator It = GetWorld()->GetControllerIterator(); It; ++It)
 	{
 		const AController* Controller = It->Get();
@@ -850,6 +857,16 @@ void AWDGameMode::CheckElimination()
 		if (Soldier && !Soldier->IsDead())
 		{
 			++Living[Team];
+			LastLiving[Team] = Controller->GetPlayerState<AWDPlayerState>();
+		}
+	}
+
+	// 처음 두 명 이상이던 팀에서 적이 남은 채 혼자 남으면 클러치 후보(이기면 EndRound가 센다)
+	for (int32 Team = 0; Team < NumTeams; ++Team)
+	{
+		if (Living[Team] == 1 && Members[Team] >= 2 && Living[GetOpponent(Team)] > 0 && !LoneSurvivors[Team].IsValid())
+		{
+			LoneSurvivors[Team] = LastLiving[Team];
 		}
 	}
 
@@ -883,6 +900,10 @@ void AWDGameMode::EndRound(int32 Winner, EWDRoundEndReason Reason)
 	}
 	WDGameState->AddRoundRecord({ Winner, Reason });
 	WDGameState->AddTeamScore(Winner, 1);
+	if (AWDPlayerState* Lone = Winner >= 0 && Winner < NumTeams ? LoneSurvivors[Winner].Get() : nullptr)
+	{
+		Lone->AddClutch();
+	}
 	PayRoundIncome(Winner);
 	// 둘 다 1라운드 모자란 경우: 한 팀이 2라운드 앞설 때까지 이어진다
 	if (Rules.bOvertime)
@@ -953,12 +974,21 @@ void AWDGameMode::HandleBombPlanted(AWDBomb& Bomb, AWDCharacter& Planter)
 	}
 	AWDPlayerState* PlanterState = Planter.GetPlayerState<AWDPlayerState>();
 	AddUltimatePoints(PlanterState, UltimatePointsPerBombObjective);
+	if (PlanterState)
+	{
+		PlanterState->AddBombPlant();
+	}
 	UE_LOGF(LogMultiFPS, Log, "Bomb planted by %ls", PlanterState ? *PlanterState->GetPlayerName() : *Planter.GetName());
 }
 
 void AWDGameMode::HandleBombDefused(AWDBomb& Bomb, AWDCharacter& Defuser)
 {
-	AddUltimatePoints(Defuser.GetPlayerState<AWDPlayerState>(), UltimatePointsPerBombObjective);
+	AWDPlayerState* DefuserState = Defuser.GetPlayerState<AWDPlayerState>();
+	AddUltimatePoints(DefuserState, UltimatePointsPerBombObjective);
+	if (DefuserState && !bPractice)
+	{
+		DefuserState->AddBombDefuse();
+	}
 	if (bPractice)
 	{
 		FinishPracticeBomb();
@@ -1075,6 +1105,11 @@ void AWDGameMode::CharacterDied(AWDCharacter* Victim, AActor* DamageInstigator, 
 	if (bCountsAsKill)
 	{
 		KillerState->AddKill(bHeadshot);
+		if (!bRoundHadKill)
+		{
+			bRoundHadKill = true;
+			KillerState->AddFirstKill();
+		}
 		RewardPlayer(KillerState, EWDRewardReason::Kill);
 		AddUltimatePoints(KillerState, UltimatePointsPerKill);
 		if (AWDCharacter* KillerCharacter = KillerState->GetPawn<AWDCharacter>())

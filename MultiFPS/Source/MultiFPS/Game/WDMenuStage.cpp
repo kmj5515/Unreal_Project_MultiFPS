@@ -1,7 +1,9 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Game/WDMenuStage.h"
+#include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Character/WDAgentDefinition.h"
 #include "Character/WDAgentSettings.h"
 #include "Character/WDCharacter.h"
@@ -33,6 +35,17 @@ AWDMenuStage::AWDMenuStage()
 	Camera->SetRelativeLocationAndRotation(FVector(650.f, 0.f, 120.f), FRotator(-3.f, 180.f, 0.f));
 	Camera->SetFieldOfView(40.f);
 	Camera->SetConstraintAspectRatio(false);
+
+	MvpLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("MvpLight"));
+	MvpLight->SetupAttachment(RootComponent);
+	MvpLight->SetMobility(EComponentMobility::Movable);
+	MvpLight->SetVisibility(false);
+	MvpLight->SetIntensityUnits(ELightUnits::Candelas);
+	MvpLight->SetIntensity(80.f);
+	MvpLight->SetLightColor(FLinearColor(1.f, 0.9f, 0.75f));
+	MvpLight->SetInnerConeAngle(10.f);
+	MvpLight->SetOuterConeAngle(22.f);
+	MvpLight->SetAttenuationRadius(1200.f);
 
 	// 가운데, 그 양옆 조금 뒤, 바깥 더 뒤. 모두 카메라 쪽으로 살짝 몸을 튼다
 	Slots = {
@@ -108,6 +121,12 @@ void AWDMenuStage::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		World->GameStateSetEvent.Remove(GameStateSetHandle);
 	}
 	WatchGameState(nullptr);
+	GetWorldTimerManager().ClearTimer(MvpTimer);
+	if (MvpCamera)
+	{
+		MvpCamera->Destroy();
+		MvpCamera = nullptr;
+	}
 	for (AWDCharacter* Model : Models)
 	{
 		if (Model)
@@ -200,7 +219,67 @@ void AWDMenuStage::HandleMatchPhaseChanged(AWDGameState* ChangedGameState)
 		Blend.BlendFunction = VTBlend_EaseInOut;
 		Blend.BlendExp = 2.f;
 		Controller->SetViewTarget(this, Blend);
+		if (MvpShotDelay > 0.f)
+		{
+			GetWorldTimerManager().SetTimer(MvpTimer, this, &ThisClass::ShowMvp, VictoryBlendTime + MvpShotDelay, false);
+		}
 	}
+}
+
+void AWDMenuStage::ShowMvp()
+{
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	AWDCharacter* Model = Models.IsValidIndex(0) ? Models[0].Get() : nullptr;
+	if (!Controller || !Controller->IsLocalController() || !Model || Controller->GetViewTarget() != this)
+	{
+		return;
+	}
+
+	// 가슴과 머리 사이를 겨냥하고, 화면 오른쪽에 카드 자리를 두려고 겨냥점을 카메라 오른쪽으로 민다
+	const USkeletalMeshComponent* Body = Model->GetMesh();
+	const FVector Chest = Body->GetSocketLocation(TEXT("spine_03"));
+	const FVector Head = Body->GetSocketLocation(Model->GetHeadBone());
+	const FVector Aim = FMath::Lerp(Chest, Head, 0.35f);
+	const FVector Facing = Model->GetActorForwardVector().GetSafeNormal2D();
+	const FVector CameraLocation = Aim + Facing * MvpCameraDistance + FVector(0.f, 0.f, MvpCameraRise);
+	const FVector CameraRight = FRotationMatrix((Aim - CameraLocation).Rotation()).GetUnitAxis(EAxis::Y);
+	const FRotator CameraRotation = (Aim + CameraRight * MvpFrameOffset - CameraLocation).Rotation();
+
+	if (!MvpCamera)
+	{
+		FActorSpawnParameters Params;
+		Params.ObjectFlags |= RF_Transient;
+		MvpCamera = GetWorld()->SpawnActor<ACameraActor>(CameraLocation, CameraRotation, Params);
+	}
+	if (!MvpCamera)
+	{
+		return;
+	}
+	MvpCamera->SetActorLocationAndRotation(CameraLocation, CameraRotation);
+	if (UCameraComponent* MvpView = MvpCamera->GetCameraComponent())
+	{
+		MvpView->SetFieldOfView(MvpCameraFOV);
+		MvpView->SetConstraintAspectRatio(false);
+		FPostProcessSettings& Focus = MvpView->PostProcessSettings;
+		Focus.bOverride_DepthOfFieldFocalDistance = MvpFocusFstop > 0.f;
+		Focus.bOverride_DepthOfFieldFstop = MvpFocusFstop > 0.f;
+		Focus.DepthOfFieldFocalDistance = MvpCameraDistance;
+		Focus.DepthOfFieldFstop = MvpFocusFstop;
+		MvpView->PostProcessBlendWeight = 1.f;
+	}
+
+	// 앞 위에서 비춘다(얼굴 그늘이 아래로 지게)
+	const FVector LightLocation = Aim + Facing * 180.f + FVector(0.f, 0.f, 220.f);
+	MvpLight->SetWorldLocationAndRotation(LightLocation, (Aim - LightLocation).Rotation());
+	MvpLight->SetVisibility(true);
+
+	FViewTargetTransitionParams Blend;
+	Blend.BlendTime = MvpBlendTime;
+	Blend.BlendFunction = VTBlend_EaseInOut;
+	Blend.BlendExp = 2.f;
+	Controller->SetViewTarget(MvpCamera, Blend);
+	bMvpShown = true;
+	OnMvpShown.Broadcast();
 }
 
 void AWDMenuStage::HandleMatchAgentsChanged(AWDGameState* ChangedGameState)

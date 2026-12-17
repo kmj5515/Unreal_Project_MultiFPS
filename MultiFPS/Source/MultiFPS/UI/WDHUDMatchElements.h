@@ -8,6 +8,10 @@
 #include "WDHUDMatchElements.generated.h"
 
 class AWDBomb;
+class AWDMenuStage;
+class AWDPlayerState;
+class UImage;
+class UTextBlock;
 class AWDPlayerController;
 class UBorder;
 class UCanvasPanelSlot;
@@ -133,6 +137,8 @@ private:
 	void Refresh();
 
 	FTimerHandle CountdownTimer;
+	/** 결과 무대에서는 배너를 화면 위로 올려 무대 사람들을 가리지 않게. */
+	TWeakObjectPtr<UCanvasPanelSlot> BannerSlot;
 };
 
 /**
@@ -298,4 +304,53 @@ private:
 	/** 지금 폭탄이 설치된 상태로 본 것이 언제부터인지(로컬 월드 시간). 설치 안내를 잠시만 보이려고. */
 	TWeakObjectPtr<const AWDBomb> PlantedBomb;
 	double PlantedHintEndTime = 0.0;
+};
+
+/**
+ * 매치 MVP 카드: 결과 무대 카메라가 MVP 앞으로 다가가면(AWDMenuStage::OnMvpShown) 화면 오른쪽에 띄운다.
+ * 초상화 · 이름 · 요원 · 전투 점수, 아래에 K/D/A · 피해 · 첫 킬 · 설치/해체 · 클러치. 무대가 없는 맵에선 안 뜬다(배너가 MVP를 한 줄로 보여 줌).
+ */
+UCLASS(meta = (DisableNativeTick))
+class MULTIFPS_API UWDMvpCardWidget : public UWDHUDElementWidget
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool HidesUnderMenu() const override { return true; }
+
+protected:
+	virtual void BuildDefaultLayout(UCanvasPanel& Root) override;
+	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
+	virtual void NativeDestruct() override;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> CardPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UImage> PortraitImage;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> NameText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> AgentText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ScoreText;
+
+	/** 통계 줄(이름 · 값)을 채우는 칸. */
+	UPROPERTY(BlueprintReadOnly, Category = "HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UVerticalBox> StatsBox;
+
+private:
+	void HandlePhaseChanged(AWDGameState* ChangedGameState);
+	void HandleMvpShown();
+	void HandleMvpInfoChanged(AWDPlayerState* ChangedPlayer);
+	void Refresh();
+	void SetStage(AWDMenuStage* Stage);
+	void SetMvp(AWDPlayerState* Mvp);
+	void AddStatLine(const FText& Label, const FText& Value);
+
+	TWeakObjectPtr<AWDMenuStage> BoundStage;
+	TWeakObjectPtr<AWDPlayerState> BoundMvp;
 };

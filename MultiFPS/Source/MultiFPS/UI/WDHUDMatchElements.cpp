@@ -32,6 +32,7 @@
 #include "Game/WDBombSite.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/WDGameState.h"
+#include "Game/WDMenuStage.h"
 #include "GameFramework/GameMode.h"
 #include "GameplayEffectTypes.h"
 #include "Input/WDInputConfig.h"
@@ -456,6 +457,7 @@ void UWDMatchBannerWidget::BuildDefaultLayout(UCanvasPanel& Root)
 	UBorder* Frame = MakePanel(*WidgetTree, FLinearColor(0.f, 0.f, 0.f, 0.55f), 0.f);
 	Frame->SetPadding(FMargin(28.f, 14.f));
 	UCanvasPanelSlot* PanelSlot = AddToCanvas(Root, Frame, FVector2D(0.5f, 0.2f), FVector2D(0.5f, 0.f), FVector2D::ZeroVector);
+	BannerSlot = PanelSlot;
 	BannerPanel = Frame;
 
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
@@ -517,6 +519,7 @@ void UWDMatchBannerWidget::Refresh()
 	TArray<FText> SubtitleParts;
 	FText Experience;
 	FLinearColor TitleColor = WDUIStyle::Text;
+	bool bOnVictoryStage = false;
 
 	if (WDGameState)
 	{
@@ -584,9 +587,10 @@ void UWDMatchBannerWidget::Refresh()
 				TitleColor = WDUIStyle::GetTeamColor(Winner, LocalTeam);
 				SubtitleParts.Add(FText::Format(LOCTEXT("TeamWins", "{0} wins"), WDHUD::GetTeamName(Winner)));
 			}
-			// 결과 화면 무대 가운데 서는 사람과 같다(무승부면 우리 팀)
-			const TArray<AWDPlayerState*> Ranking = WDGameState->GetTeamRanking(Winner != INDEX_NONE ? Winner : FMath::Max(LocalTeam, 0));
-			if (const AWDPlayerState* MVP = Ranking.IsEmpty() ? nullptr : Ranking[0])
+			// 결과 무대가 있으면 MVP는 카드(UWDMvpCardWidget)가 보여 준다
+			bOnVictoryStage = AWDMenuStage::FindStage(GetWorld(), EWDMenuStageLineup::Victory) != nullptr;
+			const AWDPlayerState* MVP = bOnVictoryStage ? nullptr : WDGameState->GetMatchMvp(LocalTeam);
+			if (MVP)
 			{
 				SubtitleParts.Add(FText::Format(LOCTEXT("MatchMVP", "MVP {0}  {1} / {2} / {3}"), FText::AsCultureInvariant(MVP->GetPlayerName()),
 					FText::AsNumber(MVP->GetKills()), FText::AsNumber(MVP->GetDeaths()), FText::AsNumber(MVP->GetAssists())));
@@ -607,6 +611,11 @@ void UWDMatchBannerWidget::Refresh()
 
 	const bool bShow = !Title.IsEmpty();
 	SetVisible(BannerPanel, bShow);
+	if (UCanvasPanelSlot* PanelSlot = BannerSlot.Get())
+	{
+		const FVector2D Anchor(0.5f, bOnVictoryStage ? 0.05f : 0.2f);
+		PanelSlot->SetAnchors(FAnchors(Anchor.X, Anchor.Y));
+	}
 	if (bShow)
 	{
 		SetTextIfChanged(TitleText, Title);
@@ -1276,6 +1285,191 @@ FText UWDBombWidget::MakeHint(bool& bOutWatchPosition) const
 	}
 	default:
 		return FText::GetEmpty();
+	}
+}
+
+void UWDMvpCardWidget::BuildDefaultLayout(UCanvasPanel& Root)
+{
+	using namespace WDUIStyle;
+
+	UBorder* Frame = MakePanel(*WidgetTree, FLinearColor(0.f, 0.f, 0.f, 0.62f), 0.f);
+	Frame->SetPadding(FMargin(26.f, 22.f));
+	USizeBox* Width = WidgetTree->ConstructWidget<USizeBox>();
+	Width->SetWidthOverride(400.f);
+	Width->SetContent(Frame);
+	// 화면 오른쪽 가운데. 무대 카메라가 MVP를 왼쪽에 두고 비워 둔 자리
+	AddToCanvas(Root, Width, FVector2D(0.94f, 0.52f), FVector2D(1.f, 0.5f), FVector2D::ZeroVector);
+	CardPanel = Width;
+
+	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
+	Frame->SetContent(Column);
+	UTextBlock* CardTitle = MakeText(22, Warning);
+	CardTitle->SetText(LOCTEXT("MvpTitle", "MATCH MVP"));
+	Column->AddChildToVerticalBox(CardTitle)->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+
+	UHorizontalBox* Header = WidgetTree->ConstructWidget<UHorizontalBox>();
+	Column->AddChildToVerticalBox(Header);
+	USizeBox* PortraitSize = WidgetTree->ConstructWidget<USizeBox>();
+	PortraitSize->SetWidthOverride(88.f);
+	PortraitSize->SetHeightOverride(88.f);
+	PortraitImage = WidgetTree->ConstructWidget<UImage>();
+	PortraitSize->SetContent(PortraitImage);
+	Header->AddChildToHorizontalBox(PortraitSize)->SetVerticalAlignment(VAlign_Center);
+	UVerticalBox* Who = WidgetTree->ConstructWidget<UVerticalBox>();
+	if (UHorizontalBoxSlot* WhoSlot = Header->AddChildToHorizontalBox(Who))
+	{
+		WhoSlot->SetPadding(FMargin(16.f, 0.f, 0.f, 0.f));
+		WhoSlot->SetVerticalAlignment(VAlign_Center);
+	}
+	NameText = MakeText(32, Text);
+	Who->AddChildToVerticalBox(NameText);
+	AgentText = MakeText(16, DimText);
+	Who->AddChildToVerticalBox(AgentText);
+
+	UHorizontalBox* ScoreLine = WidgetTree->ConstructWidget<UHorizontalBox>();
+	Column->AddChildToVerticalBox(ScoreLine)->SetPadding(FMargin(0.f, 18.f, 0.f, 10.f));
+	UTextBlock* ScoreLabel = MakeText(16, DimText);
+	ScoreLabel->SetText(LOCTEXT("MvpCombatScore", "COMBAT SCORE"));
+	if (UHorizontalBoxSlot* LabelSlot = ScoreLine->AddChildToHorizontalBox(ScoreLabel))
+	{
+		LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		LabelSlot->SetVerticalAlignment(VAlign_Center);
+	}
+	ScoreText = MakeText(40, Warning);
+	ScoreLine->AddChildToHorizontalBox(ScoreText)->SetVerticalAlignment(VAlign_Center);
+
+	StatsBox = WidgetTree->ConstructWidget<UVerticalBox>();
+	Column->AddChildToVerticalBox(StatsBox);
+	CardPanel->SetVisibility(ESlateVisibility::Collapsed);
+}
+
+void UWDMvpCardWidget::NativeDestruct()
+{
+	SetStage(nullptr);
+	SetMvp(nullptr);
+	Super::NativeDestruct();
+}
+
+void UWDMvpCardWidget::OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState)
+{
+	if (OldGameState)
+	{
+		OldGameState->OnPhaseChanged.RemoveAll(this);
+	}
+	if (NewGameState)
+	{
+		NewGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandlePhaseChanged);
+	}
+	Refresh();
+}
+
+void UWDMvpCardWidget::HandlePhaseChanged(AWDGameState* ChangedGameState)
+{
+	Refresh();
+}
+
+void UWDMvpCardWidget::HandleMvpShown()
+{
+	Refresh();
+}
+
+void UWDMvpCardWidget::HandleMvpInfoChanged(AWDPlayerState* ChangedPlayer)
+{
+	Refresh();
+}
+
+void UWDMvpCardWidget::SetStage(AWDMenuStage* Stage)
+{
+	if (BoundStage.Get() == Stage)
+	{
+		return;
+	}
+	if (AWDMenuStage* Old = BoundStage.Get())
+	{
+		Old->OnMvpShown.RemoveAll(this);
+	}
+	BoundStage = Stage;
+	if (Stage)
+	{
+		Stage->OnMvpShown.AddUObject(this, &ThisClass::HandleMvpShown);
+	}
+}
+
+void UWDMvpCardWidget::SetMvp(AWDPlayerState* Mvp)
+{
+	if (BoundMvp.Get() == Mvp)
+	{
+		return;
+	}
+	if (AWDPlayerState* Old = BoundMvp.Get())
+	{
+		Old->OnInfoChanged.RemoveAll(this);
+	}
+	BoundMvp = Mvp;
+	// 마지막 라운드 통계가 매치 종료보다 늦게 복제될 수 있다
+	if (Mvp)
+	{
+		Mvp->OnInfoChanged.AddUObject(this, &ThisClass::HandleMvpInfoChanged);
+	}
+}
+
+void UWDMvpCardWidget::AddStatLine(const FText& Label, const FText& Value)
+{
+	UHorizontalBox* Line = WidgetTree->ConstructWidget<UHorizontalBox>();
+	StatsBox->AddChildToVerticalBox(Line)->SetPadding(FMargin(0.f, 3.f));
+	UTextBlock* LabelBlock = MakeText(16, WDUIStyle::DimText);
+	LabelBlock->SetText(Label);
+	if (UHorizontalBoxSlot* LabelSlot = Line->AddChildToHorizontalBox(LabelBlock))
+	{
+		LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		LabelSlot->SetVerticalAlignment(VAlign_Center);
+	}
+	UTextBlock* ValueBlock = MakeText(20, WDUIStyle::Text);
+	ValueBlock->SetText(Value);
+	Line->AddChildToHorizontalBox(ValueBlock)->SetVerticalAlignment(VAlign_Center);
+}
+
+void UWDMvpCardWidget::Refresh()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const bool bMatchOver = WDGameState && WDGameState->GetMatchState() == MatchState::WaitingPostMatch;
+	AWDMenuStage* Stage = bMatchOver ? AWDMenuStage::FindStage(GetWorld(), EWDMenuStageLineup::Victory) : nullptr;
+	SetStage(Stage);
+	AWDPlayerState* Mvp = Stage && Stage->IsMvpShown() ? WDGameState->GetMatchMvp(GetLocalTeam()) : nullptr;
+	SetMvp(Mvp);
+	SetVisible(CardPanel, Mvp != nullptr);
+	if (!Mvp)
+	{
+		return;
+	}
+
+	SetTextIfChanged(NameText, FText::AsCultureInvariant(Mvp->GetPlayerName()));
+	const UWDAgentDefinition* Agent = Mvp->GetAgent();
+	if (AgentText)
+	{
+		AgentText->SetText(Agent ? FText::Format(LOCTEXT("MvpAgent", "{0} · {1}"), Agent->DisplayName, UWDAgentDefinition::GetRoleName(Agent->Role)) : FText::GetEmpty());
+		AgentText->SetColorAndOpacity(FSlateColor(Agent ? UWDAgentDefinition::GetRoleColor(Agent->Role) : WDUIStyle::DimText));
+	}
+	if (PortraitImage)
+	{
+		UTexture2D* Portrait = Agent ? Agent->Portrait.LoadSynchronous() : nullptr;
+		PortraitImage->SetBrushFromTexture(Portrait);
+		PortraitImage->SetVisibility(Portrait ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+	}
+	SetTextIfChanged(ScoreText, FText::AsNumber(Mvp->GetCombatScore()));
+
+	if (StatsBox)
+	{
+		const FWDMatchStats& Stats = Mvp->GetMatchStats();
+		StatsBox->ClearChildren();
+		AddStatLine(LOCTEXT("MvpKDA", "K / D / A"), FText::Format(LOCTEXT("MvpKDAValue", "{0} / {1} / {2}"),
+			FText::AsNumber(Mvp->GetKills()), FText::AsNumber(Mvp->GetDeaths()), FText::AsNumber(Mvp->GetAssists())));
+		AddStatLine(LOCTEXT("MvpDamage", "DAMAGE"), FText::AsNumber(Stats.Damage));
+		AddStatLine(LOCTEXT("MvpHeadshots", "HEADSHOT KILLS"), FText::AsNumber(Mvp->GetHeadshotKills()));
+		AddStatLine(LOCTEXT("MvpFirstKills", "FIRST KILLS"), FText::AsNumber(Stats.FirstKills));
+		AddStatLine(LOCTEXT("MvpObjectives", "PLANTS / DEFUSES"), FText::Format(LOCTEXT("MvpObjectivesValue", "{0} / {1}"),
+			FText::AsNumber(Stats.Plants), FText::AsNumber(Stats.Defuses)));
+		AddStatLine(LOCTEXT("MvpClutches", "CLUTCHES"), FText::AsNumber(Stats.Clutches));
 	}
 }
 

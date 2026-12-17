@@ -41,6 +41,7 @@ void AWDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AWDPlayerState, Deaths);
 	DOREPLIFETIME(AWDPlayerState, Assists);
 	DOREPLIFETIME(AWDPlayerState, HeadshotKills);
+	DOREPLIFETIME(AWDPlayerState, MatchStats);
 	DOREPLIFETIME(AWDPlayerState, PlayerLevel);
 	DOREPLIFETIME_CONDITION(AWDPlayerState, MatchProgress, COND_OwnerOnly);
 	DOREPLIFETIME(AWDPlayerState, Money);
@@ -233,6 +234,62 @@ void AWDPlayerState::AddAssist()
 {
 	++Assists;
 	OnRep_Stats();
+}
+
+void AWDPlayerState::AddDamageDealt(float Damage)
+{
+	if (Damage > 0.f)
+	{
+		MatchStats.Damage += FMath::RoundToInt(Damage);
+		OnRep_MatchStats();
+	}
+}
+
+void AWDPlayerState::AddFirstKill()
+{
+	++MatchStats.FirstKills;
+	OnRep_MatchStats();
+}
+
+void AWDPlayerState::AddBombPlant()
+{
+	++MatchStats.Plants;
+	OnRep_MatchStats();
+}
+
+void AWDPlayerState::AddBombDefuse()
+{
+	++MatchStats.Defuses;
+	OnRep_MatchStats();
+}
+
+void AWDPlayerState::AddClutch()
+{
+	++MatchStats.Clutches;
+	OnRep_MatchStats();
+}
+
+namespace WDCombatScore
+{
+	// 피해 1당 1점이 기준. 킬 하나가 몸통 한 번 더 맞힌 것보다 크게, 목표 · 결정적 장면은 킬과 비슷하게
+	constexpr int32 PerKill = 150;
+	constexpr int32 PerAssist = 50;
+	constexpr int32 PerFirstKill = 100;
+	constexpr int32 PerPlant = 100;
+	constexpr int32 PerDefuse = 150;
+	constexpr int32 PerClutch = 200;
+}
+
+int32 AWDPlayerState::GetCombatScore() const
+{
+	using namespace WDCombatScore;
+	return MatchStats.Damage + Kills * PerKill + Assists * PerAssist + MatchStats.FirstKills * PerFirstKill
+		+ MatchStats.Plants * PerPlant + MatchStats.Defuses * PerDefuse + MatchStats.Clutches * PerClutch;
+}
+
+void AWDPlayerState::OnRep_MatchStats()
+{
+	OnInfoChanged.Broadcast(this);
 }
 
 void AWDPlayerState::OnRep_Stats()

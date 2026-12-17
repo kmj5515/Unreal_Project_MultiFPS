@@ -19,6 +19,31 @@ enum class EWDWeaponSlot : uint8;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FWDOnTeamChanged, AWDPlayerState*, PlayerState, FGenericTeamId, NewTeamId);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWDOnPlayerInfoChanged, AWDPlayerState* /*PlayerState*/);
 
+/** K/D/A 말고 결과 화면 MVP 점수(AWDPlayerState::GetCombatScore)에 쓰는 매치 통계. 서버가 올리고 모두에게 복제. */
+USTRUCT(BlueprintType)
+struct FWDMatchStats
+{
+	GENERATED_BODY()
+
+	/** 적에게 준 피해 합(체력 + 방어구, 맞을 때마다 반올림). 팀 · 자기 피해는 빼고. */
+	UPROPERTY(BlueprintReadOnly, Category = "Stats")
+	int32 Damage = 0;
+
+	/** 라운드의 첫 킬. */
+	UPROPERTY(BlueprintReadOnly, Category = "Stats")
+	int32 FirstKills = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Stats")
+	int32 Plants = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Stats")
+	int32 Defuses = 0;
+
+	/** 팀에서 혼자 남은(처음 두 명 이상이던 팀) 뒤 이긴 라운드. */
+	UPROPERTY(BlueprintReadOnly, Category = "Stats")
+	int32 Clutches = 0;
+};
+
 /**
  * 폰이 죽고 리스폰해도 어빌리티와 어트리뷰트가 유지되도록 플레이어의 AbilitySystemComponent를 소유한다.
  */
@@ -98,6 +123,19 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Stats")
 	int32 GetHeadshotKills() const { return HeadshotKills; }
 
+	/** 서버: MVP 점수용 통계(FWDMatchStats). */
+	void AddDamageDealt(float Damage);
+	void AddFirstKill();
+	void AddBombPlant();
+	void AddBombDefuse();
+	void AddClutch();
+
+	const FWDMatchStats& GetMatchStats() const { return MatchStats; }
+
+	/** 전투 점수. 결과 화면 MVP와 팀 순위의 기준. 복제된 통계로 계산해 어느 머신에서나 같다. */
+	UFUNCTION(BlueprintPure, Category = "Stats")
+	int32 GetCombatScore() const;
+
 	/** 서버: 접속 당시 소유 플레이어 프로필이 가진 경험치(UWDProfileSubsystem). */
 	void SetProfileExperience(int32 Experience);
 
@@ -163,6 +201,10 @@ protected:
 	UFUNCTION()
 	void OnRep_Stats();
 
+	/** 피해량처럼 자주 바뀌어 경험치 기록(OnRep_Stats)은 건너뛴다. */
+	UFUNCTION()
+	void OnRep_MatchStats();
+
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
 
@@ -186,6 +228,9 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Stats)
 	int32 HeadshotKills = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_MatchStats)
+	FWDMatchStats MatchStats;
 
 	UFUNCTION()
 	void OnRep_PlayerLevel();

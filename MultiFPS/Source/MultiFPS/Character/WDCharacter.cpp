@@ -935,6 +935,10 @@ void AWDCharacter::HandleDamaged(AActor* DamageInstigator, AActor* DamageCauser,
 			Record = &Attackers.Add_GetRef({ AttackerState, 0.f });
 		}
 		Record->Damage += Damage;
+		if (!VictimState || AttackerState->GetGenericTeamId() != VictimState->GetGenericTeamId())
+		{
+			AttackerState->AddDamageDealt(Damage);
+		}
 	}
 
 	// 피해를 준 사람을 봇에게 알린다(공격자 폰 기준)

@@ -164,8 +164,11 @@ public:
 	/** 워밍업, 라운드 단계, 매치 종료 후의 남은 시간(초). 제한이 없으면 음수. */
 	float GetPhaseTimeRemaining() const;
 
-	/** Team의 플레이어(봇 포함)를 성적순으로: 처치가 많고, 같으면 사망이 적고, 같으면 도움이 많은 쪽이 앞. 맨 앞이 MVP. */
+	/** Team의 플레이어(봇 포함)를 성적순으로: 전투 점수(AWDPlayerState::GetCombatScore)가 높고, 같으면 처치가 많고, 같으면 사망이 적은 쪽이 앞. 맨 앞이 그 팀 MVP. */
 	TArray<AWDPlayerState*> GetTeamRanking(int32 Team) const;
+
+	/** 매치 MVP: 이긴 팀(무승부면 FallbackTeam)의 1위. 결과 무대 가운데 서는 사람. 없으면 nullptr. */
+	AWDPlayerState* GetMatchMvp(int32 FallbackTeam) const;
 
 	/** 팀별 플레이어 수. 팀을 채우기만 하는 봇과 관전자는 세지 않는다. */
 	TArray<int32> GetTeamPlayerCounts() const;
