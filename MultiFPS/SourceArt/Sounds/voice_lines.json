@@ -1,64 +1,248 @@
 {
-  "_note": "요원 대사. make_voice.py가 en을 Edge 신경망 음성(중년 남성 영어)으로 읽어 Wav/Voice/<id>.wav, build_voice.py가 가져와 요원 데이터 VoiceLines에 넣는다(자막은 en 원문, 한국어는 Game.po). voices: 요원별 음성 이름 · 빠르기(rate %) · 높낮이(pitch Hz).",
+  "_note": "요원 대사. make_voice.py가 en을 Edge 신경망 음성(중년 남성 영어)으로 읽어 Wav/Voice/<id>.wav, build_voice.py가 가져와 요원 데이터 VoiceLines에 넣는다(자막은 en 원문, 한국어는 Game.po). death: 죽을 때(DeathLines). select: 요원 선택 화면에서 고를 때 대사(DA_Agent_*.SelectLines). voices: 요원별 음성 이름 · 빠르기(rate %) · 높낮이(pitch Hz).",
   "voices": {
-    "Entry": { "voice": "en-US-GuyNeural", "rate": "+8%", "pitch": "-4Hz" },
-    "Guardian": { "voice": "en-US-ChristopherNeural", "rate": "-4%", "pitch": "-8Hz" },
-    "Strategist": { "voice": "en-US-EricNeural", "rate": "+0%", "pitch": "-6Hz" }
+    "Entry": {
+      "voice": "en-US-GuyNeural",
+      "rate": "+8%",
+      "pitch": "-4Hz"
+    },
+    "Guardian": {
+      "voice": "en-US-ChristopherNeural",
+      "rate": "-4%",
+      "pitch": "-8Hz"
+    },
+    "Strategist": {
+      "voice": "en-US-EricNeural",
+      "rate": "+0%",
+      "pitch": "-6Hz"
+    }
   },
   "agents": {
     "Entry": {
       "BP_Ability_GasPad": [
-        { "id": "Volt_GasPad_1", "en": "Pad's down, jump on!", "ko": "발판 깔았어, 올라타!" },
-        { "id": "Volt_GasPad_2", "en": "Launch pad ready.", "ko": "발판 준비됐어." }
+        {
+          "id": "Volt_GasPad_1",
+          "en": "Pad's down, jump on!",
+          "ko": "발판 깔았어, 올라타!"
+        },
+        {
+          "id": "Volt_GasPad_2",
+          "en": "Launch pad ready.",
+          "ko": "발판 준비됐어."
+        }
       ],
       "BP_Ability_Flashbang": [
-        { "id": "Volt_Flashbang_1", "en": "Flash out!", "ko": "섬광 던진다!" },
-        { "id": "Volt_Flashbang_2", "en": "Eyes down!", "ko": "눈 감아!" }
+        {
+          "id": "Volt_Flashbang_1",
+          "en": "Flash out!",
+          "ko": "섬광 던진다!"
+        },
+        {
+          "id": "Volt_Flashbang_2",
+          "en": "Eyes down!",
+          "ko": "눈 감아!"
+        }
       ],
       "BP_Ability_BreachDash": [
-        { "id": "Volt_BreachDash_1", "en": "Going in!", "ko": "돌파한다!" },
-        { "id": "Volt_BreachDash_2", "en": "Pushing through!", "ko": "치고 들어간다!" }
+        {
+          "id": "Volt_BreachDash_1",
+          "en": "Going in!",
+          "ko": "돌파한다!"
+        },
+        {
+          "id": "Volt_BreachDash_2",
+          "en": "Pushing through!",
+          "ko": "치고 들어간다!"
+        }
       ],
       "BP_Ability_Adrenaline": [
-        { "id": "Volt_Adrenaline_1", "en": "Adrenaline in. Nobody stops me now!", "ko": "아드레날린 투여. 이제 아무도 못 막아!" },
-        { "id": "Volt_Adrenaline_2", "en": "Heart's pounding. Let's go!", "ko": "심장이 터질 것 같아. 가자!" }
+        {
+          "id": "Volt_Adrenaline_1",
+          "en": "Adrenaline in. Nobody stops me now!",
+          "ko": "아드레날린 투여. 이제 아무도 못 막아!"
+        },
+        {
+          "id": "Volt_Adrenaline_2",
+          "en": "Heart's pounding. Let's go!",
+          "ko": "심장이 터질 것 같아. 가자!"
+        }
       ]
     },
     "Guardian": {
       "BP_Ability_Barricade": [
-        { "id": "Warden_Barricade_1", "en": "Barricade up.", "ko": "바리케이드 세웠다." },
-        { "id": "Warden_Barricade_2", "en": "Hold behind the wall.", "ko": "벽 뒤에서 버텨." }
+        {
+          "id": "Warden_Barricade_1",
+          "en": "Barricade up.",
+          "ko": "바리케이드 세웠다."
+        },
+        {
+          "id": "Warden_Barricade_2",
+          "en": "Hold behind the wall.",
+          "ko": "벽 뒤에서 버텨."
+        }
       ],
       "BP_Ability_RazorWire": [
-        { "id": "Warden_RazorWire_1", "en": "Wire's down, watch your step.", "ko": "철조망 깔았다, 발밑 조심해." },
-        { "id": "Warden_RazorWire_2", "en": "Lane's wired.", "ko": "길목 막았다." }
+        {
+          "id": "Warden_RazorWire_1",
+          "en": "Wire's down, watch your step.",
+          "ko": "철조망 깔았다, 발밑 조심해."
+        },
+        {
+          "id": "Warden_RazorWire_2",
+          "en": "Lane's wired.",
+          "ko": "길목 막았다."
+        }
       ],
       "BP_Ability_MedKit": [
-        { "id": "Warden_MedKit_1", "en": "Patching you up.", "ko": "치료할게." },
-        { "id": "Warden_MedKit_2", "en": "Hold still.", "ko": "가만히 있어." }
+        {
+          "id": "Warden_MedKit_1",
+          "en": "Patching you up.",
+          "ko": "치료할게."
+        },
+        {
+          "id": "Warden_MedKit_2",
+          "en": "Hold still.",
+          "ko": "가만히 있어."
+        }
       ],
       "BP_Ability_Defibrillator": [
-        { "id": "Warden_Defibrillator_1", "en": "Clear! Get back up!", "ko": "충격! 일어나!" },
-        { "id": "Warden_Defibrillator_2", "en": "You're not done yet.", "ko": "아직 끝난 거 아니야." }
+        {
+          "id": "Warden_Defibrillator_1",
+          "en": "Clear! Get back up!",
+          "ko": "충격! 일어나!"
+        },
+        {
+          "id": "Warden_Defibrillator_2",
+          "en": "You're not done yet.",
+          "ko": "아직 끝난 거 아니야."
+        }
       ]
     },
     "Strategist": {
       "BP_Ability_SmokeStealth": [
-        { "id": "Atlas_SmokeStealth_1", "en": "Going quiet.", "ko": "조용히 움직인다." },
-        { "id": "Atlas_SmokeStealth_2", "en": "Into the smoke.", "ko": "연막 속으로." }
+        {
+          "id": "Atlas_SmokeStealth_1",
+          "en": "Going quiet.",
+          "ko": "조용히 움직인다."
+        },
+        {
+          "id": "Atlas_SmokeStealth_2",
+          "en": "Into the smoke.",
+          "ko": "연막 속으로."
+        }
       ],
       "BP_Ability_TearGas": [
-        { "id": "Atlas_TearGas_1", "en": "Gas out!", "ko": "최루탄 던진다!" },
-        { "id": "Atlas_TearGas_2", "en": "Choke point gassed.", "ko": "길목에 가스 깔았다." }
+        {
+          "id": "Atlas_TearGas_1",
+          "en": "Gas out!",
+          "ko": "최루탄 던진다!"
+        },
+        {
+          "id": "Atlas_TearGas_2",
+          "en": "Choke point gassed.",
+          "ko": "길목에 가스 깔았다."
+        }
       ],
       "BP_Ability_SmokeDrop": [
-        { "id": "Atlas_SmokeDrop_1", "en": "Smoke coming down.", "ko": "연막 떨어진다." },
-        { "id": "Atlas_SmokeDrop_2", "en": "Smoke on target.", "ko": "지정 위치에 연막." }
+        {
+          "id": "Atlas_SmokeDrop_1",
+          "en": "Smoke coming down.",
+          "ko": "연막 떨어진다."
+        },
+        {
+          "id": "Atlas_SmokeDrop_2",
+          "en": "Smoke on target.",
+          "ko": "지정 위치에 연막."
+        }
       ],
       "BP_Ability_Jammer": [
-        { "id": "Atlas_Jammer_1", "en": "Jammer live. They're deaf and blind.", "ko": "재머 가동. 놈들 눈과 귀를 막았다." },
-        { "id": "Atlas_Jammer_2", "en": "Signals cut.", "ko": "통신 끊었다." }
+        {
+          "id": "Atlas_Jammer_1",
+          "en": "Jammer live. They're deaf and blind.",
+          "ko": "재머 가동. 놈들 눈과 귀를 막았다."
+        },
+        {
+          "id": "Atlas_Jammer_2",
+          "en": "Signals cut.",
+          "ko": "통신 끊었다."
+        }
       ]
     }
+  },
+  "select": {
+    "Entry": [
+      {
+        "id": "Volt_Select_1",
+        "en": "Volt, ready to breach.",
+        "ko": "볼트, 돌파 준비 완료."
+      },
+      {
+        "id": "Volt_Select_2",
+        "en": "Point me at the door.",
+        "ko": "문만 알려 줘."
+      }
+    ],
+    "Guardian": [
+      {
+        "id": "Warden_Select_1",
+        "en": "Warden here. Nobody gets past me.",
+        "ko": "워든이다. 아무도 못 지나간다."
+      },
+      {
+        "id": "Warden_Select_2",
+        "en": "I've got your backs.",
+        "ko": "뒤는 내가 맡는다."
+      }
+    ],
+    "Strategist": [
+      {
+        "id": "Atlas_Select_1",
+        "en": "Atlas online. Let's own this field.",
+        "ko": "아틀라스 접속. 전장을 장악하자."
+      },
+      {
+        "id": "Atlas_Select_2",
+        "en": "Smoke and signals. Leave it to me.",
+        "ko": "연막이랑 전파는 나한테 맡겨."
+      }
+    ]
+  },
+  "death": {
+    "Entry": [
+      {
+        "id": "Volt_Death_1",
+        "en": "Argh! I'm down!",
+        "ko": "크윽! 당했다!"
+      },
+      {
+        "id": "Volt_Death_2",
+        "en": "They got me!",
+        "ko": "맞았어!"
+      }
+    ],
+    "Guardian": [
+      {
+        "id": "Warden_Death_1",
+        "en": "I'm down... hold the line.",
+        "ko": "쓰러졌다... 전선 지켜."
+      },
+      {
+        "id": "Warden_Death_2",
+        "en": "Ugh... sorry, team.",
+        "ko": "윽... 미안하다."
+      }
+    ],
+    "Strategist": [
+      {
+        "id": "Atlas_Death_1",
+        "en": "Atlas down!",
+        "ko": "아틀라스 다운!"
+      },
+      {
+        "id": "Atlas_Death_2",
+        "en": "Agh... they flanked me.",
+        "ko": "윽... 옆을 잡혔어."
+      }
+    ]
   }
 }

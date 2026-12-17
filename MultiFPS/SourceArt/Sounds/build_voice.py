@@ -87,36 +87,44 @@ saved.append(ATT_VOICE)
 with open(os.path.join(HERE, "voice_lines.json"), encoding="utf-8") as f:
     data = json.load(f)
 
+def import_line(line):
+    """wav 하나를 크기 맞춰 S_Voice_<id>로 가져와 소리 + 자막(번역 키 WDVoice,<id>) 한 줄로."""
+    task = ue.AssetImportTask()
+    task.filename = os.path.join(VOICE_WAV, line["id"] + ".wav")
+    normalize_wav(task.filename)
+    task.destination_path = VOICE
+    task.destination_name = "S_Voice_" + line["id"]
+    task.replace_existing = True
+    task.automated = True
+    task.save = False
+    tools.import_asset_tasks([task])
+    path = VOICE + "/S_Voice_" + line["id"]
+    sound = ue.load_asset(path)
+    assert sound, path
+    sound.set_editor_property("sound_class_object", sc_voice)
+    saved.append(path)
+    v = ue.WDVoiceLine()
+    v.set_editor_property("sound", sound)
+    v.set_editor_property("subtitle", loc_text("WDVoice", line["id"], line["en"]))
+    return v
+
+
 for agent, abilities in data["agents"].items():
     da = ue.load_asset(AGENTS + agent)
     entries = list(da.get_editor_property("abilities"))
     for i, entry in enumerate(entries):
         cls = entry.get_editor_property("weapon_class")
         bp_name = cls.get_name()[:-2] if cls else ""
-        lines = []
-        for line in abilities.get(bp_name, []):
-            task = ue.AssetImportTask()
-            task.filename = os.path.join(VOICE_WAV, line["id"] + ".wav")
-            normalize_wav(task.filename)
-            task.destination_path = VOICE
-            task.destination_name = "S_Voice_" + line["id"]
-            task.replace_existing = True
-            task.automated = True
-            task.save = False
-            tools.import_asset_tasks([task])
-            path = VOICE + "/S_Voice_" + line["id"]
-            sound = ue.load_asset(path)
-            assert sound, path
-            sound.set_editor_property("sound_class_object", sc_voice)
-            saved.append(path)
-            v = ue.WDVoiceLine()
-            v.set_editor_property("sound", sound)
-            v.set_editor_property("subtitle", loc_text("WDVoice", line["id"], line["en"]))
-            lines.append(v)
+        lines = [import_line(line) for line in abilities.get(bp_name, [])]
         entry.set_editor_property("voice_lines", lines)
         entries[i] = entry
         ue.log("%s %s: %d lines" % (agent, bp_name, len(lines)))
     da.set_editor_property("abilities", entries)
+    # 요원 선택 화면 · 죽을 때
+    for key, prop in (("select", "select_lines"), ("death", "death_lines")):
+        lines = [import_line(line) for line in data.get(key, {}).get(agent, [])]
+        da.set_editor_property(prop, lines)
+        ue.log("%s %s: %d lines" % (agent, key, len(lines)))
     saved.append(AGENTS + agent)
 
 for bp_name, text in DESCRIPTIONS.items():

@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-17 02:59\n"
-"PO-Revision-Date: 2026-12-17 02:59\n"
+"POT-Creation-Date: 2026-12-17 03:25\n"
+"PO-Revision-Date: 2026-12-17 03:25\n"
 "Language-Team: \n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -300,6 +300,20 @@ msgctxt "WDVoice,Volt_Adrenaline_2"
 msgid "Heart's pounding. Let's go!"
 msgstr "심장이 터질 것 같아. 가자!"
 
+#. Key:	Volt_Death_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.DeathLines(0).DeathLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.DeathLines(0).DeathLines.Subtitle
+msgctxt "WDVoice,Volt_Death_1"
+msgid "Argh! I'm down!"
+msgstr "크윽! 당했다!"
+
+#. Key:	Volt_Death_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.DeathLines(1).DeathLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.DeathLines(1).DeathLines.Subtitle
+msgctxt "WDVoice,Volt_Death_2"
+msgid "They got me!"
+msgstr "맞았어!"
+
 #. Key:	VoltDescription
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
 #: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.Description
@@ -313,6 +327,20 @@ msgstr "돌격 장비로 구역을 뚫습니다. 압축가스 발판으로 엄�
 msgctxt "WDAgent,Volt"
 msgid "Volt"
 msgstr "볼트"
+
+#. Key:	Volt_Select_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.SelectLines(0).SelectLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.SelectLines(0).SelectLines.Subtitle
+msgctxt "WDVoice,Volt_Select_1"
+msgid "Volt, ready to breach."
+msgstr "볼트, 돌파 준비 완료."
+
+#. Key:	Volt_Select_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.SelectLines(1).SelectLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Entry.DA_Agent_Entry.SelectLines(1).SelectLines.Subtitle
+msgctxt "WDVoice,Volt_Select_2"
+msgid "Point me at the door."
+msgstr "문만 알려 줘."
 
 #. Key:	Warden_Barricade_1
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Abilities(0).Abilities.VoiceLines(0).VoiceLines.Subtitle
@@ -370,6 +398,20 @@ msgctxt "WDVoice,Warden_Defibrillator_2"
 msgid "You're not done yet."
 msgstr "아직 끝난 거 아니야."
 
+#. Key:	Warden_Death_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.DeathLines(0).DeathLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.DeathLines(0).DeathLines.Subtitle
+msgctxt "WDVoice,Warden_Death_1"
+msgid "I'm down... hold the line."
+msgstr "쓰러졌다... 전선 지켜."
+
+#. Key:	Warden_Death_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.DeathLines(1).DeathLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.DeathLines(1).DeathLines.Subtitle
+msgctxt "WDVoice,Warden_Death_2"
+msgid "Ugh... sorry, team."
+msgstr "윽... 미안하다."
+
 #. Key:	WardenDescription
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Description
 #: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.Description
@@ -383,6 +425,20 @@ msgstr "강철 바리게이트를 세우고, 길목에 철조망을 깔고, 구�
 msgctxt "WDAgent,Warden"
 msgid "Warden"
 msgstr "워든"
+
+#. Key:	Warden_Select_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.SelectLines(0).SelectLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.SelectLines(0).SelectLines.Subtitle
+msgctxt "WDVoice,Warden_Select_1"
+msgid "Warden here. Nobody gets past me."
+msgstr "워든이다. 아무도 못 지나간다."
+
+#. Key:	Warden_Select_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.SelectLines(1).SelectLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Guardian.DA_Agent_Guardian.SelectLines(1).SelectLines.Subtitle
+msgctxt "WDVoice,Warden_Select_2"
+msgid "I've got your backs."
+msgstr "뒤는 내가 맡는다."
 
 #. Key:	Atlas_SmokeStealth_1
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Abilities(0).Abilities.VoiceLines(0).VoiceLines.Subtitle
@@ -440,6 +496,20 @@ msgctxt "WDVoice,Atlas_Jammer_2"
 msgid "Signals cut."
 msgstr "통신 끊었다."
 
+#. Key:	Atlas_Death_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.DeathLines(0).DeathLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.DeathLines(0).DeathLines.Subtitle
+msgctxt "WDVoice,Atlas_Death_1"
+msgid "Atlas down!"
+msgstr "아틀라스 다운!"
+
+#. Key:	Atlas_Death_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.DeathLines(1).DeathLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.DeathLines(1).DeathLines.Subtitle
+msgctxt "WDVoice,Atlas_Death_2"
+msgid "Agh... they flanked me."
+msgstr "윽... 옆을 잡혔어."
+
 #. Key:	AtlasDescription
 #. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Description
 #: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.Description
@@ -453,6 +523,20 @@ msgstr "연막과 전파로 전장을 다룹니다. 지도 어디든 연막을 �
 msgctxt "WDAgent,Atlas"
 msgid "Atlas"
 msgstr "아틀라스"
+
+#. Key:	Atlas_Select_1
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.SelectLines(0).SelectLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.SelectLines(0).SelectLines.Subtitle
+msgctxt "WDVoice,Atlas_Select_1"
+msgid "Atlas online. Let's own this field."
+msgstr "아틀라스 접속. 전장을 장악하자."
+
+#. Key:	Atlas_Select_2
+#. SourceLocation:	/Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.SelectLines(1).SelectLines.Subtitle
+#: /Game/Data/Agents/DA_Agent_Strategist.DA_Agent_Strategist.SelectLines(1).SelectLines.Subtitle
+msgctxt "WDVoice,Atlas_Select_2"
+msgid "Smoke and signals. Leave it to me."
+msgstr "연막이랑 전파는 나한테 맡겨."
 
 #. Key:	D72CE54C45227ED46EC9BCB1F461A64B
 #. SourceLocation:	/Game/Data/DA_Loadout_Default.DA_Loadout_Default.DisplayName
@@ -1372,99 +1456,99 @@ msgid "Yellow"
 msgstr "노랑"
 
 #. Key:	CostUltimate
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(112)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(112)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(115)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(115)
 msgctxt "WDAgentSelect,CostUltimate"
 msgid "Ultimate  ·  {0} points"
 msgstr "궁극기  ·  {0}점"
 
 #. Key:	CostPrice
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(116)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(116)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(119)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(119)
 msgctxt "WDAgentSelect,CostPrice"
 msgid "${0} each  ·  up to {1}"
 msgstr "개당 ${0}  ·  최대 {1}개"
 
 #. Key:	CostRecharge
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(120)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(123)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(123)
 msgctxt "WDAgentSelect,CostRecharge"
 msgid "Free {0} per round  ·  recharges in {1}s"
 msgstr "라운드마다 무료 {0}개  ·  {1}초마다 재충전"
 
 #. Key:	CostFree
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(123)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(123)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(126)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(126)
 msgctxt "WDAgentSelect,CostFree"
 msgid "Free {0} per round"
 msgstr "라운드마다 무료 {0}개"
 
 #. Key:	CardChosen
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(229)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(229)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(232)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(232)
 msgctxt "WDAgentSelect,CardChosen"
 msgid "SELECTED"
 msgstr "선택함"
 
 #. Key:	CardTaken
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(229)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(229)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(232)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(232)
 msgctxt "WDAgentSelect,CardTaken"
 msgid "TAKEN"
 msgstr "팀원이 선택"
 
 #. Key:	Title
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(295)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(295)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(298)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(298)
 msgctxt "WDAgentSelect,Title"
 msgid "CHOOSE YOUR AGENT"
 msgstr "요원 선택"
 
 #. Key:	Hint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(298)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(298)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(301)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(301)
 msgctxt "WDAgentSelect,Hint"
 msgid "Teammates cannot play the same agent while another is free. Whoever has not chosen when the time runs out gets one."
 msgstr "다른 요원이 남아 있으면 팀원끼리 같은 요원을 고를 수 없습니다. 시간이 끝날 때까지 고르지 않으면 자동으로 정해집니다."
 
 #. Key:	TimeLabel
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(308)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(308)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(311)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(311)
 msgctxt "WDAgentSelect,TimeLabel"
 msgid "TIME LEFT"
 msgstr "남은 시간"
 
 #. Key:	AbilitiesTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(369)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(372)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(372)
 msgctxt "WDAgentSelect,AbilitiesTitle"
 msgid "ABILITIES"
 msgstr "능력"
 
 #. Key:	TeamTitle
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(385)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(388)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(388)
 msgctxt "WDAgentSelect,TeamTitle"
 msgid "YOUR TEAM"
 msgstr "우리 팀"
 
 #. Key:	PickHint
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(402)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(405)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(405)
 msgctxt "WDAgentSelect,PickHint"
 msgid "Click a card to choose. You can change until the time runs out."
 msgstr "카드를 눌러 고르세요. 시간이 끝나기 전까지 바꿀 수 있습니다."
 
 #. Key:	Choosing
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(573)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(573)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(576)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(576)
 msgctxt "WDAgentSelect,Choosing"
 msgid "choosing..."
 msgstr "고르는 중..."
 
 #. Key:	PickPrompt
-#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(623)
-#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(623)
+#. SourceLocation:	Source/MultiFPS/UI/WDAgentSelectWidget.cpp(626)
+#: Source/MultiFPS/UI/WDAgentSelectWidget.cpp(626)
 msgctxt "WDAgentSelect,PickPrompt"
 msgid "Pick an agent"
 msgstr "요원을 고르세요"

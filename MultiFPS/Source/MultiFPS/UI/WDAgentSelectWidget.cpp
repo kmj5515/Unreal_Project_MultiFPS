@@ -17,6 +17,9 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "Sound/SoundBase.h"
+#include "Kismet/GameplayStatics.h"
+#include "Components/AudioComponent.h"
 #include "Game/WDGameState.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
@@ -704,6 +707,16 @@ void UWDAgentSelectWidget::Choose(const UWDAgentDefinition* Agent)
 	const AWDGameState* WDGameState = GameState.Get();
 	if (Controller && WDGameState && WDGameState->CanChooseAgent(GetOwningPlayerState<AWDPlayerState>(), Agent))
 	{
+		// 이미 고른 요원을 다시 누르면 말하지 않는다
+		if (Agent && Agent != GetChosenAgent() && !Agent->SelectLines.IsEmpty())
+		{
+			if (SelectVoice)
+			{
+				SelectVoice->Stop();
+			}
+			const FWDVoiceLine& Line = Agent->SelectLines[FMath::RandRange(0, Agent->SelectLines.Num() - 1)];
+			SelectVoice = Line.Sound ? UGameplayStatics::SpawnSound2D(this, Line.Sound) : nullptr;
+		}
 		Controller->ServerChooseAgent(Agent);
 	}
 }

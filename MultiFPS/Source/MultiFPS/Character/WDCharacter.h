@@ -14,6 +14,7 @@
 
 class UAbilitySystemComponent;
 class UAnimSequence;
+class USoundBase;
 class AWDDeviceWeapon;
 class AWDGameState;
 class AWDPlayerState;
@@ -429,6 +430,10 @@ protected:
 	/** 킬러에게서 래그돌을 밀어내는 속도. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	float DeathImpulse = 300.f;
+
+	/** 쓰러지는 몸 · 장비 소리. 그 자리에서 모두에게(감쇠는 에셋). 사망 대사는 따로(UWDVoiceComponent::HandleDied). */
+	UPROPERTY(EditDefaultsOnly, Category = "Health")
+	TObjectPtr<USoundBase> DeathSound;
 
 	/** 사망 카메라가 킬러 쪽을 내려다보는 각도. */
 	UPROPERTY(EditDefaultsOnly, Category = "Health", meta = (ClampMin = "0", ClampMax = "80", Units = "deg"))

@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
+#include "MultiFPS.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
 #include "Sound/SoundAttenuation.h"
@@ -40,31 +41,65 @@ void UWDVoiceComponent::HandleAbilityUsed(const AWDWeapon& Weapon)
 		return;
 	}
 	const FWDAgentAbility& Ability = Agent->Abilities[AbilityIndex];
-	const int32 NumLines = Ability.VoiceLines.Num();
-	if (NumLines == 0)
+	if (Ability.VoiceLines.IsEmpty())
 	{
 		return;
 	}
-
-	const double Now = GetWorld()->GetTimeSeconds();
 	const bool bUltimate = Ability.UltimateCost > 0;
-	if (!bUltimate && Now - LastLineTime < GetDefault<UWDAudioSettings>()->MinVoiceInterval)
+	if (!bUltimate && GetWorld()->GetTimeSeconds() - LastLineTime < GetDefault<UWDAudioSettings>()->MinVoiceInterval)
 	{
 		return;
 	}
-	LastLineTime = Now;
+	Say(EWDVoiceEvent::Ability, static_cast<uint8>(AbilityIndex), Ability.VoiceLines, AbilityIndex);
+}
 
+void UWDVoiceComponent::HandleDied()
+{
+	const AWDPlayerState* Speaker = GetOwner<AWDPlayerState>();
+	const UWDAgentDefinition* Agent = Speaker ? Speaker->GetAgent() : nullptr;
+	if (Agent && GetOwner()->HasAuthority() && !Agent->DeathLines.IsEmpty())
+	{
+		Say(EWDVoiceEvent::Death, 0, Agent->DeathLines, INDEX_NONE);
+	}
+}
+
+void UWDVoiceComponent::Say(EWDVoiceEvent Event, uint8 Index, const TArray<FWDVoiceLine>& Lines, int32 Key)
+{
+	LastLineTime = GetWorld()->GetTimeSeconds();
+	const int32 NumLines = Lines.Num();
 	int32 Line = FMath::RandRange(0, NumLines - 1);
-	const int32* Previous = LastLines.Find(AbilityIndex);
+	const int32* Previous = LastLines.Find(Key);
 	if (NumLines > 1 && Previous && *Previous == Line)
 	{
 		Line = (Line + 1) % NumLines;
 	}
-	LastLines.Add(AbilityIndex, Line);
-	MulticastSay(static_cast<uint8>(AbilityIndex), static_cast<uint8>(Line));
+	LastLines.Add(Key, Line);
+	UE_LOGF(LogMultiFPS, Verbose, "%ls says %ls %d line %d", *GetNameSafe(GetOwner()), Event == EWDVoiceEvent::Death ? TEXT("death") : TEXT("ability"), Index, Line);
+	MulticastSay(Event, Index, static_cast<uint8>(Line));
 }
 
-void UWDVoiceComponent::MulticastSay_Implementation(uint8 AbilityIndex, uint8 LineIndex)
+const TArray<FWDVoiceLine>* UWDVoiceComponent::FindLines(EWDVoiceEvent Event, uint8 Index, bool& bOutLoud) const
+{
+	const AWDPlayerState* Speaker = GetOwner<AWDPlayerState>();
+	const UWDAgentDefinition* Agent = Speaker ? Speaker->GetAgent() : nullptr;
+	bOutLoud = false;
+	if (!Agent)
+	{
+		return nullptr;
+	}
+	if (Event == EWDVoiceEvent::Death)
+	{
+		return &Agent->DeathLines;
+	}
+	if (!Agent->Abilities.IsValidIndex(Index))
+	{
+		return nullptr;
+	}
+	bOutLoud = Agent->Abilities[Index].UltimateCost > 0;
+	return &Agent->Abilities[Index].VoiceLines;
+}
+
+void UWDVoiceComponent::MulticastSay_Implementation(EWDVoiceEvent Event, uint8 Index, uint8 LineIndex)
 {
 	if (GetNetMode() == NM_DedicatedServer)
 	{
@@ -72,12 +107,13 @@ void UWDVoiceComponent::MulticastSay_Implementation(uint8 AbilityIndex, uint8 Li
 	}
 	const AWDPlayerState* Speaker = GetOwner<AWDPlayerState>();
 	const UWDAgentDefinition* Agent = Speaker ? Speaker->GetAgent() : nullptr;
-	if (!Agent || !Agent->Abilities.IsValidIndex(AbilityIndex) || !Agent->Abilities[AbilityIndex].VoiceLines.IsValidIndex(LineIndex))
+	bool bOutLoud = false;
+	const TArray<FWDVoiceLine>* Lines = FindLines(Event, Index, bOutLoud);
+	if (!Agent || !Lines || !Lines->IsValidIndex(LineIndex))
 	{
 		return;
 	}
-	const FWDAgentAbility& Ability = Agent->Abilities[AbilityIndex];
-	const FWDVoiceLine& Line = Ability.VoiceLines[LineIndex];
+	const FWDVoiceLine& Line = (*Lines)[LineIndex];
 
 	// 듣는 사람은 이 머신의 로컬 플레이어(죽어서 관전 중이어도 자기 팀 기준)
 	AWDPlayerController* Listener = Cast<AWDPlayerController>(GetWorld()->GetFirstPlayerController());
@@ -88,7 +124,7 @@ void UWDVoiceComponent::MulticastSay_Implementation(uint8 AbilityIndex, uint8 Li
 	const AWDPlayerState* ListenerState = Listener->GetPlayerState<AWDPlayerState>();
 	const bool bSelf = ListenerState == Speaker;
 	const bool bTeammate = !bSelf && ListenerState && Speaker->GetTeamIndex() != INDEX_NONE && ListenerState->GetTeamIndex() == Speaker->GetTeamIndex();
-	const bool bHeardEverywhere = bSelf || bTeammate || Ability.UltimateCost > 0;
+	const bool bHeardEverywhere = bSelf || bTeammate || bOutLoud;
 
 	if (UAudioComponent* Previous = CurrentVoice.Get())
 	{

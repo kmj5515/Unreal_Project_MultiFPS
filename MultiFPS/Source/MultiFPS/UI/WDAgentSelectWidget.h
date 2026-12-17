@@ -170,6 +170,9 @@ private:
 	TWeakObjectPtr<AWDGameState> GameState;
 	TArray<FAgentCard> Cards;
 	TWeakObjectPtr<const UWDAgentDefinition> HoveredAgent;
+	/** 지금 나오는 선택 대사. 다른 요원을 고르면 끊고 새로 낸다. */
+	UPROPERTY(Transient)
+	TObjectPtr<class UAudioComponent> SelectVoice;
 	FTimerHandle TimeTimer;
 	bool bBound = false;
 };

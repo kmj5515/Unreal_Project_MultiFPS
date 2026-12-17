@@ -405,6 +405,20 @@ def smoke_drop_fall():
     return fade(s, 0.05)
 
 
+def death_body_fall():
+    """병사가 쓰러짐: 무릎이 먼저 닿는 쿵, 몸과 장비가 부딪히는 묵직한 털썩 + 총 · 탄창 덜그럭, 흙 스침."""
+    s = silence(1.3)
+    mix(s, thump(95, 0.22, 0.4), 0.05, 0.6)
+    mix(s, apply(lowpass(noise(0.12), 900), env(int(0.12 * RATE), 0.003, 0.05)), 0.05, 0.5)
+    mix(s, thump(60, 0.45, 0.6), 0.32, 1.0)
+    mix(s, apply(lowpass(noise(0.35), 1400), env(int(0.35 * RATE), 0.004, 0.12)), 0.32, 0.8)
+    for at, f in ((0.36, 2300), (0.41, 3100), (0.47, 1800), (0.56, 2600)):
+        mix(s, metal(0.09, [(f, 1), (f * 1.7, 0.4)], 0.025), at, 0.18)
+    grit = apply(bandpass(noise(0.5), 3000, 0.8), env(int(0.5 * RATE), 0.05, 0.2))
+    mix(s, grit, 0.4, 0.15)
+    return fade(s, 0.05)
+
+
 def tear_gas_loop():
     """가스가 새어 나오는 쉬익(반복)."""
     n = 2.25
@@ -673,6 +687,7 @@ SOUNDS = {
     "S_Hit_Kill": hit_kill,
     "S_Hit_HeadKill": hit_head_kill,
     "S_SmokeDrop_Fall": smoke_drop_fall,
+    "S_Death_BodyFall": death_body_fall,
 }
 # 기본(0.89)보다 작게 쓸 것: 귀를 찌르는 높은 음
 PEAKS = {"S_Flash_Tinnitus": 0.4, "S_Hit_Body": 0.3, "S_Hit_Head": 0.4, "S_Hit_Kill": 0.55, "S_Hit_HeadKill": 0.6}

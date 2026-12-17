@@ -39,6 +39,8 @@
 #include "Perception/AISense_Damage.h"
 #include "Player/WDPlayerController.h"
 #include "Player/WDPlayerState.h"
+#include "Kismet/GameplayStatics.h"
+#include "Audio/WDVoiceComponent.h"
 #include "Settings/WDGameUserSettings.h"
 #include "MultiFPS.h"
 #include "Weapon/WDDeviceWeapon.h"
@@ -982,6 +984,10 @@ void AWDCharacter::Die(AActor* DamageInstigator, AActor* DamageCauser)
 	ApplyDeath();
 	OnDied.Broadcast(this);
 	ForceNetUpdate();
+	if (AWDPlayerState* DeadState = GetWDPlayerState(); DeadState && DeadState->GetVoice())
+	{
+		DeadState->GetVoice()->HandleDied();
+	}
 
 	if (AWDGameMode* GameMode = GetWorld()->GetAuthGameMode<AWDGameMode>())
 	{
@@ -1018,6 +1024,12 @@ void AWDCharacter::ApplyDeath()
 	}
 	FirstPersonMesh->SetVisibility(false, true);
 	UpdateTeamHighlight();
+
+	// 막 죽은 몸만. 이미 쓰러져 있던 몸이 나중에 보이게 되면(복제로 새로 생김) 소리를 내지 않는다
+	if (DeathSound && GetNetMode() != NM_DedicatedServer && GetGameTimeSinceCreation() > 0.5f)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation());
+	}
 
 	if (IsLocallyControlled() && IsPlayerControlled())
 	{

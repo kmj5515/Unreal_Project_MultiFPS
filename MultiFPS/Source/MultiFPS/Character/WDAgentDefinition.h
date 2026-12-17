@@ -127,6 +127,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Agent")
 	TArray<FWDAgentAbility> Abilities;
 
+	/** 요원 선택 화면에서 이 요원을 고르면 그 사람에게만 나오는 한 줄(무작위). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Voice")
+	TArray<FWDVoiceLine> SelectLines;
+
+	/** 죽을 때 한 줄(UWDVoiceComponent::HandleDied, 팀원에겐 무전 · 적에겐 그 자리에서). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Voice")
+	TArray<FWDVoiceLine> DeathLines;
+
 	/** Slot에 든 능력. 그 슬롯에 없으면 null. */
 	const FWDAgentAbility* FindAbility(EWDWeaponSlot Slot) const;
 

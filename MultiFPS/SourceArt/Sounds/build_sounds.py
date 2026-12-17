@@ -49,6 +49,7 @@ ABILITY = {
     "S_TearGas_Loop": "WeaponHandling_att",
     "S_Jammer_Loop": "WeaponHandling_att",
     "S_SmokeDrop_Fall": "ProjectileImpact_att",
+    "S_Death_BodyFall": "ProjectileImpact_att",
 }
 WEAPON = {"S_Sniper_Bolt_Open": "WeaponHandling_att", "S_Sniper_Bolt_Close": "WeaponHandling_att"}
 BOMB = ["S_Bomb_Plant_Loop", "S_Bomb_Defuse_Loop"]
@@ -82,6 +83,7 @@ WIRING = {
     WEAPONS + "BP_SmokeGrenadeProjectile": {"detonation_sound": "S_Smoke_Burst", "placed_sound": "S_SmokeDrop_Fall"},
     ABILITIES + "BP_Ability_Jammer": {"fire_sound": "S_Gear_Deploy"},
     ABILITIES + "BP_JamZone": {"loop_sound": "S_Jammer_Loop"},
+    "/Game/Blueprints/Characters/BP_Character": {"death_sound": "S_Death_BodyFall"},
 }
 
 
