@@ -30,6 +30,8 @@ public:
 	bool Play(const FWDHighlightClip& InClip, TSubclassOf<AWDCharacter> PuppetClass, APlayerController* InViewer);
 
 	const FWDHighlightClip& GetClip() const { return Clip; }
+	/** 1인칭으로 보는 주인공 모형. 3인칭 재생이면 null. 쓰러진 뒤에도 같은 모형(1인칭 애니메이션이 멈춰 스코프가 풀림). */
+	AWDCharacter* GetFirstPersonSubject() const { return bFirstPerson && !Puppets.IsEmpty() ? Puppets[0].Get() : nullptr; }
 
 	FSimpleMulticastDelegate OnFinished;
 	FWDOnHighlightKill OnSubjectKill;

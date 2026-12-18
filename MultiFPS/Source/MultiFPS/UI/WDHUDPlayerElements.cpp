@@ -41,6 +41,8 @@
 #include "Game/WDBombSite.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/WDGameState.h"
+#include "Game/WDHighlightReplay.h"
+#include "Game/WDMenuStage.h"
 #include "GameFramework/GameMode.h"
 #include "GameplayEffectTypes.h"
 #include "Input/WDInputConfig.h"
@@ -1226,9 +1228,71 @@ void UWDScopeWidget::OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter
 	HandleScopedChanged();
 }
 
+void UWDScopeWidget::OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState)
+{
+	if (OldGameState)
+	{
+		OldGameState->OnPhaseChanged.RemoveAll(this);
+	}
+	if (NewGameState)
+	{
+		NewGameState->OnPhaseChanged.AddUObject(this, &ThisClass::HandlePhaseChanged);
+	}
+	RefreshStage();
+}
+
+void UWDScopeWidget::HandlePhaseChanged(AWDGameState* ChangedGameState)
+{
+	RefreshStage();
+}
+
+void UWDScopeWidget::RefreshStage()
+{
+	const AWDGameState* WDGameState = GetWDGameState();
+	const bool bMatchOver = WDGameState && WDGameState->GetMatchState() == MatchState::WaitingPostMatch;
+	AWDMenuStage* Stage = bMatchOver ? AWDMenuStage::FindStage(GetWorld(), EWDMenuStageLineup::Victory) : nullptr;
+	if (BoundStage.Get() != Stage)
+	{
+		if (AWDMenuStage* Old = BoundStage.Get())
+		{
+			Old->OnHighlightChanged.RemoveAll(this);
+		}
+		BoundStage = Stage;
+		if (Stage)
+		{
+			Stage->OnHighlightChanged.AddUObject(this, &ThisClass::HandleHighlightChanged);
+		}
+	}
+	HandleHighlightChanged();
+}
+
+void UWDScopeWidget::HandleHighlightChanged()
+{
+	const AWDHighlightReplay* Replay = BoundStage.IsValid() ? BoundStage->GetHighlightReplay() : nullptr;
+	SetHighlightSubject(Replay ? Replay->GetFirstPersonSubject() : nullptr);
+}
+
+void UWDScopeWidget::SetHighlightSubject(AWDCharacter* Subject)
+{
+	if (HighlightSubject.Get() != Subject)
+	{
+		if (UWDFirstPersonAnimComponent* FirstPersonAnim = HighlightSubject.IsValid() ? HighlightSubject->GetFirstPersonAnim() : nullptr)
+		{
+			FirstPersonAnim->OnScopedChanged.RemoveAll(this);
+		}
+		HighlightSubject = Subject;
+		if (UWDFirstPersonAnimComponent* FirstPersonAnim = Subject ? Subject->GetFirstPersonAnim() : nullptr)
+		{
+			FirstPersonAnim->OnScopedChanged.AddUObject(this, &ThisClass::HandleScopedChanged);
+		}
+	}
+	// 재생이 끝나면 스코프를 낀 채 모형이 먼저 사라져(약한 포인터가 이미 null) 바뀐 것이 없어 보여도 다시 판단한다
+	HandleScopedChanged();
+}
+
 void UWDScopeWidget::HandleScopedChanged()
 {
-	const AWDCharacter* Character = GetCharacter();
+	const AWDCharacter* Character = HighlightSubject.IsValid() ? HighlightSubject.Get() : GetCharacter();
 	const UWDFirstPersonAnimComponent* FirstPersonAnim = Character ? Character->GetFirstPersonAnim() : nullptr;
 	const bool bScoped = FirstPersonAnim && FirstPersonAnim->IsScoped();
 	if (bScoped)

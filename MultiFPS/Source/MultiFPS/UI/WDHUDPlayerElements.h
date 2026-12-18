@@ -7,6 +7,7 @@
 #include "UI/WDHUDElementWidget.h"
 #include "WDHUDPlayerElements.generated.h"
 
+class AWDMenuStage;
 class AWDPlayerController;
 class AWDDeviceWeapon;
 class AWDWeapon;
@@ -290,6 +291,7 @@ private:
 /**
  * 스코프 무기를 들면 화면을 덮는 스코프: 렌즈 밖은 검게, 안에는 조준선과 눈금. Paint에서 그린다.
  * 1인칭 애니메이션의 스코프 상태가 바뀔 때만 켜고 끄며, 켤 때 검은 화면에서 짧게 밝아진다.
+ * MVP 하이라이트를 1인칭으로 보는 동안엔 내 병사 대신 주인공 모형의 스코프 상태를 따른다.
  */
 UCLASS(meta = (DisableNativeTick))
 class MULTIFPS_API UWDScopeWidget : public UWDHUDElementWidget
@@ -299,6 +301,7 @@ class MULTIFPS_API UWDScopeWidget : public UWDHUDElementWidget
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void OnCharacterChanged(AWDCharacter* OldCharacter, AWDCharacter* NewCharacter) override;
+	virtual void OnGameStateChanged(AWDGameState* OldGameState, AWDGameState* NewGameState) override;
 	virtual bool PaintsEveryFrame() const override { return true; }
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
@@ -312,7 +315,15 @@ protected:
 
 private:
 	void HandleScopedChanged();
+	void HandlePhaseChanged(AWDGameState* ChangedGameState);
+	/** 결과 화면 무대에 붙어 하이라이트 시작 · 끝을 받는다. */
+	void RefreshStage();
+	void HandleHighlightChanged();
+	void SetHighlightSubject(AWDCharacter* Subject);
 
+	TWeakObjectPtr<AWDMenuStage> BoundStage;
+	/** 1인칭 하이라이트의 주인공 모형. 있으면 내 병사 대신 이 스코프 상태를 보인다. */
+	TWeakObjectPtr<AWDCharacter> HighlightSubject;
 	double ScopedTime = -1.0;
 };
 
