@@ -40,6 +40,11 @@ POST = {
     "color_gain_shadows": unreal.Vector4(0.94, 0.98, 1.06, 1.0),
     "ambient_occlusion_intensity": 0.75,
     "ambient_occlusion_radius": 120.0,
+    # 자동 노출 적응 범위(EV100, DefaultEngine ExtendDefaultLuminanceRange라 EV 단위). 해 · 하늘이 어두운 값(10 lux)이라
+    # 해 든 곳 평균이 EV -1.2쯤, 그늘만 보면 -4.6까지 내려가 기본 범위(-10~20)면 3stop 넘게 밝혀 총 · 벽이 하얗게 날렸음.
+    # 그늘에선 해 든 곳보다 약 1.3stop만 밝힘
+    "auto_exposure_min_brightness": -2.5,
+    "auto_exposure_max_brightness": -0.5,
 }
 
 POST_LABEL = "PostProcess"
