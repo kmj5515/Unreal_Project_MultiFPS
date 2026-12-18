@@ -67,10 +67,12 @@ def ensure_variants():
         else:
             instance = tools.create_asset("MI_Outpost_" + name, ENV, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(instance, source.get_editor_property("parent"))
+        # 원본이 바꾼 값을 모두 따라감(반복 깨기 · 흙때 값이 늘어도 여기를 고칠 필요 없게)
+        MEL.clear_all_material_instance_parameters(instance)
         for param in ("BaseColor", "Normal", "ORM"):
             MEL.set_material_instance_texture_parameter_value(instance, param, MEL.get_material_instance_texture_parameter_value(source, param))
-        for param in ("Tiling", "NormalStrength", "Desaturation"):
-            MEL.set_material_instance_scalar_parameter_value(instance, param, MEL.get_material_instance_scalar_parameter_value(source, param))
+        for entry in source.get_editor_property("scalar_parameter_values"):
+            MEL.set_material_instance_scalar_parameter_value(instance, entry.parameter_info.name, entry.parameter_value)
         MEL.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(tint[0], tint[1], tint[2], 1.0))
         MEL.update_material_instance(instance)
         assets.save_loaded_asset(instance)
