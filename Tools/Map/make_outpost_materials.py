@@ -15,9 +15,10 @@ MASTER = FOLDER + "/M_WorldAligned"
 TRENCH = "/Game/MilitaryTrench/Assets"
 
 MUD = TRENCH + "/Surfaces/Mt_Slope_Ground_Mud_Soil_01/Textures/T_Mt_Slope_Ground_Mud_Soil_01"
+GRAVEL = TRENCH + "/Surfaces/Mil_Trench_Ground_Dirt_Rough_02/Textures/T_Mil_Trench_Ground_Dirt_Rough_02"
 # 이름: (텍스처 경로 앞부분, 반복 길이 cm, 채도 빼기 0~1, 색 곱, 노멀 세기)
+# 바닥(MI_Outpost_Ground)은 자갈 · 모래 섞기와 POM을 하는 전용 재질이라 make_ground_material.py가 만든다
 SURFACES = {
-    "Ground": (TRENCH + "/Surfaces/Mil_Trench_Ground_Dirt_Rough_02/Textures/T_Mil_Trench_Ground_Dirt_Rough_02", 400.0, 0.3, (0.72, 0.7, 0.65), 1.0),
     # 사이트를 두른 흙벽
     "Earth": (MUD, 350.0, 0.2, (0.8, 0.75, 0.68), 1.0),
     # 건물 · 바깥 벽: 흙 텍스처의 색을 빼고 밝혀 요철을 줄인 회벽. 팩의 다른 텍스처는 한 장짜리 아틀라스라 반복하면 무늬가 깨진다
@@ -31,7 +32,7 @@ SURFACES = {
     "Window": (MUD, 200.0, 1.0, (0.05, 0.06, 0.07), 0.1),
     "Concrete": (MUD, 250.0, 0.9, (0.78, 0.76, 0.72), 0.5),
     # 맵 밖 산(dress_details.py): 크게 깔아 멀리서 무늬가 자글거리지 않게
-    "FarGround": (TRENCH + "/Surfaces/Mil_Trench_Ground_Dirt_Rough_02/Textures/T_Mil_Trench_Ground_Dirt_Rough_02", 8000.0, 0.35, (0.8, 0.7, 0.56), 0.4),
+    "FarGround": (GRAVEL, 8000.0, 0.35, (0.8, 0.7, 0.56), 0.4),
 }
 
 assets = unreal.EditorAssetLibrary
@@ -97,7 +98,7 @@ def build_master():
     weight_by_axis = [mask(weights, True, False, False), mask(weights, False, True, False), mask(weights, False, False, True)]
 
     # 가상 텍스처 샘플러는 기본 텍스처도 가상 텍스처여야 컴파일된다
-    default_texture = SURFACES["Ground"][0]
+    default_texture = GRAVEL
 
     def projected(param, sampler, suffix):
         texture = unreal.load_asset(default_texture + suffix)
@@ -145,7 +146,7 @@ def build_master():
 
 def build_instances(master):
     # 목록에서 빠진 표면의 옛 인스턴스는 지운다. 다른 스크립트가 만드는 것(벽면 변형 · 먼 배경)은 남긴다
-    others = set(VARIANTS) | {"Backdrop"}
+    others = set(VARIANTS) | {"Backdrop", "Ground"}
     for path in assets.list_assets(FOLDER, recursive=False):
         name = path.rsplit("/", 1)[1].split(".")[0]
         if name.startswith("MI_Outpost_") and name[len("MI_Outpost_"):] not in SURFACES and name[len("MI_Outpost_"):] not in others:
